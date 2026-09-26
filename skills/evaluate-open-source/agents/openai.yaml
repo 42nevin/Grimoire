@@ -1,0 +1,6 @@
+interface:
+  display_name: "Evaluate Open Source"
+  short_description: "Compare reuse options, plan full scope and the next slice"
+  default_prompt: "Use $evaluate-open-source to search local references and upstream projects, compare reuse options, recommend an approach, plan implementation of the full requirements, and identify the next minimal slice based on the current implementation."
+policy:
+  allow_implicit_invocation: false

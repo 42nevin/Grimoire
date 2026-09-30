@@ -1,0 +1,4 @@
+interface:
+  display_name: "SwiftUI Workflow"
+  short_description: "Route SwiftUI and macOS tasks with local safeguards"
+  default_prompt: "Use $swiftui-workflow to select the relevant SwiftUI Expert or Build macOS Apps workflow and preserve local API and Instruments safeguards."

@@ -8,6 +8,7 @@
 - S and approved amendments: <paths/sections/revisions>
 - Inspected repository/base: <repository and full commit; local state limits>
 - Protected current product behavior: <scope>
+- Settled semantic baseline: <relevant authority/identity/lifecycle/editing/history decisions; current non-goals; difficult scenarios or reference>
 - Evidence not independently rerun: <references and limits, or none>
 
 ## Structural map — established before model assignment
@@ -38,7 +39,8 @@ unresolved; the corresponding execution plans are not ready.
 | --- | --- | --- | --- | --- | --- |
 | <ID> | <outline/ready/active/submitted/verified/blocked/stale> | <SHA> | <SHA or none> | <local/composition/product; scope> | <reference> |
 
-Ready is not execution authorization. Verified always names its evidence scope.
+Ready is not execution authorization. A saved result commit may contain unfinished
+work; verified names the behavior and required evidence actually satisfied.
 The Principal releases sessions; this table is not an executable scheduler.
 
 ## Requirement ownership
@@ -49,6 +51,9 @@ The Principal releases sessions; this table is not an executable scheduler.
 
 ## Pending decisions and impact
 
-<Only unresolved decisions that affect behavior, contracts, safety, or task release.
-Name affected nodes. Preserve accepted earlier P work in later bases and regression
-scope. A prototype failure or rejected port does not cancel an S requirement.>
+<Only decisions affecting behavior, contracts, safety, or release. For a changed
+semantic baseline, name affected implemented behavior, consumers, tests/evidence,
+invalidated assumptions and revised slices/dependencies/exits. Distinguish confirmed
+changes from pending decisions. Preserve unaffected work and accepted earlier P
+behavior in later regression scope. A failed prototype or rejected port does not
+cancel an S requirement.>

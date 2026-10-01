@@ -38,6 +38,12 @@ and current implementation gaps. Preserve settled decisions. Ask only about
 uncertainty that changes behavior, authority, a task boundary, or a release gate;
 continue planning unaffected work.
 
+Keep a compact settled semantic baseline: relevant ownership/authority, identity,
+deletion, selection/editing domains, history, and current non-goals, illustrated by
+a few difficult scenarios and their expected outcomes. Link existing decisions
+rather than duplicate S. Confirm missing product meaning before releasing dependent
+implementation; leave routine implementation choices to the root.
+
 ## 2. Decompose without model names
 
 First draft task boundaries, mission types, dependencies, and acceptance criteria
@@ -53,8 +59,8 @@ If existing decisions are insufficient to define a safe bounded task, name the
 missing decision or architectural proof. Do not write a long procedural script
 that pretends the uncertainty has disappeared.
 
-Read [design rules](references/design-rules.md) when choosing boundaries,
-segment exits, dependencies, or later model assignments.
+Read [design rules](references/design-rules.md) when choosing complete behavioral
+slices, segment exits, hard-cut boundaries, dependencies, or later model assignments.
 
 ## 3. Segment S into useful product checkpoints
 
@@ -166,9 +172,11 @@ Consume compact handoffs naming commits, checks, limitations, interface changes,
 and blockers. Verify the evidence needed for each outgoing dependency. A prototype
 passing locally, I composing, and P meeting product acceptance are distinct gates.
 
-Mark changed contracts and affected downstream plans stale. Preserve unaffected
-work and evidence; do not require all prototypes to continuously rebase. Refine the
-next segment from the actual accepted product checkpoint. Do not make the Principal
+A change to settled semantics requires targeted impact review and replanning before
+releasing dependent work; use the change rules in [design rules](references/design-rules.md).
+Mark affected plans and evidence stale while preserving unaffected work. Refine the
+next segment from the actual accepted product checkpoint, not merely the latest
+saved commit. Do not require continuous prototype rebases or make the Principal
 relay every debugging exchange between independent roots.
 
 Return: a lightweight index, ready task packets, meaningful future outlines, model

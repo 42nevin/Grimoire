@@ -33,8 +33,10 @@ combined I candidate, or accepted product capability. Do not explain decompositi
 
 ## Behavior, contracts, and protected invariants
 
-<Assigned requirements, already approved decisions, real APIs/source entry points,
-error behavior, and protected identities/data/history/current product features.>
+<Assigned requirements and compact semantic baseline: relevant ownership/authority,
+identity, deletion, selection/editing domains, history and protected current behavior.
+Include difficult scenarios with expected outcomes; reference existing approved detail.
+Name real APIs/source entry points and error behavior, not speculative interfaces.>
 
 <Unresolved product choices are not instructions to guess. State which architectural
 or local design decisions this task may make independently.>
@@ -56,9 +58,12 @@ relevant product requirements instead of inheriting prototype waivers.
 
 ## Implementation boundaries
 
-<Important seams, known hazards, and a few useful checkpoints. Leave routine coding,
-local research, debugging, and implementation choices to the root. Do not embed an
-instruction to spawn writers, select models, repartition S, or execute another task.>
+<Name complete behavior slices and their affected model/command/persistence,
+consumer/projection and fixture/test coverage, where applicable to this mission.
+For a required hard cut, name the coherent replacement boundary and retired paths.
+Keep important seams and hazards; leave routine coding, local research and debugging
+to the root. Do not embed instructions to spawn writers, select models, repartition S,
+or execute another task.>
 
 ## Acceptance
 
@@ -66,15 +71,22 @@ instruction to spawn writers, select models, repartition S, or execute another t
 | --- | --- | --- | --- | --- |
 | <behavior/harness/review/native/combined/S case> | <real entry point> | <criterion> | <path> | <yes or approved exclusion reference> |
 
-<Identify baseline failures, independent oracles, real consumers, and reviewer
-triggers. Tests skipped under an approved adjustment are "not run/out of scope,"
-never "passed." Mandatory unavailable checks leave their gate unverified.>
+<Identify baseline failures, independent oracles, real consumers, required test-target
+compilation and regression checks, and reviewer triggers. Tie evidence to candidate
+source and each promised behavior. Tests skipped under an approved adjustment are
+"not run/out of scope," never "passed." Mandatory unavailable checks remain unverified.>
+
+A saved checkpoint can contain unfinished work. Accept a slice only when its promised
+behavior and required gates are verified; a successful build or narrower test cannot
+close it while required fixture migration, compilation or behavior checks remain open.
 
 ## Stop or return for a decision
 
 <Concrete missing input, incompatible contract, protected invariant, unsafe access,
 or required scope expansion. Ordinary local implementation failures remain the
-root's responsibility to investigate and repair. State any explicit budget boundary.>
+root's responsibility to investigate and repair. For a change to settled product
+semantics, report affected implemented behavior, consumers, tests and evidence for a
+revised assignment before dependent changes. State any explicit budget boundary.>
 
 ## Delivery
 

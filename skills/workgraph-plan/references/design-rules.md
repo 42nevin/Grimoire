@@ -36,6 +36,30 @@ Foundations need running consumers. Deliver only the architectural contracts nee
 for the segment and prove their most consequential interaction. Do not defer all
 cross-layer correctness until the last productization task.
 
+## Complete behavioral slices
+
+Choose slices by observable behavior, not by technical layer. Within the assigned
+mission, include the affected model, commands, persistence, projections/consumers,
+fixtures and tests together, as applicable. A sequence of model-only work, runtime
+wiring, then postponed test migration is not a sequence of accepted behaviors.
+A separately useful prerequisite still needs its declared real consumer and proof.
+
+Where a hard cut is required, choose the smallest coherent replacement boundary
+covering affected producers and consumers, formats and fixtures. Retire superseded
+paths within that cut; staging work does not require lasting compatibility routes.
+Preserve the specified unsupported-input/refusal and data-safety contracts.
+
+For each exit, name the real behavior, required compilation and regression checks,
+and inspectable evidence on the candidate source. Include difficult scenarios from
+the semantic baseline. Building the app or passing a focused test proves only that
+scope; pending required fixture migration, failed compilation or unavailable gates
+keep the wider exit open. A checkpoint may preserve unfinished work without making
+it an accepted prerequisite or product result.
+
+Apply these criteria to the promised mission, not every future S requirement.
+Explicitly approved simplifications retain their claim limits and restoration
+owners; a slice cannot defer checks needed to establish its own promised behavior.
+
 ## Model fit, after boundaries
 
 Use current task-specific evidence and permitted tooling. Consider:
@@ -96,10 +120,16 @@ coverage is a separate fact. Never compute product completion from merged lines 
 prototype success counts.
 
 A changed spec, foundation interface, or prerequisite snapshot prompts a targeted
-impact review. Affected ready plans become stale until updated; unchanged plans do
-not need new prose. Stopping a task does not delete its evidence or silently cancel
-its requirement. Previously accepted product features stay in later regression
-scope unless the Principal changes that scope.
+impact review. If settled product semantics change, inventory affected implemented
+behavior, producers/consumers, fixtures/tests and acceptance evidence before treating
+the change as more implementation work. Identify what remains valid, needs rework or
+revalidation, and is blocked. Use the Principal's approved revised contract, asking
+only for unresolved product meaning, then revise affected slices, dependencies and
+exits before dependent work resumes.
+Mark affected plans and evidence stale; preserve unchanged work rather than restarting
+the migration. Routine implementation choices inside the settled contract need no
+such replanning. Previously accepted product features stay in later regression scope
+unless the Principal changes that scope; stopping a task does not cancel its requirement.
 
 ## Avoid management overhead
 

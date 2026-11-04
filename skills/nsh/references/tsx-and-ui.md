@@ -1,6 +1,6 @@
 # TSX and UI
 
-Reviewed 2026-10-20. Primary sources: [JSX](https://nsh.dev/docs/jsx-and-components.md), [Reactivity](https://nsh.dev/docs/reactivity.md), [Core API](https://nsh.dev/modules/nsh.md). The links below route detailed UI work to its guide and reference.
+Primary sources: [JSX](https://nsh.dev/docs/jsx-and-components.md), [Reactivity](https://nsh.dev/docs/reactivity.md), [Elements](https://nsh.dev/elements/) and [Modules](https://nsh.dev/modules/). The links below route detailed UI work to its guide and reference.
 
 ## Preserve reactive reads and ownership
 
@@ -14,7 +14,7 @@ Only synchronous reads are tracked. Read dependencies before starting async work
 
 ## Use NSH elements and control flow
 
-Import `View`, `Text`, `Scroll`, `Input` from `nsh`; `Image` from `nsh/image`; `List` from `nsh/list`. Use PascalCase JSX. The index contains older lowercase descriptions, but the JSX guide explicitly rejects lowercase tags. Always place visible strings inside `Text`.
+Current docs import `View`, `Text`, `Scroll`, `Image`, `List` and `Overlay` from `nsh`, and `Input` and other unstyled controls from `nsh/base`. Import mobile and desktop APIs from `nsh/mobile` and `nsh/desktop`. The checked 0.3.0 runtime rejects retired paths such as `nsh/image` and `nsh/list`; older pinned versions may differ. Check generated declarations before choosing imports. Use PascalCase JSX; place visible strings inside `Text`.
 
 `If` and `Each` are globals. Prefer `If` for substantial conditional branches to retain a branch while its truthiness stays the same. `Each` retains rows by key (item identity by default); its row callback receives item/index accessors. Use stable domain keys when reordering objects. See [control flow](https://nsh.dev/elements/control-flow.md).
 
@@ -30,19 +30,19 @@ For long or unbounded collections use [List](https://nsh.dev/docs/lists.md), not
 | Images | [Images and assets](https://nsh.dev/docs/images-and-assets.md): import bundled files, size remote images, handle loading/failure and check network grants. |
 | Forms | [Forms and keyboard](https://nsh.dev/docs/forms-and-keyboard.md), [Input](https://nsh.dev/elements/input.md): choose controlled/uncontrolled state deliberately; verify selection, composition, submit behavior, focus and keyboard avoidance. Do not reconstruct the field unnecessarily. |
 | Scrolling | [Scrolling](https://nsh.dev/docs/scrolling.md): `Scroll` for bounded content, `List` for long data. Use native `scrollValue` for visual effects rather than JS work on every scroll event. |
-| Navigation | [Navigation](https://nsh.dev/docs/navigation.md): keep navigator state stable. Set `preventBack` before the gesture when edits must be protected; it is a mounted prop, not a synchronous JS veto callback. |
+| Navigation | [Navigation](https://nsh.dev/docs/navigation.md): keep navigator state stable. Current `NavPage` uses `popOnBack` set before a gesture plus `onBackPress` to protect unsaved edits; check the pinned version's contract. |
 | Gestures | [Touch and gestures](https://nsh.dev/docs/touch-and-gestures.md): use presses first, native pan/pinch/rotation for direct manipulation, raw responders only when needed. `PanResponder` velocity is points/ms; spring/decay and native pan velocity use points/s. |
-| Animation | [Animation](https://nsh.dev/docs/animation.md), [animated API](https://nsh.dev/modules/nsh-animated.md): choose transitions, keyframes, animated values or layout animation. Interpolation clamps by default. Account for reduced motion and backend support. |
+| Animation | [Animation](https://nsh.dev/docs/animation.md), [core API](https://nsh.dev/modules/nsh.md): choose transitions, keyframes, animated values or layout animation. Interpolation clamps by default. Account for reduced motion and backend support. |
 | Custom drawing | [Canvas](https://nsh.dev/docs/canvas.md), [Canvas API](https://nsh.dev/modules/nsh-canvas.md): use the supported 2D subset; do not assume a full browser canvas, especially for text and composition. |
 | Media | [Web view and video](https://nsh.dev/docs/web-view-and-video.md): check native dependencies, capability grants, loading/error events and overlay behavior on the actual backend. |
-| Higher-level controls | [Components](https://nsh.dev/components.md): `nsh/ui/mobile` supplies buttons, grouped rows, fields, sheets, alerts, navigation and keyboard helpers. Use a component's own contract rather than copying every element prop onto it. |
+| Base controls | [Elements](https://nsh.dev/elements/), [`nsh/base`](https://nsh.dev/modules/nsh-base.md): choose behavior-owning, unstyled controls for inputs, navigation, overlays, menus, documents and workspace layouts; the application supplies their design. Charts use `nsh/base/plot`. Read each control's contract and check that it exists in the pinned runtime. |
 
 ## Runtime APIs
 
 [Networking](https://nsh.dev/docs/networking.md) and [Globals](https://nsh.dev/modules/globals.md) describe `fetch`, streams, cancellation, URL, encoding, events, timers and `Intl`. Handle HTTP status separately from transport failures. Cancel obsolete work and retain useful failure state.
 
-[Device/environment](https://nsh.dev/docs/device-and-environment.md) exposes reactive window size, appearance, font scale and locale. Use these inside bindings; preserve safe areas and right-to-left layout. [Desktop](https://nsh.dev/modules/nsh-desktop.md) and [keymap](https://nsh.dev/modules/nsh-keymap.md) cover window/menu integration and shortcuts. Avoid intercepting editing or OS-owned shortcuts without checking their priority and backend rules.
+[Device/environment](https://nsh.dev/docs/device-and-environment.md) exposes reactive window size, appearance, font scale and locale. Use these inside bindings; preserve safe areas and right-to-left layout. [Desktop](https://nsh.dev/modules/nsh-desktop.md) and the [core API](https://nsh.dev/modules/nsh.md) cover window/menu integration and shortcuts. Avoid intercepting editing or OS-owned shortcuts without checking their priority and backend rules.
 
-[Storage](https://nsh.dev/modules/nsh-storage.md) is per-app key/value string storage; [Clipboard](https://nsh.dev/modules/nsh-clipboard.md) accesses the system clipboard under its grant. Read their exact async and failure contracts before adapting a browser or Node implementation.
+The [core API](https://nsh.dev/modules/nsh.md) documents per-app key/value `Storage` and system `Clipboard`; clipboard access is subject to its grant. Read their exact async and failure contracts before adapting a browser or Node implementation.
 
 [Standard modules](https://nsh.dev/modules/standard-modules.md) documents eleven exact bare import names: `buffer`, `crypto`, `path`, `url`, `zlib`, `os`, `console`, `fs/promises`, `process`, `net`, `websocket`. They are supported subsets, not full Node compatibility; do not substitute `node:` imports or `child_process` without verifying support. Files and processes have explicit grants and bounded operations. `process.run` resolves even for a nonzero child exit, so inspect `code`; launch failures reject. Browser apps use private OPFS files and browser WebSockets, while process execution and raw TCP report platform errors. Consult the source for limits and error properties instead of copying Node assumptions.

@@ -1,6 +1,6 @@
 # Rust and embedding
 
-Reviewed 2026-10-20. Sources: [Building with Rust](https://nsh.dev/docs/rust.md), [Native components](https://nsh.dev/docs/native-components.md), [nsh/native](https://nsh.dev/modules/nsh-native.md), [Architecture](https://nsh.dev/docs/architecture.md), and the platform guides linked below.
+Sources: [Building with Rust](https://nsh.dev/docs/rust.md), [Native components](https://nsh.dev/docs/native-components.md), [Core API](https://nsh.dev/modules/nsh.md), [Architecture](https://nsh.dev/docs/architecture.md), and the platform guides linked below.
 
 ## Choose the integration boundary
 
@@ -15,7 +15,7 @@ A Rust component from a linked application crate is not the same as an arbitrary
 
 ## Rust roots and exports
 
-The documented Rust component API uses `nsh_core::ui::prelude::*`, `#[component]`, typed element builders and signals. A Rust root uses the same reactive/layout machinery as TSX. Use NSH's services (`fetch`, timers, clock and tasks) for portable code; native-only background/blocking work is not a browser execution model.
+Current Rust examples use `nsh_core::prelude::*`, `#[component]`, typed element builders and signals; check the pinned crate's exports. A Rust root uses the same reactive/layout machinery as TSX. Use NSH's services (`fetch`, timers, clock and tasks) for portable code; native-only background/blocking work is not a browser execution model.
 
 `#[native_module("app/native")]` registers the app's exports and generates the crate's `registry()`. Register components with `register`, function modules with `module`, and classes with `class`. Follow the pinned version's macro rules: `#[module]` and `#[class]` expose visible methods; generated declarations in `.nsh/types` should agree with the Rust signature. Document exported items at the source item that names the TypeScript export.
 
@@ -23,7 +23,7 @@ Call behavior follows the Rust signature:
 
 - A plain synchronous function computes and returns within the call.
 - An `async fn` returns a promise and runs as a task.
-- An operation using `&mut ModuleCx` runs in order with UI changes. `()` yields `void`, `Result<(), E>` yields `Promise<void>`, and a returned value yields a promise of that value.
+- An operation using `&mut ModuleCx` runs in order with UI changes. `()` has no reply and returns `undefined` to JS; `Result<(), E>` yields `Promise<void>`, and a returned value yields a promise of that value.
 - Invalid argument types throw or reject. A Rust `Err` becomes an exception or rejection according to the call path.
 - `Callback` can call within a call or post later; establish the caller's ownership and teardown contract. A class object owns its Rust value; `dispose()`/`using` releases it explicitly, otherwise collection releases it.
 
@@ -41,13 +41,13 @@ Register factories before loading the app. If a component name is absent, the do
 
 | Host | Primary integration and lifecycle |
 |---|---|
-| [iOS](https://nsh.dev/docs/embedding-ios.md) | `NshAppView` from `NativeShell.xcframework`, main-actor isolated. Set limits, grants, storage and `onError` before loading. Release the view to stop it; release SDKs do not connect to the dev server. |
-| [Android](https://nsh.dev/docs/embedding-android.md) | `NshView` from `nsh.aar`. Configure before loading, check grant/load return values, connect `setErrorListener`, and call `destroy()` at teardown. A destroyed view cannot be reused. |
+| [iOS](https://nsh.dev/docs/ios.md) | `NshAppView` from `NativeShell.xcframework`, main-actor isolated. Set limits, grants, storage and `onError` before loading. Release the view to stop it; release SDKs do not connect to the dev server. |
+| [Android](https://nsh.dev/docs/android.md) | `NshView` from `nsh.aar`. Configure before loading, check grant/load return values, connect `setErrorListener`, and call `destroy()` at teardown. A destroyed view cannot be reused. |
 | [macOS](https://nsh.dev/docs/macos.md) | `nsh-platform-macos::AppView`, created with a main-thread marker and retained while its `NSView` is displayed. Set the asset base, register components, load, then stop on the owning lifecycle event. |
 | [Windows](https://nsh.dev/docs/windows.md) | `nsh-platform-windows::AppView` within a Win32 host; follow the backend's window/message-loop ownership. |
 | [Linux](https://nsh.dev/docs/linux.md) | `nsh-platform-linux::AppView` within GTK; follow GTK thread and widget ownership. |
 | [GPUI](https://nsh.dev/docs/gpui.md) | `Entity<AppView>` in the host tree. The guide documents `on_app_error` with kind/fatality/message/stack/package and `on_error` for text, plus verified-package loading and later acceptance. |
-| [Web](https://nsh.dev/docs/web.md) | `createPlayer` or iframe. The engine advances on the page event loop; do not assume the native two-thread scheduling model. |
+| [Web](https://nsh.dev/docs/web.md) | The guide documents `createPlayer` for TSX and an iframe for a published Rust app. Check the loading API and options for the pinned version. The engine advances on the page event loop; do not assume the native two-thread scheduling model. |
 
 Do not generalize one platform's error callback, signing API or limits setter to all `AppView` types. Verify the actual dependency's public API and observe the delivery path. Distinguish immediate load/refusal errors, runtime exceptions, unhandled promise rejections and fatal VM stops. A development error overlay or logger is not evidence that an application's callback received the error. Documentation omission alone is not evidence that a callback is absent.
 

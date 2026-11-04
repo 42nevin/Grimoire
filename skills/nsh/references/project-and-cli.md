@@ -1,12 +1,12 @@
 # Project and CLI
 
-Reviewed 2026-10-20. Sources: [Installation](https://nsh.dev/docs/installation.md), [Getting started](https://nsh.dev/docs/getting-started.md), [Project structure](https://nsh.dev/docs/project-structure.md), [CLI](https://nsh.dev/docs/cli.md), [Rust](https://nsh.dev/docs/rust.md), [Architecture](https://nsh.dev/docs/architecture.md), [Comparing approaches](https://nsh.dev/docs/comparison.md).
+Sources: [Installation](https://nsh.dev/docs/installation.md), [Getting started](https://nsh.dev/docs/getting-started.md), [Project structure](https://nsh.dev/docs/project-structure.md), [CLI](https://nsh.dev/docs/cli.md), [Rust](https://nsh.dev/docs/rust.md), [Architecture](https://nsh.dev/docs/architecture.md), [Comparing approaches](https://nsh.dev/docs/comparison.md).
 
 ## Select the app model
 
 | Model | Entry and configuration | Development behavior |
 |---|---|---|
-| TSX | `App.tsx` calls `mount`; optional `nsh.json` beside it | QuickJS runs app code; TSX hot updates |
+| TSX | `App.tsx` calls `mount`; optional `nsh.json` beside it | QuickJS runs native app code; the web engine depends on the version; TSX hot updates |
 | Rust | Cargo crate; `nsh.json` sets `rust` and `root` | Native Rust root without QuickJS; Rust edits rebuild and restart |
 | Mixed | TSX entry plus `rust` crate paths | TSX imports Rust exports; TSX hot updates, Rust rebuilds |
 
@@ -18,7 +18,9 @@ An installed distribution supplies the CLI and prebuilt runtimes for supported t
 
 The TSX entry's directory is the app root: it determines `nsh.json`, relative assets and `.nsh/`. A directory entry normally selects `App.tsx`; a Rust project with `root` mounts its Rust root. Explicitly naming `App.tsx` selects TSX in a mixed project.
 
-`nsh.json` contains identity (`name`, `id`, `version`, `build`), assets/icon, `appearance`, `theme`, `tailwind`, `capabilities`, `resolve`, and Rust integration (`rust`, `root`). `minRuntime` controls signed-package compatibility. Consult the page for each key's consumer and accepted shape. In a list of Rust crates, each needs a distinct package name and native-module specifier; `root` belongs to the first listed crate.
+An embedding host can compile TSX directly with `nsh_bundler` and host-specific UI sets, without a CLI app root. In that case use the host's build, type-check and test workflow with its registered sets. Running CLI app commands in an arbitrary host directory can regenerate `.nsh/types` without the host's imports and does not establish that its embedded screen works.
+
+`nsh.json` contains identity (`name`, `id`, `version`, `build`), `icon`, `appearance`, `theme`, `tailwind`, `statusBar`, `capabilities`, `resolve`, web host configuration, and Rust integration (`rust`, `root`). `minRuntime` controls signed-package compatibility. Consult the page and installed version for each key's consumer and accepted shape. In a list of Rust crates, each needs a distinct package name and native-module specifier; `root` belongs to the first listed crate.
 
 The documented TypeScript setup is:
 
@@ -31,7 +33,7 @@ The documented TypeScript setup is:
 
 Build-related commands refresh `.nsh/types` and `.nsh/tsconfig.json`. Do not edit or commit those generated files. Use their declarations to check what the actual toolchain exports. NSH compiles JSX itself; other build commands strip TypeScript types, while `nsh check` performs type checking. Its compiler may download on first use; `--tsc` or `NSH_TSC` selects an existing compiler when needed.
 
-The project-structure page currently both documents `theme` and warns that packaging/publishing may reject it. Treat this as a version-specific issue to reproduce. Do not silently remove an application's theme to make packaging succeed; see [documentation conflicts](documentation.md#resolve-documentation-conflicts).
+The current project-structure guide describes `theme` as app design tokens checked during builds. Preserve the app's theme when packaging and check the installed CLI if a particular version rejects its configuration.
 
 ## Select an explicit command and backend
 
@@ -41,14 +43,15 @@ Run from the intended app root, or supply its entry/path. Check installed comman
 |---|---|
 | Check TSX types | `nsh check App.tsx` |
 | Run one test file | `nsh test App.test.tsx --filter "adds"` |
+| Run a test file on a supported native target | `nsh test App.test.tsx --target macos` |
 | Trace headless interactions | `nsh test App.test.tsx --trace` |
 | Build a bundle for a host | `nsh build App.tsx --release -o out` |
 | Run an AppKit development host | `nsh run App.tsx --target macos` |
-| Serve hosts started separately | `nsh dev App.tsx` |
+| Serve hosts started separately | `nsh dev App.tsx --server-only` |
 | Produce an installable Mac app | `nsh package App.tsx --target macos` |
 | Produce a static web app | `nsh package App.tsx --target web` |
 
-On macOS, the documented default `nsh run` target is **Mac Catalyst**, not AppKit. Use `--target macos` to verify a native Mac backend. Other run targets include `ios`, `android`, `linux`, `windows`, `gpui` and `web`. Packaging uses `ios-simulator` for a simulator bundle; `catalyst` is a development target, not a listed package target.
+In the checked 0.3.0 source, `nsh run` and `nsh dev` default to the local native host: AppKit on macOS, GTK on Linux and Win32 on Windows. Select `--target catalyst` explicitly for Mac Catalyst; `--target macos` makes an AppKit check explicit. Other run targets include `ios`, `android`, `linux`, `windows`, `gpui` and `web`. `nsh dev --server-only` does not start a host. Check the installed CLI for other versions. Packaging uses `ios-simulator` for a simulator bundle; `catalyst` is a development target, not a listed package target.
 
 `nsh build` of TSX produces JS, bytecode, a source map and imported assets, plus capability metadata when declared. Rust-root builds describe the crates and copy assets without making a JS bundle. Keep the host's complete expected output set together; a code file alone may omit assets or metadata.
 

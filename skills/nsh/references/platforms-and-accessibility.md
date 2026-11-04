@@ -1,13 +1,13 @@
 # Platforms and accessibility
 
-Reviewed 2026-10-20. Sources: [Platform overview](https://nsh.dev/docs/platforms.md), [Platform-specific code](https://nsh.dev/docs/platform-specific.md), [Accessibility](https://nsh.dev/docs/accessibility.md), [Accessibility API](https://nsh.dev/modules/nsh-accessibility.md), [Device and environment](https://nsh.dev/docs/device-and-environment.md), and each backend below.
+Sources: [Platform overview](https://nsh.dev/docs/platforms.md), [Platform-specific code](https://nsh.dev/docs/platform-specific.md), [Accessibility](https://nsh.dev/docs/accessibility.md), [Core API](https://nsh.dev/modules/nsh.md), [Device and environment](https://nsh.dev/docs/device-and-environment.md), and each backend below.
 
 ## Select the backend explicitly
 
 | Backend | Documented baseline and integration | Important distinction |
 |---|---|---|
-| [iOS](https://nsh.dev/docs/embedding-ios.md) | iOS 15+, UIKit/CoreText; Swift `NshAppView` | Mac Catalyst uses this backend on a Mac; it does not test AppKit behavior |
-| [Android](https://nsh.dev/docs/embedding-android.md) | Android 9/API 28+, Android views/StaticLayout; `NshView` | Check activity back handling, keyboard and SDK/ABI requirements |
+| [iOS](https://nsh.dev/docs/ios.md) | iOS 15+, UIKit/CoreText; Swift `NshAppView` | Mac Catalyst uses this backend on a Mac; it does not test AppKit behavior |
+| [Android](https://nsh.dev/docs/android.md) | Android 9/API 28+, Android views/StaticLayout; `NshView` | Check activity back handling, keyboard and SDK/ABI requirements |
 | [macOS](https://nsh.dev/docs/macos.md) | macOS 14+, AppKit/Core Animation/CoreText; Rust `AppView` | `nsh run --target macos`; custom accessibility actions and scroll zoom are listed as unsupported/different |
 | [Windows](https://nsh.dev/docs/windows.md) | Windows 10 1809+/11, Win32/Direct2D/DirectWrite; Rust `AppView` | WebView2 requires its runtime; its child window can appear above NSH overlays |
 | [Linux](https://nsh.dev/docs/linux.md) | GTK 4.14+/Pango; Rust `AppView` | Media needs native libraries; accessibility grouping/custom actions are listed as limitations |
@@ -16,9 +16,11 @@ Reviewed 2026-10-20. Sources: [Platform overview](https://nsh.dev/docs/platforms
 
 These are documentation baselines, not a tested support matrix. Confirm the selected release and host architecture. Desktop packaging is performed on the corresponding OS; GPUI does not turn a Mac build into a Windows/Linux package.
 
-Use `Platform.OS` and `Platform.select` for behavioral choices; use `ios`, `android`, `desktop` and `web` prop objects for supported platform-only props. GPUI reports its host OS, not `"gpui"`. Distinguish backend identity from OS identity when debugging.
+Current docs use `platform.os` and `platform.select` for behavioral choices; use `ios`, `android`, `desktop` and `web` prop objects for supported platform-only props. Check the pinned version's API. GPUI reports its host OS, not `"gpui"`. Distinguish backend identity from OS identity when debugging.
 
-On desktop, verify resizing, pointer/trackpad interaction, keyboard traversal, text editing, IME composition, menu commands and window close/reopen. The `nsh/ui/mobile` set can render on desktops but does not establish a desktop-specific interaction design. For browser targets, verify CORS, redirects, secure-context features and history behavior in the deployed form.
+In current releases, `nsh/mobile` and `nsh/desktop` can be imported across platforms; calls outside their supported platforms generally do nothing. Check each API's availability rather than treating a successful import as proof that it took effect. Catalyst reports `platform.os === "ios"`; desktop browsers report `"web"` with a desktop idiom.
+
+On desktop, verify resizing, pointer/trackpad interaction, keyboard traversal, text editing, IME composition, menu commands and window close/reopen. Base components can adapt their interactions by platform; verify their behavior and the app's design on the intended target. For browser targets, verify CORS, redirects, secure-context features and history behavior in the deployed form.
 
 ## Preserve accessibility semantics
 
@@ -34,4 +36,4 @@ The general accessibility guide primarily explains VoiceOver on iOS/Catalyst and
 
 Inspect the native accessibility tree for labels, roles, values, states, grouping and focus. Exercise activation, keyboard navigation and relevant assistive actions. Use screenshots for appearance, not as proof that assistive technology can see or operate a control.
 
-For UI changes, test the relevant large-text, appearance, reduced-motion and directionality states using the project's validation policy. Retain repeatable evidence of the actual backend and artifact. Headless tests exercise shared behavior with an iOS platform identity; they do not certify desktop accessibility or OS text input.
+For UI changes, test the relevant large-text, appearance, reduced-motion and directionality states using the project's validation policy. Retain repeatable evidence of the actual backend and artifact. Headless tests simulate a platform identity; they do not certify desktop accessibility or OS text input.

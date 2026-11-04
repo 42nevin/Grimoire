@@ -1,6 +1,6 @@
 # Packaging and security
 
-Reviewed 2026-10-20. Sources: [Packaging](https://nsh.dev/docs/packaging.md), [Signed packages](https://nsh.dev/docs/signed-packages.md), [Sandbox and capabilities](https://nsh.dev/docs/sandbox-and-capabilities.md), [Standard modules](https://nsh.dev/modules/standard-modules.md), [CLI](https://nsh.dev/docs/cli.md), [Web](https://nsh.dev/docs/web.md).
+Sources: [Packaging](https://nsh.dev/docs/packaging.md), [Signed packages](https://nsh.dev/docs/signed-packages.md), [Sandbox and capabilities](https://nsh.dev/docs/sandbox-and-capabilities.md), [Standard modules](https://nsh.dev/modules/standard-modules.md), [CLI](https://nsh.dev/docs/cli.md), [Web](https://nsh.dev/docs/web.md).
 
 ## Distinguish the artifacts
 
@@ -10,9 +10,11 @@ Reviewed 2026-10-20. Sources: [Packaging](https://nsh.dev/docs/packaging.md), [S
 | `nsh package --target ...` | Installable application, or static web output | End user or static web server |
 | `nsh publish` | Local signed `.nshpkg`, optionally a separate source map | A host that verifies and runs downloaded modules |
 
-Despite its name, `nsh publish` does not deliver an update to users. Package hosting, downloading, rollout and recovery belong to the application. Creating a package and uploading it are distinct operations.
+Despite its name, `nsh publish` does not deliver an update to users. Package hosting, downloading, rollout and recovery belong to the application. The host also needs a compatible verification and loading path with a configured trust store; establish whether that integration exists. Creating a package and uploading it are distinct operations.
 
-Packaging uses the prebuilt runtime for TSX apps; apps with their own Rust crates build a corresponding runner. Keep runtime, CLI, generated declarations and app crates compatible. Preserve identity, version/build, assets, capability metadata, theme and source maps as required by the host. Investigate the current documentation's `theme` packaging warning against the installed version before adopting its suggested workaround.
+The documented signed package carries TSX. Rust components and modules are compiled into and delivered with the host, so publishing a package does not replace a pure Rust root or change the host's native code.
+
+Packaging uses the prebuilt runtime for TSX apps; apps with their own Rust crates build a corresponding runner. Keep runtime, CLI, generated declarations and app crates compatible. Preserve identity, version/build, assets, capability metadata, theme and source maps as required by the host.
 
 iOS device signing needs the intended identity and provisioning profile. Android's default debug key is not release signing. macOS packages are ad hoc signed and need Developer ID signing/notarization for the appropriate distribution route. Confirm the actual target and signing requirements rather than equating a locally runnable artifact with a distributable release.
 
@@ -32,9 +34,9 @@ A bundled source map can include original source. Select `--source-map package`,
 
 ## Runtime limits and hardening
 
-Embedded TSX apps have host-controlled memory, stack, load/call time and resource limits; standalone apps follow a different limits policy. Limits on JS calls are per call, not accumulated lifetime. Some time overruns interrupt a call while leaving the VM alive, while memory/quota exhaustion can stop it. Distinguish recoverable errors from a fatal stopped VM before deciding whether to restart.
+Embedded QuickJS apps have host-controlled memory, stack, load/call time and resource limits; standalone apps follow a different limits policy. Limits on JS calls are per call, not accumulated lifetime. Some time overruns interrupt a call while leaving the VM alive, while memory/quota exhaustion can stop it. Distinguish recoverable errors from a fatal stopped VM before deciding whether to restart.
 
-Release loads outside development are hardened: dynamic code creation is disabled and shared prototypes are restricted. Dev-server bundles remain unhardened even when minified with `--release`. Test the actual packaged load; a successful development session is insufficient.
+In the checked QuickJS runtime, release loads outside development are hardened: dynamic code creation is disabled and shared prototypes are restricted. Dev-server bundles remain unhardened even when minified with `--release`. The web engine differs by version; see [documentation conflicts](documentation.md#resolve-documentation-conflicts). Test the actual packaged load; a successful development session is insufficient.
 
 These VM rules concern code running in QuickJS. Pure Rust roots have no QuickJS VM, and host-registered native code executes with host authority. Do not describe the sandbox as a restriction on arbitrary native code.
 
@@ -48,10 +50,11 @@ Omitting `capabilities` permits the general APIs described by the sandbox guide;
 - Raw TCP uses exact `network.sockets` host/port grants, not broad HTTP host rules.
 - WebSocket handshakes use the documented HTTP grants; browser transport and redirect behavior differ from native transport.
 - WebView grants concern page/navigation access; do not claim they restrict all of a page's subresources. Backend-specific frame handling can differ.
-- Clipboard and status-bar operations have dedicated capabilities. Per-app `nsh/storage` has its own scope rather than a general filesystem grant.
+- Clipboard and status-bar operations have dedicated capabilities. Per-app `Storage` has its own scope rather than a general filesystem grant.
+- Picker and external URL access have dedicated capabilities. Host calls require an explicit `capabilities.host` grant even when `capabilities` is otherwise omitted; host events have their own delivery path.
 - `fs/promises` uses `fs.read`/`fs.write` roots and checks symlink boundaries. Inspect errors for refusal versus ordinary missing-file/I/O failures.
-- `process` commands are granted by exact command name, with separately allowed environment names and working-directory constraints. They use argv directly, not an implicit shell. Check exit codes as well as rejected calls.
+- `process` commands are granted by exact command name, with separately allowed environment names; `process.exit` has its own permission. Commands use argv directly, not an implicit shell. Check exit codes as well as rejected calls.
 
 Registered native components/functions are not constrained by the app's capability declaration. Validate their arguments and enforce the host's intended access at that boundary.
 
-Headless tests bypass declared capabilities. Validate denial, permitted access and host narrowing on the target host or packaged application. For web output, browser CORS, secure-context, redirect and permissions rules remain relevant even when an NSH grant allows an operation.
+Current test documentation and the checked 0.3.0 source enforce declared capabilities in headless tests; verify other pinned versions before relying on that. Validate host narrowing and packaged-load behavior on the target host or packaged application. For web output, browser CORS, secure-context, redirect and permissions rules remain relevant even when an NSH grant allows an operation.

@@ -5,9 +5,9 @@ description: "Build, embed, test, and debug Native Shell (NSH) apps using TSX, R
 
 # Native Shell
 
-Use the [official documentation](https://nsh.dev/docs.md) and its [llms.txt index](https://nsh.dev/llms.txt) to implement Native Shell work. NSH supports TSX on QuickJS, Rust roots without QuickJS, and mixed apps. Components bind to a native reactive graph; TSX is not React and native targets do not provide a browser DOM.
+Use the [official documentation](https://nsh.dev/docs.md) and its [llms.txt index](https://nsh.dev/llms.txt) to implement Native Shell work. NSH supports Rust roots, TSX, and mixed apps. Native TSX hosts use QuickJS; the web runtime differs by version, as described in the documentation map. Components bind to a native reactive graph; TSX is not React and native targets do not provide a browser DOM.
 
-Documentation reviewed on **2026-10-20**. These instructions synthesize the guides and selected API references; the documentation map covers all 93 English pages indexed on that date. Live docs can describe APIs newer than the project's dependency. They are not evidence that a particular revision or backend implements a feature.
+The documentation index, site overviews and selected pages were reviewed on **2026-11-03**, with a source cross-check described in the [documentation map](references/documentation.md). The site's version selector can show a release or `main`; neither substitutes for the project's exact dependency revision and backend.
 
 ## Choose the reference
 
@@ -27,12 +27,12 @@ Read only the reference needed for the task, then fetch the linked official page
 
 Inspect `nsh.json`, the entry module, `tsconfig.json`, Cargo manifests and lockfile, host dependencies, generated declarations, and the existing build/test commands. Establish the target backend, shipped runtime version or commit, CLI version, and whether the task concerns a standalone app or an embedded module. Use `nsh --version` and the relevant `nsh <command> --help` when installed. Follow the repository's dependency and validation policies.
 
-Keep CLI, generated types, Rust crates, native SDKs and packaged runtime compatible. Do not upgrade dependencies to make a live-doc example compile. If a necessary API is missing, report the exact version and smallest reproduction before proposing a dependency change. Use existing project behavior to settle routine choices; confirm a new platform or application boundary when the task does not establish it.
+Keep CLI, generated types, Rust crates, native SDKs and packaged runtime compatible. NSH 0.3.0 changed imports and other APIs incompatibly from 0.2.x; consult its [migration notes](https://github.com/longbridge/nsh/releases/tag/v0.3.0) when the task actually involves migration. Do not upgrade dependencies to make a live-doc example compile. If a necessary API is missing, report the exact version and smallest reproduction before proposing a dependency change. Use existing project behavior to settle routine choices; confirm a new platform or application boundary when the task does not establish it.
 
 ## Implement in the correct layer
 
 - TSX components run once. Read signals and reactive props where they are used; use `computed` for derived state, `effect` for side effects, and owner-bound cleanup for resources.
-- Use imported PascalCase elements such as `View`, `Text`, `Scroll` and `Input`. Put text inside `Text`. `If` and `Each` are globals. Read exact component and module contracts instead of assuming React, Solid, browser or full Node.js behavior.
+- Use imported PascalCase elements and put text inside `Text`. Current docs place primitives such as `View`, `Text`, `Image` and `List` in `nsh`, and base controls such as `Input` in `nsh/base`; `If` and `Each` are globals. Check the pinned version's declarations for its actual imports. Read exact contracts instead of assuming React, Solid, browser or full Node.js behavior.
 - For Rust or mixed apps, use the documented component/registry/export APIs of the pinned version. Host-registered native views and Rust components exported by an app crate are different integration paths.
 - Keep platform UI operations on the thread required by the host API. Establish view ownership, asset resolution, error delivery, replacement and teardown before loading an embedded app.
 - Read the selected backend's differences before promising accessibility, media, input or rendering behavior. A shared prop type does not establish native support.
@@ -40,9 +40,9 @@ Keep CLI, generated types, Rust crates, native SDKs and packaged runtime compati
 
 ## Verify the delivered behavior
 
-Use the project's harness where present. For TSX, type-check with `nsh check`, run focused `nsh test` cases, and build the changed entry. For Rust, select the package and test target before filtering. Validate a changed native boundary in the real consuming host, including errors and teardown.
+Use the project's harness where present. Choose evidence for the changed behavior: `nsh check` or the embedded host's type check for TSX contracts, focused tests for supported interactions, and a build or native host check when that boundary changed or the tests leave a relevant gap. For Rust, select the package and test target before filtering. Validate a changed native boundary in the real consuming host, including errors and teardown.
 
-Headless tests use iOS behavior, approximate text measurement, and do not enforce the app's declared capabilities. They cannot certify macOS, GPUI, browser, screen-reader or sandbox behavior. Exercise the actual target for those claims. Development-server loads, including `--release`, also differ from hardened packaged loads.
+Headless tests simulate the platform and cannot establish native rendering, assistive technology or the embedding host's grants. The current test API defaults to iOS identity, permits other platform identities and enforces declared capabilities; check the pinned version before relying on those features. Development-server loads, including `--release`, can differ from hardened packaged loads.
 
 For a signed update, verify trust and compatibility on the intended host/runtime, not only the CLI. `nsh publish` creates a local signed artifact; delivery is the host application's responsibility. Follow the user's authorized scope for signing, uploading and release operations.
 

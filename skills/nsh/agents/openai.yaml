@@ -1,3 +1,0 @@
-interface:
-  display_name: "Native Shell"
-  short_description: "Build and embed NSH apps with TSX and Rust"

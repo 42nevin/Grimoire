@@ -1,0 +1,4 @@
+interface:
+  display_name: "Apple Workflow"
+  short_description: "Route Apple-ecosystem platform engineering tasks with local safeguards"
+  default_prompt: "Use $apple-workflow to route Apple-ecosystem tasks (macOS, iOS, iPadOS, watchOS, tvOS, visionOS) to the relevant installed plugin workflow and preserve local platform, build, and Instruments safeguards."

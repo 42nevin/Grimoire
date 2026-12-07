@@ -11,6 +11,7 @@ First Principles without Axiomatic Design stays abstract and unverified; Axiomat
 
 Load the companion reference and related skills as needed:
 - `references/practice-patterns-and-antipatterns.md`: Concrete before/after engineering patterns, software translations of Suh's corollaries, field-observed anti-patterns, and the pre-approval audit rubric.
+- `proof-guided-implementation`: Applies downstream during implementation and review to prove non-trivial dynamic invariants from actual code and hunt for counterexamples (occupying the middle tier between static compiler guarantees and machine-checked formal verification).
 - `verification-harness-design`: Specializes these principles to build/test/qualification pipelines, incremental caches, cross-worktree/OS/VM isolation, and autonomous verification control loops (six orthogonal harness failure axes M1–M6).
 - `xunit-test-patterns`: Applies when translating decoupled `FR`/`DP` boundaries and Design-for-Testability seams into individual automated unit/component/integration tests, fixtures, and Test Doubles, or refactoring flaky/fragile test suites.
 
@@ -37,14 +38,15 @@ $$\mathbf{FR} = [A]\,\mathbf{DP}$$
 
 - **Uncoupled (diagonal $[A]$)**: Ideal. Every `DP` affects only its paired `FR`; modules, tests, and delivery slices can change in any order.
 - **Decoupled (lower-triangular $[A]$, all upper-diagonal entries `0`)**: Acceptable **if and only if** design, build, delivery slicing, and runtime execution strictly follow the triangular order (upstream `DP`s settled before downstream `DP`s). Reversing the order turns a decoupled design into a coupled rework loop.
-- **Coupled (non-zero upper-diagonal `x` entries)**: Structurally defective. Refactor the `DP`s or re-slice the `FR`s before writing code.
+- **Coupled (non-zero upper-diagonal `x` entries)**: Structurally defective. Run up to **3 structural decoupling retries** before accepting coupling: (1) split overly broad `FR`s, (2) redefine `DP`s, (3) introduce explicit interfaces, events, adapters, or pure data boundaries, (4) reassign responsibilities across modules. Record what changed and why per retry.
+- **Reject fake decoupling & record `Accepted Coupling` honestly**: Never split modules into meaningless paperwork wrappers merely to make a matrix look diagonal (that violates Ockham's razor and inflates Axiom 2 `I`). If coupling remains genuinely irreducible after retries, record an explicit **`Accepted Coupling`** entry specifying: coupled `FR`s/`DP`s, rationale, affected modules, explicit risks, required guard tests, and the concrete future trigger that would justify refactoring.
 
 ### Field-Tested Axiom 1 Practices
 
 - **Zigzag cleanly, one level at a time**: Decompose $FR \to DP \to FR_{i.j} \to DP_{i.j}$ strictly one level per matrix. Never mix system-wide architectural goals with low-level helper flags in the same table.
 - **Sparsify lower-triangular `x` couplings (Suh Corollary 7)**: Do not settle lazily for a dense lower-triangular matrix. Every lower-triangular `x` is still a propagation path for cache invalidation, merge conflicts, and cognitive load—actively sever unnecessary downstream dependencies (for example, keep documentation guards out of compiled runtime dependency closures).
 - **Hunt hidden ambient and runtime couplings**: In software, the worst upper-diagonal `x`s rarely appear in static import graphs. Audit implicit channels: ambient environment inheritance, user dotfiles, OS/SDK versions, shared mutable caches with absolute paths, global GUI/clipboard/port namespaces, and unleased physical RAM/disk contention.
-- **Split ownership by action/authority (`FR`), not by directory path**: Dividing modules or agent roles by folder ("role A owns `docs/`, role B owns `artifacts/`") creates artificial coupling whenever two independent authorities need to read shared files. Partition by **irreducible authority**—for example: read-only mapping vs. source mutation vs. deterministic gate execution/sign-off vs. isolated root-cause investigation vs. adversarial review.
+- **Split ownership by action/authority (`FR`), not by directory path, and state explicit `Non-Responsibility`**: Dividing modules or agent roles by folder ("role A owns `docs/`, role B owns `artifacts/`") creates artificial coupling whenever two independent authorities need to read shared files. Partition by **irreducible authority** (read-only mapping vs. source mutation vs. deterministic gate execution/sign-off vs. isolated root-cause investigation vs. adversarial review), and name each module's explicit **`Non-Responsibility`** plus every public interface's **`Side Effects`** and **`Failure Behavior`** so scope cannot creep across boundaries.
 
 ## 3. Axiom 2 — The Information Axiom ($I \to 0$) in Software Practice
 
@@ -65,8 +67,9 @@ Most engineering teams stop at Axiom 1 and ignore Axiom 2. In software, **Design
      - *Session memory vs. state*: externalize completed proofs, leases, and falsified paths into a machine-readable ledger on disk so context truncation or handoffs cannot resurrect dead ends or duplicate work.
 3. **Fail closed at the cheapest boundary**:
    - When an invalid state cannot be eliminated at compile time (runtime environment, external credentials/certificates, disk/RAM headroom, invalid test filters matching 0 tests, incremental slice checks hitting 0 or 100% of stages), narrow the System Range in a `< 10 s` fail-closed preflight rather than discovering invalidity deep into an expensive run.
-4. **Minimize cognitive and communication entropy**:
+4. **Minimize cognitive and communication entropy (Ockham's razor filter)**:
    - Keep boundary specifications compact ($\le 1$ page of invariants, `FR ↔ DP` matrix, constraints, and acceptance criteria) so contradictions have nowhere to hide.
+   - Run a **5-question Ockham's razor filter** on every newly added spec section: *(1) Does it serve the current phase? (2) Does it confirm intent, bound a contract/oracle/proof/order, or reduce coupling? (3) Is it repeated elsewhere? (4) Is it future scope ("nice to have" / "later") that belongs in Non-Goals or a Parking Lot? (5) Can it be derived reliably from an existing source of truth?* Delete, merge, or defer anything that fails.
    - Keep failure handoffs and review rounds bounded: transmit the exact failing command, exit code, minimal verbatim error slice, and pointer to full logs—never multi-kilobyte raw log dumps—and lock follow-up review rounds strictly to prior blocking closures and delta regressions.
 5. **Bound iterative control loops with orthogonal circuit-breakers**:
    - When an iterative repair/verification loop runs without structural bounds, $I$ explodes via silent retry thrashing. Use **two-speed routing** (fast direct repair for simple in-contract defects, immediate switch to isolated root-cause investigation when a failure family repeats) plus orthogonal caps across failure-family, single-revision, and total task budget.
@@ -82,7 +85,7 @@ Axiom 2 applies to verification effort itself: adding redundant formal machinery
   - the type system, ownership/borrow checking, or pattern exhaustiveness;
   - `const` assertions, module visibility boundaries, or acyclic dependency graphs;
   - closed schemas, compiler/linker flags, shell strict modes (`set -euo pipefail`), or build-time validators.
-- **Reserve formal verification, model checking, mutation testing, or adversarial stress proofs** strictly for non-trivial dynamic invariants beyond static guarantees:
+- **Use code-grounded informal proofs (`proof-guided-implementation`) as the middle tier** for non-trivial dynamic invariants that do not justify full machine-checked formal tooling, and **reserve formal verification, model checking, mutation testing, or adversarial stress proofs** strictly for high-stakes dynamic invariants beyond static guarantees:
   - semantic or algebraic laws (round-trip, idempotence, commutativity, monotonicity);
   - multi-step state-transition and concurrency/interleaving invariants;
   - distributed or cross-process protocol and crash-atomicity guarantees under `SIGKILL`;

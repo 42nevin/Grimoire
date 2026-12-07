@@ -21,6 +21,7 @@ Load supplementary reference files when deeper lookup or root-cause analysis is 
 Related companion skills when the root cause sits above individual test methods:
 
 - `first-principles-axiomatic-design`: Load when recurring *Fragile Tests*, *Overspecified Software*, or testability friction stem from coupled production architecture (Axiom 1) or overly permissive types/dual-representation state (Axiom 2, `I -> 0`) that should be fixed structurally rather than worked around with mocks or defensive assertions.
+- `proof-guided-implementation`: Load when concrete tests are insufficient to guarantee non-trivial algorithmic, state-machine, concurrency, or failure-path invariants—use it to derive material proof obligations, hunt for counterexamples, and feed every discovered counterexample back here as an oracle-backed regression test.
 - `verification-harness-design`: Load when *Erratic Tests*, *Test Run Wars*, *Slow Tests*, or silent false greens originate above individual test cases—at the build/test runner, incremental checkpoint cache, cross-worktree build isolation, host/VM resource contention, crash recovery, or autonomous qualification-loop layer.
 
 ## Steps
@@ -65,6 +66,7 @@ Follow the rule: *If a detail is not important to understanding the test outcome
 
 Follow **Use the Front Door First**: verify behavior through public API return values and observable state whenever possible before reaching for interaction checks.
 
+- **Require an Explicit Observable Oracle**: Before implementing code, define the exact observable outcome (return value, persisted state, emitted event, or typed error) that decides pass vs. fail. A smoke test that merely runs code without an oracle cannot verify correctness, and passing tests establish concrete cases rather than a universal correctness proof (use `proof-guided-implementation` when reasoning over all paths).
 - **Default to State Verification**: Compare multi-field outcomes using an **Expected Object** or extract test-specific equality into a **Custom Assertion** / **Domain Assertion** (for example, `assertContainsExactlyOneLineItem(invoice, expected)`). Never alter production `equals()` solely to satisfy a test's partial comparison (*Equality Pollution*).
 - **Replace Branches with Guard Assertions**: Eliminate defensive `if/else` checks before element assertions so the test fails cleanly on unmet prerequisites without introducing *Conditional Test Logic*:
 

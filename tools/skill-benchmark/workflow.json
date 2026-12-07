@@ -1,0 +1,66 @@
+{
+  "name": "skill-benchmark",
+  "description": "Empirical shorthand-recall calibration (Exp A) and blinded multi-arm behavioral compliance evaluation (Exp B) for Grimoire skills.",
+  "entry": "eval_workflow.py",
+  "args": {
+    "type": "object",
+    "properties": {
+      "suite": {
+        "type": "string",
+        "description": "Path to declarative suite JSON relative to repo root (default: tools/skill-benchmark/suites/engineering-four-skills.json)."
+      },
+      "repo": {
+        "type": "string",
+        "description": "Optional explicit repository root path."
+      },
+      "experiments": {
+        "type": "array",
+        "items": { "type": "string", "enum": ["A", "B"] },
+        "description": "Which experiments to execute (default: ['A', 'B'])."
+      },
+      "skills": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "Optional subset of skill keys from the suite to run in Experiment B."
+      },
+      "shorthand_models": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "Model tiers to probe cold in Experiment A (default: ['flash', 'inherit'])."
+      },
+      "baseline_ref": {
+        "type": "string",
+        "description": "Default git ref for git_* arms in Experiment B (default: HEAD)."
+      },
+      "arms": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "mode": {
+              "type": "string",
+              "enum": ["no_skill", "git_full", "git_skill_only", "worktree_full", "worktree_skill_only"]
+            },
+            "model": { "type": "string" },
+            "git_ref": { "type": "string" }
+          },
+          "required": ["name", "mode"]
+        },
+        "description": "Controlled comparison arms for Experiment B."
+      },
+      "grader_model": {
+        "type": "string",
+        "description": "Model tier for blinded graders (default: 'inherit')."
+      },
+      "seed": {
+        "type": "integer",
+        "description": "Deterministic shuffle seed for blinding (default: 20261207)."
+      },
+      "output": {
+        "type": "string",
+        "description": "Output JSON path (default: tools/skill-benchmark/results/eval_<suite>_<ts>.json)."
+      }
+    }
+  }
+}

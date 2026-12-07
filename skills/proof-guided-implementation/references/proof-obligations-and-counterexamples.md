@@ -1,61 +1,37 @@
-# Proof Obligations, Counterexamples & Gate Reference
+# Proof Obligations & Counterexamples Reference
 
-Use this reference alongside `SKILL.md` when structuring material proof obligations, selecting reasoning forms, hunting for counterexamples, or evaluating completion gates.
+## 1. Technique Callers (Lightest Valid Form)
 
-## 1. Proof Technique Selector
+- **Branch/policy** -> Exhaustive domain partition (postcondition or explicit fail per branch).
+- **Loops/retries** -> Loop invariant + decreasing bounded variant (or bounded abort).
+- **Trees/ASTs/parsers** -> Structural induction.
+- **State machines** -> Init + edge preservation; forbidden edges fail closed with 0 partial mutation.
+- **API composition** -> Caller meets preconditions; callee postconditions + side effects preserve global invariants.
+- **Concurrency/locks** -> Atomic transitions or complete causal waits; acyclic lock order.
+- **Persistence/crash** -> `SIGKILL`-safe fault-point invariance at every write/network boundary + idempotent replay.
 
-Choose the lightest reasoning form that actually covers the dynamic invariant:
+## 2. Minimal Obligation Schema (Omit Statically Proved Facts)
 
-| Invariant Class | Preferred Proof Technique | What Must Be Shown |
-| --- | --- | --- |
-| **Branching / validation / policy logic** | Exhaustive case analysis | Cases partition the full input domain; every branch satisfies postconditions or explicit failure behavior |
-| **Loops, retries, pagination, backoff** | Loop invariant + termination variant | Invariant holds before entry and across iterations; strictly decreasing bounded measure guarantees termination or explicit bounded abort |
-| **Trees, ASTs, recursive transforms, parsers** | Structural induction | Base cases hold; inductive step preserves invariants under well-founded sub-structure |
-| **State machines & lifecycle transitions** | Reachability & transition invariant | Initial state satisfies invariant; every allowed transition preserves it; forbidden transitions fail closed without partial mutation |
-| **Module / API composition** | Caller/callee contract compatibility | Caller satisfies callee preconditions; callee postconditions + side effects preserve caller invariants and global invariants |
-| **Concurrency, async, lock protocols** | Interleaving / linearization trace | Shared state transitions are atomic or guarded by complete causal predicates; lock acquisition order is acyclic |
-| **Crash recovery, persistence, idempotence** | Fault-point invariance | `SIGKILL`/crash at any write/network boundary leaves recoverable state; re-executing an operation produces the same final state |
+`{ id, source_contract, tier: REQUIRED|ADVISORY, assumptions[], dependencies[], code_ref (file:sym@rev), argument, open_counterexamples[], conclusion, freshness, tested_by[] }`
 
-## 2. Minimal Material Obligation Schema
+## 3. Six Counterexample Attack Surfaces
 
-Keep records compact—omit any obligation already proved statically by types/compiler:
+1. **Boundaries**: empty, 0/neg/max, off-by-one, encoding/path-length extremes, duplicate keys, missing optional fields.
+2. **Partial failure**: error mid-multi-step mutation, masked exit codes, resource/lock leak on early return, vacuous fallback.
+3. **Retry/re-entrancy**: duplicate/out-of-order/post-timeout delivery, non-idempotent side effect, stale token/epoch accepted.
+4. **Concurrency/time**: TOCTOU, waiting on indirect side-effect (`settled()`) instead of full causal predicate, high-load interleaving, lock inversion.
+5. **Crash/external drift**: `SIGKILL` mid-write (non-atomic JSON/file), stale lock, wall-clock jump, indirect build/cache dep omitted from invalidation closure.
+6. **Contract drift**: callee secretly strengthens precondition or weakens postcondition; caller assumes ordering/uniqueness/non-emptiness not promised.
 
-| Field | Purpose |
-| --- | --- |
-| `id` | Stable identifier (only when tracked across revisions/dependencies) |
-| `source_contract` | Requirement, acceptance criterion, or interface contract link |
-| `tier` | `REQUIRED` (gate-blocking) or `ADVISORY` (non-blocking) — assigned *before* coding |
-| `assumptions` | Explicit external/upstream assumptions required for the argument to hold |
-| `dependencies` | Upstream obligations, contracts, or code paths whose change triggers `STALE` |
-| `code_ref` | Exact file/symbol + reviewed revision or diff identity |
-| `argument` | Concise logical argument derived from actual code |
-| `open_counterexamples` | Unresolved failing triggers (retained across edits until verified closed) |
-| `conclusion` | `SUPPORTED` \| `CONDITIONAL` \| `DISPROVEN` \| `UNPROVEN` \| `UNSPECIFIED` \| `NOT_REVIEWED` |
-| `freshness` | `CURRENT` \| `STALE` (independent of `conclusion`) |
-| `tested_by` | Supporting oracle-backed regression/contract tests (separate evidence, not proof) |
+## 4. `Conclusion x Freshness` Transitions & Gate
 
-## 3. Adversarial Counterexample Checklist
-
-Actively attempt to falsify each `REQUIRED` obligation across these six attack surfaces:
-
-1. **Boundary & Degenerate Inputs**: empty collections, zero/negative/max integers, off-by-one slices, unicode/encoding/path-length extremes, duplicate keys, missing optional fields.
-2. **Failure & Partial-Execution Paths**: error thrown halfway through a multi-step mutation (leaving state half-updated), swallowed exit codes, resource/lock leak on early return, fallback returning a vacuous default.
-3. **Retry, Re-entrancy & Duplicate Delivery**: the same request/event delivered twice, out of order, or after timeout; non-idempotent side effects; stale token/epoch accepted after state moved on.
-4. **Concurrency & Temporal Interleaving**: check-then-act (TOCTOU) races, waiting on an incomplete side effect instead of the full causal invariant, competing readers/writers under high host load, lock-order inversion.
-5. **Crash & External World Drift**: process killed between write and commit (non-atomic JSON/file write), stale lockfile after crash, clock jump (wall-clock instead of monotonic clock), indirect build/cache dependency omitted from invalidation closure.
-6. **Silent Contract / Assumption Mismatch**: callee silently strengthens a precondition or weakens a postcondition; caller assumes uniqueness, ordering, or non-emptiness the callee does not guarantee.
-
-## 4. `Conclusion x Freshness` Gate & Transition Matrix
-
-| Event | `Conclusion` Update | `Freshness` Update | Open Counterexamples |
+| Event | `Conclusion` | `Freshness` | `open_counterexamples` |
 | --- | --- | --- | --- |
-| Obligation created before coding | `NOT_REVIEWED` | `STALE` | none |
-| Complete code-grounded argument, justified assumptions, no counterexample | `SUPPORTED` | `CURRENT` | must be empty |
-| Argument holds only under unverified material assumption | `CONDITIONAL` | `CURRENT` | preserved |
-| Valid counterexample discovered | `DISPROVEN` | `CURRENT` | **append & keep open** |
-| Upstream code, contract, assumption, or dependency changes | **preserve unchanged** | **mark `STALE` transitively** | **preserve unchanged** |
-| Repair lands, counterexample trigger proved impossible / verified fixed, full re-review passes | `SUPPORTED` | `CURRENT` | mark resolved with revision + regression test |
+| Created pre-coding | `NOT_REVIEWED` | `STALE` | `[]` |
+| Complete code argument, justified assumptions, 0 counterexamples | `SUPPORTED` | `CURRENT` | must be `[]` |
+| Unverified material assumption | `CONDITIONAL` | `CURRENT` | preserved |
+| Valid counterexample found | `DISPROVEN` | `CURRENT` | **append & keep open** |
+| Code, contract, assumption, or upstream dep changed | **unchanged** | **mark `STALE` transitively** | **unchanged** |
+| Repair verified on final diff; trigger proved impossible/fixed | `SUPPORTED` | `CURRENT` | close with rev + regression test |
 
-### Completion / Merge Gate Verdict
-- **PASS**: All affected `REQUIRED` obligations are `SUPPORTED` + `CURRENT` against the final candidate diff, with `0` open counterexamples and `0` unverified material assumptions.
-- **BLOCK**: Any affected `REQUIRED` obligation is `STALE`, `NOT_REVIEWED`, `UNPROVEN`, `UNSPECIFIED`, `CONDITIONAL`, or `DISPROVEN`, or has an open counterexample, or exhausts its repair budget. Record blocked work only as WIP, never as complete.
+**Gate**: PASS iff all affected `REQUIRED` obligations are `SUPPORTED + CURRENT` on final diff with `0` open counterexamples and `0` unverified material assumptions; else BLOCK (WIP only).

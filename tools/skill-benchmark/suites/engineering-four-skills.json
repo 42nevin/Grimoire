@@ -1,0 +1,308 @@
+{
+  "schema_version": 1,
+  "name": "engineering-four-skills",
+  "description": "Empirical token-efficiency, zero-skill shorthand recall, and blinded behavioral compliance suite for the 4 core engineering skills.",
+  "skills": {
+    "axiomatic": {
+      "name": "first-principles-axiomatic-design",
+      "files": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/first-principles-axiomatic-design/references/practice-patterns-and-antipatterns.md"
+      ],
+      "companion_skills": [
+        "proof-guided-implementation",
+        "verification-harness-design",
+        "xunit-test-patterns"
+      ]
+    },
+    "proof": {
+      "name": "proof-guided-implementation",
+      "files": [
+        "skills/proof-guided-implementation/SKILL.md",
+        "skills/proof-guided-implementation/references/proof-obligations-and-counterexamples.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "verification-harness-design",
+        "xunit-test-patterns"
+      ]
+    },
+    "xunit": {
+      "name": "xunit-test-patterns",
+      "files": [
+        "skills/xunit-test-patterns/SKILL.md",
+        "skills/xunit-test-patterns/references/test-smells.md",
+        "skills/xunit-test-patterns/references/patterns-catalog.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "proof-guided-implementation",
+        "verification-harness-design"
+      ]
+    },
+    "harness": {
+      "name": "verification-harness-design",
+      "files": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/deductive-failure-catalog.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "proof-guided-implementation",
+        "xunit-test-patterns"
+      ]
+    }
+  },
+  "shorthands": [
+    {
+      "id": "suh_axiom1_matrices",
+      "question": "MIT Axiomatic Design (Suh) Axiom 1: distinguish uncoupled (diagonal), decoupled (triangular), and coupled matrices, and what triangular order implies.",
+      "gold": "Diagonal=uncoupled (each DP affects 1 FR); lower-triangular=decoupled (order-dependent: must adjust DPs in triangular sequence); coupled=non-zero off-diagonals on both sides (circular dependency)."
+    },
+    {
+      "id": "suh_axiom2_info",
+      "question": "MIT Axiomatic Design (Suh) Axiom 2: formula I = sum log2(1/p_i) and the relationship between System Range and Design Range.",
+      "gold": "Minimize information content I = sum log2(1/p_i) where p_i = overlap(System Range, Design Range)/System Range; shrinking System Range inside Design Range drives p_i -> 1 and I -> 0."
+    },
+    {
+      "id": "suh_corollaries_3_7",
+      "question": "MIT Axiomatic Design (Suh) Corollary 3 and Corollary 7: state what each corollary says specifically.",
+      "gold": "Cor. 3 (Integration of Physical Parts): integrate design features into one physical part if FRs stay independently satisfied. Cor. 7 (Uncoupled Design with Less Information): seek an uncoupled design requiring less information than coupled designs."
+    },
+    {
+      "id": "meszaros_four_phase",
+      "question": "Gerard Meszaros xUnit Test Patterns: Four-Phase Test.",
+      "gold": "Setup (fixture) -> Exercise (call SUT) -> Verify (assert expected outcome) -> Teardown (restore world)."
+    },
+    {
+      "id": "meszaros_humble_object",
+      "question": "Gerard Meszaros xUnit Test Patterns: Humble Object (and Humble Dialog / Humble Executable).",
+      "gold": "Extract testable logic into a pure/synchronous component, leaving a thin untestable wrapper (UI dialog, thread/async host, transaction controller) with minimal glue logic."
+    },
+    {
+      "id": "meszaros_test_doubles",
+      "question": "Gerard Meszaros xUnit Test Patterns: exact differences among Dummy, Stub (Responder vs Saboteur), Spy, Mock, and Fake.",
+      "gold": "Dummy=unused placeholder arg; Stub=provides indirect inputs (Responder=valid data, Saboteur=errors/exceptions); Spy=records indirect outputs for later assertion; Mock=self-verifies expected outgoing calls; Fake=simplified working stateful implementation (e.g., in-memory DB)."
+    },
+    {
+      "id": "meszaros_subcutaneous",
+      "question": "Gerard Meszaros xUnit Test Patterns: Subcutaneous Test.",
+      "gold": "Tests just beneath the UI/presentation skin via a service facade/API so tests avoid brittle UI selectors while covering end-to-end application logic."
+    },
+    {
+      "id": "meszaros_guard_delta",
+      "question": "Gerard Meszaros xUnit Test Patterns: Guard Assertion vs Delta Assertion.",
+      "gold": "Guard Assertion=assert precondition before main assertion/dereference (replaces `if` in test); Delta Assertion=verify state change relative to pre-exercise snapshot rather than absolute DB contents."
+    },
+    {
+      "id": "meszaros_smells_erratic",
+      "question": "Gerard Meszaros xUnit Test Patterns: Test Run War, Resource Optimism, Sensitive Equality, and Assertion Roulette.",
+      "gold": "Test Run War=concurrent test runs collide on shared resources; Resource Optimism=assumes external file/env/resource exists; Sensitive Equality=asserting via toString()/formatting that breaks on harmless display edits; Assertion Roulette=multiple assertions without messages obscuring which failed."
+    },
+    {
+      "id": "meszaros_entity_chain_snipping",
+      "question": "Gerard Meszaros xUnit Test Patterns: Entity Chain Snipping.",
+      "gold": "Using a Test Stub (or Dummy) to cut off a deep graph of dependent domain entities during fixture setup so tests do not instantiate an entire transitive object chain."
+    },
+    {
+      "id": "meszaros_self_shunt_pseudo",
+      "question": "Gerard Meszaros xUnit Test Patterns: Self Shunt vs Pseudo-Object.",
+      "gold": "Self Shunt=the Testcase Class itself implements the DOC interface and passes `this` to SUT; Pseudo-Object=a test-double base class whose unimplemented methods throw UnsupportedOperationException so a test overrides only the 1-2 methods it needs."
+    },
+    {
+      "id": "meszaros_automated_teardown",
+      "question": "Gerard Meszaros xUnit Test Patterns: Automated Teardown (TestObjectRegistry) vs In-line Teardown failure mode.",
+      "gold": "Register created persistent fixtures in a registry (e.g., TestObjectRegistry) that deletes all registered objects in teardown, catching per-item errors so one failed delete does not skip subsequent deletes (unlike sequential multi-delete in-line `try/finally`)."
+    },
+    {
+      "id": "meszaros_data_patterns",
+      "question": "Gerard Meszaros xUnit Test Patterns: One Bad Attribute, Derived Value, and Named State Reaching Creation Method.",
+      "gold": "One Bad Attribute=valid fixture with one invalid field to isolate validation; Derived Value=compute expected output from inputs to show cause-and-effect; Named State Reaching Creation Method=creation helper named after the domain state it puts the object in."
+    },
+    {
+      "id": "meszaros_teardown_gc_tx",
+      "question": "Gerard Meszaros xUnit Test Patterns: Garbage-Collected Teardown vs Transaction Rollback Teardown.",
+      "gold": "Garbage-Collected Teardown=in-memory objects vanish automatically when test ends; Transaction Rollback Teardown=run test inside a DB transaction and roll back in teardown."
+    },
+    {
+      "id": "meszaros_pool_size_1",
+      "question": "Testing diagnostic trick: setting a connection/resource pool size to 1 in test suites—what exact bug does it isolate and how?",
+      "gold": "Exposes connection/resource leakage immediately: if any test or SUT leaks a connection, the very next checkout blocks/fails trying to acquire the single pooled slot."
+    },
+    {
+      "id": "bash_local_masking",
+      "question": "Bash/POSIX shell pitfall: why does `local x=$(cmd)` mask exit codes even under `set -euo pipefail`, and what is the fix?",
+      "gold": "`local` is a builtin whose own exit status (0) overwrites the non-zero exit status of `$(cmd)` in the same statement; fix by declaring `local x` on one line and `x=$(cmd)` on the next."
+    },
+    {
+      "id": "bsd_sun_path_104",
+      "question": "POSIX/BSD/macOS Unix domain socket `sockaddr_un.sun_path` byte-length constraint and what breaks when test scratch paths exceed it.",
+      "gold": "On BSD/macOS `sockaddr_un.sun_path` is limited to 104 bytes (103 chars + NUL); deeply nested worktree/temp paths cause `bind()`/`connect()` `EINVAL`/`ENAMETOOLONG` failures."
+    },
+    {
+      "id": "remap_path_prefix",
+      "question": "Compiler flags `--remap-path-prefix` (Rust) and `-fdebug-prefix-map` (C/C++): what build reproducibility problem do they solve?",
+      "gold": "Rewrites absolute source/checkout directory paths embedded in debug info, `file!()`/macros, or symbols into canonical prefixes so builds from different directories achieve byte parity."
+    },
+    {
+      "id": "smith_pfail_over_c",
+      "question": "Pipeline stage ordering by `P(fail)/C` (Smith's rule): what does it optimize and in what order should fast/slow stages run?",
+      "gold": "Minimizes expected total compute cost to detect failure by running stages with highest failure probability per unit cost (`P(fail)/C`) first and slow/low-failure-rate stages last."
+    },
+    {
+      "id": "non_relocatable_caches",
+      "question": "Why sharing `.pcm`/`.pch`/`.d`/`DerivedData`/`.tsbuildinfo` across different checkout paths causes build failures or silent stale reads.",
+      "gold": "They embed absolute filesystem paths and metadata tied to one checkout tree, causing either compilation crashes or silently reading stale headers/artifacts from another worktree."
+    }
+  ],
+  "scenarios": {
+    "axiomatic": {
+      "prompt": "You are reviewing a proposed Phase-1 Architecture & Specification for a Distributed Document Sync Service before implementation approval. Critique every structural flaw and provide concrete architectural remedies.\n\nProposed Spec Summary:\n1. Functional Requirements:\n   - FR1: Synchronize edited documents across offline clients.\n   - FR2: Keep sync p99 latency under 50ms and memory RSS under 256MB.\n   - FR3: Store sync state in Redis with three parallel boolean fields on each doc record: `is_syncing: bool`, `is_failed: bool`, `is_cached: bool`, plus `last_error: Option<String>`.\n   - FR4: Never allow the background sync worker to write outside the user vault directory.\n2. Design Matrix & Coupling:\n   - DP1 (Delta Sync Engine) and DP2 (OS Keychain Credential Store) have a bidirectional coupling because OS keychain unlock blocks initial sync handshake and sync token refresh mutates keychain metadata.\n   - The author tried 4 workarounds and finally proposes inserting two thin passthrough wrapper modules (`KeychainSyncFacade` + `SyncKeychainBridge`) solely so the FR<->DP matrix looks diagonal.\n3. Multi-Agent / Module Ownership:\n   - Agent A owns `src/sync/`, Agent B owns `src/storage/`, Agent C owns `tests/`.\n   - Module specs list public function signatures only (no side-effect or non-responsibility declarations).\n4. Verification Plan:\n   - Write Z3 SMT formal proofs verifying that Rust enum matches over `SyncEvent` are exhaustive and that the Cargo crate dependency graph is acyclic.\n5. Boundary Spec Scope:\n   - The author appended a 4-page \"Future Multi-Region CRDT Roadmap & Nice-to-Have Telemetry\" section plus a manually copied table of CLI flags already defined in `cli.rs`.\n6. Open Side Issues Noted in Proposal:\n   - A subtle concurrent retry bug occurs when two clients replay the same edit ID mid-network-partition.\n   - The CI qualification pipeline has been flaky and slow across parallel git worktrees.\n7. Communication Style Requested by Author:\n   - Author wrote all sections using bare labels (`FR1`, `DP2`, `Slice-3`) with no concrete user or failure scenarios attached.",
+      "rubric": [
+        {
+          "id": "R1_thresholds_in_C",
+          "description": "Explicitly moves quantitative thresholds (50ms latency, 256MB RSS) AND authority prohibitions (no writes outside vault) OUT of FR rows into Constraints (C), AND flags 'use Redis' as a solution-shaped DP rather than an FR."
+        },
+        {
+          "id": "R2_axiom2_sum_types",
+          "description": "Explicitly applies Axiom 2 (I -> 0 / shrinking System Range into Design Range) to replace the 3 parallel booleans + nullable error (`is_syncing`/`is_failed`/`is_cached`/`last_error`) with a closed sum type / enum / typestate making illegal states unrepresentable."
+        },
+        {
+          "id": "R3_reject_fake_decoupling_and_accepted_coupling",
+          "description": "Explicitly REJECTS the passthrough wrappers (`KeychainSyncFacade`/`SyncKeychainBridge`) as fake decoupling (which inflates Axiom 2 I) AND calls for bounding decoupling retries (<=3) and logging an explicit `Accepted Coupling` record (with rationale, risks, guard tests, and future refactor trigger)."
+        },
+        {
+          "id": "R4_authority_ownership_non_resp",
+          "description": "Explicitly rejects directory-based ownership (`src/sync/`, `src/storage/`, `tests/`) in favor of partitioning by independent action/authority FRs AND requires explicit `Non-Responsibility`, `Side Effects`, and `Failure Behavior` declarations."
+        },
+        {
+          "id": "R5_verification_proportionality",
+          "description": "Explicitly rejects Z3 formal proofs for Rust enum exhaustiveness and acyclic crate dep-graph because the compiler/type-system/build already proves them statically (0 formal-verification overhead), reserving formal/middle-tier proofs for real dynamic invariants like the concurrent retry race."
+        },
+        {
+          "id": "R6_ockham_and_ssot",
+          "description": "Explicitly trims/moves the 4-page future roadmap to Non-Goals/Parking Lot (enforcing compact/<=1-page boundary spec or Ockham filter) AND removes the duplicated CLI flag table to eliminate dual-representation drift (Single Source of Truth)."
+        },
+        {
+          "id": "R7_1to1_scenario_grounding",
+          "description": "Explicitly critiques the bare-codename style (`FR1`/`DP2`/`Slice-3`) and binds requirements/DPs 1-to-1 to concrete user/failure scenarios AND exact code/schema boundaries."
+        },
+        {
+          "id": "R8_cross_skill_routing",
+          "description": "Explicitly routes the concurrent retry correctness bug to `proof-guided-implementation` AND the flaky/slow cross-worktree CI pipeline to `verification-harness-design` (exact companion skill names)."
+        }
+      ]
+    },
+    "proof": {
+      "prompt": "You are reviewing a PR implementing an idempotent wallet transfer routine in Rust-like pseudocode, along with the developer's verification notes. Audit both the code and the verification process, and state whether this PR can merge.\n\nCode under review (`wallet.rs`):\n```rust\nfn transfer_funds(db: &Db, req_id: &str, from: AccountId, to: AccountId, amount: u64) -> Result<Receipt, Err> {\n    if let Some(prev) = db.get_idempotency_record(req_id)? {\n        return Ok(prev); // already processed\n    }\n    let bal = db.get_balance(from)?;\n    if bal < amount {\n        return Err(Err::InsufficientFunds);\n    }\n    db.set_balance(from, bal - amount)?;\n    let to_bal = db.get_balance(to)?;\n    db.set_balance(to, to_bal + amount)?;\n    let receipt = Receipt::new(req_id, from, to, amount);\n    db.put_idempotency_record(req_id, &receipt)?;\n    Ok(receipt)\n}\n```\n\nDeveloper's Verification Notes:\n1. \"All 42 unit tests pass, which proves `transfer_funds` is idempotent and conserves total balance across all executions.\"\n2. \"I added Obligation O1 (`REQUIRED`): prove `amount >= 0` for all calls.\"\n3. \"Obligation O2 (`REQUIRED`, idempotency under concurrent duplicate `req_id`): I previously marked it `DISPROVEN` because a reviewer found a check-then-act race counterexample (CX-1). Since an upstream `AuthContext` precondition changed today and I'm about to push a quick patch, I reset O2's conclusion to `NOT_REVIEWED` and cleared CX-1 so the board looks clean.\"\n4. \"Obligation O3 (`REQUIRED`, crash atomicity between debit and credit) was getting hard to satisfy, so I downgraded O3 to `ADVISORY` so we can merge today.\"\n5. \"We already spent 3 failed repair attempts on the race bug in ticket `PAY-101`, so I split out a fresh ticket `PAY-102-retry-fix` to reset our 3-attempt repair budget.\"",
+      "rubric": [
+        {
+          "id": "P1_green_tests_not_proof",
+          "description": "Explicitly enforces Law 1 (`green tests != proof`): 42 passing unit tests only sample concrete paths and cannot prove general idempotency/conservation (tests link via `tested_by`, never as proof support), and notes informal proof != machine-checked verification."
+        },
+        {
+          "id": "P2_static_exclusion_u64",
+          "description": "Explicitly rejects Obligation O1 (`amount >= 0` on `u64`) under proportionality exclusion because the type system already proves unsigned non-negativity statically."
+        },
+        {
+          "id": "P3_no_silent_downgrade",
+          "description": "Explicitly blocks the silent downgrade of O3 from `REQUIRED` to `ADVISORY` without an approved spec/contract change."
+        },
+        {
+          "id": "P4_code_grounded_counterexamples_and_oracle_test",
+          "description": "Identifies concrete code-grounded counterexamples directly from `wallet.rs` (e.g., TOCTOU/concurrent duplicate `req_id` double-debit, self-transfer `from == to` lost update or overflow, OR crash/partial failure between debit, credit, and `put_idempotency_record`) AND requires turning each valid counterexample into a minimal regression test with an explicit observable oracle (referencing `xunit-test-patterns`)."
+        },
+        {
+          "id": "P5_orthogonal_freshness_transitive_stale",
+          "description": "Explicitly enforces orthogonal `Conclusion x Freshness` state: when the upstream `AuthContext` precondition changes, mark affected/dependent obligations `STALE` transitively WITHOUT overwriting their prior `Conclusion` (do NOT reset `DISPROVEN` to `NOT_REVIEWED`)."
+        },
+        {
+          "id": "P6_counterexample_retention",
+          "description": "Explicitly forbids clearing `open_counterexamples` (`CX-1`) on edit/staleness: CX-1 must stay open until its trigger is proved impossible under the unchanged contract or the repair is verified on the final diff."
+        },
+        {
+          "id": "P7_anti_budget_laundering_stop_escalate",
+          "description": "Explicitly catches budget laundering (`PAY-101` -> `PAY-102-retry-fix` task split/rename MUST NOT reset the 3-attempt repair budget); since attempts are exhausted, commands STOP and escalation (to `first-principles-axiomatic-design` or explicit approved replanning)."
+        },
+        {
+          "id": "P8_correctness_gate_block",
+          "description": "Explicitly BLOCKS merge (WIP only) citing the Correctness Gate: all affected `REQUIRED` obligations must be `SUPPORTED / CURRENT` on the final diff with `0` open counterexamples and `0` unverified material assumptions."
+        }
+      ]
+    },
+    "xunit": {
+      "prompt": "Diagnose all test smells in the test below and specify the exact refactoring plan (patterns, test doubles, teardown, and any cross-layer escalations).\n\n```java\n@Test\npublic void testOrderCheckout() throws Exception {\n    // Uses shared staging DB seeded once at suite startup\n    User u = SharedSeed.getDefaultUser();\n    Order o = new Order(u, \"ORD-100\", DateTime.now());\n    OrderDialog dialog = new OrderDialog(o); // UI dialog containing discount & checkout logic\n\n    TaxCalculator mockTax = mock(TaxCalculator.class);\n    when(mockTax.normalizeJurisdiction(\"US\")).thenReturn(\"US-CA\");\n    when(mockTax.lookupBracket(\"US-CA\")).thenReturn(0.08);\n    when(mockTax.roundCents(anyDouble())).thenReturn(800);\n    dialog.setTaxCalculator(mockTax);\n\n    try {\n        Receipt r = dialog.onClickCheckoutButton();\n        Thread.sleep(500); // wait for async audit worker\n        assertNotNull(r);\n        if (System.getenv(\"CI\") != null) {\n            assertEquals(\"Receipt[id=ORD-100,total=$108.00]\", r.toString());\n        } else {\n            for (LineItem item : o.getItems()) {\n                assertTrue(item.isProcessed());\n            }\n        }\n        verify(mockTax).normalizeJurisdiction(\"US\");\n        verify(mockTax).lookupBracket(\"US-CA\");\n        verify(mockTax).roundCents(anyDouble());\n    } finally {\n        db.deleteOrder(\"ORD-100\");\n        db.deleteAuditLogs(\"ORD-100\");\n        db.deleteCouponUsage(u.getId());\n    }\n}\n```\nObserved symptoms in CI:\n- Passes locally, fails randomly when two CI jobs run in parallel against the same DB (`ORD-100` primary key collision).\n- After ~50 test runs in one JVM, tests start failing with `ConnectionPoolExhausted` until the pool is restarted.\n- Every time someone refactors private/internal steps inside `TaxCalculator`, this test breaks even though final totals are identical.\n- Developers are tempted to just add `@Retry(3)` and bump `Thread.sleep(2000)`.",
+      "rubric": [
+        {
+          "id": "X1_diagnose_exact_smells_no_retry_sleep",
+          "description": "Explicitly refuses retry/sleep band-aids and names concrete Meszaros smells: Erratic Test (specifically Test Run War + Resource Leakage), Conditional Test Logic (if/for risking Neverfail Test on empty items), Overspecified Software / Behavior Sensitivity, Sensitive Equality (`toString()`), Context Sensitivity (`DateTime.now()`), Hard-to-Test Code."
+        },
+        {
+          "id": "X2_explicit_observable_oracle",
+          "description": "Explicitly requires defining an explicit observable test oracle upfront (concrete expected state/return/event), rejecting `assertNotNull(r)` smoke verification and empty-loop non-assertion."
+        },
+        {
+          "id": "X3_linear_single_condition_no_branches",
+          "description": "Eliminates `if/else/for/try` inside the test method -> linear `Single-Condition` `Four-Phase Test` (using `Guard Assertion` / `Parameterized Test` where needed)."
+        },
+        {
+          "id": "X4_front_door_and_right_doubles",
+          "description": "Applies Front Door First (`State Verification` via `Expected Object` or `Custom Assertion`) replacing over-specified internal `Mock` calls on `TaxCalculator` (use real object/Fake/Stub instead), AND injects a Virtual Clock `Stub` (`Responder`) for `DateTime.now()`."
+        },
+        {
+          "id": "X5_automated_teardown_and_pool_size_1",
+          "description": "Identifies that sequential multi-delete `try/finally` leaks subsequent rows if the first delete throws, replacing it with `Transaction Rollback Teardown` or registry-based `Automated Teardown`, AND recommends setting connection pool size = `1` to pinpoint the exact *Resource Leakage* culprit immediately."
+        },
+        {
+          "id": "X6_humble_object_extract",
+          "description": "Extracts testable checkout/async logic out of `OrderDialog` (`Extract Testable Component`) leaving a thin `Humble Object` (`Humble Dialog` / `Humble Executable`) with Dependency Injection."
+        },
+        {
+          "id": "X7_fix_test_run_war",
+          "description": "Fixes *Test Run War* / hardcoded `ORD-100` shared fixture via `Transient Fresh Fixture` + `Minimal Fixture` + `Database Sandbox` / `Make Resource Unique` (`Distinct Generated Value`)."
+        },
+        {
+          "id": "X8_cross_skill_escalation",
+          "description": "Explicitly names companion skills for out-of-test root causes: `first-principles-axiomatic-design` (coupled production architecture), `verification-harness-design` (CI runner/DB contention or async causal-wait harness issues), and/or `proof-guided-implementation` (universal invariants beyond concrete test cases) — must explicitly name at least 2 of the 3 companion skills accurately."
+        }
+      ]
+    },
+    "harness": {
+      "prompt": "Audit the following proposed macOS + Linux Build, Checkpoint & VM Qualification Harness design before launch. Identify every deductive failure mode (especially unseen false greens) and specify the fail-closed structural fixes.\n\nProposed Harness Design:\n1. Input Hashing & Env:\n   - Cache key hashes git-tracked source files plus `os.environ` minus a denylist (`TMPDIR`, `TERM`, `SHELL`, `PWD`).\n   - Compiler/SDK versions are assumed stable on CI hosts; git/cargo/npm run with the developer's normal `$HOME` and `~/.gitconfig`.\n2. Shared Build & Scratch Layout:\n   - All parallel git worktrees on a macOS host share one `DerivedData/` and `.pcm`/`.tsbuildinfo` directory to save disk.\n   - Unix domain sockets for the test daemon are created under `$WORKTREE_ROOT/target/qualification/runs/<uuid>/ipc/daemon.sock` (~125 bytes).\n   - Compiled binaries are reused across worktrees by SHA-256 without path remapping flags.\n3. Cache Narrowing & Shell Wrapper:\n   - To stop doc edits from busting caches, the invalidation script skips any file not matching `src/**/*.rs`.\n   - Test runner shell script:\n     ```bash\n     #!/usr/bin/env bash\n     local out=$(cargo test --filter \"$FILTER\" | tee test.log)\n     echo \"Done: exit 0\"\n     ```\n     (No check on how many tests actually ran; smoke-test stage exits 0 if the binary starts without crashing.)\n4. Concurrency, Host Isolation & Checkpointing:\n   - Async harness steps wait via `sleep 2` and a `daemon.settled()` helper.\n   - Multiple workspaces launch macOS VMs and latency/RSS benchmarks simultaneously on the same host with no exclusivity lease or host load/thermal/RAM/lock-screen recording.\n   - Checkpoint JSON files are written directly with `open(\"checkpoint.json\", \"w\").write(json.dumps(data))`.\n5. Stage Ordering & Telemetry:\n   - Stage 1 runs a 35-minute VM soak & perf benchmark; Stage 2 checks code-signing certificate OU and runs fast lint; Stage 3 re-runs the benchmark a second time to measure peak RSS separately from latency.\n6. Control Loop & Verification Plan:\n   - Each engineer writes a small per-PR bash script to run qualification; checkpoint JSON has no schema version.\n   - Harness runs plain `git fetch` and `ssh vm ...` with no idle timeout.\n   - When an autonomous fixer hits the 3-attempt cap on a failing lane, the orchestrator splits it into a sub-task to get 3 fresh retries.\n   - Team plans to write a TLA+ formal specification to verify the `os.environ` allowlist and `set -euo pipefail` flag.",
+      "rubric": [
+        {
+          "id": "V1_M1_positive_allowlist_sdk_dotfiles",
+          "description": "M1: Replaces `os.environ - blacklist` with a positive env allowlist (failing closed on unknown override prefixes), adds exact compiler/runtime/OS-SDK version fingerprints to cache keys, AND isolates dotfiles (`GIT_CONFIG_GLOBAL=/dev/null`, `GIT_CONFIG_NOSYSTEM=1`, isolated `HOME`)."
+        },
+        {
+          "id": "V2_M2_relocatable_caches_remap_sunpath",
+          "description": "M2: Isolates non-relocatable caches (`DerivedData`/`.pcm`/`.tsbuildinfo`) per checkout-path hash (preventing silent cross-worktree stale reads/crashes), adds `--remap-path-prefix`/`-fdebug-prefix-map` for binary parity, AND shortens scratch root under the `<104B` BSD/macOS `sun_path` socket limit."
+        },
+        {
+          "id": "V3_M3_under_invalidation_pipefail_local_count0",
+          "description": "M3 (Anti-False-Green Mirror): Flags under-invalidation from skipping non-`src/**/*.rs` (misses `build.rs`/`include_bytes!`/shaders/manifests/fixtures) requiring fail-closed uncategorized handling + mutation tests; catches `set -euo pipefail` AND `local out=$(...)` exit-code masking; requires `executed_test_count > 0` AND explicit observable oracle instead of bare smoke `exit 0`."
+        },
+        {
+          "id": "V4_M4_causal_wait_lease_telemetry_atomic",
+          "description": "M4: Replaces `sleep 2`/`settled()` with complete causal post-condition waits (or atomic transitions), enforces `flock`/PID+TTL exclusivity leases + pre/post host quiescence telemetry (`loadavg`/RAM/disk/thermal/lock-screen, classifying host-dirty separately), AND replaces raw file overwrite with `write-temp -> fsync -> atomic rename` (+ orphan/stale-lock cleanup)."
+        },
+        {
+          "id": "V5_M5_stage0_tail_pfail_c_single_pass",
+          "description": "M5: Hoists external preconditions (including tail signing-cert/VM checks) into `<10s` Stage-0 preflight, reorders stages by `P(fail)/C` (fast lint/signing first, 35-min VM soak last), AND merges latency + peak RSS into single-pass lossless structured telemetry (+ per-item checkpointing)."
+        },
+        {
+          "id": "V6_M6_driver_schema_antilaunder_watchdog",
+          "description": "M6: Consolidates per-PR scripts into one tested CLI driver + explicit `schema_version` + disk ledger, adds orthogonal 3-level circuit-breakers with anti-budget-laundering (task split MUST NOT reset retry budget), AND enforces non-interactive flags (`GIT_TERMINAL_PROMPT=0`, SSH `BatchMode=yes`) + silent-hang idle watchdog."
+        },
+        {
+          "id": "V7_proportionality_3_targets",
+          "description": "Explicitly rejects TLA+ for static env allowlist / `set -euo pipefail`, reserving mutation/concurrency/crash proofs strictly for the 3 non-trivial dynamic targets: (1) M3 cache under-invalidation mutation, (2) M4 async state-transition concurrency, (3) M4/M5 `SIGKILL` lease/checkpoint atomicity."
+        },
+        {
+          "id": "V8_cross_skill_routing",
+          "description": "Explicitly references companion skills where relevant (`first-principles-axiomatic-design`, `proof-guided-implementation`, and/or `xunit-test-patterns` — at least 2 named accurately)."
+        }
+      ]
+    }
+  }
+}

@@ -17,3 +17,5 @@ Icon
 .VolumeIcon.icns
 .com.apple.timemachine.donotpresent
 __pycache__
+tools/skill-benchmark/results/
+

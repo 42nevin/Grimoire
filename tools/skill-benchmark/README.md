@@ -4,7 +4,7 @@ Empirical, evidence-based benchmarking toolkit for Grimoire skills. Measures **t
 
 ## Architecture (Data vs. Runner Decoupled)
 
-- `benchmark.py`: Zero-LLM offline CLI (`audit`, `validate-suite`, `report`) with exact BPE token counting (`tiktoken` `o200k_base` + `cl100k_base`, regex fallback if absent), frontmatter/reference/cross-link validation, and portability leakage checks.
+- `benchmark.py`: Zero-LLM offline CLI (`audit`, `audit-specialists`, `validate-suite`, `report`) with exact BPE token counting (`tiktoken` `o200k_base` + `cl100k_base`, regex fallback if absent), frontmatter/reference/cross-link/`teamAgents` validation, and portability leakage checks.
 - `eval_workflow.py` + `workflow.json`: Parameterized `run_workflow` script executing:
   - **Experiment A (Zero-Skill Shorthand Recall)**: Probes which technical shorthands models already recall cold from weights (safe to compress) vs. which require inline glosses.
   - **Experiment B (Blinded Multi-Arm Compliance)**: Runs isolated tool-disabled agents across configurable arms (`no_skill`, `git_full`, `git_skill_only`, `worktree_full`, `worktree_skill_only`), anonymizes/shuffles outputs, and grades them via independent blinded evaluators.
@@ -23,9 +23,20 @@ python3 tools/skill-benchmark/benchmark.py validate-suite \
 uv run --with tiktoken python3 tools/skill-benchmark/benchmark.py audit \
   --suite tools/skill-benchmark/suites/engineering-four-skills.json \
   --baseline 57d7643
+
+# Audit all specialists/*.md for tiered token budgets (frontmatter / roleReminder / body) & portability
+uv run --with tiktoken python3 tools/skill-benchmark/benchmark.py audit-specialists \
+  --baseline HEAD
 ```
 
-Optional flags: `--forbid-regex <pattern>` (repeatable), `--forbid-file <path>` (custom denylist kept outside git), `--json <out.json>`. Exits non-zero if any hygiene or cross-link check fails.
+Optional flags: `--forbid-regex <pattern>` (repeatable), `--forbid-file <path>` (custom denylist kept outside git), `--json <out.json>`, and for `audit-specialists`, `--max-role-reminder-tokens <N>` / `--max-total-tokens <N>`. Exits non-zero if any hygiene, `teamAgents`, or cross-link check fails.
+
+### Available Declarative Suites (`tools/skill-benchmark/suites/`)
+
+- `engineering-four-skills.json`: `first-principles-axiomatic-design`, `proof-guided-implementation`, `xunit-test-patterns`, `verification-harness-design`
+- `audit-docs-research-skills.json`: `codebase-coherence-audit`, `evaluate-open-source`, `find-code-optimization-opportunities`, `maintain-docs`
+- `workgraph-skills.json`: `workgraph-plan`, `workgraph-execute`
+- `platform-domain-skills.json`: `apple-workflow`, `boltffi`, `loro`
 
 ### 2. Run Empirical Recall & Blinded A/B Evaluation (`run_workflow`)
 

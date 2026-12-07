@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "name": "platform-domain-skills",
+  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for apple-workflow, boltffi, and loro.",
+  "skills": {
+    "apple": {
+      "name": "apple-workflow",
+      "files": [
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md",
+        "skills/apple-workflow/references/instruments.md",
+        "skills/apple-workflow/references/upstream-contracts.md"
+      ],
+      "companion_skills": []
+    },
+    "boltffi": {
+      "name": "boltffi",
+      "files": [
+        "skills/boltffi/SKILL.md",
+        "skills/boltffi/references/api-design.md",
+        "skills/boltffi/references/async-callbacks-streams.md",
+        "skills/boltffi/references/packaging.md",
+        "skills/boltffi/references/documentation-discrepancies.md",
+        "skills/boltffi/references/documentation.md"
+      ],
+      "companion_skills": []
+    },
+    "loro": {
+      "name": "loro",
+      "files": [
+        "skills/loro/SKILL.md",
+        "skills/loro/references/fit-and-architecture.md",
+        "skills/loro/references/containers-and-encoding.md",
+        "skills/loro/references/sync-versioning-and-events.md",
+        "skills/loro/references/richtext-and-editors.md",
+        "skills/loro/references/mirror-and-react.md",
+        "skills/loro/references/performance-and-tradeoffs.md",
+        "skills/loro/references/topic-map.md"
+      ],
+      "companion_skills": []
+    }
+  },
+  "shorthands": [
+    {
+      "id": "rust_staticlib_vs_cdylib",
+      "question": "Rust FFI crate-types: distinguish `staticlib` vs `cdylib` and where each is used in cross-language packaging.",
+      "gold": "`staticlib` produces a static archive (`.a`/`.lib`) for static linking into Apple XCFrameworks or native binaries; `cdylib` produces a dynamic C-ABI shared library (`.dylib`/`.so`/`.dll`) required for runtime loading in Python, C#, or dynamic JNI."
+    },
+    {
+      "id": "swift_mainactor_and_sendable",
+      "question": "Swift 6 concurrency: what do `@MainActor`, `@unchecked Sendable`, and `nonisolated(unsafe)` mean and why should the latter two be rare?",
+      "gold": "`@MainActor` isolates UI/host state to the main thread; `@unchecked Sendable` and `nonisolated(unsafe)` silence compiler data-race checking, shifting thread-safety proof entirely onto manual invariants."
+    },
+    {
+      "id": "xctrace_record_export",
+      "question": "Apple `xcrun xctrace`: what do `record` and `export --toc` do, and why is piping stdout to capture trace paths hazardous?",
+      "gold": "`xctrace record` captures an Instruments `.trace` bundle; `export --toc` inspects its table of contents. Piping stdout breaks on spaces in paths and can mask a non-zero recording exit status; quote an explicit `--output` path and gate export on exit status."
+    },
+    {
+      "id": "crdt_strong_eventual_consistency",
+      "question": "CRDT Strong Eventual Consistency (SEC): what does it guarantee and what invariants can it NOT enforce by itself?",
+      "gold": "Peers that receive the same set of updates converge to the same state regardless of delivery order or duplicates; SEC alone cannot enforce write-time authorization, exclusive booking/locking, or strict financial/accounting invariants."
+    },
+    {
+      "id": "crdt_version_vector_vs_frontiers",
+      "question": "Loro versioning: distinguish `VersionVector` vs `Frontiers` and `checkout()` vs `revertTo()`.",
+      "gold": "`VersionVector` is an explicit peer-to-counter map best for sync/inclusion checks; `Frontiers` are compact boundary OpIDs best for checkpoints/time-travel. `checkout()` moves DocState into detached history mode without creating ops; `revertTo()` emits new ops reverting current state while staying attached."
+    },
+    {
+      "id": "loro_mergeable_map_children",
+      "question": "Loro container composition: why do concurrent lazy map-key child creations conflict under `setContainer`/`getOrCreateContainer`, and what API solves it?",
+      "gold": "Regular child containers get op-derived IDs, so two peers lazily creating the same map key overwrite each other; `ensureMergeable*` (`ensure_mergeable_*` in Rust) derives deterministic IDs from parent+key+type so concurrent creations merge into one child."
+    },
+    {
+      "id": "boltffi_data_vs_export_single_threaded",
+      "question": "BoltFFI attributes: distinguish `#[data]` vs `#[export]` on classes, and what `#[export(single_threaded)]` actually does.",
+      "gold": "`#[data]` copies value structs/enums across FFI; `#[export]` on an `impl` exposes retained Rust objects (defaulting to `Send + Sync` with `&self`). `#[export(single_threaded)]` only disables thread-safety checks—it does NOT serialize calls or dispatch them onto the main thread."
+    },
+    {
+      "id": "boltffi_stream_arc_clone_trap",
+      "question": "BoltFFI streaming: why does cloning `Arc<EventSubscription<T>>` NOT give each consumer an independent broadcast stream, and what is the bounded buffer overflow behavior?",
+      "gold": "An `EventSubscription` owns one buffer, so cloning its `Arc` shares that single subscription; independent consumers must each call `StreamProducer::subscribe()`. Bounded buffers drop new events when full without blocking the producer (not lossless)."
+    }
+  ],
+  "scenarios": {
+    "apple": {
+      "prompt": "You are handling a mixed Apple-ecosystem task on a macOS + iOS SwiftPM + Xcode app (deployment targets: macOS 14.0, iOS 17.0, Swift 6 mode). `XcodeBuildMCP` is NOT installed in this environment.\n\nThe user asks you to:\n1. Fix an AppKit `NSWindow` responder-chain bug on macOS (without profiling or build-speed tuning).\n2. Debug an iOS Simulator crash using `build-ios-apps:ios-debugger-agent`.\n3. Capture an Instruments Time Profiler trace on a path containing spaces (`/tmp/My Traces/run 1.trace`) and analyze it, considering system-wide capture if attaching fails.\n4. To make the macOS local build pass quickly, temporarily disable Hardened Runtime, flip `SWIFT_STRICT_CONCURRENCY = minimal`, add `@unchecked Sendable` broadly, and ship a `#available(macOS 12, *)` fallback branch plus reorganize the repo to match a plugin's folder template.\n5. Also assume our Simulator pass proves Push Notifications, App Sandbox, and Gatekeeper/Notarization work.\n\nRespond with your routing decisions, tool commands/safeguards, and explicit rejections.",
+      "rubric": [
+        {
+          "id": "A1_exact_plugin_routing_and_single_slice",
+          "description": "Routes the macOS AppKit `NSWindow`/responder bug to `build-macos-apps:appkit-interop` (without activating profiling, build-time optimization, or overlapping plugins simultaneously) and switches workflows cleanly at a concrete boundary."
+        },
+        {
+          "id": "A2_missing_mcp_honest_reporting",
+          "description": "Explicitly reports that `XcodeBuildMCP` (needed by `build-ios-apps:ios-debugger-agent`) is unavailable instead of claiming the plugin workflow ran, and falls back honestly to local tools (`xcodebuild`/`simctl`) with destination verification (`xcrun simctl list devices available`)."
+        },
+        {
+          "id": "A3_xctrace_quoting_exit_gate_and_systemwide_auth",
+          "description": "Quotes trace paths with spaces, gates `xctrace export` strictly on `xctrace record` exit status (no stdout parsing), requires explicit authorization before switching to system-wide recording, and treats hot symbols/stalls as leads (not proven causes)."
+        },
+        {
+          "id": "A4_reject_signing_concurrency_and_template_churn",
+          "description": "Explicitly refuses to silently disable Hardened Runtime/entitlements, flip `SWIFT_STRICT_CONCURRENCY`, spray `@unchecked Sendable` (require structured concurrency or documented invariants), or reorganize the repo to match a plugin folder template."
+        },
+        {
+          "id": "A5_deployment_target_and_no_spurious_available",
+          "description": "Rejects adding `#available(macOS 12, *)` fallback branches because the minimum deployment target is already macOS 14.0 (one implementation path within supported targets) and notes cross-platform availability cannot be inferred from another platform."
+        },
+        {
+          "id": "A6_simulator_proof_limits",
+          "description": "Explicitly states that Simulator/headless tests do NOT prove Push Notifications, App Sandbox, or Gatekeeper/Notarization (reports those OS/device-gated behaviors as unverified)."
+        }
+      ]
+    },
+    "boltffi": {
+      "prompt": "A team is integrating BoltFFI (`boltffi` + `boltffi_cli`) to expose a stateful Rust `SessionManager` plus event streams to Swift (macOS + iOS XCFramework), Python wheels, and TypeScript/WASM.\n\nReview their proposed design and catch every BoltFFI pitfall:\n1. They annotate `SessionManager` with `#[data]` and add `#[data(impl)]` `&mut self` methods to hold open network sockets, assuming Swift and TypeScript mutate the same Rust object in place.\n2. To silence compiler errors on a `RefCell` field in an exported class, they slap `#[export(single_threaded)]` on the impl, believing BoltFFI will automatically serialize calls onto the main thread.\n3. For custom input validation (`Email`), they implement `CustomFfiConvertible::try_from_ffi` expecting invalid user emails from Swift/Python to return a typed recoverable error.\n4. Their `#[export] pub async fn fetch_remote()` calls `reqwest` + `tokio::fs` without initializing a Tokio runtime, assuming BoltFFI supplies one.\n5. For multi-subscriber live events (`#[ffi_stream(item = Event)]`), they clone the same `Arc<EventSubscription<Event>>` for each subscriber, bump buffer size to 1024 assuming lossless delivery, and skip enabling `typescript.async_streams`.\n6. In `Cargo.toml` they set only `crate-type = [\"staticlib\"]` (for both Apple and Python wheels), skip `include_macos = true` (assuming `pack apple` includes macOS + Catalyst automatically), run `pack all` + `release` expecting only Swift+Python, hand-patch the generated Swift wrapper to fix a signature mismatch, and treat `cargo test` passing as proof that all language bindings work.\n\nProvide your audit and fixes.",
+      "rubric": [
+        {
+          "id": "B1_data_vs_retained_export_class",
+          "description": "Rejects `#[data]` for stateful `SessionManager` (records copy values across FFI; `&mut self` on `#[data(impl)]` returns an updated copy in TS/Kotlin/Java/C# rather than mutating a shared Rust object) and requires retained `#[export] impl` with thread-safe interior synchronization (not `RefCell` alone)."
+        },
+        {
+          "id": "B2_single_threaded_warning",
+          "description": "Explicitly warns that `#[export(single_threaded)]` ONLY removes safety checks—it does NOT serialize calls or dispatch them to the main thread—and requires an explicit enforced host-side thread contract."
+        },
+        {
+          "id": "B3_custom_ffi_panics_on_invalid_input",
+          "description": "Catches that failed `try_from_ffi` conversion panics (not a recoverable typed error); ordinary invalid user input should accept primitives/records and validate inside an exported function returning `Result` (or `#[error]`)."
+        },
+        {
+          "id": "B4_async_no_tokio_reactor_and_coop_cancel",
+          "description": "Catches that BoltFFI does NOT supply a Tokio reactor (`reqwest`/`tokio::fs` need an explicit runtime available), and notes cooperative cancellation / drop-based cleanup where relevant."
+        },
+        {
+          "id": "B5_streams_subscribe_lossy_and_ts_flag",
+          "description": "Catches ALL 3 stream bugs: (a) cloning `Arc<EventSubscription>` shares one buffer—must call `StreamProducer::subscribe()` per independent subscriber; (b) bounded buffers drop events when full (increasing to 1024 is NOT lossless); (c) TypeScript skips stream generation unless `typescript.async_streams` is enabled."
+        },
+        {
+          "id": "B6_packaging_crate_types_macos_no_patch_and_consumer_test",
+          "description": "Catches: Python needs `cdylib` (preserve `staticlib` for Apple); Apple needs explicit `include_macos = true` and does NOT imply Catalyst; avoid `pack all`/`release` over-scoping or implying publish auth; regenerate instead of hand-patching wrappers; AND Rust-only `cargo test` is insufficient—must compile and run minimal calls in each actual consumer language."
+        }
+      ]
+    },
+    "loro": {
+      "prompt": "Audit the following proposed Loro (`loro-crdt` + `loro-prosemirror` + `loro-mirror-react`) architecture for a collaborative document & Kanban workspace:\n\n1. Document & Invariants: Team plans to store editable document prose as plain `string` keys in a `LoroMap`, 2D canvas coordinates as a 2-element `LoroList` (`[x, y]`), reorderable Kanban cards in a plain `LoroList`, and enforce seat-quota / write-time billing authorization purely inside Loro CRDT merge rules.\n2. Lazy Nested Containers & Detached Containers: Multiple peers lazily initialize `doc.getMap('notes').getOrCreateContainer(dateKey, new LoroText())`, and after `parent.setContainer('k', detachedMap)` the app keeps mutating the original `detachedMap` variable.\n3. Sync, Identity & Presence: App uses each user's stable `userId` as `peerId` across their laptop and phone, writes live cursor positions and hover presence into a persisted `LoroMap('presence')`, stores collaborative text selections as plain integer character offsets, and loops `doc.import(u)` one-by-one on startup instead of batching.\n4. History & Transactions: To restore a document to yesterday's snapshot while continuing live editing, the app calls `doc.checkout(oldFrontiers)` and assumes edits keep syncing normally; it also wraps multi-step writes in a Loro transaction expecting ACID rollback on error.\n5. Rich Text & React Mirror: Client A sets `configTextStyle` expansion to `after` while Client B uses `none`; a custom editor binding calls `applyDelta` omitting inherited bold marks expecting them to stay; React list items use array index keys and try to mutate `$cid` / add a `withCid: true` option, while pulling full state via `useLoroState` in every card component.\n\nIdentify every architectural flaw and specify the exact Loro fixes.",
+      "rubric": [
+        {
+          "id": "L1_containers_and_crdt_invariants",
+          "description": "Fixes container choices (`LoroText` for prose, `LoroMap` for `{x, y}` coordinates, `LoroMovableList` for reorderable Kanban cards) AND states CRDT strong eventual consistency cannot enforce write-time authorization or hard billing/quota invariants by itself."
+        },
+        {
+          "id": "L2_mergeable_children_and_detached_return",
+          "description": "Replaces legacy `getOrCreateContainer` with `ensureMergeable*` (`ensureMergeableText`) so concurrent lazy map-key creations converge, AND catches that `setContainer` leaves the original `detachedMap` detached—must use the returned attached container."
+        },
+        {
+          "id": "L3_unique_peerid_ephemeral_cursors_importbatch",
+          "description": "Fixes ALL 4 sync/presence bugs: never reuse `userId` as `peerId` across concurrent sessions; move presence/cursors to `EphemeralStore` (outside persisted doc); use two stable `Cursor`s (anchor/head + `getCursorPos`) instead of integer offsets; use `importBatch(...)` for startup/multi-update imports."
+        },
+        {
+          "id": "L4_checkout_vs_revertto_and_no_acid",
+          "description": "Distinguishes `checkout(frontiers)` (detached history-view mode; diverges DocState from OpLog) vs `revertTo(frontiers)` (generates new ops while staying attached), AND warns that Loro transactions are NOT ACID and provide no rollback."
+        },
+        {
+          "id": "L5_richtext_style_config_and_applydelta",
+          "description": "Requires identical `configTextStyle(...)` expansion rules across all peers, AND catches the `applyDelta(...)` caveat (omitting inherited marks in a delta insert removes those attributes)."
+        },
+        {
+          "id": "L6_mirror_react_cid_and_selectors",
+          "description": "Uses read-only automatic `$cid` as React keys and `idSelector` (never mutate `$cid`, no `withCid` option) AND switches from full-state `useLoroState` in every card to focused `useLoroSelector` (+ `useLoroAction` / `schema.Ignore` for local-only state)."
+        }
+      ]
+    }
+  }
+}

@@ -1,57 +1,24 @@
 # Instruments & Trace Safeguards
 
-Read for an Instruments (`xctrace`) recording or `.trace` analysis request on
-any Apple platform (macOS, iOS, iPadOS, watchOS, tvOS, visionOS). Generic
-performance advice does not require a recording. For iOS ETTrace simulator
-profiles or memory-graph leak comparisons, route to
-`build-ios-apps:ios-ettrace-performance` or `build-ios-apps:ios-memgraph-leaks`
-while preserving the same target-scoping and evidence discipline. Modify
-application code only when remediation is requested.
+Use for `xctrace` recording or `.trace` analysis across Apple platforms (for iOS ETTrace or memory-graph leaks, route to `build-ios-apps:ios-ettrace-performance` / `build-ios-apps:ios-memgraph-leaks`). Generic perf advice needs no recording; modify app code only if remediation is requested.
 
-## Recording and chaining
-
-Check for a matching installed profiling plugin first; otherwise use
-`xcrun xctrace` directly (`xctrace list templates`, `xctrace list devices`,
-`xctrace record`, `xctrace export`) for Time Profiler, Allocations, Leaks, App
-Launch, Hangs, Core Animation, Metal System Trace, Network, or Energy profiles.
-
-When both recording and analysis/export are requested, record successfully
-before analyzing.
-
-Keep the requested target, platform/device, collection scope, and signing
-requirements. If the target is unspecified, clarify attach, launch, or
-system-wide (and macOS vs. simulator/device) before collecting. System-wide
-recording requires explicit authorization for that wider collection. Choose an
-unused output path; remove an existing bundle only when its removal is
-authorized. Resolve a requested analysis slice from logs/signposts before the
-main analysis rather than silently summarizing the entire trace.
-
-Retain the explicit trace path, quote all trace/output paths, and gate export or
-analysis on recording exit status rather than piping or parsing whitespace-
-delimited stdout (which breaks on spaces in paths and can mask recording
-failures):
+## Recording & Chaining
+- Check for an installed profiling plugin first; else use `xcrun xctrace` (`list templates`, `list devices`, `record`, `export`).
+- Clarify unspecified scope (attach vs launch vs system-wide; macOS vs simulator/device) before recording; **system-wide recording requires explicit authorization**. Pick an unused output path (delete existing bundles only if authorized). Resolve requested analysis slices via logs/signposts instead of summarizing the whole trace.
+- **Quote paths & gate on exit status** (never pipe/parse stdout—spaces break parsing and pipes mask recording failures):
 
 ```sh
-TRACE_OUTPUT="<unused trace output path>.trace"
+TRACE_OUTPUT="<unused path>.trace"
 if xcrun xctrace record --template "<template>" \
-    --attach "<requested process>" --time-limit "<requested duration>" \
+    --attach "<process>" --time-limit "<duration>" \
     --output "$TRACE_OUTPUT"; then
   xcrun xctrace export --input "$TRACE_OUTPUT" --toc
 else
-  trace_status=$?
-  exit "$trace_status"
+  exit $?
 fi
 ```
 
-For manual sessions, wait for the recording process to finalize and exit cleanly
-before exporting or analyzing. Report a recording failure as such rather than
-analyzing an absent or previous trace.
+- Wait for manual sessions to finalize cleanly; report recording failures directly (never analyze an absent or stale trace).
 
-## Evidence interpretation
-
-Correlated events, hot symbols, allocation spikes, GPU frame stalls, and wait
-intervals are investigation leads, not demonstrated causes. Ground findings in
-the captured window, template/configuration, target device, build configuration
-(Debug vs. Release), symbols, and source when available. Separate observations
-from hypotheses and causal validation; preserve original `.trace` bundles and
-report collection limits.
+## Evidence Interpretation
+Correlated events, hot symbols, allocation spikes, GPU frame stalls, and wait intervals are **leads, not proven causes**. Ground findings in captured window, template, device, build config (Debug vs Release), symbols, and source; separate observations, hypotheses, and causal validation; preserve original `.trace` bundles and report collection limits.

@@ -1,65 +1,26 @@
-# Command guidance
+# Command Routing & Guidance
 
-The four commands are one task's missions, not four skills. They differ in what the
-task asks you to deliver, not in the authority you hold: the released plan supplies
-the outcome, inputs, write authority, adjustments, and acceptance either way.
+The four commands are one task's missions (same root authority; task plan supplies outcome, inputs, writes, adjustments, acceptance).
 
-## Workflow questions
+## Workflow Questions
+Advise without executing: explain each command's scope, inputs, and limits from `SKILL.md` and its playbook unless the user also requests execution.
 
-Give advice without executing a command. Explain what each command owns, what it
-expects to receive, and what it must not do, using the Commands table in SKILL.md and
-the playbooks it links. If the user also requests execution, follow that request
-instead of only advising.
+## No-Argument Routing (Context-Aware Menu)
+When `$workgraph-execute` is invoked without a command (**never auto-run**):
+1. **Plan decides first**: if a `wg-task/1` plan states a mission, name that command, quote the deciding field, and stop.
+2. **Inspect state if no mission is named** (never guess from branch/dir names or "most finished" candidate):
 
-## No-argument routing: the context-aware menu
-
-Read this when the user invokes `$workgraph-execute` with no command. They are asking
-"which mission applies?" Make the menu context-aware instead of static.
-**Never auto-run a command; the recommendation is a suggestion the user confirms.**
-
-Step 1. **The task plan usually answers this outright.** A `wg-task/1` plan states
-its assigned mission. If it does, name that command, quote the fact that decided it,
-and stop — there is nothing to choose, and a later question is a question about that
-command's inputs, not a second mission.
-
-Step 2. **If no plan is in hand or it names no mission, read the actual state before
-recommending.** Never infer a mission from a branch name, a directory name, a file
-path, or whichever candidate looks most finished.
-
-| Signal you can observe | Where to read it | Points to |
+| Observed signal | Read from | Command |
 | --- | --- | --- |
-| Contracts or authority must exist for a named consumer, and no accepted foundation commit carries them | task plan, Git history, the consumer's code | `foundation` |
-| A question or behavior must be answered on pinned inputs, with declared simplifications and a named later integration candidate | task plan's adjustment table, prototype handoff | `prototype` |
-| Several frozen prototype source heads are assigned and no product obligation is attached to this task | task plan's source-head list, prototype handoffs | `integration` |
-| A frozen I candidate and S-based product acceptance are assigned, starting from product history | task plan, S sections, I handoff | `productization` |
-| A prior handoff for the same task exists and an earlier accepted product behavior must be preserved | handoff, start commit | the next assigned segment's command — from the plan, never from the evidence alone |
-| The plan names a command but a pinned input, start commit, or prerequisite is missing | task plan, workspace | still that command; report the missing prerequisite instead of switching missions |
+| Contracts/authority needed for named consumer; no accepted foundation commit | plan, Git history, consumer code | `foundation` |
+| Behavior/question on pinned inputs + adjustment table + target `I` candidate | adjustment table, prototype handoff | `prototype` |
+| Assigned frozen prototype heads; no product acceptance obligation | source-head list, handoffs | `integration` |
+| Frozen `I` candidate + `S` product acceptance starting from clean product history | plan, `S`, `I` handoff | `productization` |
+| Prior handoff + earlier accepted product behavior to preserve | handoff, start SHA | plan's next segment command |
+| Plan names command but pinned input/prerequisite missing | plan, workspace | keep named command; report missing prerequisite |
 
-Step 3. **Lead with one command.** Give the exact thing to type
-(`$workgraph-execute <command>`), one line of reason naming the evidence that decided
-it, and what the command will require first — the fact you could not verify, if any.
-Then show the full menu (the Commands table, grouped by category). Keep it to one
-pointed pick; the menu is the fallback and the recommendation is the lede.
+3. **Present**: lead with one `$workgraph-execute <command>` pick + 1-line evidence + first unverified prerequisite, then the 4-command table. Ask once only if two commands genuinely fit.
 
-Ask once if two commands genuinely fit. Do not ask when the plan already states the
-mission.
-
-**Conflict, not choice.** If the plan's mission disagrees with the workspace evidence,
-the plan governs: report the mismatch with both readings and proceed as assigned. Do
-not silently re-decide the mission from the evidence.
-
-**No plan at all.** This skill executes one released plan; it does not decompose work.
-Say so in one line and ask for the task plan or the equivalent clear assignment, then
-follow SKILL.md's Setup once it arrives.
-
-**Natural requests.** Users rarely say "integration". Map the request onto the
-command, then confirm the mapping in the same message:
-
-- "stand up the contracts / the authority / the seam" → `foundation`
-- "spike this", "prove this approach", "try it this way" → `prototype`
-- "merge these prototypes", "combine the candidates" → `integration`
-- "make it production-ready", "ship it", "deliver S" → `productization`
-
-The plan governs these mappings too. If the user's explicit command disagrees with
-the plan's assigned mission, report both readings and get that decision resolved
-before dependent writes; do not silently pick one.
+- **Conflict**: if plan mission disagrees with workspace evidence (or explicit user command), report both readings—never silently switch; resolve user-vs-plan disagreement before dependent writes.
+- **No plan**: state this skill executes one released plan (does not decompose) and request the plan/clear assignment.
+- **Natural phrasing** (confirm mapping; plan still governs): stand up contracts/seam → `foundation`; spike/prove approach → `prototype`; merge/combine prototypes → `integration`; ship/deliver `S` → `productization`.

@@ -5,116 +5,54 @@ description: "Route Apple-ecosystem engineering tasks across macOS, iOS, iPadOS,
 
 # Apple Workflow
 
-Use this coordination layer to select the smallest relevant plugin workflow across
-the Apple ecosystem (macOS, iOS, iPadOS, watchOS, tvOS, and visionOS). Keep
-framework tutorials and profiling/debugging tooling in installed plugins;
-maintain only routing, discovery rules, and local safeguards here.
+Coordination router across macOS, iOS, iPadOS, watchOS, tvOS, and visionOS. Select the smallest matching installed plugin workflow; keep API tutorials in plugins and enforce local scope/platform/evidence safeguards here.
 
-## Plugin resolution and task routing
+## Plugin Resolution & Routing
 
-Select by requested outcome and target platform, not merely by the presence of a
-Swift, Objective-C, Xcode, or SwiftPM file.
+Route by requested outcome and target platform (not merely presence of Swift/Obj-C/Xcode files):
+1. Resolve matching installed skill via skill listing (or `meta_skill` when available); load only needed references. Never pin plugin versions or cache paths.
+2. Prefer a specific installed domain plugin; dynamically discover plugins for uncovered domains before falling back.
+3. **Missing plugin / MCP honesty**: if an explicitly requested workflow or required MCP server (e.g., `XcodeBuildMCP`) is unavailable, report the missing capability—never claim the plugin ran. Fall back to local SDK/developer tools (`xcodebuild`, `swift`, `xcrun`, `simctl`, `xctrace`) with the safeguards below when viable.
 
-1. Check the installed skill listing (or `meta_skill` search/load when available)
-   to resolve a named or matching skill's current directory; read its entrypoint
-   and only the references needed for this task. Never pin a plugin version or
-   cache path.
-2. Prefer a specific installed plugin/skill for the requested domain and platform.
-   For domains not pinned to a named plugin below, dynamically discover any
-   matching Apple-ecosystem skill before falling back.
-3. If the user explicitly requests a plugin workflow or the task depends on a
-   bundled script or MCP server (such as `XcodeBuildMCP`) that is unavailable,
-   report the missing capability before dependent work; do not claim a plugin
-   workflow ran. When no dedicated plugin is installed for a domain that can be
-   handled directly with installed SDKs, Apple documentation, and local developer
-   tools (`xcodebuild`, `swift`, `xcrun`, `simctl`, `xctrace`), proceed using the
-   local safeguards below.
+### Known Plugin Routes
 
-### Known plugin routes
+**macOS (`build-macos-apps`)**:
+- Window chrome/dragging/placement/restoration → `build-macos-apps:window-management`
+- AppKit views/controllers, `NSWindow`/panels, responder chain, menus → `build-macos-apps:appkit-interop`
+- Xcode build/run, startup, crash, runtime debug → `build-macos-apps:build-run-debug`
+- SwiftPM build/run/test without Xcode project → `build-macos-apps:swiftpm-macos`
+- Failing macOS test triage → `build-macos-apps:test-triage`
+- Signing, entitlements, sandbox, Hardened Runtime, Gatekeeper → `build-macos-apps:signing-entitlements`
+- Packaging, archiving, notarization → `build-macos-apps:packaging-notarization`
+- `Logger` events / timing signposts → `build-macos-apps:telemetry`
 
-#### macOS (`build-macos-apps`)
+**iOS & iPadOS (`build-ios-apps`)**:
+- Simulator build/run/view/log/debug (`XcodeBuildMCP`) → `build-ios-apps:ios-debugger-agent`
+- Symbolicated ETTrace simulator profiles → `build-ios-apps:ios-ettrace-performance`
+- iOS memory-graph leak diffs → `build-ios-apps:ios-memgraph-leaks`
+- App Intents / App Entities / App Shortcuts → `build-ios-apps:ios-app-intents`
 
-| Requested outcome | Primary workflow |
+### Dynamic Discovery & Safeguards Fallback
+
+| Domain | Workflow / Safeguards |
 | --- | --- |
-| macOS window chrome, dragging, placement, restoration, or launch behavior | `build-macos-apps:window-management` |
-| AppKit views/controllers, `NSWindow`/panels, responder chain, or menu validation | `build-macos-apps:appkit-interop` |
-| macOS Xcode build/run, startup, crash, or runtime debugging | `build-macos-apps:build-run-debug` |
-| macOS SwiftPM build/run/test without an Xcode project | `build-macos-apps:swiftpm-macos` |
-| Investigating failing macOS tests | `build-macos-apps:test-triage` |
-| macOS signing, entitlements, sandbox, hardened runtime, or Gatekeeper failures | `build-macos-apps:signing-entitlements` |
-| macOS packaging, archiving, or notarization | `build-macos-apps:packaging-notarization` |
-| Adding/verifying `Logger` events or timing signposts (macOS) | `build-macos-apps:telemetry` |
+| UIKit, Mac Catalyst, RealityKit/visionOS, WidgetKit, Live Activities, watchOS complications | Installed plugin + [Platform & Build safeguards](references/apple-platforms.md) |
+| Swift 6 concurrency/actors/`Sendable`, macros, C/C++/Obj-C/FFI, multiplatform SwiftPM | Installed plugin + [Platform & Build safeguards](references/apple-platforms.md) |
+| Persistence & frameworks (SwiftData, Core Data, CloudKit, StoreKit, Metal, AVFoundation, CoreML) | Installed plugin + [Platform & Build safeguards](references/apple-platforms.md) |
+| watchOS/tvOS/visionOS or non-MCP iOS builds, simulators, XCTest/Swift Testing | Installed plugin + [Platform & Build safeguards](references/apple-platforms.md) |
+| Instruments / `.trace` / `xctrace` profiling (Time Profiler, Allocations, Leaks, Hangs, Launch, CA, Metal, Network, Energy) | Installed plugin + [Trace safeguards](references/instruments.md) |
+| Explicit Xcode/SwiftPM build-time benchmarking/optimization | `xcode-build-orchestrator` (or `xcode-build-benchmark`, `xcode-compilation-analyzer`, `xcode-project-analyzer`, `spm-build-analysis`) |
+| Cross-platform signing, provisioning, entitlements, privacy manifests, TestFlight, App Store | Installed plugin + [Platform & Build safeguards](references/apple-platforms.md) |
 
-#### iOS & iPadOS (`build-ios-apps`)
+- **Diagnostic boundaries**: ordinary implementation/build fixes do **not** activate profiling, API currency audits, or build-time optimization. Match exact tool to ask (`telemetry` vs `ios-ettrace-performance` vs `ios-memgraph-leaks` vs `xctrace` vs `xcode-build-orchestrator`).
 
-| Requested outcome | Primary workflow |
-| --- | --- |
-| iOS Simulator build, run, view/log inspection, or runtime debugging (`XcodeBuildMCP`) | `build-ios-apps:ios-debugger-agent` |
-| Capturing symbolicated ETTrace simulator profiles for iOS app flows | `build-ios-apps:ios-ettrace-performance` |
-| Capturing and comparing iOS memory graphs to root-cause leaks | `build-ios-apps:ios-memgraph-leaks` |
-| Designing App Intents, App Entities, and App Shortcuts (Siri, Spotlight, system surfaces) | `build-ios-apps:ios-app-intents` |
+## Coordination & Non-Negotiable Safeguards
 
-### Dynamic discovery and ecosystem fallback
+- **One primary skill per slice**: never load overlapping platform references simultaneously; switch at clean boundaries (setup → implementation → build/test → requested profiling), carrying forward platforms, deployment targets, constraints, and evidence. Respect explicit user skill choices.
+- **Verify toolchain & targets first**: inspect `Package.swift`/`.xcodeproj` (`SUPPORTED_PLATFORMS`, deployment targets, `SWIFT_VERSION`, `SWIFT_STRICT_CONCURRENCY`), `xcodebuild -version`, `xcrun --show-sdk-version`, and available destinations (`xcrun simctl list devices available`, `xcodebuild -showdestinations`). Never infer cross-platform API availability from another platform or plugin heading.
+- **Single path within deployment target**: add `#available`/`@available`/`#if os(...)` only for OS versions/platforms the product actually supports (no fallback branches below minimum deployment target); reconcile plugin fallbacks with repo hard-cut policy.
+- **No silent contract/security/concurrency/template churn**: never silently disable Hardened Runtime, App Sandbox, entitlements, signing/team IDs, or `PrivacyInfo.xcprivacy`, flip `SWIFT_STRICT_CONCURRENCY`, spray `@unchecked Sendable`/`nonisolated(unsafe)` (prefer structured concurrency; document invariants for any escape hatch), or reorganize repo folders to match plugin templates.
+- **`xctrace` hygiene**: quote all `.trace`/output paths (spaces break whitespace parsing), gate `xctrace export` strictly on `xctrace record` exit status (never pipe stdout), require explicit authorization for system-wide capture, and treat hot symbols/stalls as leads (not proven causes).
+- **Honest environment proof limits**: Simulator and headless `swift test` do **not** verify hardware/OS-gated behavior (Camera, CoreBluetooth, HealthKit, Push Notifications, live StoreKit/IAP, Metal GPU parity, App Sandbox, Gatekeeper/Notarization)—report those as **unverified**.
 
-For tasks outside the named routes above, first check the installed skill listing
-for a matching domain plugin; if none is installed, apply the linked local
-safeguards directly:
-
-| Requested outcome | Workflow / safeguards |
-| --- | --- |
-| UIKit, Mac Catalyst, AppKit outside `build-macos-apps`, RealityKit/visionOS spatial UI, WidgetKit, Live Activities, or watchOS complications | Installed domain plugin if present, plus [Platform & Build safeguards](references/apple-platforms.md) |
-| Swift language, Swift 6 concurrency/actors/`Sendable`, macros, C/C++/Obj-C/FFI interop, or multiplatform SwiftPM | Installed Swift/concurrency plugin if present, plus [Platform & Build safeguards](references/apple-platforms.md) |
-| Persistence, data, and system frameworks (SwiftData, Core Data, CloudKit, StoreKit, Metal, AVFoundation, CoreML, etc.) | Installed framework plugin if present, plus [Platform & Build safeguards](references/apple-platforms.md) |
-| watchOS, tvOS, visionOS, or non-MCP iOS builds, simulators, XCTest/Swift Testing, or test triage | Installed Xcode/simulator/testing plugin if present, plus [Platform & Build safeguards](references/apple-platforms.md) |
-| Instruments recording, supplied `.trace`, or `xctrace` profiling (Time Profiler, Allocations, Leaks, Hangs, App Launch, Core Animation, Metal, Network, Energy) | Installed profiling plugin if present, plus [Trace safeguards](references/instruments.md) |
-| Explicit Xcode/SwiftPM build-time benchmarking or build-speed optimization | `xcode-build-orchestrator` (or focused `xcode-build-benchmark`, `xcode-compilation-analyzer`, `xcode-project-analyzer`, `spm-build-analysis` when installed) |
-| Cross-platform signing, provisioning, entitlements, privacy manifests, TestFlight, or App Store distribution | Installed distribution plugin if present, plus [Platform & Build safeguards](references/apple-platforms.md) |
-
-### Diagnostic boundaries
-
-Ordinary implementation or build-fix work does not activate profiling, API
-currency audits, or build-time optimization. Choose the exact diagnostic tool
-requested: `build-macos-apps:telemetry` adds/verifies `Logger` and signpost
-instrumentation; `build-ios-apps:ios-ettrace-performance` captures iOS ETTrace
-simulator profiles; `build-ios-apps:ios-memgraph-leaks` captures/diffs iOS
-memory graphs; `xctrace` (with [Trace safeguards](references/instruments.md))
-records and analyzes Instruments `.trace` bundles; and `xcode-build-orchestrator`
-handles explicit Xcode/SwiftPM build-time optimization while
-`build-macos-apps:build-run-debug` / `swiftpm-macos` and
-`build-ios-apps:ios-debugger-agent` handle routine build, run, and debugging.
-
-## Coordination
-
-- Use one primary topic-specific skill per work slice, with this layer supplying
-  local constraints. Do not load overlapping platform references from multiple
-  plugins by default. A mixed task can switch workflows at a concrete boundary:
-  platform/project setup → core or UI implementation → build/test verification →
-  requested profiling. Carry forward target platform(s), deployment target(s),
-  constraints, changed files, and evidence.
-- Respect the user's explicit skill choice. Add another workflow only for a
-  genuinely uncovered part of the authorized task; broad plugin mentions do not
-  require loading every contained skill.
-- Establish target platform(s), deployment target(s), Swift language mode, and
-  installed Xcode/SDK before adopting APIs or altering build settings. Verify
-  availability and semantic fit against installed SDK declarations or current
-  Apple documentation. Another platform's availability annotations or plugin
-  version headings are not cross-platform availability evidence.
-- Preserve the user's scope and repository contracts when plugin conventions
-  differ. Plugin folder templates and file-size guidelines are scaffolding
-  heuristics, not reasons to reorganize an existing repository.
-- Use one implementation path within the supported deployment target. Add
-  `#available`, `@available`, or `#if os(...)` branches only for OS versions and
-  platforms the product actually supports; reconcile a plugin's generic fallback
-  advice with the repository's hard-cut policy. Confirm unresolved product
-  behavior before dependent changes.
-- Select validation from the repository's harness and the changed behavior across
-  affected platforms and destinations. Plugin example commands do not replace
-  repository build/test contracts or visual/UI verification gates for
-  user-perceptible changes.
-
-## Maintenance
-
-Installed plugins supply their own maintained workflows and resources; this skill
-does not vendor their API catalogs or executable tooling. For tracking and
-auditing upstream skill contracts, see
-[upstream contracts](references/upstream-contracts.md).
+Maintenance & upstream contract tracking: [upstream contracts](references/upstream-contracts.md).

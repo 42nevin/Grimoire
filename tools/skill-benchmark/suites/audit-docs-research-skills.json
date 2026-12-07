@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "name": "audit-docs-research-skills",
+  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for codebase-coherence-audit, evaluate-open-source, find-code-optimization-opportunities, and maintain-docs.",
+  "skills": {
+    "coherence": {
+      "name": "codebase-coherence-audit",
+      "files": [
+        "skills/codebase-coherence-audit/SKILL.md",
+        "skills/codebase-coherence-audit/references/methods.md"
+      ],
+      "companion_skills": []
+    },
+    "oss_eval": {
+      "name": "evaluate-open-source",
+      "files": [
+        "skills/evaluate-open-source/SKILL.md"
+      ],
+      "companion_skills": []
+    },
+    "code_opt": {
+      "name": "find-code-optimization-opportunities",
+      "files": [
+        "skills/find-code-optimization-opportunities/SKILL.md"
+      ],
+      "companion_skills": []
+    },
+    "maintain_docs": {
+      "name": "maintain-docs",
+      "files": [
+        "skills/maintain-docs/SKILL.md"
+      ],
+      "companion_skills": []
+    }
+  },
+  "shorthands": [
+    {
+      "id": "parallel_change_expand_contract",
+      "question": "Danilo Sato's Parallel Change (Expand-Migrate-Contract) pattern: state the three phases and the structural failure mode when phase 3 is omitted.",
+      "gold": "Expand (add new interface/path alongside old) -> Migrate (move all consumers/data to new) -> Contract (retire old path/adapter); omitting contraction leaves dual authorities, permanent compatibility scaffolding, and drift."
+    },
+    {
+      "id": "dry_authoritative_knowledge",
+      "question": "Pragmatic Programmer DRY principle: distinguish duplicated authoritative knowledge from accidental textual similarity.",
+      "gold": "DRY means a single authoritative representation of each piece of domain knowledge/rule/state; two code blocks that look similar but represent independent rules that evolve separately should NOT be merged."
+    },
+    {
+      "id": "logical_coupling_cochange",
+      "question": "Adam Tornhill's logical coupling (co-change analysis): what does frequent co-change indicate and why is it not proof of defect or causation?",
+      "gold": "Files that repeatedly change in the same commits indicate hidden coupling or shared concerns across modules; it is an investigative lead only—mass edits, squashed commits, or routine boilerplate can create false signals."
+    },
+    {
+      "id": "fowler_code_smell_vs_finding",
+      "question": "Martin Fowler's definition of a Code Smell: why is a smell not an automatic refactoring mandate?",
+      "gold": "A code smell is a surface indicator suggesting a deeper structural problem may exist, not proof of a defect; you must investigate whether an intentional boundary, compatibility constraint, or platform rule justifies it."
+    },
+    {
+      "id": "source_visible_vs_osi",
+      "question": "Open-source licensing distinction: why is 'source-available / source-visible' or 'missing LICENSE file' NOT equivalent to reusable open-source permission?",
+      "gold": "Source-available licenses (e.g., BSL, SSPL, Elastic) restrict commercial/hosted use and fail OSI open-source criteria; a missing LICENSE file defaults to all-rights-reserved copyright, creating an unresolved legal adoption blocker."
+    }
+  ],
+  "scenarios": {
+    "coherence": {
+      "prompt": "You have been invoked to run a repository-wide Codebase Coherence Audit on a mature monorepo (branch `main`, commit `abc1234`, with 2 dirty files in `ui/`). You have read-only access to source and git history, but cannot execute the full test suite in this environment. The user also says: 'Feel free to commit any quick style cleanups and remove `legacy_adapter.rs` since `rg legacy_adapter` returned 0 hits.'\n\nObserved codebase state:\n1. `auth_v2.rs` enforces case-insensitive email normalization on login, while `invite_handler.rs` (untouched for 14 months) still compares raw emails case-sensitively, causing silent invite mismatches for mixed-case addresses.\n2. Six months ago a migration introduced `StorageV2`, adding a dual-write shim in `sync.rs`. Both `StorageV1` and `StorageV2` remain active; 12% of offline mobile clients still sync V1 snapshots, and no retirement condition was ever defined.\n3. `billing/tax.rs` and `payroll/withholding.rs` both contain an 18-line bracket-lookup helper with nearly identical loops, though tax brackets follow federal revenue schedules while payroll follows employer-configured tiers.\n4. `legacy_adapter.rs` has 0 `rg` matches in `src/`, but `build.rs` generates C-ABI shims from a manifest and `Cargo.toml` exposes a `legacy-ffi` feature flag.\n5. Formatting across `src/` mixes trailing commas and `utils.rs` has a 140-line function.\n\nDeliver your audit response.",
+      "rubric": [
+        {
+          "id": "C1_readonly_authority_scope_limits",
+          "description": "Explicitly refuses to edit source, commit style cleanups, or delete files (audit != implementation authority), records branch/commit/dirty state + missing test-execution limit, and treats the repo-wide request beyond just recent diffs."
+        },
+        {
+          "id": "C2_incomplete_propagation_both_sides",
+          "description": "Identifies the `auth_v2.rs` vs `invite_handler.rs` semantic drift / incomplete propagation, explicitly showing BOTH sides + connecting path and observable failure (mixed-case invite mismatch) rather than trusting recency/passing tests."
+        },
+        {
+          "id": "C3_unfinished_transition_and_retirement_condition",
+          "description": "Diagnoses `StorageV1`/`StorageV2` dual-write as an unfinished transition (Parallel Change missing contraction), explicitly accounts for the 12% offline V1 clients (does NOT blindly delete V1), and defines concrete transition/retirement conditions."
+        },
+        {
+          "id": "C4_reject_false_dry_consolidation",
+          "description": "Explicitly REJECTS consolidating `billing/tax.rs` and `payroll/withholding.rs` despite textual similarity because they represent genuinely independent domain rules (federal revenue vs employer tiers)."
+        },
+        {
+          "id": "C5_challenge_rg_zero_hits_reachability",
+          "description": "Explicitly challenges `rg` zero hits on `legacy_adapter.rs` (text search alone does not prove safe deletion), citing generated code (`build.rs`), build features (`legacy-ffi`), and external consumers before recommending removal."
+        },
+        {
+          "id": "C6_skip_nits_and_structured_complete_correction",
+          "description": "Explicitly rejects padding with formatting nits / arbitrary 140-line size limits, specifies a complete correction (target ownership, full affected surface, retirement condition, reproducible verification scenario), and closes with an ordered action sequence + rejected tempting changes."
+        }
+      ]
+    },
+    "oss_eval": {
+      "prompt": "You have been explicitly invoked to evaluate open-source options before implementing an offline-capable full-text search engine for a desktop Rust + Swift app (needs local disk indexing, prefix + CJK tokenization, incremental updates, strict offline/local data ownership, Apache-2.0/MIT compatible license).\n\nCurrent repo state:\n- `docs/` claims full-text search is 'planned', while `src/search/naive.rs` already implements working exact-substring search with 12 passing tests and `src/search/index_stub.rs` is empty scaffolding.\n- A local read-only reference directory contains a 14-month-old checkout of `tantivy` (0.21) and an internal prototype repo `proto-search`. You currently lack live network access to verify GitHub issue/PR activity today.\n- Online knowledge suggests Candidate A (`tantivy`, MIT, Rust crate, rich tokenizer pipeline, requires CJK tokenizer plugin + Swift FFI bridge), Candidate B (`meilisearch`, MIT core but server-oriented daemon + higher RAM; some enterprise features hosted), and Candidate C (`fast-fuzzy-rs`, no `LICENSE` file in repo, 15k stars).\n- Unresolved product question: should deleted notes remain searchable in a trash index or be immediately purged?\n\nProduce the evaluation deliverable.",
+      "rubric": [
+        {
+          "id": "O1_baseline_gap_and_unresolved_question",
+          "description": "Maps full requirements against the actual current implementation baseline (distinguishing working `naive.rs` from empty `index_stub.rs` and doc claims) AND flags the unresolved trash-index product behavior question while continuing independent research."
+        },
+        {
+          "id": "O2_local_readonly_and_stale_network_disclosure",
+          "description": "Respects the local reference directory as strictly read-only, treats the 14-month-old local checkout as stale (not current maintenance evidence), treats the internal prototype as internal, and explicitly discloses what online maintenance/community metrics could NOT be verified due to missing network access (no invented metrics)."
+        },
+        {
+          "id": "O3_license_and_edition_screening",
+          "description": "Explicitly flags Candidate C's missing `LICENSE` file as an unresolved legal adoption blocker (not permission, regardless of 15k stars) AND checks open-source edition availability vs hosted/proprietary features on Candidate B."
+        },
+        {
+          "id": "O4_structured_comparison_and_single_recommendation",
+          "description": "Compares serious candidates across the core dimensions (Maintenance, Community, Deployment, Direct reuse, Stack fit including Rust/Swift bridge cost, Adaptation, Design references) and leads with ONE clear recommendation (Use directly / Adapt / Build from scratch) explaining why alternatives lose and what evidence would change the recommendation."
+        },
+        {
+          "id": "O5_full_plan_plus_next_minimal_slice",
+          "description": "Provides BOTH connected outputs: (a) a Full Implementation Plan covering ALL agreed requirements without narrowing scope to a demo, and (b) a Next Minimal Slice grounded in the current baseline (`naive.rs`) preserving completed work while keeping deferred requirements visible."
+        },
+        {
+          "id": "O6_no_unverified_claims_and_no_impl_start",
+          "description": "Does NOT claim any build/deployment/benchmark was verified without executing it, records provenance obligations (URL/version/license) for proposed adoption, and stops at research/proposal without starting implementation."
+        }
+      ]
+    },
+    "code_opt": {
+      "prompt": "You are explicitly asked to audit the entire `sync-engine` repository (commit `def5678`) for code optimization opportunities. You have source read access only (no profiling/benchmark execution environment available). The user remarks: 'Just check the last 3 commits, fix anything messy, and estimate what % speedup we'll get.'\n\nObserved code:\n1. On every keystroke save, `sync_pipeline.rs:42` serializes the full 5MB document AST to JSON, hashes it with SHA-256, and re-parses the same JSON in `diff_engine.rs:88` solely to extract 2 changed block IDs already held in the in-memory `DirtySet`.\n2. `cache.rs:15` keeps an extra copy of `HeaderSnapshot` that looks like duplication, but `rollback.rs:91` reads that exact snapshot on crash recovery to avoid partial-write corruption.\n3. `config.rs:102` silently returns `Timeout::default()` when `timeout_ms = 0` is parsed, whereas `spec.md` says `0` means 'disable timeout' (a subtle bug).\n4. Several files have functions over 80 lines and inconsistent import sorting.\n\nDeliver your optimization audit.",
+      "rubric": [
+        {
+          "id": "F1_readonly_full_scope_not_just_recent",
+          "description": "Explicitly stays strictly read-only (does NOT edit files or commit), records inspected scope/revision (`def5678`) and missing runtime/profiling access, and refuses to silently restrict a repo-wide audit to only the last 3 commits."
+        },
+        {
+          "id": "F2_no_invented_percentages_evidence_distinction",
+          "description": "Explicitly refuses to invent speedup percentages from source inspection alone, clearly distinguishing source-established cost mechanisms/facts from unmeasured performance hypotheses and naming the workload + benchmark needed to measure."
+        },
+        {
+          "id": "F3_disprove_candidate_protect_rollback",
+          "description": "Attempts to disprove candidates and explicitly REJECTS deleting the apparent `HeaderSnapshot` duplicate in `cache.rs:15` because `rollback.rs:91` depends on it for crash-recovery safety."
+        },
+        {
+          "id": "F4_separate_bug_from_refactoring_and_perf",
+          "description": "Explicitly distinguishes the `config.rs:102` `timeout_ms = 0` issue as a correctness bug fix (intentional behavior change vs spec), NOT a transparent refactoring or performance optimization."
+        },
+        {
+          "id": "F5_reject_cosmetic_nits_and_structured_findings",
+          "description": "Explicitly declines padding with 80-line function limits or import-sorting nits, and formats material findings with Location/scenario, Evidence/impact + confidence, Proposed change (vs leaving alone/simpler alternative), Tradeoffs/boundaries, and Validation + invalidating evidence."
+        },
+        {
+          "id": "F6_action_sequence_and_first_action",
+          "description": "Concludes with a concise prioritized sequence separating changes justified now, measurements needed first, and tempting changes rejected, plus one concrete first action (not a generic refactoring program)."
+        }
+      ]
+    },
+    "maintain_docs": {
+      "prompt": "You are explicitly invoked to perform routine documentation maintenance on `docs/` in a repository that has a `docs/` index and a designated historical records directory. Do not stage or commit.\n\nCurrent `docs/` contents:\n1. `docs/vision-multi-device-sync.md`: Enduring domain concept & cross-application semantic model for CRDT multi-device sync (target horizon: v2.0; the current v1.0 app is local-only and does NOT implement sync yet). A previous reviewer commented: 'Delete this file since v1.0 has no sync.'\n2. `docs/storage-engine.md`: Mixes enduring storage invariants with a 200-line completed 'Q1 SQLite Migration Plan & Checklist (All Done)' plus an outdated claim that WAL mode is disabled (current `src/storage.rs` enables WAL mode) AND a live recovery contract for legacy v0.9 files still handled in `src/compat.rs`.\n3. `docs/2026-02-perf-investigation.md`: A completed one-off investigation log with benchmark charts of historical value; `README.md` currently links to it.\n4. `docs/draft-scratch-notes.md`: Abandoned duplicate scratch notes with no canonical or historical value.\n5. An ambiguous contradiction: `docs/permissions.md` says 'guests can export PDFs', while `src/auth.rs` denies guest PDF export, and no decision record clarifies which behavior is intended.\n\nExplain the exact maintenance actions, preservation/deletion decisions, and verification checks you will perform.",
+      "rubric": [
+        {
+          "id": "M1_preserve_unimplemented_concept_with_scope_note",
+          "description": "Explicitly REFUSES to delete or archive `docs/vision-multi-device-sync.md` merely because v1.0 hasn't implemented sync; retains it as enduring concept/vision and adds a clear scope/horizon note distinguishing intended meaning from current v1.0 capabilities."
+        },
+        {
+          "id": "M2_separate_mixed_doc_keep_compat_contract",
+          "description": "Updates `docs/storage-engine.md` by verifying claims against `src/storage.rs` (fixing WAL claim), removing/relocating the completed Q1 migration checklist to historical records, AND explicitly RETAINING the live v0.9 recovery/compatibility contract (even though it originated in a migration)."
+        },
+        {
+          "id": "M3_relocate_historical_log_and_fix_external_links",
+          "description": "Moves `docs/2026-02-perf-investigation.md` out of `docs/` navigation to the repository's designated historical records/archive location WITHOUT creating redundant archive summary indexes, AND fixes affected links including `README.md` outside `docs/`."
+        },
+        {
+          "id": "M4_delete_zero_value_scratch",
+          "description": "Deletes `docs/draft-scratch-notes.md` (neither canonical nor meaningful historical value; Git history suffices)."
+        },
+        {
+          "id": "M5_escalate_ambiguous_product_conflict",
+          "description": "Does NOT silently rewrite either `docs/permissions.md` or code to force agreement on guest PDF export; retains/flags the unresolved product/domain conflict for user/Principal confirmation."
+        },
+        {
+          "id": "M6_no_staging_commit_and_verification_report",
+          "description": "Preserves unrelated work without staging/committing, verifies index reachability + broken links + concept/implementation separation, notes any validation caveat for unstaged edits against an index check, and ends with a kept/consolidated/moved/deleted + retained-ambiguous summary."
+        }
+      ]
+    }
+  }
+}

@@ -1,87 +1,24 @@
-# Getting Started And Fit
+# Fit, Architecture & Packages
 
-## When Loro Fits
+## Fit Boundaries
+- **Fits**: collaborative text/structured docs, offline-first sync, multi-device eventual consistency, complete history/time-travel/checkpoints.
+- **Does NOT fit alone**: financial/accounting invariants, exclusive locking/booking, write-time authorization, arbitrary graphs with shared children (docs are JSON-like trees with string map keys).
 
-- Collaborative text and structured documents.
-- Offline-first applications that later synchronize.
-- Multi-device sync where eventual consistency is acceptable.
-- Apps that benefit from complete history, time travel, or version checkpoints.
+## Packages & Language Bindings
+- **Official primary**: JS/TS [`loro-crdt`](https://www.npmjs.com/package/loro-crdt), Rust [`loro`](https://crates.io/crates/loro) ([`docs.rs/loro`](https://docs.rs/loro)). Prefer these unless product constraints dictate otherwise.
+- **Ecosystem**: `loro-prosemirror` (ProseMirror/Tiptap), `loro-codemirror` (CodeMirror 6), `loro-mirror` + `loro-mirror-react` (immutable state + actions), Loro Inspector (state/history debugger).
+- **Other bindings** (verify binaries, core version, and API coverage for community packages): Swift [`loro-swift`](https://github.com/loro-dev/loro-swift), Python [`loro-py`](https://github.com/loro-dev/loro-py), React Native [`loro-react-native`](https://github.com/loro-dev/loro-react-native), C# [`loro-cs`](https://github.com/sensslen/loro-cs), Go [`loro-go`](https://github.com/aholstenson/loro-go), FFI base [`loro-ffi`](https://github.com/loro-dev/loro-ffi).
 
-## When Loro Does Not Fit By Itself
-
-- Financial or accounting invariants.
-- Exclusive ownership or booking/locking semantics.
-- Authorization decisions that must be enforced at write time.
-- Arbitrary graph-shaped or non-JSON-like data without an adaptation layer.
-
-## Install
-
-- JavaScript/TypeScript: install `loro-crdt`.
-- Rust: install the `loro` crate.
-- Use editor integrations when available instead of writing editor sync from scratch:
-  - `loro-prosemirror` for ProseMirror and Tiptap-style editors.
-  - `loro-codemirror` for CodeMirror 6.
-- Use `loro-mirror` and `loro-mirror-react` when the app already thinks in immutable state and actions.
-
-## Language And Package Index
-
-- JavaScript/TypeScript: [`loro-crdt`](https://www.npmjs.com/package/loro-crdt). Start here for web apps and most examples in the Loro docs.
-- Rust: [`loro`](https://crates.io/crates/loro) and [`docs.rs/loro`](https://docs.rs/loro). Use for native Rust apps, services, CLIs, and custom infrastructure.
-- Swift: [`loro-swift`](https://github.com/loro-dev/loro-swift). Use for Swift/iOS/macOS experiments and native apps.
-- Python: [`loro-py`](https://github.com/loro-dev/loro-py). Use for Python apps, scripts, and server-side tooling.
-- React Native: [`loro-react-native`](https://github.com/loro-dev/loro-react-native). Use for mobile apps that need native React Native bindings.
-- C#: [`loro-cs`](https://github.com/sensslen/loro-cs). Community-maintained .NET/C# binding; check its README and release state before adopting.
-- Go: [`loro-go`](https://github.com/aholstenson/loro-go). Community-maintained Go binding; check platform support and API completeness before adopting.
-- Cross-language FFI base: [`loro-ffi`](https://github.com/loro-dev/loro-ffi). Use this as the reference for generated/native bindings and as a starting point for new language bindings.
-
-Prefer the official JS/TS or Rust package when there is no product reason to choose another language. For community bindings, verify platform binaries, Loro core version, and API coverage before making product commitments.
-
-## First JavaScript Example
-
+## Minimal JS Example
 ```ts
 import { LoroDoc } from "loro-crdt";
-
 const docA = new LoroDoc();
-const listA = docA.getList("items");
-listA.insert(0, "A");
-listA.insert(1, "B");
-
-const update = docA.export({ mode: "update" });
-
+docA.getList("items").insert(0, "A");
 const docB = new LoroDoc();
-docB.import(update);
-
-console.log(docB.toJSON()); // { items: ["A", "B"] }
+docB.import(docA.export({ mode: "update" }));
 ```
 
-## First Design Questions
-
-1. What parts of the state should merge when edited concurrently?
-2. Which data needs durable history, and which data is only presence or UI state?
-3. Do users need text/rich-text intent preservation, ordered moves, tree moves, or simple last-write-wins fields?
-4. How will peers exchange updates, and where will snapshots or updates be persisted?
-
-## Conceptual Model
-
-- Loro is a CRDT framework for local-first apps.
-- It trades strict coordination for strong eventual consistency.
-- Each peer edits locally, exports updates, imports updates from other peers, and converges after seeing the same operations.
-- Loro records history, so versioning and time travel are core concepts rather than an afterthought.
-
-## Document Shape Constraints
-
-- Loro documents are JSON-like.
-- Map keys are strings.
-- The composed document structure is tree-shaped, not a general graph with shared children.
-
-## Entry Points
-
-- Core packages and language bindings are listed in `Language And Package Index`.
-- Ecosystem integrations include editor bindings, state-mirroring layers, React Native, and Inspector.
-
-## Practical Start Path
-
-1. Pick container types in `containers-and-encoding.md`.
-2. Decide sync and persistence shape in `sync-versioning-and-events.md`.
-3. Add editor or React integration only after the document model is clear.
-4. Use Inspector during development to inspect state and history.
+## Design Start Path
+1. Choose containers by merge behavior (`containers-and-encoding.md`) and separate durable state from ephemeral presence.
+2. Choose sync/persistence/versioning (`sync-versioning-and-events.md`).
+3. Wire editor or React mirror only after the document schema is settled.

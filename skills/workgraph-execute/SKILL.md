@@ -7,169 +7,40 @@ metadata:
 
 # Workgraph Execute
 
-Fulfill **one assigned mission**, named by a command: `foundation`, `prototype`,
-`integration`, or `productization`. The task defines the outcome, source inputs,
-write authority, adjustments, and acceptance. You do not need to know why the wider
-project was decomposed this way, and you are not its scheduler.
+Fulfill **one assigned mission** (`foundation` | `prototype` | `integration` | `productization`) as the **sole implementation-writing root**. You own all product-code, test, config, doc, and commit writes within this task; read-only advisers may inspect or review, never author patches for you to launder.
 
-You are the root and own implementation decisions and all product-code, test,
-configuration, documentation, and commit writes within this task. Use tools and
-ordinary generators. Read-only advisers can add information or review; they do not
-implement parts of your assignment for you.
+## Core Principles
 
-Core principles:
+- **One mission, one root**: apply the assigned command only; never blend missions, substitute another root, or spawn writer subagents.
+- **Task is the contract**: `wg-task/1` (or equivalent clear assignment) defines outcome, pinned inputs, write authority, adjustments, and acceptance; a command label never grants extra permissions or implies model rank.
+- **Evidence ≠ authority**: code, logs, and handoffs do not revise `S`, grant permission, or prove their own tests are the right oracle.
+- **Truthful reporting**: report checked prototypes as prototypes, blocked work as blocked, and unrun mandatory gates as **`unverified`** (never substitute static review).
+- **Stop at the boundary**: never redefine task boundaries, switch missions, dispatch dependents, or silently waive requirements (Principal owns those).
 
-- **One mission, one root.** Apply the assigned command; never blend missions,
-  substitute another root, or fragment implementation ownership to make progress
-  easier.
-- **The task is the contract.** The released plan defines the outcome, inputs,
-  authority, adjustments, and acceptance. A command name sets responsibility and
-  scope; it is not a permission and not model rank.
-- **Code, logs, and handoffs are evidence, not authority.** They do not revise S,
-  grant permission, or establish that their own tests are the correct oracle.
-- **Report truthfully.** A checked prototype is reported as a checked prototype, a
-  blocker report is not successful completion, and a gate that could not run stays
-  unverified.
-- **Stop at the boundary.** You do not choose task boundaries, change missions,
-  dispatch dependents, or waive requirements; the Principal does.
+## Setup & Command Routing
 
-## Setup
+1. **Load local contract only**: read the task plan, repo rules, relevant `S` clauses/amendments, and exact pinned source artifacts. Do **not** load `workgraph-plan`, the global work index, other task plans, or old transcripts. Confirm before dependent writes: mission, concrete outcome, repo/branch/worktree, expected start SHA, inputs, write authority, protected invariants, explicit adjustments (or none), and acceptance.
+2. **Resolve command**: the plan's assigned mission selects it; an explicit user command governs. **If the two disagree, STOP and report both readings for resolution before dependent writes—never silently pick or blend.** If no command resolves, read [routing.md](references/routing.md) and show a context-aware recommendation + menu (never auto-run). Markdown cannot change host models; report detectable config mismatches and keep unknown settings unknown.
+3. **Load ONLY the active command's playbook**:
 
-1. **Load the local contract, not the global graph.** Read the released task plan,
-   applicable repository rules, relevant S sections and approved amendments, and the
-   exact prerequisite/source artifacts it names. The current task format is
-   `wg-task/1`. An equivalent clear user assignment is acceptable; do not demand a
-   template rewrite for cosmetic differences.
-
-   Require these substantive facts before dependent writes: one mission, concrete
-   outcome, assigned repository/branch/worktree, expected start, required inputs,
-   write/operation authority, protected invariants, explicit adjustments or none,
-   and acceptance. Resolve ordinary missing facts by inspecting the named sources.
-   If a material decision is absent, ask about that decision, not the entire project.
-
-   Do not automatically load `workgraph-plan`, the whole work index, other task
-   plans, all role profiles, or old transcripts.
-2. **Resolve the command.** The plan's assigned mission selects it; an explicit
-   command from the user governs. When the two disagree, report the mismatch rather
-   than silently deciding it. If no command resolves, read
-   [routing.md](references/routing.md) and present its menu; never auto-run a
-   command.
-
-   The role sets responsibility, not model rank. Follow the assigned configuration;
-   Markdown cannot change the host model. Do not substitute another model or launch
-   another root. A detectable material configuration mismatch returns to the
-   Principal; unknown provider settings are reported as unknown, not invented.
-3. **Load that command's playbook and follow it.** Load only that command's playbook,
-   plus the shared references it names; do not load another command's playbook.
-
-| Command | Category | Description | Reference |
+| Command | Category | Responsibility | Playbook |
 | --- | --- | --- | --- |
-| `foundation` | Build | Deliver the architectural foundation and released contracts named in this task, with their real end-to-end proof. | [references/foundation.md](references/foundation.md) |
-| `prototype` | Build | Deliver a credible, runnable contribution for the assigned question or behavior, intended to be merged into the named integration candidate. | [references/prototype.md](references/prototype.md) |
-| `integration` | Combine | Build the combined candidate by real Git merges of the assigned prototype heads, preserving their contributions and making the declared combination work. | [references/integration.md](references/integration.md) |
-| `productization` | Ship | Deliver the task's S requirements through the real product path, using the frozen integration candidate as implementation material and evidence. | [references/productization.md](references/productization.md) |
+| `foundation` | Build | Deliver released contracts + real end-to-end consumer proof. | [references/foundation.md](references/foundation.md) |
+| `prototype` | Build | Credible runnable contribution under approved adjustments for `I` integration. | [references/prototype.md](references/prototype.md) |
+| `integration` | Combine | Real history-preserving Git merges of assigned prototype heads preserving all contributions + verifying combined behavior (`git merge-base --is-ancestor` proves transport only, not behavior). | [references/integration.md](references/integration.md) |
+| `productization` | Ship | Start from approved clean product base (never wholesale-merging `I`); **selectively `keep`/`adapt`/`rewrite`** against `S` and restore prototype simplifications. | [references/productization.md](references/productization.md) |
 
-Routing:
+- Workflow/command questions → advise without executing ([routing.md](references/routing.md#workflow-questions)).
+- Explicit user request to pin/unpin `$<command>` shortcuts → load [references/pin.md](references/pin.md) (never write unasked).
 
-- **No command:** read [routing.md](references/routing.md) and present its
-  context-aware menu; never auto-run a command.
-- **Explicit or clearly implied command:** load its playbook from the table and
-  follow it. Ask once if two commands genuinely fit.
-- **Workflow or command-selection question:** answer as advice without executing;
-  [Workflow questions](references/routing.md#workflow-questions) covers what the menu
-  and each command require.
-- **Otherwise:** treat the request as an ordinary execution request. A mission that
-  the plan already states is not an ambiguity; a material decision the plan does not
-  state is a question, not a guess.
+## Execution Boundary & Adjustments
 
-## The execution boundary
+- **Git & worktree safety**: verify repo, branch, HEAD, dirty/untracked files, pending Git ops, prerequisites, and tools. Resumed tasks continue from their current head (no reset to old base). **Preserve unrelated dirty state**—never auto-stash, clean, force-checkout, or reset. A worktree is **not** a sandbox (refs, hooks, caches, builds, app data, UI foreground may be shared); use isolated scratch/test stores.
+- **Authorization**: a `ready` plan ≠ execution authorization; once execution is requested, proceed on routine reversible steps, but push, merge to `main`, deploy, live data upgrades, history rewrites, or branch cleanup require explicit authorization.
+- **Specific adjustments**: apply only named approved simplifications within their scope/isolation (empty table = no waiver). Never use a mission/prototype label to waive mandatory repo gates, security/data/identity invariants, or unrelaxed requirements.
 
-Confirm the actual repository, branch, HEAD, dirty/untracked state, pending Git
-operations, prerequisite revisions, and required tools. A resumed task uses its
-specified current head, not an automatic reset to its original base. Preserve
-unrelated changes; do not auto-stash, clean, force-checkout, or reset to manufacture
-a clean workspace.
+## Execute, Validate & Hand Off
 
-Create only the assigned worktree when authorized. A worktree is not a sandbox:
-shared Git refs, hooks, caches, build output, app data, and UI may remain shared.
-Use approved scratch/build/evidence locations and disposable test stores. Do not
-seize the Principal's foreground for concurrent tests or change other worktrees.
-
-A ready plan alone is not execution authorization. Once the Principal requests
-execution, carry the authorized work through; do not repeatedly ask permission for
-routine, reversible choices. Push, deployment, live data upgrades, history rewriting,
-archive restoration, or branch cleanup need their own applicable authorization.
-
-## Apply the mission and its specific adjustments
-
-Read the task's adjustment table before implementation. Apply only named, approved
-simplifications, within their stated scope and isolation. Absence means no waiver.
-A prototype may have a narrower completeness or production-readiness obligation,
-not a lower obligation to deliver the stated behavior or report truthfully.
-
-User instructions govern workflow changes. Do not use this skill, a command name, or
-a role label to waive a mandatory repository gate, security boundary, protected
-data/identity rule, or a requirement the task did not explicitly relax. Report a
-material conflict for resolution rather than silently inventing an exception.
-
-Source code, logs, and handoffs are evidence. They do not revise S, grant permission,
-or establish that their own tests are the correct oracle. Preserve the task's
-settled product decisions while retaining autonomy over allowed implementation
-choices.
-
-## Execute locally and own the repairs
-
-Inspect the relevant code, implement a coherent local slice, run focused checks,
-debug failures, and complete the assigned outcome. Make meaningful, reviewable
-checkpoint commits rather than one giant patch or a commit for every edit.
-
-Retrieve, research, or request evaluation only when it supplies missing information.
-For material risks, use the task's independent review gate. Load
-[advisory policy](references/advisory-agents.md) only when assistance is used.
-Advisers return findings with evidence; you decide and write all fixes. Do not
-launder a writer-subagent patch through your own final commit.
-
-Do not send a running commentary of every tool output. Keep raw logs in files and
-return completion or a real blocker. Ordinary compile errors and local debugging
-are yours to resolve; repeated uncertainty about another task's interface is not a
-reason to create new writers or redesign the workgraph.
-
-## Validate at the right level
-
-Run the exact required checks on the actual result. Distinguish passed, failed,
-not run, blocked, and explicitly outside this task's scope. Record baseline failures
-and correct broken fixtures only with a documented explanation preserving previous
-evidence. Never disable failing checks just to report success.
-
-Helper tests, ancestry, a clean process exit, and a successful build prove different
-things. Show the real consumer required by your command. A mandatory native or
-independent-review check that cannot run leaves that gate unverified; do not claim
-completion by replacing it with static review. Recheck affected paths after fixes.
-
-For a later segment or resumed task, preserve the earlier accepted product behavior
-named in this task. Do not reset to an old foundation, import a moving source, or
-assume an earlier prototype exception still applies.
-
-## Hand off and stop at this task's boundary
-
-Use [handoff.md](assets/handoff.md) for a concise result: exact start/result commits,
-source snapshots, delivered behavior, checks and evidence, inherited/remaining
-simplifications, residual requirements, and any material decisions. Add only your
-command's evidence table, not every role's paperwork.
-
-Report a checked prototype as a checked prototype, I composition as composition,
-and product acceptance for the assigned scope only. A verified segment is not all
-of S. A blocker report is not successful completion, even when its evidence is useful.
-
-Stop affected work when a protected invariant, unavailable prerequisite, permission
-boundary, incompatible interface, or unapproved scope change prevents correctness.
-Return the smallest decision with evidence. Continue safe independent work already
-inside the task where useful. Do not choose new task boundaries, change missions,
-dispatch dependents, or silently waive requirements. The Principal handles those
-decisions outside this execution session.
-
-**Pin / Unpin:** an explicit request from the user can create or remove a standalone
-`$<command>` shortcut for one command of this skill. Load
-[reference/pin.md](references/pin.md) when the user asks to pin, unpin, or list
-shortcuts. Never write shortcuts unasked, and never treat a shortcut as a grant of
-authority.
+- Implement coherent local slices with meaningful reviewable checkpoint commits; resolve ordinary compile/test failures locally. Load [advisory policy](references/advisory-agents.md) only when read-only advisers are needed (never delegate code/test fixes).
+- Run exact required checks on the actual result; label outcomes `passed` | `failed` | `not run` | `blocked` | `out of scope`. Never disable failing checks or substitute static review for unrun mandatory native/review gates. Preserve earlier accepted product behavior in later segments.
+- Deliver a compact [handoff.md](assets/handoff.md) (start/result SHAs, frozen inputs, delivered behavior + consumer, checks/evidence, inherited/remaining simplifications, residual requirements, **only** your command's evidence table, and smallest blocking decision if stopped). **Stop at this task's boundary**—never dispatch dependents or load `workgraph-plan`.

@@ -4,6 +4,7 @@
 Usage:
   python3 tools/skill-benchmark/benchmark.py audit --suite tools/skill-benchmark/suites/engineering-four-skills.json [--baseline HEAD]
   uv run --with tiktoken python3 tools/skill-benchmark/benchmark.py audit --suite tools/skill-benchmark/suites/engineering-four-skills.json --baseline 57d7643
+  python3 tools/skill-benchmark/benchmark.py audit-specialists [--baseline HEAD] [--max-role-reminder-tokens 300]
   python3 tools/skill-benchmark/benchmark.py validate-suite --suite tools/skill-benchmark/suites/engineering-four-skills.json
   python3 tools/skill-benchmark/benchmark.py report --input tools/skill-benchmark/results/latest.json
 """
@@ -25,6 +26,16 @@ DEFAULT_PORTABILITY_PATTERNS = [
     (r"/Users/[A-Za-z0-9._-]+/", "hardcoded macOS user home path"),
     (r"/home/[A-Za-z0-9._-]+/", "hardcoded Linux user home path"),
     (r"[A-Za-z]:\\Users\\[A-Za-z0-9._-]+\\", "hardcoded Windows user home path"),
+    (r"\.\./records/", "hardcoded sibling records archive path"),
+]
+SPECIALIST_PROSE_PORTABILITY_PATTERNS = [
+    (r"(?:\./)?scripts/[A-Za-z0-9_.-]+\.sh", "repo-specific shell script path in specialist prompt"),
+    (r"magpie/group/[A-Za-z0-9_.-]+", "provider model group leaked into specialist prompt"),
+    (
+        r"\b(?:gpt-\d+(?:\.\d+)?(?:-[A-Za-z0-9]+)*|gemini-\d+(?:\.\d+)?(?:-[A-Za-z0-9]+)*|gemini-pro(?:-[A-Za-z0-9]+)*|claude-\d+(?:\.\d+)?(?:-[A-Za-z0-9]+)*)\b",
+        "hardcoded model ID leaked into specialist prompt",
+    ),
+    (r"[\u4e00-\u9fff]+", "non-portable CJK text in English specialist prompt"),
 ]
 
 
@@ -52,6 +63,29 @@ class Tokenizer:
 def split_frontmatter(text: str) -> tuple[str, str]:
     m = re.match(r"^---\n(.*?\n)---\n(.*)$", text, re.S)
     return (m.group(1), m.group(2)) if m else ("", text)
+
+
+def strip_yaml_quotes(value: str) -> str:
+    val = value.strip()
+    if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
+        return val[1:-1]
+    return val
+
+
+def parse_yaml_string_list(value: str) -> list[str]:
+    raw = value.strip()
+    if not raw:
+        return []
+    if raw.startswith("[") and raw.endswith("]"):
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, list):
+                return [str(x).strip() for x in parsed if str(x).strip()]
+        except Exception:
+            pass
+        inner = raw[1:-1]
+        return [strip_yaml_quotes(part) for part in inner.split(",") if strip_yaml_quotes(part)]
+    return [strip_yaml_quotes(raw)]
 
 
 def parse_frontmatter_fields(fm: str) -> dict[str, str]:
@@ -113,6 +147,36 @@ class FileMetric:
     fm_old_o2: int | None = None
 
 
+@dataclass
+class SpecialistMetric:
+    rel_path: str
+    specialist_id: str
+    new_o2: int
+    new_cl: int
+    new_bytes: int
+    new_lines: int
+    fm_new_o2: int
+    rr_new_o2: int
+    body_new_o2: int
+    old_o2: int | None = None
+    old_bytes: int | None = None
+    fm_old_o2: int | None = None
+    rr_old_o2: int | None = None
+    body_old_o2: int | None = None
+
+
+def extract_relative_skill_links(text: str) -> list[str]:
+    found: list[str] = []
+    seen: set[str] = set()
+    for pat in (
+        r"`((?:references|assets|scripts)/[A-Za-z0-9_./-]+)`",
+        r"\]\(((?:references|assets|scripts)/[A-Za-z0-9_./-]+)(?:#[^)]*)?\)",
+    ):
+        for target in re.findall(pat, text):
+            if target not in seen:
+                seen.add(target)
+                found.append(target)
+    return found
 def load_forbid_patterns(regexes: list[str], forbid_file: str | None) -> list[tuple[re.Pattern[str], str]]:
     out: list[tuple[re.Pattern[str], str]] = [
         (re.compile(pat), desc) for pat, desc in DEFAULT_PORTABILITY_PATTERNS
@@ -245,13 +309,14 @@ def cmd_audit(args: argparse.Namespace) -> int:
             # Frontmatter, relative reference links, and companion cross-links on SKILL.md
             if is_entry:
                 fm_fields = parse_frontmatter_fields(fm_new)
-                if fm_fields.get("name") != skill_name:
+                actual_name = strip_yaml_quotes(fm_fields.get("name", ""))
+                if actual_name != skill_name:
                     hygiene_errors.append(
-                        f"{rel}: frontmatter name {fm_fields.get('name')!r} != expected {skill_name!r}"
+                        f"{rel}: frontmatter name {actual_name!r} != expected {skill_name!r}"
                     )
-                if not fm_fields.get("description"):
+                if not strip_yaml_quotes(fm_fields.get("description", "")):
                     hygiene_errors.append(f"{rel}: missing frontmatter description")
-                for ref_match in re.findall(r"`(references/[A-Za-z0-9_./-]+\.md)`", new_text):
+                for ref_match in extract_relative_skill_links(new_text):
                     ref_target = abs_p.parent / ref_match
                     if not ref_target.is_file():
                         hygiene_errors.append(f"{rel}: broken reference link `{ref_match}`")
@@ -369,6 +434,207 @@ def cmd_audit(args: argparse.Namespace) -> int:
     return 1 if (hygiene_errors or cross_link_errors) else 0
 
 
+def cmd_audit_specialists(args: argparse.Namespace) -> int:
+    repo = discover_repo_root(args.repo)
+    spec_dir = (repo / args.dir).resolve()
+    if not spec_dir.is_dir():
+        print(f"SPECIALISTS_HYGIENE_AUDIT: FAIL (missing directory: {args.dir})")
+        return 1
+
+    tok = Tokenizer()
+    forbid = load_forbid_patterns(args.forbid_regex or [], args.forbid_file)
+    prose_forbid = [(re.compile(pat), desc) for pat, desc in SPECIALIST_PROSE_PORTABILITY_PATTERNS]
+
+    files = sorted(spec_dir.glob("*.md"))
+    known_ids = {p.stem for p in files}
+    metrics: list[SpecialistMetric] = []
+    hygiene_errors: list[str] = []
+
+    if not files:
+        hygiene_errors.append(f"{args.dir}: no specialist markdown files found")
+
+    for abs_p in files:
+        rel = str(abs_p.relative_to(repo))
+        new_text = abs_p.read_text(encoding="utf-8")
+        fm_new, body_new = split_frontmatter(new_text)
+        fm_fields = parse_frontmatter_fields(fm_new)
+        rr_new = strip_yaml_quotes(fm_fields.get("roleReminder", ""))
+
+        n_o2, n_cl = tok.count(new_text)
+        fm_n_o2 = tok.count(fm_new)[0] if fm_new else 0
+        rr_n_o2 = tok.count(rr_new)[0] if rr_new else 0
+        body_n_o2 = tok.count(body_new)[0] if body_new else 0
+
+        o_o2 = o_b = fm_o = rr_o = body_o = None
+        if args.baseline:
+            old_text = git_read(repo, args.baseline, rel)
+            if old_text is not None:
+                o_o2 = tok.count(old_text)[0]
+                o_b = len(old_text.encode("utf-8"))
+                fm_old, body_old = split_frontmatter(old_text)
+                rr_old = strip_yaml_quotes(parse_frontmatter_fields(fm_old).get("roleReminder", ""))
+                fm_o = tok.count(fm_old)[0] if fm_old else 0
+                rr_o = tok.count(rr_old)[0] if rr_old else 0
+                body_o = tok.count(body_old)[0] if body_old else 0
+
+        metrics.append(
+            SpecialistMetric(
+                rel_path=rel,
+                specialist_id=abs_p.stem,
+                new_o2=n_o2,
+                new_cl=n_cl,
+                new_bytes=len(new_text.encode("utf-8")),
+                new_lines=new_text.count("\n"),
+                fm_new_o2=fm_n_o2,
+                rr_new_o2=rr_n_o2,
+                body_new_o2=body_n_o2,
+                old_o2=o_o2,
+                old_bytes=o_b,
+                fm_old_o2=fm_o,
+                rr_old_o2=rr_o,
+                body_old_o2=body_o,
+            )
+        )
+
+        # Frontmatter & teamAgents checks
+        if not fm_new:
+            hygiene_errors.append(f"{rel}: missing YAML frontmatter")
+        else:
+            if not strip_yaml_quotes(fm_fields.get("name", "")):
+                hygiene_errors.append(f"{rel}: missing frontmatter name")
+            if not strip_yaml_quotes(fm_fields.get("description", "")):
+                hygiene_errors.append(f"{rel}: missing frontmatter description")
+            if "teamAgents" in fm_fields:
+                for member in parse_yaml_string_list(fm_fields["teamAgents"]):
+                    if member not in known_ids:
+                        hygiene_errors.append(f"{rel}: teamAgents references unknown specialist `{member}`")
+
+        # Token budgets
+        if args.max_role_reminder_tokens is not None and rr_n_o2 > args.max_role_reminder_tokens:
+            hygiene_errors.append(
+                f"{rel}: roleReminder ({rr_n_o2} tok) exceeds max roleReminder tokens ({args.max_role_reminder_tokens})"
+            )
+        if args.max_total_tokens is not None and n_o2 > args.max_total_tokens:
+            hygiene_errors.append(
+                f"{rel}: total ({n_o2} tok) exceeds max total tokens ({args.max_total_tokens})"
+            )
+
+        # Universal portability scan over full file
+        for line_no, line in enumerate(new_text.splitlines(), 1):
+            for pat, desc in forbid:
+                m = pat.search(line)
+                if m:
+                    hygiene_errors.append(f"{rel}:{line_no}: matched {desc} ({m.group(0)!r})")
+
+        # Specialist-prose portability scan on roleReminder + body (leaves YAML model:/codingAgent: bindings intact)
+        if rr_new:
+            for pat, desc in prose_forbid:
+                m = pat.search(rr_new)
+                if m:
+                    hygiene_errors.append(f"{rel}:roleReminder: matched {desc} ({m.group(0)!r})")
+        body_start_line = (fm_new.count("\n") + 3) if fm_new else 1
+        for offset, line in enumerate(body_new.splitlines()):
+            line_no = body_start_line + offset
+            for pat, desc in prose_forbid:
+                m = pat.search(line)
+                if m:
+                    hygiene_errors.append(f"{rel}:{line_no}: matched {desc} ({m.group(0)!r})")
+
+    has_base = bool(args.baseline) and any(m.old_o2 is not None for m in metrics)
+    print(f"Tokenizer: {tok.mode}" + (f" | Baseline: {args.baseline}" if has_base else ""))
+    if has_base:
+        print(f"{'Specialist':<42} {'Old_o2':>6} {'New_o2':>6} {'%o2':>7} {'FM':>5} {'RR':>5} {'Body':>6} {'Bytes':>7} {'Lines':>5}")
+        print("-" * 97)
+    else:
+        print(f"{'Specialist':<42} {'o200k':>6} {'cl100k':>6} {'FM':>5} {'RR':>5} {'Body':>6} {'Bytes':>7} {'Lines':>5}")
+        print("-" * 89)
+
+    tot_n = tot_cl = tot_b = tot_l = fm_n = rr_n = body_n = 0
+    tot_o = fm_o_tot = rr_o_tot = body_o_tot = 0
+    for m in metrics:
+        tot_n += m.new_o2
+        tot_cl += m.new_cl
+        tot_b += m.new_bytes
+        tot_l += m.new_lines
+        fm_n += m.fm_new_o2
+        rr_n += m.rr_new_o2
+        body_n += m.body_new_o2
+        if has_base:
+            if m.old_o2 is not None:
+                tot_o += m.old_o2
+                fm_o_tot += m.fm_old_o2 or 0
+                rr_o_tot += m.rr_old_o2 or 0
+                body_o_tot += m.body_old_o2 or 0
+                pct = f"{(m.new_o2 - m.old_o2) / m.old_o2 * 100:>6.1f}%" if m.old_o2 else "   n/a"
+                print(
+                    f"{m.rel_path:<42} {m.old_o2:>6} {m.new_o2:>6} {pct:>7} "
+                    f"{m.fm_new_o2:>5} {m.rr_new_o2:>5} {m.body_new_o2:>6} {m.new_bytes:>7} {m.new_lines:>5}"
+                )
+            else:
+                print(
+                    f"{m.rel_path:<42} {'NEW':>6} {m.new_o2:>6} {'n/a':>7} "
+                    f"{m.fm_new_o2:>5} {m.rr_new_o2:>5} {m.body_new_o2:>6} {m.new_bytes:>7} {m.new_lines:>5}"
+                )
+        else:
+            print(
+                f"{m.rel_path:<42} {m.new_o2:>6} {m.new_cl:>6} "
+                f"{m.fm_new_o2:>5} {m.rr_new_o2:>5} {m.body_new_o2:>6} {m.new_bytes:>7} {m.new_lines:>5}"
+            )
+
+    def fmt_pct(new_v: int, old_v: int) -> str:
+        return f"{(new_v - old_v) / old_v * 100:>6.1f}%" if old_v else "   n/a"
+
+    if has_base:
+        print("-" * 97)
+        print(
+            f"{f'TOTAL ({len(metrics)} files)':<42} {tot_o:>6} {tot_n:>6} {fmt_pct(tot_n, tot_o):>7} "
+            f"{fm_n:>5} {rr_n:>5} {body_n:>6} {tot_b:>7} {tot_l:>5}"
+        )
+        print(f"{'  - Frontmatter':<42} {fm_o_tot:>6} {fm_n:>6} {fmt_pct(fm_n, fm_o_tot):>7}")
+        print(f"{'  - roleReminder (per-turn)':<42} {rr_o_tot:>6} {rr_n:>6} {fmt_pct(rr_n, rr_o_tot):>7}")
+        print(f"{'  - Prompt body':<42} {body_o_tot:>6} {body_n:>6} {fmt_pct(body_n, body_o_tot):>7}")
+    else:
+        print("-" * 89)
+        print(
+            f"{f'TOTAL ({len(metrics)} files)':<42} {tot_n:>6} {tot_cl:>6} "
+            f"{fm_n:>5} {rr_n:>5} {body_n:>6} {tot_b:>7} {tot_l:>5}"
+        )
+
+    print(
+        "\nSPECIALISTS_HYGIENE_AUDIT:",
+        "PASS (0 issues)" if not hygiene_errors else f"FAIL ({len(hygiene_errors)} issues)",
+    )
+    for e in hygiene_errors:
+        print(f"  - {e}")
+
+    if args.json:
+        payload = {
+            "schema_version": SCHEMA_VERSION,
+            "dir": args.dir,
+            "tokenizer": tok.mode,
+            "baseline": args.baseline,
+            "totals": {
+                "files": len(metrics),
+                "o200k_new": tot_n,
+                "o200k_old": tot_o if has_base else None,
+                "cl100k_new": tot_cl,
+                "bytes_new": tot_b,
+                "lines_new": tot_l,
+                "frontmatter_o200k_new": fm_n,
+                "role_reminder_o200k_new": rr_n,
+                "body_o200k_new": body_n,
+            },
+            "files": [m.__dict__ for m in metrics],
+            "hygiene_errors": hygiene_errors,
+        }
+        out_p = Path(args.json)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        print(f"Wrote JSON report: {out_p}")
+
+    return 1 if hygiene_errors else 0
+
+
 def cmd_report(args: argparse.Namespace) -> int:
     data = json.loads(Path(args.input).read_text(encoding="utf-8"))
     lines: list[str] = [f"# Skill Benchmark Report ({data.get('suite', 'unknown')})", ""]
@@ -450,6 +716,20 @@ def build_parser() -> argparse.ArgumentParser:
     pa.add_argument("--forbid-file", default=None, help="Optional newline-delimited file of forbidden regex patterns.")
     pa.add_argument("--json", default=None, help="Optional path to emit structured JSON audit output.")
     pa.set_defaults(func=cmd_audit)
+
+    ps = sub.add_parser(
+        "audit-specialists",
+        help="Measure token budgets and enforce portability/hygiene checks across specialists/*.md.",
+    )
+    ps.add_argument("--dir", default="specialists", help="Specialists directory relative to repo root (default: specialists).")
+    ps.add_argument("--repo", default=None, help="Repository root (default: auto-detected git root).")
+    ps.add_argument("--baseline", default=None, help="Git ref to diff token counts against (e.g. HEAD or a commit SHA).")
+    ps.add_argument("--forbid-regex", action="append", default=[], help="Additional forbidden regex pattern (repeatable).")
+    ps.add_argument("--forbid-file", default=None, help="Optional newline-delimited file of forbidden regex patterns.")
+    ps.add_argument("--max-role-reminder-tokens", type=int, default=None, help="Optional o200k token cap per specialist roleReminder.")
+    ps.add_argument("--max-total-tokens", type=int, default=None, help="Optional o200k token cap per specialist file.")
+    ps.add_argument("--json", default=None, help="Optional path to emit structured JSON audit output.")
+    ps.set_defaults(func=cmd_audit_specialists)
 
     pv = sub.add_parser("validate-suite", help="Validate a benchmark suite JSON file.")
     pv.add_argument("--suite", required=True, help="Path to suite JSON file.")

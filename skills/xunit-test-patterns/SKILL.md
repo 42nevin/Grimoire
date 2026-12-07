@@ -18,6 +18,11 @@ Load supplementary reference files when deeper lookup or root-cause analysis is 
 - `references/test-smells.md`: Full diagnostic guide for all 15 Test Smells (Code, Behavior, and Project smells) and 40+ underlying causes, including decision trees for troubleshooting *Erratic Tests* and *Fragile Tests*. Read when auditing test quality or diagnosing flaky/fragile failures.
 - `references/patterns-catalog.md`: Complete catalog of all 68 xUnit Test Patterns, a Problem-to-Pattern index, the authoritative Test Doubles comparison matrix, 6 canonical Test Refactorings, cross-language framework mappings, and a full Before/After refactoring walkthrough. Read when selecting specialized patterns or executing multi-step test refactorings.
 
+Related companion skills when the root cause sits above individual test methods:
+
+- `first-principles-axiomatic-design`: Load when recurring *Fragile Tests*, *Overspecified Software*, or testability friction stem from coupled production architecture (Axiom 1) or overly permissive types/dual-representation state (Axiom 2, `I -> 0`) that should be fixed structurally rather than worked around with mocks or defensive assertions.
+- `verification-harness-design`: Load when *Erratic Tests*, *Test Run Wars*, *Slow Tests*, or silent false greens originate above individual test cases—at the build/test runner, incremental checkpoint cache, cross-worktree build isolation, host/VM resource contention, crash recovery, or autonomous qualification-loop layer.
+
 ## Steps
 
 ### Step 1: Diagnose Test Smells Before Editing

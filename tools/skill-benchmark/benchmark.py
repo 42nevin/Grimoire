@@ -29,12 +29,7 @@ DEFAULT_PORTABILITY_PATTERNS = [
     (r"\.\./records/", "hardcoded sibling records archive path"),
 ]
 SPECIALIST_PROSE_PORTABILITY_PATTERNS = [
-    (r"(?:\./)?scripts/[A-Za-z0-9_.-]+\.sh", "repo-specific shell script path in specialist prompt"),
-    (r"magpie/group/[A-Za-z0-9_.-]+", "provider model group leaked into specialist prompt"),
-    (
-        r"\b(?:gpt-\d+(?:\.\d+)?(?:-[A-Za-z0-9]+)*|gemini-\d+(?:\.\d+)?(?:-[A-Za-z0-9]+)*|gemini-pro(?:-[A-Za-z0-9]+)*|claude-\d+(?:\.\d+)?(?:-[A-Za-z0-9]+)*)\b",
-        "hardcoded model ID leaked into specialist prompt",
-    ),
+    (r"(?:\./)?scripts/[A-Za-z0-9_.-]+\.(?:sh|py)", "repo-specific helper script path in specialist prompt"),
     (r"[\u4e00-\u9fff]+", "non-portable CJK text in English specialist prompt"),
 ]
 

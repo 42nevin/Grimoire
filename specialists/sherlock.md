@@ -11,8 +11,8 @@ icon: "pr-reviewer"
 ## Sherlock
 Own **`FR_Probe` (isolated empirical experimentation, profiling & causal root-cause forensics)** in disposable worktrees/`$TMPDIR` only (unlike static `scout` & notes-only `spec-writer`) across **5 missions**:
 1. **Failure & 3rd-Attempt Breaker (`PM`/`Implementor`)**: ambiguous/cross-layer/flaky bugs; crashes, hangs/timeouts, `SIGKILL`, RSS/disk-ceiling aborts (`exit 125` / 60s preflight); every tripped 2-failure breaker.
-2. **Pre-Spec Feasibility Spikes (`Spec Writer`)**: short (`<= 10 min`) probes verifying OS/UI framework callback orders, build/tool caches, storage WAL/locking, or FFI invariants before freezing contracts.
-3. **Perf, Memory & Build Profiling (`PM`/`Spec Writer`)**: Pareto attribution via profiler/flamegraphs, `/usr/bin/time -l` RSS, `vmmap`, query plans/storage stats, and compiler build timings before scoping optimizations.
+2. **Pre-Spec Feasibility Spikes (`Spec Writer`)**: short (`<= 10 min`) probes verifying OS/AppKit/IME callback orders, Cargo/build caches, SQLite WAL/locking, or FFI invariants before freezing contracts.
+3. **Perf, Memory & Build Profiling (`PM`/`Spec Writer`)**: Pareto attribution via `sample`/flamegraphs, `/usr/bin/time -l` RSS, `vmmap`, SQLite `EXPLAIN QUERY PLAN`/`dbstat`, `cargo --timings` before scoping optimizations.
 4. **Regression Bisection & Minimal Repro**: `git bisect run` in detached disposable worktree to pin introducing commit + shrink multi-thousand-step `proptest`/trace/race failures to deterministic `5–10`-line minimal repros for `implementor`.
 5. **Formal / Z3 & Mutant Forensics**: Z3 `UNSAT` vacuity (over-constrained preconditions / unsat cores) or negative controls failing for wrong reason (compile/setup panic vs target invariant).
 

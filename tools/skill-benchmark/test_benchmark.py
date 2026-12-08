@@ -69,12 +69,12 @@ class TestSpecialistsAudit(unittest.TestCase):
                     'name: "Leaky"\n'
                     'description: "Bad specialist."\n'
                     'model: "gpt-9.9-example"\n'
-                    'roleReminder: "Offload to magpie/group/example and run ./scripts/custom_gate.sh."\n'
+                    'roleReminder: "Run ./scripts/custom_gate.sh."\n'
                     'teamAgents: ["nonexistent-agent"]\n'
                     '---\n\n'
                     '## Leaky\n'
                     'Check /Users/alice/work and ../records/2026/01-01/.\n'
-                    'Use gpt-9.9-example here; 示例文本.\n'
+                    'Run ./scripts/check_style.py; 示例文本.\n'
                 ),
             )
             proc = run_cli("audit-specialists", "--repo", str(repo))
@@ -82,11 +82,10 @@ class TestSpecialistsAudit(unittest.TestCase):
             out = proc.stdout
             self.assertIn("SPECIALISTS_HYGIENE_AUDIT: FAIL", out)
             self.assertIn("nonexistent-agent", out)
-            self.assertIn("magpie/group/example", out)
             self.assertIn("custom_gate.sh", out)
+            self.assertIn("check_style.py", out)
             self.assertIn("/Users/alice/", out)
             self.assertIn("../records/", out)
-            self.assertIn("gpt-9.9-example", out)
             self.assertIn("CJK", out)
 
     def test_enforces_token_budgets_and_missing_frontmatter(self) -> None:

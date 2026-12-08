@@ -2,28 +2,61 @@
 
 Use **only** when auditing or updating `apple-workflow` itself (never during routine engineering tasks).
 
-## Upstream Inventory
+## Upstream inventory
 
-| Plugin | Upstream repo | Subpath | Branch | Last audited | Commit |
+| Plugin | Upstream repo | Subpath | Branch | Last audited | Last audited commit |
 | --- | --- | --- | --- | --- | --- |
 | `build-macos-apps` | `https://github.com/openai/plugins` | `plugins/build-macos-apps` | `main` | `2026-11-21` | `unverified` |
 | `build-ios-apps` | `https://github.com/openai/plugins` | `plugins/build-ios-apps` | `main` | `2026-11-21` | `unverified` |
 | `xcode-build-optimization` | `https://github.com/AvdLee/Xcode-Build-Optimization-Agent-Skill` | `skills` | `main` | `2026-11-21` | `unverified` |
 
-## Contract Surface (Excludes SwiftUI-Only Upstream Skills)
+## Depended-on contract surface
 
-- **`build-macos-apps`**:
-  - Routed: `window-management`, `appkit-interop`, `build-run-debug`, `swiftpm-macos`, `test-triage`, `signing-entitlements`, `packaging-notarization`, `telemetry` (`build-macos-apps:<id>`).
-  - Ignored (SwiftUI-only): `swiftui-patterns`, `view-refactor`, `liquid-glass`.
-- **`build-ios-apps`** (MCP dep: `XcodeBuildMCP` in `.mcp.json`):
-  - Routed: `ios-debugger-agent`, `ios-ettrace-performance`, `ios-memgraph-leaks`, `ios-app-intents` (`build-ios-apps:<id>`).
-  - Ignored (SwiftUI-only): `swiftui-ui-patterns`, `swiftui-view-refactor`, `swiftui-liquid-glass`, `swiftui-performance-audit`, `ios-simulator-browser`.
-- **`xcode-build-optimization`** (explicit build-time optimization only):
-  - Routed: `xcode-build-orchestrator`, `xcode-build-benchmark`, `xcode-compilation-analyzer`, `xcode-project-analyzer`, `spm-build-analysis`.
+Excludes SwiftUI-only upstream skills; does not vendor upstream tutorials or tooling.
 
-## Audit Triggers & Procedure
+### `build-macos-apps`
 
-Audit on: (1) upstream plugin updates, (2) major Xcode/Swift/OS SDK releases, or (3) routing mistakes/safeguard gaps.
+- **Routed skill IDs**:
+  - `build-macos-apps:window-management`
+  - `build-macos-apps:appkit-interop`
+  - `build-macos-apps:build-run-debug`
+  - `build-macos-apps:swiftpm-macos`
+  - `build-macos-apps:test-triage`
+  - `build-macos-apps:signing-entitlements`
+  - `build-macos-apps:packaging-notarization`
+  - `build-macos-apps:telemetry`
+- **Intentionally ignored upstream skills** (SwiftUI-only):
+  - `build-macos-apps:swiftui-patterns`
+  - `build-macos-apps:view-refactor`
+  - `build-macos-apps:liquid-glass`
+
+### `build-ios-apps`
+
+- **Routed skill IDs**:
+  - `build-ios-apps:ios-debugger-agent`
+  - `build-ios-apps:ios-ettrace-performance`
+  - `build-ios-apps:ios-memgraph-leaks`
+  - `build-ios-apps:ios-app-intents`
+- **Intentionally ignored upstream skills** (SwiftUI-only):
+  - `build-ios-apps:swiftui-ui-patterns`
+  - `build-ios-apps:swiftui-view-refactor`
+  - `build-ios-apps:swiftui-liquid-glass`
+  - `build-ios-apps:swiftui-performance-audit`
+  - `build-ios-apps:ios-simulator-browser`
+- **MCP dependency** (`.mcp.json`): `XcodeBuildMCP`
+
+### `xcode-build-optimization`
+
+- **Routed skill IDs** (explicit build-time optimization only):
+  - `xcode-build-orchestrator`
+  - `xcode-build-benchmark`
+  - `xcode-compilation-analyzer`
+  - `xcode-project-analyzer`
+  - `spm-build-analysis`
+
+## Audit triggers & procedure
+
+Audit on upstream plugin updates, major Xcode/Swift/OS SDK releases, or routing/safeguard gaps:
 1. Run `scripts/audit_upstream.py` against upstream `HEAD` and local plugin directories.
 2. Classify `[NEW UPSTREAM]` skills into Routed, Ignored, or Dynamic discovery.
 3. Prune safeguards fixed upstream; harden where upstream defaults conflict with local scope/deployment rules.

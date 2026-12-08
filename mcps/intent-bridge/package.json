@@ -13,7 +13,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json && chmod +x dist/index.js",
     "start": "node dist/index.js",
-    "test": "npm run build && tsc -p tsconfig.test.json && node --test dist-test/test/handoff.test.js dist-test/test/rpc.test.js dist-test/test/service.test.js dist-test/test/mcp-protocol.test.js",
+    "test": "npm run build && tsc -p tsconfig.test.json && node --test dist-test/test/*.test.js test/stdio-race.test.mjs",
     "test:e2e": "npm run build && node --test test/e2e-live.test.mjs"
   },
   "dependencies": {

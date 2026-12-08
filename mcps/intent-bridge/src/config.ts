@@ -1,3 +1,6 @@
+import { homedir } from "node:os";
+import { isAbsolute, join } from "node:path";
+
 export const DEFAULT_INTENTD_BIN =
   "/Applications/Intent.app/Contents/Resources/intentd/intentd";
 export const DEFAULT_TIMEOUT_MS = 15_000;
@@ -10,6 +13,8 @@ export const DEFAULT_MAX_MESSAGE_CHARS = 8_000;
 export const DEFAULT_MAX_LIST_PAGES = 20;
 
 export interface BridgeConfig {
+  readonly stateDir: string;
+  readonly leaseTtlMs: number;
   readonly intentdBin: string;
   readonly intentdDataDir: string | undefined;
   readonly workspaceAllowlist: ReadonlySet<string> | null;
@@ -52,10 +57,23 @@ function parseClampedInt(
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): BridgeConfig {
   const rawBin = env.INTENTD_BIN?.trim();
   const rawDataDir = env.INTENTD_DATA_DIR?.trim();
+  const stateDir =
+    env.INTENT_BRIDGE_STATE_DIR ??
+    join(homedir(), "Library/Application Support/intent-bridge/claims");
+  if (!isAbsolute(stateDir))
+    throw new Error("INTENT_BRIDGE_STATE_DIR must be an absolute path");
 
   return {
+    stateDir,
+    leaseTtlMs: parseClampedInt(
+      env.INTENT_BRIDGE_LEASE_TTL_MS,
+      45 * 60_000,
+      1_000,
+      86_400_000,
+    ),
     intentdBin: rawBin && rawBin.length > 0 ? rawBin : DEFAULT_INTENTD_BIN,
-    intentdDataDir: rawDataDir && rawDataDir.length > 0 ? rawDataDir : undefined,
+    intentdDataDir:
+      rawDataDir && rawDataDir.length > 0 ? rawDataDir : undefined,
     workspaceAllowlist: parseAllowlist(env.INTENT_BRIDGE_WORKSPACE_ALLOWLIST),
     timeoutMs: parseClampedInt(
       env.INTENT_BRIDGE_TIMEOUT_MS,

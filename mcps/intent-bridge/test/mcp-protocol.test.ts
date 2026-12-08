@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { loadConfig } from "../src/config.js";
+import { loadConfig } from "./config.js";
 import type { AllowedRpcMethod, IntentdClient } from "../src/rpc.js";
 import { createBridgeServer } from "../src/server.js";
 import { HandoffBridgeService } from "../src/service.js";
@@ -100,7 +100,7 @@ function parseFirstText(result: { content?: unknown[] }): Record<string, unknown
   return JSON.parse(first.text) as Record<string, unknown>;
 }
 
-test("MCP server exposes exact 5 tools and executes full workflow over MCP protocol", async () => {
+test("MCP server exposes handoff tools and preserves the manual workflow over MCP", async () => {
   const cfg = loadConfig({});
   const service = new HandoffBridgeService(createInMemoryClient(), cfg);
   const server = createBridgeServer(service);
@@ -114,6 +114,8 @@ test("MCP server exposes exact 5 tools and executes full workflow over MCP proto
     const listedTools = await client.listTools();
     const names = listedTools.tools.map((t) => t.name).sort();
     assert.deepEqual(names, [
+      "claim_handoff",
+      "claim_next_handoff",
       "list_handoffs",
       "notify_agent",
       "post_report",

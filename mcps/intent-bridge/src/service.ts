@@ -1,4 +1,7 @@
 import type { BridgeConfig } from "./config.js";
+import { randomUUID } from "node:crypto";
+import { isAbsolute, relative } from "node:path";
+import { LeaseFile, LockBusy, type Lease } from "./leases.js";
 import {
   CLOSED_TASK_STATUSES,
   HANDOFF_STATUSES,
@@ -30,6 +33,7 @@ interface TaskMetadataRecord {
 }
 
 interface NoteRecord {
+  rev?: number;
   id: string;
   workspaceId?: string;
   title?: string;
@@ -52,6 +56,8 @@ interface AgentRecord {
 }
 
 export interface HandoffSummary {
+  rev: number | null;
+  leaseState: LeaseState;
   noteId: string;
   workspaceId: string;
   workspaceTitle: string;
@@ -97,6 +103,7 @@ export interface ReadHandoffResult {
 }
 
 export interface PostReportResult {
+  alreadyPosted?: true;
   ok: true;
   noteId: string;
   workspaceId: string;
@@ -113,6 +120,7 @@ export interface SetStatusResult {
 }
 
 export interface NotifyAgentResult {
+  alreadyNotified?: true;
   ok: true;
   noteId: string;
   workspaceId: string;
@@ -142,18 +150,54 @@ function isWorkspaceActive(ws: WorkspaceRecord): boolean {
   return ws.status !== "Archived" && ws.status !== "Retired";
 }
 
-function getEffectiveStatus(note: NoteRecord, parsedStatus?: string): string {
+function getEffectiveStatus(note: NoteRecord): string {
   const metaStatus = note.metadata?.task?.status;
   if (typeof metaStatus === "string" && metaStatus.trim().length > 0) {
     return metaStatus.trim();
   }
-  if (typeof parsedStatus === "string" && parsedStatus.trim().length > 0) {
-    return parsedStatus.trim();
-  }
   return "open";
 }
 
-/** Domain service backing the five intent-bridge MCP tools. */
+type LeaseState = "unclaimed" | "active" | "stale";
+type Filter = "claimable" | "in_progress" | "open" | "all";
+type Scope = { workspaceId?: string; workspaceFolder?: string };
+type ListInput = Scope & { filter?: Filter; includeCompleted?: boolean };
+type WriteInput = { noteId: string; claimToken?: string };
+type ClaimResult =
+  | { claimed: false; reason: string }
+  | {
+      claimed: true;
+      claimToken: string;
+      leaseExpiresAt: string;
+      handoff: ReadHandoffResult;
+    };
+const pending = (status: string) =>
+  status === "open" || status === "not_started";
+function reopened(note: NoteRecord, lease: Lease) {
+  return (
+    pending(getEffectiveStatus(note)) && (note.rev ?? -1) > lease.claimedRev
+  );
+}
+function leaseState(
+  note: NoteRecord,
+  lease: Lease | null,
+  now: number,
+): LeaseState {
+  if (
+    !lease ||
+    reopened(note, lease) ||
+    !["open", "not_started", "in_progress"].includes(getEffectiveStatus(note))
+  )
+    return "unclaimed";
+  return now < Date.parse(lease.leaseExpiresAt) ? "active" : "stale";
+}
+function matchesFolder(parent: string | undefined, folder: string | null) {
+  if (!parent) return true;
+  if (!isAbsolute(parent)) throw Error("workspaceFolder must be absolute");
+  if (!folder || !isAbsolute(folder)) return false;
+  const rel = relative(parent, folder);
+  return rel !== ".." && !rel.startsWith("../") && !isAbsolute(rel);
+}
 export class HandoffBridgeService {
   readonly config: BridgeConfig;
   private readonly client: IntentdClient;
@@ -169,11 +213,14 @@ export class HandoffBridgeService {
     this.nowFn = nowFn;
   }
 
-  async listHandoffs(input?: {
-    includeCompleted?: boolean;
-    workspaceId?: string;
-  }): Promise<ListHandoffsResult> {
-    const includeCompleted = Boolean(input?.includeCompleted);
+  private async discover(input?: ListInput): Promise<HandoffSummary[]> {
+    const filter =
+      input?.filter ??
+      (input?.includeCompleted === undefined
+        ? "claimable"
+        : input.includeCompleted
+          ? "all"
+          : "open");
     const filterWorkspaceId = input?.workspaceId?.trim();
     const workspaces = await this.listAllowedWorkspaces(
       filterWorkspaceId && filterWorkspaceId.length > 0
@@ -184,8 +231,9 @@ export class HandoffBridgeService {
     const discovered: HandoffSummary[] = [];
 
     for (const ws of workspaces) {
-      const notes = await this.listWorkspaceNotesSlim(ws.id);
       const workspaceFolder = resolveWorkspaceFolder(ws);
+      if (!matchesFolder(input?.workspaceFolder, workspaceFolder)) continue;
+      const notes = await this.listWorkspaceNotesSlim(ws.id);
       const workspaceTitle = ws.title?.trim() || ws.id;
 
       for (const note of notes) {
@@ -199,11 +247,23 @@ export class HandoffBridgeService {
 
         const status = getEffectiveStatus(note);
 
-        if (!includeCompleted && CLOSED_TASK_STATUSES.has(status)) {
+        if (
+          (filter === "open" && CLOSED_TASK_STATUSES.has(status)) ||
+          (filter === "in_progress" && status !== "in_progress") ||
+          (filter === "claimable" && !pending(status))
+        )
           continue;
-        }
+        const lease = await new LeaseFile(
+          this.config.stateDir,
+          ws.id,
+          note.id,
+        ).read();
+        const state = leaseState(note, lease, this.nowFn().getTime());
+        if (filter === "claimable" && state === "active") continue;
 
         discovered.push({
+          rev: note.rev ?? null,
+          leaseState: state,
           noteId: note.id,
           workspaceId: ws.id,
           workspaceTitle,
@@ -215,12 +275,25 @@ export class HandoffBridgeService {
       }
     }
 
+    const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+    return discovered.sort(
+      (a, b) =>
+        (Date.parse(a.updatedAt ?? "") || 0) -
+          (Date.parse(b.updatedAt ?? "") || 0) ||
+        compare(a.noteId, b.noteId) ||
+        compare(a.workspaceId, b.workspaceId),
+    );
+  }
+
+  async listHandoffs(input?: ListInput): Promise<ListHandoffsResult> {
+    const discovered = await this.discover(input);
     const capped: HandoffSummary[] = [];
     let truncated = false;
     let runningBytes = 64; // reserve space for total and truncation metadata
 
     for (const entry of discovered) {
-      const entryLen = JSON.stringify(entry).length + (capped.length > 0 ? 1 : 0);
+      const entryLen =
+        JSON.stringify(entry).length + (capped.length > 0 ? 1 : 0);
       if (runningBytes + entryLen > this.config.maxOutputChars) {
         truncated = true;
         break;
@@ -237,11 +310,17 @@ export class HandoffBridgeService {
   }
 
   async readHandoff(input: { noteId: string }): Promise<ReadHandoffResult> {
-    const { workspace, workspaceFolder, note } = await this.resolveHandoffNote(
-      input.noteId,
+    return this.describe(await this.resolveHandoffNote(input.noteId));
+  }
+  private async describe({
+    workspace,
+    workspaceFolder,
+    note,
+  }: ResolvedHandoffNote): Promise<ReadHandoffResult> {
+    const rawContent = (note.content ?? "").replace(
+      /<!-- intent-bridge-claim: [a-f0-9-]+ -->/g,
+      "<!-- claimed report -->",
     );
-
-    const rawContent = typeof note.content === "string" ? note.content : "";
     const parsed = parseHandoffContent(rawContent);
     const acceptanceCriteria = mergeAcceptanceCriteria(
       note.metadata?.task?.acceptanceCriteria,
@@ -255,10 +334,13 @@ export class HandoffBridgeService {
     let ownerAgent: ReadHandoffResult["ownerAgent"] = null;
     if (ownerAgentId) {
       try {
-        const res = await this.client.call<{ agent: AgentRecord }>("agent.get", {
-          agentId: ownerAgentId,
-          workspaceId: workspace.id,
-        });
+        const res = await this.client.call<{ agent: AgentRecord }>(
+          "agent.get",
+          {
+            agentId: ownerAgentId,
+            workspaceId: workspace.id,
+          },
+        );
         if (res.agent && res.agent.workspaceId === workspace.id) {
           ownerAgent = {
             id: res.agent.id,
@@ -275,11 +357,14 @@ export class HandoffBridgeService {
       }
     }
 
-    const status = getEffectiveStatus(note, parsed.frontmatter.status);
+    const status = getEffectiveStatus(note);
     const targetFolder = parsed.frontmatter.workspaceFolder ?? workspaceFolder;
 
     // Reserve budget for envelope fields so total JSON output stays under maxOutputChars.
-    const envelopeBase: Omit<ReadHandoffResult, "content" | "contentTruncated"> = {
+    const envelopeBase: Omit<
+      ReadHandoffResult,
+      "content" | "contentTruncated"
+    > = {
       noteId: note.id,
       workspaceId: workspace.id,
       workspaceTitle: workspace.title?.trim() || workspace.id,
@@ -298,7 +383,10 @@ export class HandoffBridgeService {
       content: "",
       contentTruncated: false,
     }).length;
-    const contentBudget = Math.max(512, this.config.maxOutputChars - overhead - 256);
+    const contentBudget = Math.max(
+      512,
+      this.config.maxOutputChars - overhead - 256,
+    );
     const truncated = truncateText(rawContent, contentBudget);
 
     return {
@@ -308,65 +396,256 @@ export class HandoffBridgeService {
     };
   }
 
-  async postReport(input: {
-    noteId: string;
-    markdown: string;
-  }): Promise<PostReportResult> {
-    const now = this.nowFn();
-    const formatted = formatReportAppend(
-      input.markdown,
-      this.config.maxReportChars,
-      now,
-    );
-    const { workspace, note } = await this.resolveHandoffNote(input.noteId);
-
-    await this.client.call("note.add", {
-      workspaceId: workspace.id,
-      noteId: note.id,
-      content: formatted,
-      position: "end",
+  private async withNote<T>(
+    noteId: string,
+    action: (
+      ctx: ResolvedHandoffNote,
+      file: LeaseFile,
+      lease: Lease | null,
+    ) => Promise<T>,
+  ) {
+    const { workspace, note } = await this.resolveHandoffNote(noteId);
+    const file = new LeaseFile(this.config.stateDir, workspace.id, note.id);
+    return file.locked(async () => {
+      const live = await this.tryGetActiveHandoffNote(workspace, note.id);
+      if (!live) throw Error("Handoff no longer eligible");
+      return action(live, file, await file.read());
     });
-
-    return {
-      ok: true,
-      noteId: note.id,
-      workspaceId: workspace.id,
-      appendedChars: formatted.length,
-      timestamp: now.toISOString(),
-    };
   }
 
-  async setStatus(input: {
-    noteId: string;
-    status: HandoffStatus;
-  }): Promise<SetStatusResult> {
-    if (!VALID_STATUS_SET.has(input.status)) {
+  async claimNextHandoff(
+    input: Scope & { takeoverStale?: boolean },
+  ): Promise<ClaimResult> {
+    const candidates = await this.discover({
+      ...input,
+      filter: input.takeoverStale ? "open" : "claimable",
+    });
+    for (const c of candidates) {
+      if (
+        !pending(c.status) &&
+        !(c.status === "in_progress" && c.leaseState === "stale")
+      )
+        continue;
+      const claim = await this.claimScoped(c.noteId, input.takeoverStale, {
+        ...input,
+        workspaceId: c.workspaceId,
+      });
+      if (claim.claimed) return claim;
+    }
+    return { claimed: false, reason: "no_available_handoff" };
+  }
+  claimHandoff(input: { noteId: string; takeoverStale?: boolean }) {
+    return this.claimScoped(input.noteId, input.takeoverStale, {});
+  }
+  private async claimScoped(
+    noteId: string,
+    takeover: boolean | undefined,
+    scope: Scope,
+  ): Promise<ClaimResult> {
+    try {
+      return await this.withNote<ClaimResult>(
+        noteId,
+        async (ctx, file, old) => {
+          const { note, workspace } = ctx;
+          if (
+            (scope.workspaceId && workspace.id !== scope.workspaceId) ||
+            !matchesFolder(scope.workspaceFolder, ctx.workspaceFolder)
+          )
+            return { claimed: false, reason: "workspace_changed" };
+          const status = getEffectiveStatus(note);
+          const now = this.nowFn();
+          const state = leaseState(note, old, now.getTime());
+          if (!(
+            (pending(status) && state !== "active") ||
+            (takeover && status === "in_progress" && state === "stale")
+          ))
+            return {
+              claimed: false,
+              reason: state === "active" ? "already_claimed" : "not_claimable",
+            };
+          if (
+            note.rev == null ||
+            !Number.isSafeInteger(note.rev) ||
+            note.rev < 0
+          )
+            throw Error("Intent note revision unavailable");
+          const lease: Lease = {
+            workspaceId: workspace.id,
+            noteId: note.id,
+            claimToken: randomUUID(),
+            claimedAt: now.toISOString(),
+            leaseExpiresAt: new Date(
+              now.getTime() + this.config.leaseTtlMs,
+            ).toISOString(),
+            claimedRev: note.rev,
+            status: "ready",
+          };
+          const handoff = await this.describe(ctx);
+          const result = {
+            claimed: true as const,
+            claimToken: lease.claimToken,
+            leaseExpiresAt: lease.leaseExpiresAt,
+            handoff: { ...handoff, status: "in_progress" },
+          };
+          if (
+            JSON.stringify(result).length > this.config.maxOutputChars ||
+            handoff.contentTruncated
+          )
+            throw Error(
+              "Shorten the handoff before claiming; the full task must fit in one result.",
+            );
+          // Reserve before the RPC: an ambiguous transition can be recovered after TTL.
+          await file.write(lease);
+          if (status !== "in_progress")
+            await this.changeStatus(ctx, "in_progress");
+          const live = await this.tryGetActiveHandoffNote(workspace, note.id);
+          if (
+            !live ||
+            getEffectiveStatus(live.note) !== "in_progress" ||
+            live.note.rev == null
+          )
+            throw Error(
+              "Intent did not confirm the claim. Inspect the note before retrying.",
+            );
+          await file.write({ ...lease, claimedRev: live.note.rev });
+          return result;
+        },
+      );
+    } catch (e) {
+      if (e instanceof LockBusy) return { claimed: false, reason: "busy" };
+      throw e;
+    }
+  }
+  private authorize(
+    note: NoteRecord,
+    lease: Lease | null,
+    token?: string,
+  ): Lease | null {
+    const now = this.nowFn().getTime();
+    if (token !== undefined) {
+      if (
+        !lease ||
+        token !== lease.claimToken ||
+        now >= Date.parse(lease.leaseExpiresAt) ||
+        !["in_progress", "complete", "blocked"].includes(
+          getEffectiveStatus(note),
+        )
+      )
+        throw Error("Invalid, expired, or superseded claim token.");
+      return lease;
+    }
+    if (leaseState(note, lease, now) === "active")
+      throw Error("This handoff requires its claim token.");
+    return null;
+  }
+  postReport(
+    input: WriteInput & { markdown: string },
+  ): Promise<PostReportResult> {
+    return this.withNote(
+      input.noteId,
+      async ({ workspace, note }, _file, current) => {
+        const lease = this.authorize(note, current, input.claimToken);
+        const now = this.nowFn();
+        let formatted = formatReportAppend(
+          input.markdown,
+          this.config.maxReportChars,
+          now,
+        );
+        if (lease) {
+          const marker =
+            "<!-- intent-bridge-claim: " + lease.claimToken + " -->";
+          if (note.content?.includes(marker))
+            return {
+              ok: true,
+              alreadyPosted: true,
+              noteId: note.id,
+              workspaceId: workspace.id,
+              appendedChars: 0,
+              timestamp: now.toISOString(),
+            };
+          if (note.contentTruncated)
+            throw Error("Cannot verify report marker in a truncated note.");
+          if (getEffectiveStatus(note) !== "in_progress")
+            throw Error("Claim is settled; cannot append a new report.");
+          formatted += marker + "\n";
+        }
+
+        await this.client.call("note.add", {
+          workspaceId: workspace.id,
+          noteId: note.id,
+          content: formatted,
+          position: "end",
+        });
+
+        return {
+          ok: true,
+          noteId: note.id,
+          workspaceId: workspace.id,
+          appendedChars: formatted.length,
+          timestamp: now.toISOString(),
+        };
+      },
+    );
+  }
+
+  setStatus(
+    input: WriteInput & { status: HandoffStatus },
+  ): Promise<SetStatusResult> {
+    return this.withNote(input.noteId, async (ctx, file, lease) => {
+      const held = this.authorize(ctx.note, lease, input.claimToken);
+      const live = getEffectiveStatus(ctx.note);
+      if (held && live === input.status)
+        return {
+          ok: true,
+          noteId: ctx.note.id,
+          workspaceId: ctx.workspace.id,
+          status: input.status,
+          promotedToTask: false,
+        };
+      if (held && live !== "in_progress")
+        throw Error("Claim is settled; reopen the task in Intent.");
+      // A manual restart must not resurrect the previous worker's token.
+      if (!held && lease && input.status === "in_progress") await file.forget();
+      return this.changeStatus(ctx, input.status);
+    });
+  }
+  private async changeStatus(
+    { workspace, note }: ResolvedHandoffNote,
+    status: HandoffStatus,
+  ): Promise<SetStatusResult> {
+    if (!VALID_STATUS_SET.has(status)) {
       throw new Error(
-        `Invalid status '${String(input.status)}': expected one of ${HANDOFF_STATUSES.join(", ")}.`,
+        `Invalid status '${String(status)}': expected one of ${HANDOFF_STATUSES.join(", ")}.`,
       );
     }
 
-    const { workspace, note } = await this.resolveHandoffNote(input.noteId);
     let promotedToTask = false;
 
     try {
-      const response = await this.client.call<{ok: boolean; status: string}>("task.updateNoteStatus", {
-        workspaceId: workspace.id,
-        noteId: note.id,
-        status: input.status,
-      });
-      if (!response.ok || response.status !== input.status) {
-        throw new Error("Intent declined the requested status change; read the handoff again.");
+      const response = await this.client.call<{ ok: boolean; status: string }>(
+        "task.updateNoteStatus",
+        {
+          workspaceId: workspace.id,
+          noteId: note.id,
+          status,
+        },
+      );
+      if (!response.ok || response.status !== status) {
+        throw new Error(
+          "Intent declined the requested status change; read the handoff again.",
+        );
       }
     } catch (err) {
       if (
         err instanceof IntentdRpcError &&
-        /not a task/i.test(typeof err.data === "string" ? err.data : err.rpcMessage)
+        /not a task/i.test(
+          typeof err.data === "string" ? err.data : err.rpcMessage,
+        )
       ) {
         await this.client.call("task.markAsTask", {
           workspaceId: workspace.id,
           noteId: note.id,
-          status: input.status,
+          status,
         });
         promotedToTask = true;
       } else {
@@ -378,15 +657,14 @@ export class HandoffBridgeService {
       ok: true,
       noteId: note.id,
       workspaceId: workspace.id,
-      status: input.status,
+      status,
       promotedToTask,
     };
   }
 
-  async notifyAgent(input: {
-    noteId: string;
-    message: string;
-  }): Promise<NotifyAgentResult> {
+  async notifyAgent(
+    input: WriteInput & { message: string },
+  ): Promise<NotifyAgentResult> {
     if (input.message.includes("\0")) {
       throw new Error("Notification message must not contain NUL bytes.");
     }
@@ -400,79 +678,104 @@ export class HandoffBridgeService {
       );
     }
 
-    const { workspace, note } = await this.resolveHandoffNote(input.noteId);
-    const parsed = parseHandoffContent(
-      typeof note.content === "string" ? note.content : "",
-    );
-    const { ownerAgentId } = resolveOwnerAgent(
-      parsed.frontmatter.ownerAgentId,
-      note.metadata?.task?.assignedAgentIds,
-    );
+    return this.withNote(
+      input.noteId,
+      async ({ workspace, note }, file, current) => {
+        const lease = this.authorize(note, current, input.claimToken);
+        if (lease?.status === "notified")
+          return { ...lease.receipt, alreadyNotified: true };
+        if (lease?.status === "sending")
+          throw Error(
+            "Notification outcome uncertain; inspect the owner's queue before taking manual action.",
+          );
+        const parsed = parseHandoffContent(
+          typeof note.content === "string" ? note.content : "",
+        );
+        const { ownerAgentId } = resolveOwnerAgent(
+          parsed.frontmatter.ownerAgentId,
+          note.metadata?.task?.assignedAgentIds,
+        );
 
-    if (!ownerAgentId) {
-      throw new Error(
-        `Handoff note '${note.id}' does not specify a valid owning agent (owner_agent_id in frontmatter or a single assigned task agent).`,
-      );
-    }
+        if (!ownerAgentId) {
+          throw new Error(
+            `Handoff note '${note.id}' does not specify a valid owning agent (owner_agent_id in frontmatter or a single assigned task agent).`,
+          );
+        }
 
-    let agent: AgentRecord;
-    try {
-      const agentRes = await this.client.call<{ agent: AgentRecord }>(
-        "agent.get",
-        {
+        let agent: AgentRecord;
+        try {
+          const agentRes = await this.client.call<{ agent: AgentRecord }>(
+            "agent.get",
+            {
+              agentId: ownerAgentId,
+              workspaceId: workspace.id,
+            },
+          );
+          agent = agentRes.agent;
+        } catch (err) {
+          if (err instanceof IntentdRpcError) {
+            throw new Error(
+              `Owning agent '${ownerAgentId}' could not be loaded: ${err.rpcMessage}`,
+            );
+          }
+          throw err;
+        }
+
+        if (!agent || agent.workspaceId !== workspace.id) {
+          throw new Error(
+            `Owning agent '${ownerAgentId}' does not belong to workspace '${workspace.id}'.`,
+          );
+        }
+        if (agent.retiredAt) {
+          throw new Error(
+            `Owning agent '${ownerAgentId}' is retired and cannot be notified.`,
+          );
+        }
+
+        const noteTitle = note.title?.trim() || note.id;
+        const formattedContent = `[Gemini Handoff Update — noteId: ${note.id} (${noteTitle})]\n\n${trimmedMessage}`;
+
+        if (lease) {
+          // Owner lookup can outlive a short TTL. Recheck before reserving delivery.
+          this.authorize(note, lease, input.claimToken);
+          await file.write({ ...lease, status: "sending" });
+        }
+        const queued = await this.client.call<{
+          success: boolean;
+          queuedMessage?: { id?: string; position?: number };
+          turnId?: string;
+        }>("agent.queueMessage", {
           agentId: ownerAgentId,
           workspaceId: workspace.id,
-        },
-      );
-      agent = agentRes.agent;
-    } catch (err) {
-      if (err instanceof IntentdRpcError) {
-        throw new Error(
-          `Owning agent '${ownerAgentId}' could not be loaded: ${err.rpcMessage}`,
-        );
-      }
-      throw err;
-    }
+          content: formattedContent,
+          messageMetadata: {
+            source: "intent-bridge",
+            handoffNoteId: note.id,
+          },
+        });
 
-    if (!agent || agent.workspaceId !== workspace.id) {
-      throw new Error(
-        `Owning agent '${ownerAgentId}' does not belong to workspace '${workspace.id}'.`,
-      );
-    }
-    if (agent.retiredAt) {
-      throw new Error(
-        `Owning agent '${ownerAgentId}' is retired and cannot be notified.`,
-      );
-    }
-
-    const noteTitle = note.title?.trim() || note.id;
-    const formattedContent = `[Gemini Handoff Update — noteId: ${note.id} (${noteTitle})]\n\n${trimmedMessage}`;
-
-    const queued = await this.client.call<{
-      success: boolean;
-      queuedMessage?: { id?: string; position?: number };
-      turnId?: string;
-    }>("agent.queueMessage", {
-      agentId: ownerAgentId,
-      workspaceId: workspace.id,
-      content: formattedContent,
-      messageMetadata: {
-        source: "intent-bridge",
-        handoffNoteId: note.id,
+        if (!queued.success)
+          throw new Error("Intent did not confirm notification delivery.");
+        const receipt: NotifyAgentResult = {
+          ok: true,
+          noteId: note.id,
+          workspaceId: workspace.id,
+          agentId: ownerAgentId,
+          agentName: agent.name ?? null,
+          queuedMessageId: queued.queuedMessage?.id ?? null,
+          turnId: queued.turnId ?? null,
+          position: queued.queuedMessage?.position ?? null,
+        };
+        if (lease)
+          await file.write({
+            ...lease,
+            status: "notified",
+            notifiedAt: this.nowFn().toISOString(),
+            receipt,
+          });
+        return receipt;
       },
-    });
-
-    if (!queued.success) throw new Error("Intent did not confirm notification delivery.");
-    return {
-      ok: true,
-      noteId: note.id,
-      workspaceId: workspace.id,
-      agentId: ownerAgentId,
-      agentName: agent.name ?? null,
-      queuedMessageId: queued.queuedMessage?.id ?? null,
-      turnId: queued.turnId ?? null,
-      position: queued.queuedMessage?.position ?? null,
-    };
+    );
   }
 
   private async listAllowedWorkspaces(
@@ -522,7 +825,8 @@ export class HandoffBridgeService {
 
       nextToken = response.nextToken;
     } while (nextToken && pages < this.config.maxListPages);
-    if (nextToken) throw new Error("Workspace scan limit reached; lookup is incomplete.");
+    if (nextToken)
+      throw new Error("Workspace scan limit reached; lookup is incomplete.");
     return result;
   }
 
@@ -551,7 +855,8 @@ export class HandoffBridgeService {
 
       nextToken = response.nextToken;
     } while (nextToken && pages < this.config.maxListPages);
-    if (nextToken) throw new Error("Note scan limit reached; lookup is incomplete.");
+    if (nextToken)
+      throw new Error("Note scan limit reached; lookup is incomplete.");
     return notes;
   }
 
@@ -587,7 +892,10 @@ export class HandoffBridgeService {
     }
 
     const targetWorkspace = matches[0]!.workspace;
-    const resolved = await this.tryGetActiveHandoffNote(targetWorkspace, noteId);
+    const resolved = await this.tryGetActiveHandoffNote(
+      targetWorkspace,
+      noteId,
+    );
     if (!resolved) {
       throw new Error(
         `Handoff note '${noteId}' is no longer eligible (archived or missing tag '${HANDOFF_TAG}').`,

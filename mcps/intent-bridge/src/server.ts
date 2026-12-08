@@ -7,7 +7,12 @@ import type { HandoffBridgeService } from "./service.js";
 function jsonResult(payload: unknown, maxChars: number): CallToolResult {
   const text = JSON.stringify(payload);
   if (text.length > maxChars) {
-    return errorResult(new Error("Result exceeds the connector limit. Narrow the workspace filter or shorten the handoff note."), maxChars);
+    return errorResult(
+      new Error(
+        "Result exceeds the connector limit. Narrow the workspace filter or shorten the handoff note.",
+      ),
+      maxChars,
+    );
   }
   return {
     content: [{ type: "text", text }],
@@ -22,7 +27,15 @@ function errorResult(error: unknown, maxChars: number): CallToolResult {
   };
 }
 
-/** Build an MCP server exposing strictly the 5 intent-bridge handoff tools. */
+const scope = {
+  workspaceFolder: z.string().min(1).max(4096).regex(/^\//).optional(),
+  workspaceId: z.string().trim().min(1).max(128).optional(),
+};
+const token = z
+  .string()
+  .uuid()
+  .optional()
+  .describe("Token returned by the winning claim");
 export function createBridgeServer(service: HandoffBridgeService): McpServer {
   const { maxOutputChars, maxReportChars, maxMessageChars } = service.config;
 
@@ -37,10 +50,14 @@ export function createBridgeServer(service: HandoffBridgeService): McpServer {
       description:
         "List open Intent handoff notes tagged 'gemini-handoff' across active allowed workspaces.",
       inputSchema: {
+        workspaceFolder: scope.workspaceFolder,
+        filter: z.enum(["claimable", "in_progress", "open", "all"]).optional(),
         includeCompleted: z
           .boolean()
           .optional()
-          .describe("Include complete/cancelled handoff notes (default false)."),
+          .describe(
+            "Include complete/cancelled handoff notes (default false).",
+          ),
         workspaceId: z
           .string()
           .trim()
@@ -56,15 +73,49 @@ export function createBridgeServer(service: HandoffBridgeService): McpServer {
         openWorldHint: false,
       },
     },
-    async ({ includeCompleted, workspaceId }) => {
+    async (input) => {
       try {
-        const result = await service.listHandoffs({
-          includeCompleted,
-          workspaceId,
-        });
+        const result = await service.listHandoffs(input);
         return jsonResult(result, maxOutputChars);
       } catch (err) {
         return errorResult(err, maxOutputChars);
+      }
+    },
+  );
+
+  server.registerTool(
+    "claim_handoff",
+    {
+      description:
+        "Atomically claim one exact handoff. Stop if claimed is false; use the returned token for every write.",
+      inputSchema: {
+        noteId: z.string().trim().min(1).max(128),
+        takeoverStale: z.boolean().optional(),
+      },
+    },
+    async (input) => {
+      try {
+        return jsonResult(await service.claimHandoff(input), maxOutputChars);
+      } catch (e) {
+        return errorResult(e, maxOutputChars);
+      }
+    },
+  );
+  server.registerTool(
+    "claim_next_handoff",
+    {
+      description:
+        "Atomically claim the oldest available handoff in scope. Explicit opt-in required for stale takeover.",
+      inputSchema: { ...scope, takeoverStale: z.boolean().optional() },
+    },
+    async (input) => {
+      try {
+        return jsonResult(
+          await service.claimNextHandoff(input),
+          maxOutputChars,
+        );
+      } catch (e) {
+        return errorResult(e, maxOutputChars);
       }
     },
   );
@@ -111,11 +162,14 @@ export function createBridgeServer(service: HandoffBridgeService): McpServer {
           .min(1)
           .max(128)
           .describe("The handoff note ID."),
+        claimToken: token,
         markdown: z
           .string()
           .min(1)
           .max(maxReportChars)
-          .describe("Markdown implementation and verification report to append."),
+          .describe(
+            "Markdown implementation and verification report to append.",
+          ),
       },
       annotations: {
         readOnlyHint: false,
@@ -124,9 +178,9 @@ export function createBridgeServer(service: HandoffBridgeService): McpServer {
         openWorldHint: false,
       },
     },
-    async ({ noteId, markdown }) => {
+    async (input) => {
       try {
-        const result = await service.postReport({ noteId, markdown });
+        const result = await service.postReport(input);
         return jsonResult(result, maxOutputChars);
       } catch (err) {
         return errorResult(err, maxOutputChars);
@@ -146,6 +200,7 @@ export function createBridgeServer(service: HandoffBridgeService): McpServer {
           .min(1)
           .max(128)
           .describe("The handoff note ID."),
+        claimToken: token,
         status: z
           .enum(["in_progress", "complete", "blocked"])
           .describe("Target handoff status."),
@@ -157,9 +212,9 @@ export function createBridgeServer(service: HandoffBridgeService): McpServer {
         openWorldHint: false,
       },
     },
-    async ({ noteId, status }) => {
+    async (input) => {
       try {
-        const result = await service.setStatus({ noteId, status });
+        const result = await service.setStatus(input);
         return jsonResult(result, maxOutputChars);
       } catch (err) {
         return errorResult(err, maxOutputChars);
@@ -179,11 +234,14 @@ export function createBridgeServer(service: HandoffBridgeService): McpServer {
           .min(1)
           .max(128)
           .describe("The handoff note ID."),
+        claimToken: token,
         message: z
           .string()
           .min(1)
           .max(maxMessageChars)
-          .describe("Concise status summary or review request for the owning agent."),
+          .describe(
+            "Concise status summary or review request for the owning agent.",
+          ),
       },
       annotations: {
         readOnlyHint: false,
@@ -192,9 +250,9 @@ export function createBridgeServer(service: HandoffBridgeService): McpServer {
         openWorldHint: false,
       },
     },
-    async ({ noteId, message }) => {
+    async (input) => {
       try {
-        const result = await service.notifyAgent({ noteId, message });
+        const result = await service.notifyAgent(input);
         return jsonResult(result, maxOutputChars);
       } catch (err) {
         return errorResult(err, maxOutputChars);

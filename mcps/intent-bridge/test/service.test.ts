@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadConfig } from "../src/config.js";
-import { IntentdRpcError, type AllowedRpcMethod, type IntentdClient } from "../src/rpc.js";
+import { loadConfig } from "./config.js";
+import {
+  IntentdRpcError,
+  type AllowedRpcMethod,
+  type IntentdClient,
+} from "../src/rpc.js";
 import { HandoffBridgeService } from "../src/service.js";
 
 interface RpcCallRecord {
@@ -131,7 +135,9 @@ function createMockEnv() {
         title: "Plain Folder Handoff",
         tags: ["gemini-handoff"],
         isArchived: false,
-        metadata: { task: { status: "in_progress", assignedAgentIds: [AGENT_2] } },
+        metadata: {
+          task: { status: "in_progress", assignedAgentIds: [AGENT_2] },
+        },
         content: "Work in plain folder.",
         updatedAt: "2026-12-08T03:00:00Z",
       },
@@ -204,7 +210,10 @@ function createMockEnv() {
   };
 
   const client: IntentdClient = {
-    async call<T>(method: AllowedRpcMethod, params: Record<string, unknown> = {}): Promise<T> {
+    async call<T>(
+      method: AllowedRpcMethod,
+      params: Record<string, unknown> = {},
+    ): Promise<T> {
       calls.push({ method, params });
 
       switch (method) {
@@ -251,16 +260,22 @@ function createMockEnv() {
         case "note.get": {
           const wsId = String(params.workspaceId);
           const noteId = String(params.noteId);
-          const found = (notesByWorkspace[wsId] ?? []).find((n) => n.id === noteId);
+          const found = (notesByWorkspace[wsId] ?? []).find(
+            (n) => n.id === noteId,
+          );
           if (!found) {
-            throw new IntentdRpcError(-32602, "Note not found", { code: "not-found" });
+            throw new IntentdRpcError(-32602, "Note not found", {
+              code: "not-found",
+            });
           }
           return { note: { ...found } } as T;
         }
         case "note.add": {
           const wsId = String(params.workspaceId);
           const noteId = String(params.noteId);
-          const found = (notesByWorkspace[wsId] ?? []).find((n) => n.id === noteId);
+          const found = (notesByWorkspace[wsId] ?? []).find(
+            (n) => n.id === noteId,
+          );
           if (!found) {
             throw new IntentdRpcError(-32602, "Note not found");
           }
@@ -271,7 +286,9 @@ function createMockEnv() {
           const wsId = String(params.workspaceId);
           const noteId = String(params.noteId);
           const status = String(params.status);
-          const found = (notesByWorkspace[wsId] ?? []).find((n) => n.id === noteId);
+          const found = (notesByWorkspace[wsId] ?? []).find(
+            (n) => n.id === noteId,
+          );
           if (!found) {
             throw new IntentdRpcError(-32602, "Note not found");
           }
@@ -289,7 +306,9 @@ function createMockEnv() {
           const wsId = String(params.workspaceId);
           const noteId = String(params.noteId);
           const status = String(params.status);
-          const found = (notesByWorkspace[wsId] ?? []).find((n) => n.id === noteId);
+          const found = (notesByWorkspace[wsId] ?? []).find(
+            (n) => n.id === noteId,
+          );
           if (!found) {
             throw new IntentdRpcError(-32602, "Note not found");
           }
@@ -300,7 +319,9 @@ function createMockEnv() {
           const agentId = String(params.agentId);
           const found = agents[agentId];
           if (!found) {
-            throw new IntentdRpcError(-32602, "Agent not found", { code: "not-found" });
+            throw new IntentdRpcError(-32602, "Agent not found", {
+              code: "not-found",
+            });
           }
           return { agent: { ...found } } as T;
         }
@@ -323,6 +344,8 @@ function createMockEnv() {
     },
   };
 
+  for (const notes of Object.values(notesByWorkspace))
+    for (const note of notes) note.rev = 1;
   return { client, calls, notesByWorkspace };
 }
 
@@ -330,7 +353,7 @@ test("listHandoffs paginates workspaces and notes, excludes archived/completed/s
   const { client } = createMockEnv();
   const service = new HandoffBridgeService(client, loadConfig({}));
 
-  const res = await service.listHandoffs();
+  const res = await service.listHandoffs({ filter: "open" });
   const ids = res.handoffs.map((h) => h.noteId);
   assert.deepEqual(ids, [
     "note-open-1",
@@ -400,10 +423,7 @@ test("readHandoff returns parsed metadata, acceptance criteria, target folder, a
     () => service.readHandoff({ noteId: "note-archived" }),
     /not found/i,
   );
-  await assert.rejects(
-    () => service.readHandoff({ noteId: "spec" }),
-    /spec/i,
-  );
+  await assert.rejects(() => service.readHandoff({ noteId: "spec" }), /spec/i);
 });
 
 test("postReport appends via note.add at position end without overwriting original content", async () => {
@@ -426,7 +446,9 @@ test("postReport appends via note.add at position end without overwriting origin
   assert.equal(addCall.params?.position, "end");
   const after = String(notesByWorkspace["ws-active"]![1]!.content);
   assert.ok(after.startsWith(before));
-  assert.ok(after.includes("## Gemini Handoff Report (2026-12-08T12:00:00.000Z)"));
+  assert.ok(
+    after.includes("## Gemini Handoff Report (2026-12-08T12:00:00.000Z)"),
+  );
   assert.ok(after.includes("Implemented auth adapter cleanly."));
 
   await assert.rejects(
@@ -439,7 +461,10 @@ test("setStatus updates task status and falls back to task.markAsTask for untype
   const { client, calls } = createMockEnv();
   const service = new HandoffBridgeService(client, loadConfig({}));
 
-  const r1 = await service.setStatus({ noteId: "note-open-1", status: "in_progress" });
+  const r1 = await service.setStatus({
+    noteId: "note-open-1",
+    status: "in_progress",
+  });
   assert.equal(r1.ok, true);
   assert.equal(r1.promotedToTask, false);
 
@@ -481,11 +506,13 @@ test("notifyAgent sends queued message only to note-owned, active-workspace, non
     /owner/i,
   );
   await assert.rejects(
-    () => service.notifyAgent({ noteId: "note-retired-owner", message: "hello" }),
+    () =>
+      service.notifyAgent({ noteId: "note-retired-owner", message: "hello" }),
     /retired/i,
   );
   await assert.rejects(
-    () => service.notifyAgent({ noteId: "note-cross-ws-owner", message: "hello" }),
+    () =>
+      service.notifyAgent({ noteId: "note-cross-ws-owner", message: "hello" }),
     /workspace/i,
   );
 });
@@ -499,4 +526,124 @@ test("listHandoffs caps output when maxOutputChars is small", async () => {
   assert.equal(res.truncated, true);
   assert.ok(res.handoffs.length < 6);
   assert.ok(JSON.stringify(res.handoffs).length <= 350);
+});
+
+test("workers share a claim fence, replay receipts and lose authority after reopen or expiry", async () => {
+  const { client, calls, notesByWorkspace } = createMockEnv();
+  const note = notesByWorkspace["ws-active"]![1]!;
+  notesByWorkspace["ws-active"] = [note];
+  let now = Date.now();
+  const config = loadConfig({ INTENT_BRIDGE_WORKSPACE_ALLOWLIST: "ws-active" });
+  const worker = () =>
+    new HandoffBridgeService(client, config, () => new Date(now));
+  const a = worker(),
+    b = worker(),
+    noteId = String(note.id);
+  assert.equal((await a.listHandoffs({ workspaceFolder: "/repo" })).total, 0);
+  const results = await Promise.all([
+    a.claimNextHandoff({ workspaceFolder: "/repos" }),
+    b.claimHandoff({ noteId }),
+  ]);
+  assert.equal(results.filter((r) => r.claimed).length, 1);
+  const winner = results.find((r) => r.claimed);
+  assert.ok(winner?.claimed);
+  const args = { noteId, claimToken: winner.claimToken };
+  assert.equal((await b.listHandoffs()).total, 0);
+  assert.equal(
+    (await b.listHandoffs({ filter: "in_progress" })).handoffs[0]?.leaseState,
+    "active",
+  );
+  await assert.rejects(b.setStatus({ noteId, status: "complete" }), /token/i);
+  await assert.rejects(
+    b.notifyAgent({ noteId, claimToken: "wrong", message: "x" }),
+    /token/i,
+  );
+  await b.postReport({ ...args, markdown: "fixed" });
+  assert.equal(
+    (await a.postReport({ ...args, markdown: "retry" })).alreadyPosted,
+    true,
+  );
+  await a.setStatus({ ...args, status: "complete" });
+  await a.notifyAgent({ ...args, message: "review" });
+  assert.equal(
+    (await b.notifyAgent({ ...args, message: "retry" })).alreadyNotified,
+    true,
+  );
+  assert.equal(calls.filter((c) => c.method === "note.add").length, 1);
+  assert.equal(
+    calls.filter((c) => c.method === "agent.queueMessage").length,
+    1,
+  );
+  (note.metadata as { task: { status: string } }).task.status = "not_started";
+  note.rev = 4;
+  await assert.rejects(a.postReport({ ...args, markdown: "zombie" }), /token/i);
+  const newer = await b.claimHandoff({ noteId });
+  assert.ok(newer.claimed && newer.claimToken !== args.claimToken);
+  now += config.leaseTtlMs + 1;
+  assert.equal(
+    (await b.listHandoffs({ filter: "all" })).handoffs[0]?.leaseState,
+    "stale",
+  );
+  await assert.rejects(
+    a.postReport({ noteId, claimToken: newer.claimToken, markdown: "late" }),
+    /token/i,
+  );
+  assert.equal((await a.claimHandoff({ noteId })).claimed, false);
+  assert.equal(
+    (await a.claimNextHandoff({ takeoverStale: true })).claimed,
+    true,
+  );
+});
+
+test("selection orders tied timestamps by note ID and explicit filters override legacy flags", async () => {
+  const { client, notesByWorkspace } = createMockEnv();
+  const note = notesByWorkspace["ws-active"]![1]!;
+  notesByWorkspace["ws-active"] = ["z", "a"].map((id) => ({ ...note, id }));
+  notesByWorkspace["ws-active"]!.push({
+    ...note,
+    id: "finished",
+    metadata: { task: { status: "complete" } },
+  });
+  const bridge = new HandoffBridgeService(
+    client,
+    loadConfig({ INTENT_BRIDGE_WORKSPACE_ALLOWLIST: "ws-active" }),
+  );
+  assert.deepEqual(
+    (
+      await bridge.listHandoffs({ filter: "claimable", includeCompleted: true })
+    ).handoffs.map((n) => n.noteId),
+    ["a", "z"],
+  );
+  const take = await bridge.claimNextHandoff({
+    workspaceFolder: "/repos/ws-active/",
+  });
+  assert.ok(take.claimed && take.handoff.noteId === "a");
+});
+
+test("an ambiguous queue acknowledgement cannot send twice after a restart", async () => {
+  const { client, notesByWorkspace } = createMockEnv();
+  const note = notesByWorkspace["ws-active"]![1]!;
+  note.id = "uncertain";
+  let deliveries = 0;
+  const flaky: IntentdClient = {
+    async call<T>(method: AllowedRpcMethod, params?: Record<string, unknown>) {
+      if (method === "agent.queueMessage") {
+        deliveries++;
+        throw Error("lost acknowledgement");
+      }
+      return client.call<T>(method, params);
+    },
+  };
+  const config = loadConfig({});
+  const worker = () => new HandoffBridgeService(flaky, config);
+  const claim = await worker().claimHandoff({ noteId: "uncertain" });
+  assert.ok(claim.claimed);
+  const args = {
+    noteId: "uncertain",
+    claimToken: claim.claimToken,
+    message: "review",
+  };
+  await assert.rejects(worker().notifyAgent(args), /lost acknowledgement/);
+  await assert.rejects(worker().notifyAgent(args), /outcome uncertain/);
+  assert.equal(deliveries, 1);
 });

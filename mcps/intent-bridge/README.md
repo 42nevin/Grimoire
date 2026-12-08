@@ -9,10 +9,10 @@ With Intent running and Node.js 20 or newer installed, run from the checkout roo
 ```sh
 cd mcps/intent-bridge
 npm ci && npm run build
-printf 'Command: %s\nArgument: %s/dist/index.js\n' "$(command -v node)" "$(pwd -P)"
+printf '"%s" "%s/dist/index.js"\n' "$(command -v node)" "$(pwd -P)"
 ```
 
-In Gemini Task mode → Connectors → Custom (local, stdio), use **intent-bridge** as the name. Paste the printed absolute Node executable as **Command**, and the absolute script path as **one argument**. Do not paste the labels, use a shell, or rely on tilde expansion. Point at a stable checkout; rebuild and update the argument if it moves. Registration is manual: the SDK transport has been tested, not the Gemini settings UI.
+In Gemini.app → Connectors → Local MCP, name the connector **intent-bridge**. Paste the entire printed line into **Command**. There is no separate argument field. Use absolute paths, not shell variables or tilde expansion. **Allow full file access** is a separate connector permission, broader than Connected Folders: leave it off if the local runner can already launch Node and access the daemon socket and private claim directory. Enable it only for a trusted local installation if those accesses require it. Point at a stable checkout; rebuild and restart the connector after updates.
 
 Set **INTENT_BRIDGE_WORKSPACE_ALLOWLIST** to a comma-separated list of permitted Intent workspace IDs (recommended: only the workspace you connect). Unset means all active workspaces; explicitly empty permits none. Connected Folders controls Gemini's filesystem access independently.
 
@@ -38,14 +38,21 @@ The target folder defaults to the Intent worktree (or repository folder for a pl
 
 ## Run and review
 
-1. Connect the intended workspace folder in Gemini. Say: **“Pick up the Intent handoff for this folder. Show me the acceptance criteria before editing.”**
-2. Gemini calls **list_handoffs**, matches the workspace folder, then **read_handoff** with the note ID. If several tasks match, select one. If the folder differs, the note was truncated, or the owner is missing, resolve that before starting.
-3. Gemini calls **set_status** with `in_progress`, implements and tests inside the connected folder, then calls **post_report** with the changes, test evidence, and limitations. The report is appended, never substituted for the original note.
-4. Gemini sets `complete` or `blocked` and calls **notify_agent** with the same note ID and a short review request. It cannot supply a recipient ID. A queue receipt means Intent accepted the message, not that review has finished.
+1. Connect the intended folder in Gemini. For an explicit note use **claim_handoff** with its ID. To take the oldest available task use **claim_next_handoff** with a workspace ID or absolute workspace-folder path. Both select and claim in one call. **Stop if `claimed:false`.** A successful response includes the handoff (criteria, folder, owner), token and expiry. Verify the folder and owner before editing.
+2. Implement and test inside the connected folder. Pass the **same claimToken** and note ID to **post_report**, **set_status** (`complete` or `blocked`), then **notify_agent**. A report is appended, never substituted for the original. A notification is queued only to the recorded owner; a receipt does not mean review has finished.
+3. To inspect without claiming, **list_handoffs** defaults to `filter:"claimable"` (open/not_started). Use `in_progress` for running work, `open` for all nonterminal work including blocked, or `all` for history. Explicit `filter` overrides legacy `includeCompleted`. Results include the live revision, derived lease state and workspace folder, ordered by update time then note ID. Folder matching accepts a directory or descendant, not a partial directory name. **read_handoff** does not claim.
+4. To dispatch without typing a prompt, install the separate [macOS background dispatcher](../../tools/gemini-dispatcher/README.md). It only reads Intent, then asks Gemini to claim a specific ID. An extra chat is not a second claim.
 
-Only these five tools are registered. Runtime RPCs are restricted to workspace listing, note listing/reading/appending, task status updates (including task promotion for a plain tagged note), owner lookup, and queueing. No shell, delete, configuration, sharing, credential, or model APIs are exposed. Output is bounded; notification and report writes are not idempotent. If a write times out, inspect the note or queue before retrying.
+### Lease and recovery contract
+
+- All local connector instances for one daemon must share **INTENT_BRIDGE_STATE_DIR**, default `~/Library/Application Support/intent-bridge/claims/`. Use a private local filesystem, not a network volume or one directory per worker. A per-workspace/note exclusive file lock serializes claims and writes. Inside the lock, the bridge rereads the live note. Intent owns task status and revision; the lease owns worker identity, expiry and notification receipt, not another task-status value. These locks cannot serialize a concurrent human edit or clients on another machine.
+- **INTENT_BRIDGE_LEASE_TTL_MS** defaults to 45 minutes (1 second–24 hours). Size it for the work before starting. An expired token cannot write. A stale running note is never taken unless requested with `takeoverStale:true`. A running task without a bridge lease is not eligible for takeover. Reopening a task to `not_started` at a newer Intent revision invalidates the old claim immediately. Completing or blocking settles the task; the winning token can still notify/replay until expiry. Tokenless manual calls remain possible without an active claim.
+- One report per claim: a hidden marker in the note is the retry receipt. A full note read that cannot rule out an existing marker fails closed. Normal notification retries use the stored queue receipt. If the process dies after starting delivery but before saving a receipt, it **does not send again**. Inspect the owner's conversation before manual recovery. Reports and notifications without a token have no replay guarantee.
+- The lock protects only a short bridge operation, not the entire lease. A killed process may leave a `.lock`: stop **all** bridge instances, inspect its recorded workspace/note/PID and the live note/owner queue, then remove only that orphan lock and restart. Never remove a lock just because a lease expired. If the status update succeeded but no token was returned, wait for TTL and explicitly take over. Keep claim files private; a trusted Intent note reader can see its report marker.
+
+The seven tools use the same eight allowlisted daemon RPCs. No shell, delete, configuration, sharing, credential or model APIs are exposed.
 
 ## Verify
 
-- `npm test`: mocked daemon, input and scope checks, and a complete SDK client/server workflow.
+- `npm test`: mocked daemon, SDK workflow, an independent-process stdio claim race, and reopen/expiry/replay checks. No running GUI required.
 - `BRIDGE_TEST_WORKSPACE=<id> BRIDGE_TEST_OWNER=<agent-id> npm run test:e2e`: opt-in **live** test, from this package directory in the target checkout. It checks the workspace folder first, creates one uniquely titled note, exercises all five tools through a child stdio server, checks the appended text and task state, verifies a notification receipt, then deletes the fixture and confirms it is gone. The real notification remains in the owner's conversation. Only the test harness can create/delete the fixture; the connector cannot.

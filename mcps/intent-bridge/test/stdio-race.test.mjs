@@ -1,71 +1,180 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import {
-  chmod,
-  copyFile,
-  mkdtemp,
-  readFile,
-  rm,
-  writeFile,
-} from "node:fs/promises";
+import { execFile, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { once } from "node:events";
+import { chmod, copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { createInterface } from "node:readline";
+import { promisify } from "node:util";
+import test from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
-test("two independent stdio servers race to claim one task; exactly one daemon update", async () => {
+const entry = resolve("dist/index.js");
+const exec = promisify(execFile);
+const noteId = "race";
+const workspaceId = "demo";
+
+async function fixture(t) {
   const dir = await mkdtemp(join(tmpdir(), "stdio-race-"));
-  const clients = [0, 1].map(
-    (i) => new Client({ name: "worker-" + i, version: "1" }),
-  );
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const bin = join(dir, "intentd.cjs");
+  await copyFile(new URL("./fixtures/intentd.cjs", import.meta.url), bin);
+  await chmod(bin, 0o700);
+  await writeFile(join(dir, "note.json"), JSON.stringify({
+    id: noteId, workspaceId, tags: ["gemini-handoff"],
+    content: "Do the task.", rev: 1, metadata: { task: { status: "not_started" } },
+  }));
+  const policyDir = join(dir, ".config", "intent-bridge");
+  await mkdir(policyDir, { recursive: true });
+  const path = join(policyDir, "config.json");
+  const policy = {
+    schemaVersion: 1,
+    workspaceScope: { mode: "allowlist", workspaceIds: [workspaceId] },
+    intentdBin: bin,
+    intentdDataDir: dir,
+    leaseDir: join(dir, "claims"),
+  };
+  await writeFile(path, JSON.stringify(policy), { mode: 0o600 });
+  const env = { PATH: process.env.PATH, HOME: dir };
+  return { dir, env, path, policy };
+}
+
+async function connect(env, name) {
+  const client = new Client({ name, version: "1" });
+  await client.connect(new StdioClientTransport({
+    command: process.execPath, args: [entry], env,
+  }));
+  return client;
+}
+function payload(reply) {
+  assert.ok(!reply.isError, reply.content[0].text);
+  return JSON.parse(reply.content[0].text);
+}
+const claimTool = { name: "claim_handoff", arguments: { noteId } };
+
+test("two independent stdio servers share policy and race to claim one task", { timeout: 10_000 }, async (t) => {
+  const f = await fixture(t);
+  const clients = [];
   try {
-    const bin = join(dir, "intentd.cjs");
-    await copyFile(new URL("./fixtures/intentd.cjs", import.meta.url), bin);
-    await chmod(bin, 0o700);
-    const noteId = "race";
-    await writeFile(
-      join(dir, "note.json"),
-      JSON.stringify({
-        id: noteId,
-        workspaceId: "demo",
-        tags: ["gemini-handoff"],
-        content: "Do the task.",
-        rev: 1,
-        metadata: { task: { status: "not_started" } },
-      }),
-    );
-    const env = {
-      INTENTD_BIN: bin,
-      INTENTD_DATA_DIR: dir,
-      INTENT_BRIDGE_STATE_DIR: join(dir, "claims"),
-    };
-    await Promise.all(
-      clients.map((c) =>
-        c.connect(
-          new StdioClientTransport({
-            command: process.execPath,
-            args: [resolve("dist/index.js")],
-            env,
-          }),
-        ),
-      ),
-    );
+    clients.push(await connect(f.env, "default-policy"));
+    clients.push(await connect({ ...f.env, INTENT_BRIDGE_CONFIG_PATH: f.path }, "explicit-connector"));
+    for (const client of clients) {
+      const result = payload(await client.callTool({ name: "list_handoffs", arguments: {} }));
+      assert.deepEqual(result.handoffs.map((h) => [h.workspaceId, h.noteId]), [[workspaceId, noteId]]);
+    }
     const replies = await Promise.all([
       clients[0].callTool({
         name: "claim_next_handoff",
-        arguments: { workspaceFolder: "/demo" },
+        arguments: { workspaceFolder: "/demo", workspaceId },
       }),
-      clients[1].callTool({ name: "claim_handoff", arguments: { noteId } }),
+      clients[1].callTool(claimTool),
     ]);
-    const claims = replies.map((r) => {
-      assert.ok(!r.isError, r.content[0].text);
-      return JSON.parse(r.content[0].text);
-    });
+    const claims = replies.map(payload);
     assert.equal(claims.filter((c) => c.claimed).length, 1);
-    assert.equal(claims.find((c) => c.claimed).handoff.noteId, noteId);
-    assert.equal(await readFile(join(dir, "writes"), "utf8"), "in_progress\n");
+    const winner = claims.findIndex((c) => c.claimed);
+    const { handoff, claimToken } = claims[winner];
+    assert.equal(handoff.noteId, noteId);
+    assert.equal(payload(await clients[winner].callTool({
+      name: "pause_handoff", arguments: { noteId, claimToken, pauseReason: "Folder missing" },
+    })).paused, true);
+    const resumed = payload(await clients[winner].callTool({
+      name: "resume_handoff", arguments: { noteId, previousClaimToken: claimToken, resumeReason: "Folder connected" },
+    }));
+    assert.equal(resumed.attempt, 2);
+    assert.notEqual(resumed.claimToken, claimToken);
+    assert.equal(JSON.parse(await readFile(join(f.dir, "note.json"), "utf8")).metadata.task.status, "in_progress");
+    assert.equal(await readFile(join(f.dir, "writes"), "utf8"), "in_progress\n");
   } finally {
     await Promise.allSettled(clients.map((c) => c.close()));
-    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("startup refuses missing, corrupt, too-open and stale legacy policy; empty scope is runnable", { timeout: 10_000 }, async (t) => {
+  const f = await fixture(t);
+  const launch = (env) => exec(process.execPath, [entry], { env, timeout: 3_000 });
+  await assert.rejects(launch({ ...f.env, INTENT_BRIDGE_CONFIG_PATH: f.path + ".missing" }),
+    { stderr: /CONFIG_INVALID_OR_MISSING/ });
+  await assert.rejects(launch({ ...f.env, INTENT_BRIDGE_WORKSPACE_ALLOWLIST: "" }),
+    { stderr: /CONFIG_LEGACY_ENV_FORBIDDEN/ });
+  for (const bad of ["{", JSON.stringify({ ...f.policy, schemaVersion: 2 }),
+    JSON.stringify({ ...f.policy, leaseDir: "relative" }),
+    JSON.stringify({ ...f.policy, workspaceScope: { mode: "unrestricted", workspaceIds: [] } })]) {
+    await writeFile(f.path, bad);
+    await assert.rejects(launch(f.env), { stderr: /CONFIG_INVALID_OR_MISSING/ });
+  }
+  const setScope = (workspaceScope) => writeFile(f.path, JSON.stringify({ ...f.policy, workspaceScope }));
+  await setScope({ mode: "allowlist", workspaceIds: [] });
+  await chmod(f.path, 0o644);
+  await assert.rejects(launch(f.env), { stderr: /CONFIG_INVALID_OR_MISSING/ });
+  await chmod(f.path, 0o600);
+  for (const [scope, total] of [[{ mode: "allowlist", workspaceIds: [] }, 0], [{ mode: "unrestricted" }, 1]]) {
+    await setScope(scope);
+    const client = await connect(f.env, scope.mode);
+    try {
+      assert.equal(payload(await client.callTool({ name: "list_handoffs", arguments: {} })).total, total);
+    } finally {
+      await client.close();
+    }
+  }
+});
+
+test("live owner survives two competing bridge callers; SIGKILL leaves a lock only the operator can clear", { timeout: 10_000 }, async (t) => {
+  const f = await fixture(t);
+  const leaseModule = new URL("../dist/leases.js", import.meta.url).href;
+  const holder = spawn(process.execPath, ["--input-type=module", "-e", `
+    import { LeaseFile } from ${JSON.stringify(leaseModule)};
+    const file = new LeaseFile(...process.argv.slice(1));
+    await file.locked(() => new Promise((resolve) => {
+      console.log("locked");
+      process.stdin.on("end", resolve);
+      process.stdin.resume();
+    }));
+  `, f.policy.leaseDir, workspaceId, noteId], { stdio: ["pipe", "pipe", "inherit"] });
+  const closed = once(holder, "close");
+  const lines = createInterface({ input: holder.stdout });
+  const lock = join(f.policy.leaseDir, createHash("sha256")
+    .update(JSON.stringify([workspaceId, noteId])).digest("hex") + ".lock");
+  const unlock = (...options) => exec(process.execPath, [entry, "unlock", "--note", noteId, ...options], {
+    env: f.env, timeout: 3_000,
+  });
+  const clients = [];
+  try {
+    assert.equal(await Promise.race([once(lines, "line").then(([line]) => line), closed.then(() => "exited")]), "locked");
+    const raw = await readFile(lock, "utf8");
+    const held = JSON.parse(raw);
+    assert.equal(held.pid, holder.pid);
+    assert.match(held.lockId, /^[0-9a-f-]{36}$/);
+    assert.ok(Number.isSafeInteger(held.acquiredAtMs));
+    assert.equal((await stat(lock)).mode & 0o777, 0o600);
+    clients.push(await connect(f.env, "contender-a"), await connect(f.env, "contender-b"));
+    for (const reply of await Promise.all(clients.map((c) => c.callTool(claimTool)))) {
+      assert.deepEqual(payload(reply), { claimed: false, reason: "busy" });
+    }
+    await Promise.allSettled(clients.map((c) => c.close()));
+    clients.length = 0;
+    await assert.rejects(unlock("--callers-stopped"), { stderr: /owner is still alive/ });
+    assert.equal(await readFile(lock, "utf8"), raw);
+    holder.kill("SIGKILL");
+    assert.deepEqual(await closed, [null, "SIGKILL"]);
+
+    const retry = await connect(f.env, "after-kill");
+    clients.push(retry);
+    assert.deepEqual(payload(await retry.callTool(claimTool)), { claimed: false, reason: "busy" });
+    await retry.close();
+    await assert.rejects(unlock(), { stderr: /Stop all bridge callers/ });
+    assert.equal(await readFile(lock, "utf8"), raw);
+    assert.equal(JSON.parse((await unlock("--callers-stopped")).stdout).unlocked, true);
+
+    const fresh = await connect(f.env, "after-unlock");
+    clients.push(fresh);
+    assert.equal(payload(await fresh.callTool(claimTool)).claimed, true);
+    assert.equal(await readFile(join(f.dir, "writes"), "utf8"), "in_progress\n");
+  } finally {
+    await Promise.allSettled(clients.map((c) => c.close()));
+    if (holder.exitCode === null && holder.signalCode === null) holder.kill("SIGKILL");
+    await closed;
+    lines.close();
   }
 });

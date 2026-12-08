@@ -132,6 +132,42 @@ export function createBridgeServer(service: HandoffBridgeService): McpServer {
     },
   );
 
+  const prerequisiteFields = { noteId: z.string().trim().min(1).max(128) };
+  const reason = z.string().trim().min(1).max(maxMessageChars);
+  const localMutation = {
+    readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false,
+  };
+  server.registerTool(
+    "pause_handoff",
+    {
+      description: "Pause a claimed handoff for a prerequisite without writing Intent status. Use the same chat to resume.",
+      annotations: localMutation,
+      inputSchema: { ...prerequisiteFields, claimToken: z.string().uuid(), pauseReason: reason },
+    },
+    async (input) => {
+      try {
+        return jsonResult(await service.pauseHandoff(input), maxOutputChars);
+      } catch (err) {
+        return errorResult(err, maxOutputChars);
+      }
+    },
+  );
+  server.registerTool(
+    "resume_handoff",
+    {
+      description: "Resume a locally paused handoff without writing Intent status. Use only the new token for subsequent writes.",
+      annotations: localMutation,
+      inputSchema: { ...prerequisiteFields, previousClaimToken: z.string().uuid(), resumeReason: reason },
+    },
+    async (input) => {
+      try {
+        return jsonResult(await service.resumeHandoff(input), maxOutputChars);
+      } catch (err) {
+        return errorResult(err, maxOutputChars);
+      }
+    },
+  );
+
   server.registerTool(
     "read_handoff",
     {

@@ -1,17 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, open, readFile, rename, unlink } from "node:fs/promises";
+import { link, mkdir, open, readFile, rename, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 
-// 'status' describes notification delivery only. Never cache Intent's task status.
-const base = z.object({
-  claimToken: z.string().uuid(),
-  workspaceId: z.string(),
-  noteId: z.string(),
-  claimedAt: z.string().datetime(),
-  leaseExpiresAt: z.string().datetime(),
-  claimedRev: z.number().int().nonnegative(),
-});
+const revision = z.number().int().nonnegative().safe();
 const receipt = z.object({
   ok: z.literal(true),
   noteId: z.string(),
@@ -22,82 +14,177 @@ const receipt = z.object({
   turnId: z.string().nullable(),
   position: z.number().nullable(),
 });
-const schema = z.discriminatedUnion("status", [
-  base.extend({ status: z.literal("ready") }),
-  base.extend({ status: z.literal("sending") }),
-  base.extend({
-    status: z.literal("notified"),
-    notifiedAt: z.string().datetime(),
-    receipt,
+const notification = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("ready") }),
+  z.object({ status: z.literal("sending") }),
+  z.object({ status: z.literal("notified"), notifiedAt: z.string().datetime(), receipt }),
+]);
+const identity = z.object({
+  workspaceId: z.string(),
+  noteId: z.string(),
+});
+const legacyAttempt = identity.extend({
+  claimToken: z.string().uuid(),
+  claimedAt: z.string().datetime(),
+  leaseExpiresAt: z.string().datetime(),
+  claimedRev: revision,
+});
+const base = legacyAttempt.extend({
+  schemaVersion: z.literal(2),
+  attempt: revision.min(1),
+  notification,
+});
+const active = base.extend({ phase: z.literal("active") });
+const paused = base.extend({
+  phase: z.literal("paused_prerequisite"),
+  pausedAt: z.string().datetime(),
+  pausedRev: revision,
+  pauseReason: z.string().min(1),
+});
+const settledBlocked = base.extend({ phase: z.literal("settled_blocked") });
+const settledComplete = base.extend({ phase: z.literal("settled_complete") });
+const confirmed = z.discriminatedUnion("phase", [active, paused, settledBlocked, settledComplete]);
+const reservation = identity.extend({
+  schemaVersion: z.literal(2),
+  candidate: active,
+  previous: confirmed.nullable(),
+  acknowledged: z.boolean(),
+});
+const leaseSchema = z.discriminatedUnion("phase", [
+  active, paused, settledBlocked, settledComplete,
+  reservation.extend({ phase: z.literal("reserving") }),
+  reservation.extend({
+    phase: z.literal("uncertain_claim"),
+    conflictReason: z.enum(["claim_outcome_uncertain", "concurrent_intent_edit_detected"]),
+    observedRev: revision.nullable(),
   }),
 ]);
-export type Lease = z.infer<typeof schema>;
+const legacyVersion = z.object({ schemaVersion: z.literal(1).optional() });
+
+export type ActiveLease = z.infer<typeof active>;
+export type ConfirmedLease = z.infer<typeof confirmed>;
+export type Lease = z.infer<typeof leaseSchema>;
+export function unresolved(lease: Lease | null): lease is Extract<Lease, {
+  phase: "reserving" | "uncertain_claim";
+}> {
+  return lease?.phase === "reserving" || lease?.phase === "uncertain_claim";
+}
+
+const lockSchema = z.object({
+  pid: z.number().int().positive().safe(),
+  lockId: z.string().uuid(),
+  acquiredAtMs: revision,
+}).strict();
 export class LockBusy extends Error {}
 function errno(err: unknown, code: string) {
   return (err as NodeJS.ErrnoException)?.code === code;
 }
+async function writeTemp<T>(path: string, data: unknown, publish: (tmp: string) => Promise<T>) {
+  const tmp = path + "." + randomUUID() + ".tmp";
+  const fd = await open(tmp, "wx", 0o600);
+  try {
+    try {
+      await fd.writeFile(JSON.stringify(data));
+      await fd.sync();
+    } finally {
+      await fd.close();
+    }
+    return await publish(tmp);
+  } finally {
+    await unlink(tmp).catch((e: unknown) => {
+      if (!errno(e, "ENOENT")) throw e;
+    });
+  }
+}
+
 export class LeaseFile {
   private readonly path: string;
   constructor(
-    private dir: string,
-    private workspaceId: string,
-    private noteId: string,
+    private readonly dir: string,
+    private readonly workspaceId: string,
+    private readonly noteId: string,
   ) {
     const key = createHash("sha256")
       .update(JSON.stringify([workspaceId, noteId]))
       .digest("hex");
     this.path = join(dir, key);
   }
+
+  private checkIdentity(record: z.infer<typeof identity>) {
+    if (record.noteId !== this.noteId || record.workspaceId !== this.workspaceId) {
+      throw Error("Claim identity mismatch");
+    }
+  }
+
   async read(): Promise<Lease | null> {
+    let raw: unknown;
     try {
-      const lease = schema.parse(
-        JSON.parse(await readFile(this.path + ".json", "utf8")),
-      );
-      if (
-        lease.noteId !== this.noteId ||
-        lease.workspaceId !== this.workspaceId
-      )
-        throw Error("Claim identity mismatch");
-      return lease;
+      raw = JSON.parse(await readFile(this.path + ".json", "utf8"));
     } catch (e) {
       if (errno(e, "ENOENT")) return null;
       throw e;
     }
-  }
-  async write(lease: Lease) {
-    const tmp = this.path + "." + randomUUID() + ".tmp";
-    const fd = await open(tmp, "wx", 0o600);
-    try {
-      await fd.writeFile(JSON.stringify(lease));
-      await fd.sync();
-    } finally {
-      await fd.close();
+    let lease: Lease;
+    if (legacyVersion.safeParse(raw).success) {
+      lease = {
+        ...legacyAttempt.parse(raw),
+        schemaVersion: 2, attempt: 1, phase: "active",
+        notification: notification.parse(raw),
+      };
+    } else {
+      lease = leaseSchema.parse(raw);
     }
-    await rename(tmp, this.path + ".json");
+    this.checkIdentity(lease);
+    const attempts = unresolved(lease) ? [lease.candidate, lease.previous] : [lease];
+    for (const attempt of attempts) {
+      if (!attempt) continue;
+      this.checkIdentity(attempt);
+      if (attempt.notification.status === "notified") this.checkIdentity(attempt.notification.receipt);
+    }
+    return lease;
+  }
+
+  async write(lease: Lease) {
+    const path = this.path + ".json";
+    await writeTemp(path, leaseSchema.parse(lease), (tmp) => rename(tmp, path));
   }
   async forget() {
     await unlink(this.path + ".json");
   }
+
   async locked<T>(action: () => Promise<T>): Promise<T> {
     await mkdir(this.dir, { recursive: true, mode: 0o700 });
     const lock = this.path + ".lock";
-    const fd = await open(lock, "wx", 0o600).catch((e) => {
-      if (errno(e, "EEXIST"))
-        throw new LockBusy("Handoff busy. Retry after the current operation.");
-      throw e;
-    });
+    const owner = { pid: process.pid, lockId: randomUUID(), acquiredAtMs: Date.now() };
+    let acquired = false;
     try {
-      await fd.writeFile(
-        JSON.stringify({
-          pid: process.pid,
-          workspaceId: this.workspaceId,
-          noteId: this.noteId,
-        }),
-      );
+      await writeTemp(lock, owner, async (tmp) => {
+        try {
+          await link(tmp, lock);
+        } catch (e) {
+          if (errno(e, "EEXIST"))
+            throw new LockBusy("Handoff busy. Retry after the current operation.");
+          throw e;
+        }
+        acquired = true;
+      });
       return await action();
     } finally {
-      await fd.close();
-      await unlink(lock);
+      if (acquired) await unlink(lock);
     }
+  }
+
+  async unlock() {
+    const lock = this.path + ".lock";
+    const owner = lockSchema.parse(JSON.parse(await readFile(lock, "utf8")));
+    try {
+      process.kill(owner.pid, 0);
+    } catch (e) {
+      if (!errno(e, "ESRCH")) throw e;
+      // The operator must have stopped every bridge caller before running unlock.
+      await unlink(lock);
+      return;
+    }
+    throw new LockBusy("Lock owner is still alive; stop bridge callers before unlock.");
   }
 }

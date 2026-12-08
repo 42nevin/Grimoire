@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadConfig } from "../src/config.js";
+import { loadConfig as loadPolicy } from "../src/config.js";
+import { loadConfig, policyFixture } from "./config.js";
 import {
   ALLOWED_RPC_METHODS,
   DisallowedRpcMethodError,
@@ -81,26 +82,33 @@ test("buildSanitizedChildEnv strips unrelated and secret env vars", () => {
   assert.equal("INTENTD_DATA_DIR" in withoutDataDir, false);
 });
 
-test("loadConfig reads env overrides and clamps timeout", () => {
-  const cfg = loadConfig({
-    INTENTD_BIN: "/custom/bin/intentd",
-    INTENTD_DATA_DIR: " /custom/data ",
-    INTENT_BRIDGE_WORKSPACE_ALLOWLIST: " ws-1, ws-2 , , ws-1 ",
+test("config.json binds policy, including empty scope, and ignores legacy binding overrides", () => {
+  const cfg = loadPolicy({
+    INTENT_BRIDGE_CONFIG_PATH: policyFixture({
+      intentdBin: "/custom/bin/intentd",
+      intentdDataDir: "/custom/data",
+      leaseDir: "/custom/claims",
+      workspaceScope: { mode: "allowlist", workspaceIds: ["ws-1", "ws-2", "ws-1"] },
+    }),
+    INTENTD_BIN: "/ignored/bin",
+    INTENTD_DATA_DIR: "/ignored/data",
+    INTENT_BRIDGE_STATE_DIR: "/ignored/claims",
     INTENT_BRIDGE_TIMEOUT_MS: "999999",
+    INTENT_BRIDGE_LEASE_TTL_MS: "86400000",
+    INTENT_BRIDGE_MAX_OUTPUT_CHARS: "200000",
   });
   assert.equal(cfg.intentdBin, "/custom/bin/intentd");
   assert.equal(cfg.intentdDataDir, "/custom/data");
+  assert.equal(cfg.leaseDir, "/custom/claims");
   assert.deepEqual([...(cfg.workspaceAllowlist ?? [])], ["ws-1", "ws-2"]);
-  assert.equal(cfg.timeoutMs, 120_000);
-
-  const def = loadConfig({});
-  assert.equal(
-    def.intentdBin,
-    "/Applications/Intent.app/Contents/Resources/intentd/intentd",
-  );
+  assert.equal(cfg.timeoutMs, 15_000);
+  assert.equal(cfg.leaseTtlMs, 45 * 60_000);
+  assert.equal(cfg.maxOutputChars, 48_000);
+  assert.deepEqual(loadConfig({ workspaceScope: { mode: "allowlist", workspaceIds: [] } }).workspaceAllowlist, new Set());
+  const def = loadConfig();
+  assert.equal(def.intentdBin, "/Applications/Intent.app/Contents/Resources/intentd/intentd");
   assert.equal(def.intentdDataDir, undefined);
   assert.equal(def.workspaceAllowlist, null);
-  assert.equal(def.timeoutMs, 15_000);
 });
 
 test("IntentdCliClient invokes execFile with shell:false and sanitized env", async () => {
@@ -117,9 +125,8 @@ test("IntentdCliClient invokes execFile with shell:false and sanitized env", asy
 
   const client = new IntentdCliClient(
     loadConfig({
-      INTENTD_BIN: "/mock/intentd",
-      INTENTD_DATA_DIR: "/mock/data",
-      SECRET_SHOULD_NOT_LEAK: "nope",
+      intentdBin: "/mock/intentd",
+      intentdDataDir: "/mock/data",
     }),
     mockExec,
     {

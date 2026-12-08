@@ -123,8 +123,10 @@ test("MCP server exposes handoff tools and preserves the manual workflow over MC
       "claim_next_handoff",
       "list_handoffs",
       "notify_agent",
+      "pause_handoff",
       "post_report",
       "read_handoff",
+      "resume_handoff",
       "set_status",
     ]);
 

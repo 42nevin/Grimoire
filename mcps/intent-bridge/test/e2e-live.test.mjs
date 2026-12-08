@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -18,6 +18,7 @@ test("a real local owner receives a handoff review request", async (t) => {
     "Set BRIDGE_TEST_WORKSPACE and BRIDGE_TEST_OWNER explicitly",
   );
   const cfg = loadConfig();
+  assert.ok(!cfg.workspaceAllowlist || cfg.workspaceAllowlist.has(workspaceId));
   const env = buildSanitizedChildEnv(process.env, cfg.intentdDataDir);
   const rpc = (method, params) =>
     JSON.parse(
@@ -65,15 +66,21 @@ test("a real local owner receives a handoff review request", async (t) => {
   const client = new Client({ name: "bridge-live-test", version: "1" });
   const stateDir = mkdtempSync(join(tmpdir(), "bridge-live-"));
   t.after(() => rmSync(stateDir, { recursive: true, force: true }));
+  const path = join(stateDir, "config.json");
+  writeFileSync(path, JSON.stringify({
+    schemaVersion: 1,
+    workspaceScope: { mode: "allowlist", workspaceIds: [workspaceId] },
+    intentdBin: cfg.intentdBin,
+    intentdDataDir: cfg.intentdDataDir,
+    leaseDir: stateDir,
+  }), { mode: 0o600 });
   await client.connect(
     new StdioClientTransport({
       command: process.execPath,
       args: [resolve("dist/index.js")],
       env: {
         ...env,
-        INTENTD_BIN: cfg.intentdBin,
-        INTENT_BRIDGE_STATE_DIR: stateDir,
-        INTENT_BRIDGE_WORKSPACE_ALLOWLIST: workspaceId,
+        INTENT_BRIDGE_CONFIG_PATH: path,
       },
     }),
   );

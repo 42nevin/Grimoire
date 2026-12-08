@@ -7,6 +7,8 @@ const method = process.argv[3];
 const args = JSON.parse(process.argv[5]);
 const workspace = { id: "demo", worktreePath: "/demo", status: "Active" };
 async function call() {
+  if (method !== "workspace.list" && args.workspaceId !== workspace.id) throw Error("Wrong workspace");
+  if (["note.get", "task.updateNoteStatus"].includes(method) && args.noteId !== note.id) throw Error("Wrong note");
   switch (method) {
     case "workspace.list":
       return { workspaces: [workspace] };

@@ -257,6 +257,7 @@ export function formatReportAppend(
   markdown: string,
   maxChars = 32_000,
   now: Date = new Date(),
+  claimToken?: string,
 ): string {
   if (markdown.includes("\0")) {
     throw new Error("Report markdown must not contain NUL bytes.");
@@ -270,7 +271,32 @@ export function formatReportAppend(
       `Report markdown exceeds maximum allowed length (${trimmed.length} > ${maxChars} chars).`,
     );
   }
-  return `\n\n## Gemini Handoff Report (${now.toISOString()})\n\n${trimmed}\n`;
+  const heading = reportHeading(now.toISOString());
+  if (hasClaimMarker(trimmed)) throw Error("Report contains a reserved claim marker.");
+  if (!claimToken) return heading + trimmed + "\n";
+  return heading + reportStart(claimToken) + "\n" + trimmed + "\n" + claimMarker(claimToken) + "\n";
+}
+
+const reportHeading = (iso: string) => `\n\n## Gemini Handoff Report (${iso})\n\n`;
+const reportStart = (token: string) => `<!-- intent-bridge-report-start: ${token} -->`;
+export const claimMarker = (token: string) => `<!-- intent-bridge-claim: ${token} -->`;
+const markerPattern = /<!--\s*intent-bridge-(?:claim|report-start):[^\r\n]*?(?:-->|(?=\r?$))/gim;
+
+const hasClaimMarker = (text: string) => text.search(markerPattern) !== -1;
+export const redactClaimMarkers = (text: string) => text.replace(markerPattern, "<!-- claimed report -->");
+
+export function peelClaimReport(content: string): string | null {
+  const footer = /\n<!-- intent-bridge-claim: ([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?: sha256:[0-9a-f]{64})? -->\n*$/.exec(content);
+  if (!footer) return null;
+  const opening = "\n" + reportStart(footer[1]!) + "\n";
+  const begin = content.lastIndexOf(opening, footer.index);
+  // A closing marker alone cannot prove which earlier heading began a report.
+  if (begin === -1 || content.indexOf(opening) !== begin) return null;
+  const heading = /\n\n## Gemini Handoff Report \(([^\r\n]+)\)\n$/.exec(content.slice(0, begin));
+  if (!heading || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(heading[1]!)) return null;
+  const payload = content.slice(begin + opening.length, footer.index);
+  if (!payload || hasClaimMarker(payload)) return null;
+  return content.slice(0, heading.index);
 }
 
 /** Cap arbitrary text output cleanly to `maxChars`. */

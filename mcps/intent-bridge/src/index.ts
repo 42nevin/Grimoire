@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { parseArgs } from "node:util";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { loadConfig } from "./config.js";
 import { IntentdCliClient } from "./rpc.js";
@@ -9,6 +10,28 @@ async function main(): Promise<void> {
   const config = loadConfig(process.env);
   const client = new IntentdCliClient(config);
   const service = new HandoffBridgeService(client, config);
+  const args = process.argv.slice(2);
+  if (args.length) {
+    const [command, ...options] = args;
+    const { values } = parseArgs({
+      args: options,
+      options: {
+        note: { type: "string" },
+        "callers-stopped": { type: "boolean" },
+        "daemon-restarted": { type: "boolean" },
+      },
+    });
+    if ((command !== "unlock" && command !== "reconcile") ||
+        !values.note || !values["callers-stopped"] ||
+        (command === "unlock" && values["daemon-restarted"])) {
+      throw Error("Stop all bridge callers, then use: intent-bridge unlock|reconcile --note <id> --callers-stopped [--daemon-restarted (reconcile only)]");
+    }
+    const result = command === "unlock"
+      ? await service.unlockHandoff(values.note)
+      : await service.reconcileHandoff(values.note, values["daemon-restarted"] === true);
+    process.stdout.write(JSON.stringify(result) + "\n");
+    return;
+  }
   const server = createBridgeServer(service);
   const transport = new StdioServerTransport();
 

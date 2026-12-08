@@ -1,14 +1,15 @@
 import type { BridgeConfig } from "./config.js";
 import { randomUUID } from "node:crypto";
 import { isAbsolute, relative } from "node:path";
-import { LeaseFile, LockBusy, unresolved, type ActiveLease, type ConfirmedLease, type Lease } from "./leases.js";
+import { LeaseFile, LockBusy, unresolved, type ActiveLease, type ConfirmedLease, type FinishWarning, type Lease } from "./leases.js";
 import {
   CLOSED_TASK_STATUSES,
   HANDOFF_STATUSES,
   HANDOFF_TAG,
   type HandoffStatus,
-  claimMarker,
-  formatReportAppend,
+  hasReportMarker,
+  legacyReportHash,
+  prepareReportAppend,
   peelClaimReport,
   redactClaimMarkers,
   mergeAcceptanceCriteria,
@@ -106,6 +107,7 @@ export interface ReadHandoffResult {
 
 export interface PostReportResult {
   alreadyPosted?: true;
+  legacyUnverified?: true;
   ok: true;
   noteId: string;
   workspaceId: string;
@@ -119,6 +121,7 @@ export interface SetStatusResult {
   workspaceId: string;
   status: HandoffStatus;
   promotedToTask: boolean;
+  concurrentIntentEditWarning?: FinishWarning;
 }
 
 export interface NotifyAgentResult {
@@ -132,6 +135,13 @@ export interface NotifyAgentResult {
   turnId: string | null;
   position: number | null;
 }
+
+type FinishStatus = Exclude<HandoffStatus, "in_progress">;
+type NotificationOutcome =
+  | { status: "not_requested" | "owner_retired" | "uncertain" }
+  | { status: "not_sent"; reason: string }
+  | { status: "notified"; receipt: NotifyAgentResult };
+type SettleResult = SetStatusResult & { report: PostReportResult; notification: NotificationOutcome };
 
 interface ResolvedHandoffNote {
   workspace: WorkspaceRecord;
@@ -182,9 +192,23 @@ const settledStatus = (lease: ConfirmedLease) =>
   lease.phase === "settled_complete" ? "complete"
     : lease.phase === "settled_blocked" ? "blocked" : undefined;
 
+const reportUncertain = () =>
+  Error("report_outcome_uncertain: do not re-append; inspect Intent and reconcile before retrying.");
+const finishUncertain = () =>
+  Error("status_outcome_uncertain: inspect Intent and reconcile before retrying the finish.");
+const statusPending = (lease: ConfirmedLease | null) =>
+  lease?.phase === "active" && lease.finishPending !== undefined;
+const fullBody = (note: NoteRecord) =>
+  !note.contentTruncated && typeof note.content === "string" ? note.content : undefined;
+const definiteRefusal = (err: unknown, noteId?: string) =>
+  err instanceof IntentdRpcError && (err.code === -32601 ||
+    (err.code === -32602 && (err.data as { code?: unknown } | undefined)?.code === "not-found") ||
+    (noteId !== undefined && err.code === -32603 && err.data === `Note not found: ${noteId}`));
+
 function leaseState(note: NoteRecord, lease: Lease | null, now: number): LeaseState {
   if (!lease) return "unclaimed";
-  if (unresolved(lease)) return "uncertain";
+  if (unresolved(lease) || statusPending(lease) ||
+      lease.reportState.state === "appending_uncertain") return "uncertain";
   const status = getEffectiveStatus(note);
   if (pending(status) && validRev(note.rev) && note.rev > lease.claimedRev)
     return "unclaimed"; // An explicit Intent reopen supersedes the old attempt.
@@ -193,6 +217,8 @@ function leaseState(note: NoteRecord, lease: Lease | null, now: number): LeaseSt
 }
 
 class DefiniteStatusRefusal extends Error {}
+class OwnerRetired extends Error {}
+class NotificationUncertain extends Error {}
 class ClaimRevisionConflict extends Error {
   constructor(readonly expectedRev: number, readonly observedRev: number | null) {
     super(`concurrent_intent_edit_detected: expectedRev=${expectedRev} observedRev=${observedRev ?? "unclassifiable"}; inspect the note in Intent and reconcile before retrying.`);
@@ -367,8 +393,8 @@ export class HandoffBridgeService {
     > = {
       noteId: note.id,
       workspaceId: workspace.id,
-      workspaceTitle: workspace.title?.trim() || workspace.id,
-      title: note.title?.trim() || "(untitled)",
+      workspaceTitle: redactClaimMarkers(workspace.title?.trim() || workspace.id),
+      title: redactClaimMarkers(note.title?.trim() || "(untitled)"),
       status,
       targetFolder,
       workspaceFolder,
@@ -461,6 +487,10 @@ export class HandoffBridgeService {
           const now = this.nowFn();
           if (unresolved(old))
             return { claimed: false, reason: "claim_outcome_uncertain" };
+          if (old?.reportState.state === "appending_uncertain")
+            return { claimed: false, reason: "report_outcome_uncertain" };
+          if (statusPending(old))
+            return { claimed: false, reason: "status_outcome_uncertain" };
           const state = leaseState(note, old, now.getTime());
           if (isHeldOrClosed(status) || !(
             (pending(status) && (!old || state === "unclaimed")) ||
@@ -542,7 +572,7 @@ export class HandoffBridgeService {
       claimToken: randomUUID(),
       claimedAt: now.toISOString(),
       leaseExpiresAt: new Date(now.getTime() + this.config.leaseTtlMs).toISOString(),
-      claimedRev, notification: { status: "ready" },
+      claimedRev, notification: { status: "ready" }, reportState: { state: "none" },
     };
   }
 
@@ -553,6 +583,9 @@ export class HandoffBridgeService {
     operation: "write" | "report_replay" | "status_replay" | "notify" = "write",
   ): ConfirmedLease | null {
     if (unresolved(lease)) throw Error("claim_outcome_uncertain: reconcile before writing.");
+    if (statusPending(lease)) throw finishUncertain();
+    if (lease?.reportState.state === "appending_uncertain" &&
+        (operation !== "report_replay" || token === undefined)) throw reportUncertain();
     const now = this.nowFn().getTime();
     const status = getEffectiveStatus(note);
     const settlementMatches = lease && settledStatus(lease) === status;
@@ -596,6 +629,7 @@ export class HandoffBridgeService {
       const { note } = ctx;
       this.validateReason(input.resumeReason);
       if (unresolved(lease)) throw Error("claim_outcome_uncertain: reconcile before resuming.");
+      if (lease?.reportState.state === "appending_uncertain") throw reportUncertain();
       if (getEffectiveStatus(note) !== "in_progress")
         throw Error("Handoff is no longer in progress; check its status in Intent.");
       const now = this.nowFn();
@@ -630,7 +664,26 @@ export class HandoffBridgeService {
 
   reconcileHandoff(noteId: string, daemonRestarted: boolean) {
     return this.withNote(noteId, async ({ note }, file, lease) => {
-      if (!unresolved(lease)) throw Error("No unresolved claim for this note.");
+      if (!unresolved(lease)) {
+        if (lease?.reportState.state === "appending_uncertain") {
+          const { sha256 } = lease.reportState;
+          const content = fullBody(note);
+          if (content !== undefined && hasReportMarker(content, lease.claimToken, sha256)) {
+            await file.write({ ...lease, reportState: { state: "confirmed", sha256 } });
+            return { reconciled: true, outcome: "observed_commit" };
+          }
+          if (!daemonRestarted || content === undefined) throw reportUncertain();
+          await file.write({ ...lease, reportState: { state: "none" } });
+          return { reconciled: true, outcome: "daemon_restarted" };
+        }
+        if (lease?.phase === "active" && lease.finishPending) {
+          // Status/revision alone does not attribute a terminal state to our RPC instead of a human edit.
+          if (!daemonRestarted) throw finishUncertain();
+          await file.write({ ...lease, finishPending: undefined });
+          return { reconciled: true, outcome: "daemon_restarted" };
+        }
+        throw Error("No unresolved claim or settlement for this note.");
+      }
       const expectedRev = lease.candidate.claimedRev + 1;
       const knownConflict = lease.phase === "uncertain_claim" &&
         lease.conflictReason === "concurrent_intent_edit_detected" &&
@@ -651,73 +704,181 @@ export class HandoffBridgeService {
     });
   }
 
-  postReport(
-    input: WriteInput & { markdown: string },
-  ): Promise<PostReportResult> {
-    return this.withNote(
-      input.noteId,
-      async ({ workspace, note }, _file, current) => {
-        const lease = this.authorize(note, current, input.claimToken, "report_replay");
-        const now = this.nowFn();
-        if (lease && note.content?.includes(claimMarker(lease.claimToken)))
-          return {
-            ok: true, alreadyPosted: true, noteId: note.id, workspaceId: workspace.id,
-            appendedChars: 0, timestamp: now.toISOString(),
-          };
-        if (lease && note.contentTruncated)
-          throw Error("Cannot verify report marker in a truncated note.");
-        if (lease && lease.phase !== "active")
-          throw Error("Claim is settled; cannot append a new report.");
-        const formatted = formatReportAppend(input.markdown, this.config.maxReportChars, now, lease?.claimToken);
-
-        await this.client.call("note.add", {
-          workspaceId: workspace.id,
-          noteId: note.id,
-          content: formatted,
-          position: "end",
-        });
-
-        return {
-          ok: true,
-          noteId: note.id,
-          workspaceId: workspace.id,
-          appendedChars: formatted.length,
-          timestamp: now.toISOString(),
-        };
-      },
-    );
+  postReport(input: WriteInput & { markdown: string }): Promise<PostReportResult> {
+    return this.withNote(input.noteId, async (ctx, file, lease) => {
+      const held = this.authorize(ctx.note, lease, input.claimToken, "report_replay");
+      return (await this.stageReport(ctx, file, held, input.markdown, true)).report;
+    });
   }
 
-  setStatus(
-    input: WriteInput & { status: HandoffStatus },
-  ): Promise<SetStatusResult> {
+  private async stageReport(
+    { note, workspace }: ResolvedHandoffNote, file: LeaseFile, lease: ConfirmedLease | null,
+    markdown: string, legacyReplay: boolean,
+  ): Promise<{ report: PostReportResult; lease: ConfirmedLease | null }> {
+    const now = this.nowFn();
+    const { sha256, formatted } = prepareReportAppend(markdown, this.config.maxReportChars, now, lease?.claimToken);
+    const result = { ok: true as const, noteId: note.id, workspaceId: workspace.id, timestamp: now.toISOString() };
+    const replay = { ...result, appendedChars: 0, alreadyPosted: true as const };
+    if (lease) {
+      const content = fullBody(note);
+      const state = lease.reportState;
+      const confirm = async (hash: string) => {
+        const confirmed = { ...lease, reportState: { state: "confirmed" as const, sha256: hash } };
+        await file.write(confirmed);
+        return confirmed;
+      };
+      const assertIdentity = (committed: string) => {
+        if (committed !== sha256) throw Error("report_identity_mismatch: this claim already has a different report.");
+      };
+      if (state.state === "confirmed") {
+        assertIdentity(state.sha256);
+        return { lease, report: replay };
+      }
+      if (state.state === "appending_uncertain") {
+        if (state.sha256 !== sha256 || content === undefined ||
+            !hasReportMarker(content, lease.claimToken, sha256)) throw reportUncertain();
+        return { lease: await confirm(sha256), report: replay };
+      }
+      if (content === undefined) throw Error("Cannot verify report marker in a truncated or unavailable note.");
+      if (hasReportMarker(content, lease.claimToken)) {
+        const hash = legacyReportHash(content, lease.claimToken);
+        if (hash !== null) {
+          assertIdentity(hash);
+          return { lease: await confirm(hash), report: replay };
+        }
+        if (legacyReplay && lease.phase === "active")
+          return { lease, report: { ...replay, legacyUnverified: true } };
+        throw Error("report_identity_unverifiable: this legacy marker does not identify its Markdown.");
+      }
+      if (lease.phase !== "active") throw Error("Claim is settled; cannot append a new report.");
+    }
+    if (lease) await file.write({ ...lease, reportState: { state: "appending_uncertain", sha256 } });
+    try {
+      const reply = await this.client.call<{ ok: boolean; noteId: string }>("note.add", {
+        workspaceId: workspace.id, noteId: note.id, content: formatted, position: "end",
+      });
+      if (reply?.ok !== true || reply.noteId !== note.id) throw Error("Intent did not confirm the report append.");
+    } catch (err) {
+      if (!lease) throw err;
+      if (definiteRefusal(err, note.id)) {
+        await file.write(lease);
+        throw err;
+      }
+      throw reportUncertain();
+    }
+    const confirmed = lease && { ...lease, reportState: { state: "confirmed" as const, sha256 } };
+    if (confirmed) await file.write(confirmed);
+    return { lease: confirmed, report: { ...result, appendedChars: formatted.length } };
+  }
+
+  setStatus(input: WriteInput & { status: HandoffStatus; allowWithoutReport?: boolean }): Promise<SetStatusResult> {
     return this.withNote(input.noteId, async (ctx, file, lease) => {
       const live = getEffectiveStatus(ctx.note);
       const held = this.authorize(ctx.note, lease, input.claimToken,
         input.status === live ? "status_replay" : "write");
-      if (held && live === input.status)
-        return {
-          ok: true,
-          noteId: ctx.note.id,
-          workspaceId: ctx.workspace.id,
-          status: input.status,
-          promotedToTask: false,
-        };
-      if (held && live !== "in_progress")
-        throw Error("Claim is settled; reopen the task in Intent.");
+      if (held) {
+        if (input.status === "in_progress") return this.statusResult(ctx, input.status);
+        return (await this.finish(ctx, file, held, input.status, input.allowWithoutReport === true)).result;
+      }
       const result = await this.changeStatus(ctx, input.status);
-      if (held && input.status !== "in_progress") {
-        await file.write({
-          ...held,
-          phase: input.status === "blocked" ? "settled_blocked" : "settled_complete",
-        });
-      } else if (!held && lease && input.status === "in_progress") {
+      if (lease && input.status === "in_progress") {
         // A manual restart must not resurrect the previous worker's token.
         await file.forget();
       }
       return result;
     });
   }
+
+  async settleHandoff(input: {
+    noteId: string; claimToken: string; markdown: string; status: FinishStatus; message?: string;
+  }): Promise<SettleResult> {
+    if (input.status !== "blocked" && input.status !== "complete") throw Error("Finish requires complete or blocked.");
+    const message = input.message === undefined ? undefined : this.validateMessage(input.message);
+    return this.withNote(input.noteId, async (ctx, file, lease) => {
+      const held = this.authorize(ctx.note, lease, input.claimToken, "report_replay");
+      if (!held || (held.phase !== "active" && settledStatus(held) !== input.status))
+        throw Error("Claim is settled with a different status.");
+      const { report, lease: reported } = await this.stageReport(ctx, file, held, input.markdown, false);
+      if (!reported) throw Error("Settlement requires a claim.");
+      // The append can change the revision (and can overlap a human hold). Do not finish on its pre-append snapshot.
+      const fresh = await this.tryGetActiveHandoffNote(ctx.workspace, ctx.note.id);
+      if (!fresh) throw Error("Handoff no longer eligible; inspect the saved report in Intent.");
+      this.authorize(fresh.note, reported, input.claimToken, "status_replay");
+      const { result, lease: finished, live } = await this.finish(fresh, file, reported, input.status, false);
+      let notification: NotificationOutcome = { status: "not_requested" };
+      if (message !== undefined) {
+        if (finished.notification.status === "notified")
+          notification = { status: "notified", receipt: { ...finished.notification.receipt, alreadyNotified: true } };
+        else if (finished.notification.status === "sending")
+          notification = { status: "uncertain" };
+        else if (!live || getEffectiveStatus(live.note) !== input.status)
+          notification = { status: "not_sent", reason: "Intent status could not be confirmed; inspect the handoff." };
+        else {
+          try {
+            const receipt = await this.queueNotification(live, file, finished, input.claimToken, message);
+            notification = { status: "notified", receipt };
+          } catch (err) {
+            if (err instanceof OwnerRetired) notification = { status: "owner_retired" };
+            else if (err instanceof NotificationUncertain) notification = { status: "uncertain" };
+            else notification = { status: "not_sent", reason: "Owner unavailable or notification refused; inspect the handoff." };
+          }
+        }
+      }
+      return { ...result, report, notification };
+    });
+  }
+
+  private async finish(
+    ctx: ResolvedHandoffNote, file: LeaseFile, lease: ConfirmedLease, status: FinishStatus,
+    allowWithoutReport: boolean,
+  ) {
+    if (status !== "blocked" && status !== "complete") throw Error("Finish requires complete or blocked.");
+    if (lease.phase !== "active") {
+      if (settledStatus(lease) !== status || getEffectiveStatus(ctx.note) !== status)
+        throw Error("Claim is settled; reopen the task in Intent.");
+      const result = this.statusResult(ctx, status);
+      if ("concurrentIntentEditWarning" in lease && lease.concurrentIntentEditWarning)
+        result.concurrentIntentEditWarning = lease.concurrentIntentEditWarning;
+      return { result, lease, live: ctx };
+    }
+    const { note, workspace } = ctx;
+    const content = fullBody(note);
+    if (!allowWithoutReport && lease.reportState.state !== "confirmed" &&
+        !(content !== undefined && hasReportMarker(content, lease.claimToken)))
+      throw Error("report_required: post the claimed report before setting status, or explicitly allowWithoutReport.");
+    if (!validRev(note.rev) || !Number.isSafeInteger(note.rev + 1))
+      throw Error("Intent note revision unavailable; status was not changed.");
+    const expectedRev = note.rev + 1;
+    await file.write({ ...lease, finishPending: { status, expectedRev } });
+    let result: SetStatusResult;
+    try {
+      result = await this.changeStatus(ctx, status);
+    } catch (err) {
+      if (!(err instanceof DefiniteStatusRefusal)) throw finishUncertain();
+      await file.write(lease);
+      throw err;
+    }
+    let live: ResolvedHandoffNote | null = null;
+    try {
+      live = await this.tryGetActiveHandoffNote(workspace, note.id);
+    } catch {
+      // A successful status RPC with an unavailable readback is not evidence of a clean transition.
+    }
+    const observedRev = validRev(live?.note.rev) ? live.note.rev : null;
+    if (!live || observedRev !== expectedRev || getEffectiveStatus(live.note) !== status)
+      result.concurrentIntentEditWarning = { expectedRev, observedRev };
+    const finished: ConfirmedLease = {
+      ...lease, phase: status === "blocked" ? "settled_blocked" : "settled_complete",
+      concurrentIntentEditWarning: result.concurrentIntentEditWarning,
+    };
+    await file.write(finished);
+    return { result, lease: finished, live };
+  }
+
+  private statusResult({ workspace, note }: Pick<ResolvedHandoffNote, "workspace" | "note">, status: HandoffStatus, promotedToTask = false): SetStatusResult {
+    return { ok: true, noteId: note.id, workspaceId: workspace.id, status, promotedToTask };
+  }
+
   private async changeStatus(
     { workspace, note }: ResolvedHandoffNote,
     status: HandoffStatus,
@@ -766,134 +927,100 @@ export class HandoffBridgeService {
           throw promotionError;
         }
       } else {
-        if (err instanceof IntentdRpcError && (err.code === -32601 ||
-            (err.code === -32602 && (err.data as { code?: unknown } | undefined)?.code === "not-found")))
-          throw new DefiniteStatusRefusal(err.message);
+        if (definiteRefusal(err, note.id)) throw new DefiniteStatusRefusal(String(err));
         throw err;
       }
     }
 
-    return {
-      ok: true,
-      noteId: note.id,
-      workspaceId: workspace.id,
-      status,
-      promotedToTask,
-    };
+    return this.statusResult({ workspace, note }, status, promotedToTask);
   }
 
-  async notifyAgent(
-    input: WriteInput & { message: string },
+  private validateMessage(message: string): string {
+    if (message.includes("\0")) throw Error("Notification message must not contain NUL bytes.");
+    const trimmed = message.trim();
+    if (!trimmed) throw Error("Notification message must not be empty.");
+    if (trimmed.length > this.config.maxMessageChars)
+      throw Error(`Notification message exceeds maximum length (${trimmed.length} > ${this.config.maxMessageChars} chars).`);
+    return trimmed;
+  }
+
+  notifyAgent(input: WriteInput & { message: string }): Promise<NotifyAgentResult> {
+    return this.withNote(input.noteId, async (ctx, file, current) => {
+      const lease = this.authorize(ctx.note, current, input.claimToken, "notify");
+      return this.queueNotification(ctx, file, lease, input.claimToken, this.validateMessage(input.message));
+    });
+  }
+
+  private async queueNotification(
+    { workspace, note }: ResolvedHandoffNote,
+    file: LeaseFile, lease: ConfirmedLease | null, token: string | undefined, message: string,
   ): Promise<NotifyAgentResult> {
-    if (input.message.includes("\0")) {
-      throw new Error("Notification message must not contain NUL bytes.");
-    }
-    const trimmedMessage = input.message.trim();
-    if (trimmedMessage.length === 0) {
-      throw new Error("Notification message must not be empty.");
-    }
-    if (trimmedMessage.length > this.config.maxMessageChars) {
-      throw new Error(
-        `Notification message exceeds maximum length (${trimmedMessage.length} > ${this.config.maxMessageChars} chars).`,
-      );
-    }
-
-    return this.withNote(
-      input.noteId,
-      async ({ workspace, note }, file, current) => {
-        const lease = this.authorize(note, current, input.claimToken, "notify");
-        if (lease?.notification.status === "notified")
-          return { ...lease.notification.receipt, alreadyNotified: true };
-        if (lease?.notification.status === "sending")
-          throw Error(
-            "Notification outcome uncertain; inspect the owner's queue before taking manual action.",
-          );
-        const parsed = parseHandoffContent(
-          typeof note.content === "string" ? note.content : "",
-        );
-        const { ownerAgentId } = resolveOwnerAgent(
-          parsed.frontmatter.ownerAgentId,
-          note.metadata?.task?.assignedAgentIds,
-        );
-
-        if (!ownerAgentId) {
-          throw new Error(
-            `Handoff note '${note.id}' does not specify a valid owning agent (owner_agent_id in frontmatter or a single assigned task agent).`,
-          );
-        }
-
-        let agent: AgentRecord;
-        try {
-          const agentRes = await this.client.call<{ agent: AgentRecord }>(
-            "agent.get",
-            {
-              agentId: ownerAgentId,
-              workspaceId: workspace.id,
-            },
-          );
-          agent = agentRes.agent;
-        } catch (err) {
-          if (err instanceof IntentdRpcError) {
-            throw new Error(
-              `Owning agent '${ownerAgentId}' could not be loaded: ${err.rpcMessage}`,
-            );
-          }
-          throw err;
-        }
-
-        if (!agent || agent.workspaceId !== workspace.id) {
-          throw new Error(
-            `Owning agent '${ownerAgentId}' does not belong to workspace '${workspace.id}'.`,
-          );
-        }
-        if (agent.retiredAt) {
-          throw new Error(
-            `Owning agent '${ownerAgentId}' is retired and cannot be notified.`,
-          );
-        }
-
-        const noteTitle = note.title?.trim() || note.id;
-        const formattedContent = `[Gemini Handoff Update — noteId: ${note.id} (${noteTitle})]\n\n${trimmedMessage}`;
-
-        if (lease) {
-          // Owner lookup can outlive a short TTL. Recheck before reserving delivery.
-          this.authorize(note, lease, input.claimToken, "notify");
-          await file.write({ ...lease, notification: { status: "sending" } });
-        }
-        const queued = await this.client.call<{
-          success: boolean;
-          queuedMessage?: { id?: string; position?: number };
-          turnId?: string;
-        }>("agent.queueMessage", {
-          agentId: ownerAgentId,
-          workspaceId: workspace.id,
-          content: formattedContent,
-          messageMetadata: {
-            source: "intent-bridge",
-            handoffNoteId: note.id,
-          },
-        });
-
-        if (!queued.success)
-          throw new Error("Intent did not confirm notification delivery.");
-        const receipt: NotifyAgentResult = {
-          ok: true,
-          noteId: note.id,
-          workspaceId: workspace.id,
-          agentId: ownerAgentId,
-          agentName: agent.name ?? null,
-          queuedMessageId: queued.queuedMessage?.id ?? null,
-          turnId: queued.turnId ?? null,
-          position: queued.queuedMessage?.position ?? null,
-        };
-        if (lease)
-          await file.write({
-            ...lease,
-            notification: { status: "notified", notifiedAt: this.nowFn().toISOString(), receipt },
-          });
-        return receipt;
-      },
+    if (lease?.notification.status === "notified")
+      return { ...lease.notification.receipt, alreadyNotified: true };
+    const uncertain = () => new NotificationUncertain(
+      "Notification outcome uncertain; inspect the owner's queue before taking manual action.",
     );
+    if (lease?.notification.status === "sending") throw uncertain();
+
+    const ownerOf = (record: NoteRecord) => resolveOwnerAgent(
+      parseHandoffContent(record.content ?? "").frontmatter.ownerAgentId,
+      record.metadata?.task?.assignedAgentIds,
+    ).ownerAgentId;
+    const ownerAgentId = ownerOf(note);
+    if (!ownerAgentId)
+      throw Error(`Handoff note '${note.id}' does not specify a valid owning agent (owner_agent_id in frontmatter or a single assigned task agent).`);
+
+    let agent: AgentRecord;
+    try {
+      const result = await this.client.call<{ agent: AgentRecord }>("agent.get", {
+        agentId: ownerAgentId, workspaceId: workspace.id,
+      });
+      agent = result.agent;
+    } catch (err) {
+      if (err instanceof IntentdRpcError)
+        throw Error(`Owning agent '${ownerAgentId}' could not be loaded: ${err.rpcMessage}`);
+      throw err;
+    }
+    if (!agent || agent.id !== ownerAgentId || agent.workspaceId !== workspace.id)
+      throw Error(`Owning agent '${ownerAgentId}' does not belong to workspace '${workspace.id}'.`);
+    if (agent.retiredAt) throw new OwnerRetired(`Owning agent '${ownerAgentId}' is retired and cannot be notified.`);
+
+    const live = await this.tryGetActiveHandoffNote(workspace, note.id);
+    if (!live || ownerOf(live.note) !== ownerAgentId)
+      throw Error("Handoff owner changed before notification.");
+    this.authorize(live.note, lease, token, "notify");
+    const noteTitle = live.note.title?.trim() || note.id;
+    const formattedContent = `[Gemini Handoff Update — noteId: ${note.id} (${noteTitle})]\n\n${message}`;
+    if (lease) await file.write({ ...lease, notification: { status: "sending" } });
+    try {
+      const queued = await this.client.call<{
+        success: boolean;
+        queuedMessage?: { id?: string; position?: number };
+        turnId?: string;
+      }>("agent.queueMessage", {
+        agentId: ownerAgentId, workspaceId: workspace.id, content: formattedContent,
+        messageMetadata: { source: "intent-bridge", handoffNoteId: note.id },
+      });
+      if (queued?.success !== true) throw Error("Intent did not confirm notification delivery.");
+      const receipt: NotifyAgentResult = {
+        ok: true, noteId: note.id, workspaceId: workspace.id, agentId: ownerAgentId,
+        agentName: agent.name ?? null, queuedMessageId: queued.queuedMessage?.id ?? null,
+        turnId: queued.turnId ?? null, position: queued.queuedMessage?.position ?? null,
+      };
+      if (lease)
+        await file.write({
+          ...lease,
+          notification: { status: "notified", notifiedAt: this.nowFn().toISOString(), receipt },
+        });
+      return receipt;
+    } catch (err) {
+      if (!lease) throw err;
+      if (definiteRefusal(err)) {
+        await file.write(lease);
+        throw err;
+      }
+      throw uncertain();
+    }
   }
 
   private async listAllowedWorkspaces(

@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 export const HANDOFF_TAG = "gemini-handoff";
 export const HANDOFF_STATUSES = ["in_progress", "complete", "blocked"] as const;
 export type HandoffStatus = (typeof HANDOFF_STATUSES)[number];
@@ -252,51 +254,71 @@ export function resolveOwnerAgent(
   return { ownerAgentId: null, source: "none" };
 }
 
-/** Validate and wrap a Gemini implementation report as a dated append-only Markdown section. */
-export function formatReportAppend(
-  markdown: string,
-  maxChars = 32_000,
-  now: Date = new Date(),
-  claimToken?: string,
-): string {
-  if (markdown.includes("\0")) {
-    throw new Error("Report markdown must not contain NUL bytes.");
-  }
-  const trimmed = markdown.trim();
-  if (trimmed.length === 0) {
-    throw new Error("Report markdown must not be empty.");
-  }
-  if (trimmed.length > maxChars) {
-    throw new Error(
-      `Report markdown exceeds maximum allowed length (${trimmed.length} > ${maxChars} chars).`,
-    );
-  }
-  const heading = reportHeading(now.toISOString());
+function canonicalReport(markdown: string, maxChars: number): string {
+  if (markdown.includes("\0")) throw Error("Report markdown must not contain NUL bytes.");
+  if (/[\uD800-\uDFFF]/u.test(markdown)) throw Error("Report markdown must be valid Unicode.");
+  const trimmed = markdown.replace(/\r\n?/g, "\n").trim();
+  if (!trimmed) throw Error("Report markdown must not be empty.");
+  if (trimmed.length > maxChars)
+    throw Error(`Report markdown exceeds maximum allowed length (${trimmed.length} > ${maxChars} chars).`);
   if (hasClaimMarker(trimmed)) throw Error("Report contains a reserved claim marker.");
-  if (!claimToken) return heading + trimmed + "\n";
-  return heading + reportStart(claimToken) + "\n" + trimmed + "\n" + claimMarker(claimToken) + "\n";
+  return trimmed;
 }
+
+const reportHash = (canonical: string) => createHash("sha256").update(canonical).digest("hex");
+
+export function prepareReportAppend(markdown: string, maxChars: number, now: Date, claimToken?: string) {
+  const report = canonicalReport(markdown, maxChars);
+  const heading = reportHeading(now.toISOString());
+  const sha256 = reportHash(report);
+  const formatted = claimToken
+    ? heading + reportStart(claimToken) + "\n" + report + "\n" + claimMarker(claimToken, sha256) + "\n"
+    : heading + report + "\n";
+  return { sha256, formatted };
+}
+
+export const formatReportAppend = (markdown: string, maxChars = 32_000, now = new Date(), claimToken?: string) =>
+  prepareReportAppend(markdown, maxChars, now, claimToken).formatted;
 
 const reportHeading = (iso: string) => `\n\n## Gemini Handoff Report (${iso})\n\n`;
 const reportStart = (token: string) => `<!-- intent-bridge-report-start: ${token} -->`;
-export const claimMarker = (token: string) => `<!-- intent-bridge-claim: ${token} -->`;
+export const claimMarker = (token: string, sha256?: string) =>
+  `<!-- intent-bridge-claim: ${token}${sha256 ? ` sha256:${sha256}` : ""} -->`;
+export function hasReportMarker(content: string, token: string, sha256?: string) {
+  return (`\n${content.replace(/\r\n/g, "\n")}\n`).includes(`\n${claimMarker(token, sha256)}\n`);
+}
+
 const markerPattern = /<!--\s*intent-bridge-(?:claim|report-start):[^\r\n]*?(?:-->|(?=\r?$))/gim;
 
 const hasClaimMarker = (text: string) => text.search(markerPattern) !== -1;
 export const redactClaimMarkers = (text: string) => text.replace(markerPattern, "<!-- claimed report -->");
 
-export function peelClaimReport(content: string): string | null {
-  const footer = /\n<!-- intent-bridge-claim: ([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?: sha256:[0-9a-f]{64})? -->\n*$/.exec(content);
-  if (!footer) return null;
-  const opening = "\n" + reportStart(footer[1]!) + "\n";
-  const begin = content.lastIndexOf(opening, footer.index);
+function framedReport(content: string, token: string, footerIndex: number) {
+  const opening = "\n" + reportStart(token) + "\n";
+  const begin = content.lastIndexOf(opening, footerIndex);
   // A closing marker alone cannot prove which earlier heading began a report.
   if (begin === -1 || content.indexOf(opening) !== begin) return null;
   const heading = /\n\n## Gemini Handoff Report \(([^\r\n]+)\)\n$/.exec(content.slice(0, begin));
   if (!heading || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(heading[1]!)) return null;
-  const payload = content.slice(begin + opening.length, footer.index);
+  const payload = content.slice(begin + opening.length, footerIndex);
   if (!payload || hasClaimMarker(payload)) return null;
-  return content.slice(0, heading.index);
+  return { headingIndex: heading.index, payload };
+}
+
+export function legacyReportHash(content: string, token: string): string | null {
+  const normalized = content.replace(/\r\n/g, "\n");
+  const footer = "\n" + claimMarker(token) + "\n";
+  const index = (normalized + "\n").indexOf(footer);
+  const frame = index < 0 ? null : framedReport(normalized, token, index);
+  return frame ? reportHash(canonicalReport(frame.payload, Infinity)) : null;
+}
+
+export function peelClaimReport(content: string): string | null {
+  const footer = /\n<!-- intent-bridge-claim: ([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?: sha256:([0-9a-f]{64}))? -->\n*$/.exec(content);
+  if (!footer) return null;
+  const frame = framedReport(content, footer[1]!, footer.index);
+  if (!frame || (footer[2] && reportHash(frame.payload) !== footer[2])) return null;
+  return content.slice(0, frame.headingIndex);
 }
 
 /** Cap arbitrary text output cleanly to `maxChars`. */

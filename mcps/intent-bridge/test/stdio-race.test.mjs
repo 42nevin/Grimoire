@@ -201,3 +201,42 @@ test("live owner survives two competing bridge callers; SIGKILL leaves a lock on
     lines.close();
   }
 });
+
+test("quiesced CLI recovery requires explicit attestations before a marker-free report can be retried", { timeout: 10_000 }, async (t) => {
+  const f = await fixture(t);
+  const drop = join(f.dir, "drop-append");
+  const log = join(f.dir, "append-attempts");
+  const note = () => readFile(join(f.dir, "note.json"), "utf8").then(JSON.parse);
+  await writeFile(drop, "");
+  const first = await connect(f.env, "pre-rollback");
+  let input;
+  try {
+    const { claimToken } = payload(await first.callTool(claimTool));
+    assert.equal(typeof claimToken, "string");
+    input = { noteId, claimToken, markdown: "Verified.", status: "complete" };
+    const result = await first.callTool({ name: "settle_handoff", arguments: input });
+    assert.equal(result.isError, true);
+    assert.match(result.content[0].text, /report_outcome_uncertain/);
+  } finally {
+    await first.close();
+  }
+  const reconcile = (...flags) => exec(process.execPath, [entry, "reconcile", "--note", noteId, ...flags], {
+    env: f.env, timeout: 3_000,
+  });
+  await assert.rejects(reconcile("--daemon-restarted"), { stderr: /Stop all bridge callers/ });
+  await assert.rejects(reconcile("--callers-stopped"), { stderr: /report_outcome_uncertain/ });
+  assert.equal((await note()).metadata.task.status, "in_progress");
+  assert.equal((await note()).content, "Do the task.");
+  assert.equal(await readFile(log, "utf8"), "append\n");
+  await rm(drop); // No old RPC survives this fixture's simulated daemon restart.
+  assert.equal(JSON.parse((await reconcile("--callers-stopped", "--daemon-restarted")).stdout).outcome, "daemon_restarted");
+  const resumed = await connect(f.env, "restarted-writer");
+  try {
+    assert.equal(payload(await resumed.callTool({ name: "settle_handoff", arguments: input })).status, "complete");
+  } finally {
+    await resumed.close();
+  }
+  assert.equal(await readFile(log, "utf8"), "append\nappend\n");
+  assert.equal((await note()).content.split("Verified.").length - 1, 1);
+  assert.equal(await readFile(join(f.dir, "writes"), "utf8"), "in_progress\ncomplete\n");
+});

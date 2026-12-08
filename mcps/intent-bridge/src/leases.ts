@@ -4,6 +4,13 @@ import { join } from "node:path";
 import { z } from "zod";
 
 const revision = z.number().int().nonnegative().safe();
+const sha256 = z.string().regex(/^[0-9a-f]{64}$/);
+const reportState = z.discriminatedUnion("state", [
+  z.object({ state: z.literal("none") }),
+  z.object({ state: z.literal("appending_uncertain"), sha256 }),
+  z.object({ state: z.literal("confirmed"), sha256 }),
+]);
+const finishWarning = z.object({ expectedRev: revision, observedRev: revision.nullable() });
 const receipt = z.object({
   ok: z.literal(true),
   noteId: z.string(),
@@ -33,16 +40,22 @@ const base = legacyAttempt.extend({
   schemaVersion: z.literal(2),
   attempt: revision.min(1),
   notification,
+  reportState: reportState.default({ state: "none" }),
+  confirmedReportHashes: z.array(sha256).max(1).optional(),
 });
-const active = base.extend({ phase: z.literal("active") });
+const active = base.extend({
+  phase: z.literal("active"),
+  finishPending: z.object({ status: z.enum(["blocked", "complete"]), expectedRev: revision }).optional(),
+});
 const paused = base.extend({
   phase: z.literal("paused_prerequisite"),
   pausedAt: z.string().datetime(),
   pausedRev: revision,
   pauseReason: z.string().min(1),
 });
-const settledBlocked = base.extend({ phase: z.literal("settled_blocked") });
-const settledComplete = base.extend({ phase: z.literal("settled_complete") });
+const finished = base.extend({ concurrentIntentEditWarning: finishWarning.optional() });
+const settledBlocked = finished.extend({ phase: z.literal("settled_blocked") });
+const settledComplete = finished.extend({ phase: z.literal("settled_complete") });
 const confirmed = z.discriminatedUnion("phase", [active, paused, settledBlocked, settledComplete]);
 const reservation = identity.extend({
   schemaVersion: z.literal(2),
@@ -61,6 +74,7 @@ const leaseSchema = z.discriminatedUnion("phase", [
 ]);
 const legacyVersion = z.object({ schemaVersion: z.literal(1).optional() });
 
+export type FinishWarning = z.infer<typeof finishWarning>;
 export type ActiveLease = z.infer<typeof active>;
 export type ConfirmedLease = z.infer<typeof confirmed>;
 export type Lease = z.infer<typeof leaseSchema>;
@@ -69,6 +83,13 @@ export function unresolved(lease: Lease | null): lease is Extract<Lease, {
 }> {
   return lease?.phase === "reserving" || lease?.phase === "uncertain_claim";
 }
+
+const reportHashes = (attempt: ConfirmedLease): string[] =>
+  attempt.reportState.state === "confirmed" ? [attempt.reportState.sha256] : [];
+
+const withReportHashes = <T extends ConfirmedLease>(attempt: T): T => ({
+  ...attempt, confirmedReportHashes: reportHashes(attempt),
+});
 
 const lockSchema = z.object({
   pid: z.number().int().positive().safe(),
@@ -129,7 +150,7 @@ export class LeaseFile {
       lease = {
         ...legacyAttempt.parse(raw),
         schemaVersion: 2, attempt: 1, phase: "active",
-        notification: notification.parse(raw),
+        notification: notification.parse(raw), reportState: { state: "none" },
       };
     } else {
       lease = leaseSchema.parse(raw);
@@ -139,6 +160,10 @@ export class LeaseFile {
     for (const attempt of attempts) {
       if (!attempt) continue;
       this.checkIdentity(attempt);
+      const hashes = reportHashes(attempt);
+      const stored = attempt.confirmedReportHashes ?? [];
+      if (stored.length !== hashes.length || stored[0] !== hashes[0])
+        throw Error("Claim report receipt does not match its staged state.");
       if (attempt.notification.status === "notified") this.checkIdentity(attempt.notification.receipt);
     }
     return lease;
@@ -146,7 +171,12 @@ export class LeaseFile {
 
   async write(lease: Lease) {
     const path = this.path + ".json";
-    await writeTemp(path, leaseSchema.parse(lease), (tmp) => rename(tmp, path));
+    const record = unresolved(lease) ? {
+      ...lease,
+      candidate: withReportHashes(lease.candidate),
+      previous: lease.previous && withReportHashes(lease.previous),
+    } : withReportHashes(lease);
+    await writeTemp(path, leaseSchema.parse(record), (tmp) => rename(tmp, path));
   }
   async forget() {
     await unlink(this.path + ".json");

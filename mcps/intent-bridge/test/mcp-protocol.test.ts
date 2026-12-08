@@ -19,6 +19,7 @@ function createInMemoryClient(): IntentdClient {
     "- [ ] Criterion A",
   ].join("\n");
   let taskStatus = "not_started";
+  let rev = 1;
 
   return {
     async call<T>(method: AllowedRpcMethod, params: Record<string, unknown> = {}): Promise<T> {
@@ -61,17 +62,21 @@ function createInMemoryClient(): IntentdClient {
               isArchived: false,
               metadata: { task: { status: taskStatus } },
               content: noteContent,
+              rev,
               updatedAt: "2026-12-08T00:00:00Z",
             },
           } as T;
         case "note.add":
           noteContent += String(params.content ?? "");
+          rev++;
           return { ok: true, noteId: "handoff-1" } as T;
         case "task.updateNoteStatus":
           taskStatus = String(params.status);
+          rev++;
           return { ok: true, noteId: "handoff-1", status: taskStatus } as T;
         case "task.markAsTask":
           taskStatus = String(params.status);
+          rev++;
           return { ok: true, noteId: "handoff-1", status: taskStatus } as T;
         case "agent.get":
           return {
@@ -128,6 +133,7 @@ test("MCP server exposes handoff tools and preserves the manual workflow over MC
       "read_handoff",
       "resume_handoff",
       "set_status",
+      "settle_handoff",
     ]);
 
     const handoffsRes = await client.callTool({ name: "list_handoffs", arguments: {} });
@@ -178,5 +184,54 @@ test("MCP server exposes handoff tools and preserves the manual workflow over MC
   } finally {
     await client.close();
     await server.close();
+  }
+});
+
+test("cached legacy tool arguments and the optional compound tool finish over MCP", async () => {
+  for (const legacy of [true, false]) {
+    const server = createBridgeServer(new HandoffBridgeService(createInMemoryClient(), loadConfig({})), () => {});
+    const client = new Client({ name: "cached-client", version: "0.1.0" });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+    const call = (name: string, args: Record<string, unknown>) => client.callTool({ name, arguments: args });
+    try {
+      const noteId = "handoff-1";
+      // The cached client never refreshes tools/list or calls a newer tool.
+      const claim = await call("claim_handoff", { noteId });
+      assert.equal(claim.isError, undefined);
+      const { claimToken } = parseFirstText(claim as { content?: unknown[] });
+      assert.equal(typeof claimToken, "string");
+      const claimed = { noteId, claimToken };
+      const markdown = "Work done.";
+      const status = "complete";
+      const message = "Review please.";
+      const premature = await call("set_status", { ...claimed, status });
+      assert.equal(premature.isError, true);
+      assert.match((premature.content as { text: string }[])[0]!.text, /report_required/);
+      if (legacy) {
+        for (const [name, args] of [
+          ["post_report", { ...claimed, markdown }],
+          ["set_status", { ...claimed, status }],
+          ["notify_agent", { ...claimed, message }],
+        ] as const) assert.equal((await call(name, args)).isError, undefined, name);
+      } else {
+        const input = { ...claimed, markdown, status, message };
+        const result = await call("settle_handoff", input);
+        assert.equal(result.isError, undefined);
+        const data = parseFirstText(result as { content?: unknown[] });
+        assert.equal(data.status, status);
+        assert.equal((data.notification as { status: string }).status, "notified");
+        assert.equal(data.concurrentIntentEditWarning, undefined);
+        const replay = parseFirstText(await call("settle_handoff", input) as { content?: unknown[] });
+        assert.equal((replay.report as { alreadyPosted: boolean }).alreadyPosted, true);
+      }
+      const read = await call("read_handoff", { noteId });
+      assert.equal(read.isError, undefined);
+      assert.equal(parseFirstText(read as { content?: unknown[] }).status, status);
+      assert.ok(!JSON.stringify(read).includes(String(claimToken)));
+    } finally {
+      await client.close();
+      await server.close();
+    }
   }
 });

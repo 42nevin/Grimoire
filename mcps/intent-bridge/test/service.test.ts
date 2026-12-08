@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { LeaseFile } from "../src/leases.js";
 import { formatReportAppend } from "../src/handoff.js";
@@ -24,6 +24,7 @@ const AGENT_RETIRED = "agent-33333333-3333-4333-8333-333333333333";
 
 function createMockEnv() {
   const calls: RpcCallRecord[] = [];
+  const queuedMessages: Record<string, unknown>[] = [];
   const workspaces = [
     {
       id: "ws-active",
@@ -338,6 +339,7 @@ function createMockEnv() {
           if (!agents[agentId]) {
             throw new IntentdRpcError(-32602, `unknown agent id: ${agentId}`);
           }
+          queuedMessages.push(structuredClone(params));
           return {
             success: true,
             queuedMessage: {
@@ -354,7 +356,7 @@ function createMockEnv() {
 
   for (const notes of Object.values(notesByWorkspace))
     for (const note of notes) note.rev = 1;
-  return { client, calls, notesByWorkspace };
+  return { client, calls, notesByWorkspace, agents, queuedMessages };
 }
 
 test("listHandoffs paginates workspaces and notes, excludes archived/completed/spec, and uses repositoryPath fallback", async () => {
@@ -567,8 +569,9 @@ test("workers share a claim fence, replay receipts and lose authority after reop
     /token/i,
   );
   await b.postReport({ ...args, markdown: "fixed" });
+  await assert.rejects(a.postReport({ ...args, markdown: "different" }), /report_identity_mismatch/);
   assert.equal(
-    (await a.postReport({ ...args, markdown: "retry" })).alreadyPosted,
+    (await a.postReport({ ...args, markdown: " fixed\r\n" })).alreadyPosted,
     true,
   );
   await a.setStatus({ ...args, status: "complete" });
@@ -651,7 +654,7 @@ test("an ambiguous queue acknowledgement cannot send twice after a restart", asy
     claimToken: claim.claimToken,
     message: "review",
   };
-  await assert.rejects(worker().notifyAgent(args), /lost acknowledgement/);
+  await assert.rejects(worker().notifyAgent(args), /outcome uncertain/);
   await assert.rejects(worker().notifyAgent(args), /outcome uncertain/);
   assert.equal(deliveries, 1);
 });
@@ -975,8 +978,326 @@ test("upgrades an existing v1 lease and never exposes v1/v2 marker tokens in rea
   const snapshot = await svc.readHandoff({ noteId: f.noteId });
   assert.equal(snapshot.content, "Task\n<!-- claimed report -->\n<!-- claimed report -->\n");
   assert.equal((await svc.postReport({ noteId: f.noteId, claimToken: token, markdown: "Replay." })).alreadyPosted, true);
+  assert.equal((await svc.postReport({ noteId: f.noteId, claimToken: token, markdown: "Replay." })).legacyUnverified, true);
+  await assert.rejects(svc.settleHandoff({
+    noteId: f.noteId, claimToken: token, markdown: "Wrong identity", status: "complete",
+  }), /report_identity_unverifiable/);
   await svc.pauseHandoff({ noteId: f.noteId, claimToken: token, pauseReason: "Migrate" });
   const upgraded = await f.file.read();
   assert.equal(upgraded?.schemaVersion, 2);
   assert.equal(upgraded?.phase, "paused_prerequisite");
+  const persisted = JSON.parse(await readFile(join(f.config.leaseDir, leaseKey + ".json"), "utf8"));
+  assert.equal(persisted.schemaVersion, 2);
+  assert.equal(persisted.status, undefined, "the v1 reader cannot safely read this upgraded lease");
+  assert.deepEqual(persisted.confirmedReportHashes, []);
+});
+
+async function settlementFixture() {
+  const f = claimFixture();
+  const claim = await f.service().claimHandoff({ noteId: f.noteId });
+  assert.ok(claim.claimed);
+  const args = {
+    noteId: f.noteId, claimToken: claim.claimToken, markdown: "Done.\n\nTests: ✅.",
+    status: "complete" as const, message: "Please review.",
+  };
+  const effects = () => ({
+    append: f.calls.filter(({ method }) => method === "note.add").length,
+    status: f.calls.filter(({ method, params }) =>
+      method === "task.updateNoteStatus" && params?.status === "complete").length,
+    queue: f.queuedMessages.length,
+  });
+  return { ...f, args, effects };
+}
+
+test("settlement stages durable full SHA-256 and replays without an append, status write or send", async () => {
+  const f = await settlementFixture();
+  const result = await f.service().settleHandoff(f.args);
+  const append = f.calls.find(({ method }) => method === "note.add")?.params;
+  const sha256 = createHash("sha256").update(f.args.markdown).digest("hex");
+  assert.equal(append?.noteId, f.noteId);
+  assert.equal(append?.workspaceId, f.workspaceId);
+  assert.equal(append?.position, "end");
+  assert.ok(String(f.note.content).endsWith(`<!-- intent-bridge-claim: ${f.args.claimToken} sha256:${sha256} -->\n`));
+  assert.equal(f.status(), "complete");
+  assert.equal(result.concurrentIntentEditWarning, undefined);
+  assert.equal(result.notification.status, "notified");
+  const queue = f.queuedMessages[0];
+  assert.equal(queue?.agentId, AGENT_1);
+  assert.equal(queue?.workspaceId, f.workspaceId);
+  assert.deepEqual(queue?.messageMetadata, { source: "intent-bridge", handoffNoteId: f.noteId });
+  assert.deepEqual((await f.file.read())?.phase, "settled_complete");
+  const finished = await f.file.read();
+  assert.ok(finished?.phase === "settled_complete");
+  assert.deepEqual(finished.reportState, { state: "confirmed", sha256 });
+  assert.deepEqual(finished.confirmedReportHashes, [sha256]);
+  assert.ok(!JSON.stringify(await f.service().readHandoff({ noteId: f.noteId })).includes(f.args.claimToken));
+  f.note.content = "Truncated task";
+  f.note.contentTruncated = true;
+  const retry = await f.service().settleHandoff({ ...f.args, markdown: " \nDone.\r\n\r\nTests: ✅.\n" });
+  assert.equal(retry.report.alreadyPosted, true);
+  assert.ok(retry.notification.status === "notified" && retry.notification.receipt.alreadyNotified);
+  await assert.rejects(f.service().postReport({ ...f.args, markdown: "Different" }), /report_identity_mismatch/);
+  await assert.rejects(f.service().settleHandoff({ ...f.args, markdown: "Different" }), /report_identity_mismatch/);
+  await assert.rejects(f.service().settleHandoff({ ...f.args, status: "blocked" }), /different status/);
+  assert.deepEqual(f.effects(), { append: 1, status: 1, queue: 1 });
+});
+
+test("delayed report is uncertain on a marker-free full read, survives restart and commits at most once", async () => {
+  const f = await settlementFixture();
+  let delayed: (() => Promise<unknown>) | undefined;
+  let attempts = 0;
+  const lost = f.service({
+    async call<T>(method: AllowedRpcMethod, params?: Record<string, unknown>) {
+      if (method === "note.add") {
+        attempts++;
+        assert.equal(params?.noteId, f.noteId);
+        assert.equal(params?.workspaceId, f.workspaceId);
+        const staged = await f.file.read();
+        assert.ok(staged?.phase === "active");
+        assert.equal(staged.reportState.state, "appending_uncertain");
+        delayed = () => f.client.call(method, params);
+        throw Error("timed out while queued");
+      }
+      return f.client.call<T>(method, params);
+    },
+  });
+  await assert.rejects(lost.settleHandoff(f.args), /report_outcome_uncertain/);
+  const restarted = f.service();
+  assert.equal(f.note.contentTruncated, undefined);
+  assert.ok(!String(f.note.content).includes(f.args.claimToken));
+  await assert.rejects(restarted.settleHandoff(f.args), /report_outcome_uncertain/);
+  await assert.rejects(restarted.reconcileHandoff(f.noteId, false), /report_outcome_uncertain/);
+  await assert.rejects(restarted.setStatus({ ...f.args, allowWithoutReport: true }), /report_outcome_uncertain/);
+  assert.deepEqual(f.effects(), { append: 0, status: 0, queue: 0 });
+  assert.ok(delayed);
+  await delayed();
+  const body = f.note.content;
+  f.note.content = String(body).replace(/sha256:[0-9a-f]{64}/, "sha256:" + "f".repeat(64));
+  await assert.rejects(restarted.postReport(f.args), /report_outcome_uncertain/);
+  f.note.content = body;
+  f.note.contentTruncated = true;
+  await assert.rejects(restarted.postReport(f.args), /report_outcome_uncertain/);
+  await assert.rejects(restarted.reconcileHandoff(f.noteId, true), /report_outcome_uncertain/);
+  f.note.contentTruncated = false;
+  const result = await restarted.settleHandoff(f.args);
+  assert.equal(result.report.alreadyPosted, true);
+  assert.equal(result.notification.status, "notified");
+  assert.equal(attempts, 1);
+  assert.deepEqual(f.effects(), { append: 1, status: 1, queue: 1 });
+});
+
+test("definite pre-mutation append refusal releases the reservation; absent ambiguous append needs quiescence", async () => {
+  for (const definite of [true, false]) {
+    const f = await settlementFixture();
+    const bad = f.service({
+      async call<T>(method: AllowedRpcMethod, params?: Record<string, unknown>) {
+        if (method === "note.add") {
+          assert.equal(params?.noteId, f.noteId);
+          throw definite
+            ? new IntentdRpcError(-32603, "Internal error", `Note not found: ${f.noteId}`)
+            : Error("reply lost before effect");
+        }
+        return f.client.call<T>(method, params);
+      },
+    });
+    await assert.rejects(bad.settleHandoff(f.args), definite ? /Internal error/ : /report_outcome_uncertain/);
+    const staged = await f.file.read();
+    assert.ok(staged?.phase === "active");
+    assert.equal(staged.reportState.state, definite ? "none" : "appending_uncertain");
+    const restarted = f.service();
+    if (!definite) {
+      await assert.rejects(restarted.reconcileHandoff(f.noteId, false), /report_outcome_uncertain/);
+      assert.equal((await restarted.reconcileHandoff(f.noteId, true)).outcome, "daemon_restarted");
+    }
+    assert.deepEqual(f.effects(), { append: 0, status: 0, queue: 0 });
+    assert.equal((await restarted.settleHandoff(f.args)).notification.status, "notified");
+    assert.deepEqual(f.effects(), { append: 1, status: 1, queue: 1 });
+  }
+});
+
+test("settlement restart counts each persisted effect at the status and queue failure boundaries", async () => {
+  for (const step of ["status", "queue"] as const) {
+    for (const failure of ["definite", "before", "after"] as const) {
+      const f = await settlementFixture();
+      const target = step === "status" ? "task.updateNoteStatus" : "agent.queueMessage";
+      let attempts = 0;
+      const injected = f.service({
+        async call<T>(method: AllowedRpcMethod, params?: Record<string, unknown>) {
+          if (method !== target) return f.client.call<T>(method, params);
+          attempts++;
+          assert.equal(params?.workspaceId, f.workspaceId);
+          const lease = await f.file.read();
+          if (step === "status") {
+            assert.equal(params?.noteId, f.noteId);
+            assert.ok(lease?.phase === "active");
+            assert.equal(lease.finishPending?.status, "complete");
+            assert.equal(lease.finishPending?.expectedRev, Number(f.note.rev) + 1);
+          } else {
+            assert.equal(params?.agentId, AGENT_1);
+            assert.ok(lease?.phase === "settled_complete");
+            assert.equal(lease.notification.status, "sending");
+          }
+          assert.equal(lease.reportState.state, "confirmed");
+          if (failure === "definite") throw new IntentdRpcError(-32601, "Method not found");
+          if (failure === "after") await f.client.call<T>(method, params);
+          throw Error("effect acknowledgement lost");
+        },
+      });
+      if (step === "queue") {
+        const result = await injected.settleHandoff(f.args);
+        assert.equal(result.notification.status, failure === "definite" ? "not_sent" : "uncertain");
+      } else {
+        await assert.rejects(injected.settleHandoff(f.args),
+          failure === "definite" ? /Method not found/ : /status_outcome_uncertain/);
+      }
+      assert.equal(attempts, 1);
+      const persistedStatus = step === "queue" || failure === "after";
+      assert.equal(f.status(), persistedStatus ? "complete" : "in_progress");
+      assert.deepEqual(f.effects(), { append: 1, status: Number(persistedStatus), queue: Number(step === "queue" && failure === "after") });
+      const restart = f.service();
+      if (step === "status" && failure !== "definite") {
+        await assert.rejects(restart.settleHandoff(f.args), /status_outcome_uncertain/);
+        await assert.rejects(restart.reconcileHandoff(f.noteId, false), /status_outcome_uncertain/);
+        const before = f.effects();
+        assert.equal((await restart.reconcileHandoff(f.noteId, true)).outcome, "daemon_restarted");
+        assert.deepEqual(f.effects(), before, "reconciliation cannot replay any RPC");
+        if (failure === "after") {
+          await assert.rejects(restart.settleHandoff(f.args), /hold or closed/);
+          assert.equal(f.status(), "complete");
+          assert.deepEqual(f.effects(), { append: 1, status: 1, queue: 0 });
+          continue;
+        }
+      }
+      const replay = await restart.settleHandoff(f.args);
+      assert.equal(replay.report.alreadyPosted, true);
+      const queueUncertain = step === "queue" && failure !== "definite";
+      assert.equal(replay.notification.status, queueUncertain ? "uncertain" : "notified");
+      assert.deepEqual(f.effects(), { append: 1, status: 1, queue: Number(!queueUncertain || failure === "after") });
+    }
+  }
+});
+
+test("retired owner leaves its report and task status committed with no queue effect", async () => {
+  const f = await settlementFixture();
+  f.agents[AGENT_1]!.retiredAt = "2026-01-01T00:00:00.000Z";
+  for (const worker of [f.service(), f.service()]) {
+    const result = await worker.settleHandoff(f.args);
+    assert.equal(result.notification.status, "owner_retired");
+    assert.equal(result.status, "complete");
+  }
+  assert.equal(f.status(), "complete");
+  assert.match(String(f.note.content), /Tests: ✅/);
+  assert.deepEqual(f.effects(), { append: 1, status: 1, queue: 0 });
+});
+
+test("both finish routes warn that an unconditional daemon write overwrote a late human hold", async () => {
+  for (const route of ["legacy", "compound"]) {
+    const f = await settlementFixture();
+    if (route === "legacy") await f.service().postReport(f.args);
+    let preRpcRev: number | undefined;
+    const lateHold = f.service({
+      async call<T>(method: AllowedRpcMethod, params?: Record<string, unknown>) {
+        if (method === "task.updateNoteStatus" && params?.noteId === f.noteId && params.status === "complete") {
+          preRpcRev = Number(f.note.rev);
+          f.editStatus("blocked");
+          assert.equal(f.status(), "blocked");
+        }
+        return f.client.call<T>(method, params);
+      },
+    });
+    const finish = (worker: HandoffBridgeService) => route === "legacy"
+      ? worker.setStatus(f.args) : worker.settleHandoff(f.args);
+    const result = await finish(lateHold);
+    assert.ok(preRpcRev !== undefined);
+    assert.equal(f.status(), "complete", "the daemon, not the bridge lock, owns the status transition");
+    assert.deepEqual(result.concurrentIntentEditWarning, { expectedRev: preRpcRev + 1, observedRev: preRpcRev + 2 });
+    assert.deepEqual((await finish(f.service())).concurrentIntentEditWarning, result.concurrentIntentEditWarning);
+    assert.deepEqual(f.effects(), { append: 1, status: 1, queue: Number(route === "compound") });
+  }
+});
+
+test("a hold observed after append is not overwritten; missing or invalid finish readback is never clean", async () => {
+  const held = await settlementFixture();
+  const hold = held.service({
+    async call<T>(method: AllowedRpcMethod, params?: Record<string, unknown>) {
+      const reply = await held.client.call<T>(method, params);
+      if (method === "note.add") held.editStatus("blocked");
+      return reply;
+    },
+  });
+  await assert.rejects(hold.settleHandoff(held.args), /hold or closed/);
+  assert.equal(held.status(), "blocked");
+  assert.deepEqual(held.effects(), { append: 1, status: 0, queue: 0 });
+
+  for (const observed of ["unavailable", 1.5, Number.MAX_SAFE_INTEGER + 1, 1] as const) {
+    const f = await settlementFixture();
+    await f.service().postReport(f.args);
+    const pre = Number(f.note.rev);
+    let wrote = false;
+    const invalidRead = f.service({
+      async call<T>(method: AllowedRpcMethod, params?: Record<string, unknown>) {
+        if (method === "note.get" && wrote && observed === "unavailable") throw Error("read failed");
+        const reply = await f.client.call<T>(method, params);
+        if (method === "task.updateNoteStatus") {
+          wrote = true;
+          if (typeof observed === "number") f.note.rev = observed;
+        }
+        return reply;
+      },
+    });
+    assert.deepEqual((await invalidRead.setStatus(f.args)).concurrentIntentEditWarning,
+      { expectedRev: pre + 1, observedRev: observed === 1 ? 1 : null });
+    assert.equal(f.status(), "complete");
+    assert.deepEqual(f.effects(), { append: 1, status: 1, queue: 0 });
+  }
+});
+
+test("claimed legacy set_status requires a report or explicit override", async () => {
+  const f = await settlementFixture();
+  await assert.rejects(f.service().setStatus(f.args), /report_required/);
+  assert.deepEqual(f.effects(), { append: 0, status: 0, queue: 0 });
+  await f.service().setStatus({ ...f.args, allowWithoutReport: true });
+  await assert.rejects(f.service().settleHandoff(f.args), /settled; cannot append/);
+  assert.equal(f.status(), "complete");
+  assert.deepEqual(f.effects(), { append: 0, status: 1, queue: 0 });
+});
+
+test("a framed pre-upgrade report is bound to its actual Markdown, not the replayer's input", async () => {
+  const f = await settlementFixture();
+  const sha = createHash("sha256").update(f.args.markdown).digest("hex");
+  f.note.content += formatReportAppend(f.args.markdown, 32_000, new Date(), f.args.claimToken)
+    .replace(` sha256:${sha}`, "");
+  await assert.rejects(f.service().settleHandoff({ ...f.args, markdown: "different" }), /report_identity_mismatch/);
+  const replay = await f.service().settleHandoff(f.args);
+  assert.equal(replay.report.alreadyPosted, true);
+  assert.deepEqual(f.effects(), { append: 0, status: 1, queue: 1 });
+});
+
+test("compound settlement holds the same lock as legacy writes across the whole staged pipeline", async () => {
+  const f = await settlementFixture();
+  let enter!: () => void;
+  let release!: () => void;
+  const entered = new Promise<void>((resolve) => { enter = resolve; });
+  const released = new Promise<void>((resolve) => { release = resolve; });
+  const worker = f.service({
+    async call<T>(method: AllowedRpcMethod, params?: Record<string, unknown>) {
+      if (method === "note.add") {
+        assert.equal(params?.noteId, f.noteId);
+        enter();
+        await released;
+      }
+      return f.client.call<T>(method, params);
+    },
+  });
+  const settling = worker.settleHandoff(f.args);
+  try {
+    await Promise.race([entered, settling.then(() => assert.fail("settled before append barrier"))]);
+    await assert.rejects(f.service().setStatus({ ...f.args, allowWithoutReport: true }), /Handoff busy/);
+    await assert.rejects(f.service().postReport(f.args), /Handoff busy/);
+    assert.deepEqual(f.effects(), { append: 0, status: 0, queue: 0 });
+  } finally {
+    release();
+    await settling;
+  }
+  assert.deepEqual(f.effects(), { append: 1, status: 1, queue: 1 });
 });

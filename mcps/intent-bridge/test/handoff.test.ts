@@ -6,6 +6,7 @@ import {
   formatReportAppend,
   mergeAcceptanceCriteria,
   parseHandoffContent,
+  peelClaimReport,
   resolveOwnerAgent,
   resolveWorkspaceFolder,
   truncateText,
@@ -194,4 +195,14 @@ test("truncateText preserves short strings and cleanly truncates long ones", () 
   assert.equal(res.originalChars, 200);
   assert.ok(res.text.length <= 100);
   assert.ok(res.text.includes("[truncated"));
+});
+
+test("claimed report framing does not peel edited Markdown and does not alias invalid Unicode", () => {
+  const token = "ffffffff-ffff-4fff-bfff-ffffffffffff";
+  const report = formatReportAppend('Hi "there" 😀', 32_000, new Date("2026-01-01T00:00:00Z"), token);
+  const task = "Keep this";
+  assert.equal(peelClaimReport(task + report), task);
+  assert.equal(peelClaimReport(task + report.replace('Hi "there"', "Edited")), null);
+  assert.throws(() => formatReportAppend("\ud800"), /valid Unicode/);
+  assert.throws(() => formatReportAppend("😀".repeat(16_001)), /maximum allowed length/);
 });

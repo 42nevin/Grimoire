@@ -259,6 +259,7 @@ export function createBridgeServer(
           .max(128)
           .describe("The handoff note ID."),
         claimToken: token,
+        allowWithoutReport: z.boolean().optional().describe("Explicitly finish a claimed task without a report."),
         status: z
           .enum(["in_progress", "complete", "blocked"])
           .describe("Target handoff status."),
@@ -314,6 +315,30 @@ export function createBridgeServer(
         assertPolicyCurrent();
         const result = await service.notifyAgent(input);
         return jsonResult(result, maxOutputChars);
+      } catch (err) {
+        return errorResult(err, maxOutputChars);
+      }
+    },
+  );
+
+  server.registerTool(
+    "settle_handoff",
+    {
+      description:
+        "For a claimed handoff, append the report, finish the task, and optionally notify its owner. Retry only on the same route with the same report; stop and inspect Intent on uncertainty or a concurrent-edit warning.",
+      inputSchema: {
+        noteId: z.string().trim().min(1).max(128),
+        claimToken: z.string().uuid(),
+        markdown: z.string().min(1).max(maxReportChars),
+        status: z.enum(["complete", "blocked"]),
+        message: z.string().min(1).max(maxMessageChars).optional(),
+      },
+      annotations: localMutation,
+    },
+    async (input) => {
+      try {
+        assertPolicyCurrent();
+        return jsonResult(await service.settleHandoff(input), maxOutputChars);
       } catch (err) {
         return errorResult(err, maxOutputChars);
       }

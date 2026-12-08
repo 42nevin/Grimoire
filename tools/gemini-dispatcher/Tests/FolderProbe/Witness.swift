@@ -24,9 +24,13 @@ private func row(_ id: Int, _ path: String, checked: Bool = false) -> FolderRow<
 
 private final class Model: FolderProbeUI {
   struct Menu: Equatable { let chat: Int; let generation: Int }
-  enum Fault { case initialChecked, unapplied, extraOnReopen, loseAfterStage, clearOnDismiss, clearDraft,
+  enum Fault { case initialChecked, unapplied, extraOnReopen, loseAfterStage, clearOnDismiss, losePreStageOnClose, losePostStageOnClose, inheritOnFinalClose,
+    noClosedRead, changedCatalogue, clearDraft,
     focusStolen, swappedComposer, inherit, ambiguousRow, noCollision, readError, closeError }
   let fault: Fault?
+  let finalFirstChatClose: Int
+  var checkedAtWrite: Set<Int>?
+  var firstCheckedAtTransition: Set<Int>?
   var chat = 0
   var prompt = ""
   var menu: Menu?
@@ -37,11 +41,15 @@ private final class Model: FolderProbeUI {
   var closed: [Int] = []
   var inactive = true
 
-  init(_ fault: Fault? = nil) { self.fault = fault }
+  init(_ fault: Fault? = nil, finalFirstChatClose: Int = 3) {
+    self.fault = fault
+    self.finalFirstChatClose = finalFirstChatClose
+  }
 
   func freshTask(after old: Int?, draft: String) throws -> Int {
     guard old == (chat == 0 ? nil : chat), draft == prompt, menu == nil, inactive
     else { throw Failure("fixture cannot open a fresh task") }
+    if chat == 1 { firstCheckedAtTransition = visible }
     chat += 1
     prompt = ""
     if fault != .inherit { visible = [] }
@@ -73,6 +81,10 @@ private final class Model: FolderProbeUI {
   func readRows(_ menu: Menu) throws -> [FolderRow<Int>] {
     guard menu == self.menu else { throw Failure("wrong menu") }
     if fault == .readError { throw Failure("readback failed") }
+    return catalogue()
+  }
+
+  private func catalogue() -> [FolderRow<Int>] {
     var rows = [
       row(1, "/approved/parent", checked: visible.contains(1)),
       row(2, "/other/sample", checked: visible.contains(2)),
@@ -96,12 +108,26 @@ private final class Model: FolderProbeUI {
     closed.append(menu.generation)
     if fault == .closeError { throw Failure("menu could not be closed") }
     if fault == .clearOnDismiss && menu.generation == 3 { visible = [] }
+    if fault == .losePreStageOnClose && menu.generation == 2 { visible = [] }
+    if fault == .losePostStageOnClose && menu.generation == finalFirstChatClose { visible = [] }
+    if fault == .inheritOnFinalClose && menu.chat == 2 { visible = [1] }
     self.menu = nil
+  }
+
+  func readClosedRows(_ menu: Menu) throws -> [FolderRow<Int>] {
+    guard self.menu == nil, closed.last == menu.generation, menu.chat == chat, inactive else {
+      throw Failure("closed readback did not observe the same chat after dismissal")
+    }
+    if fault == .noClosedRead { throw Failure("closed readback unavailable") }
+    let rows = catalogue()
+    if fault == .changedCatalogue { return Array(rows.dropLast()) }
+    return rows
   }
 
   func stage(_ text: String, in chat: Int) throws {
     try require(chat, text: "", writable: true)
     guard menu == nil else { throw Failure("stage ran while the menu was open") }
+    checkedAtWrite = visible
     prompt = text
     staged += 1
   }
@@ -111,7 +137,75 @@ private final class Model: FolderProbeUI {
   }
 }
 
+private func runQAReplays() throws {
+  var failures = 0
+  func witness(_ label: String, _ correct: Bool, _ observation: String) {
+    print("\(correct ? "PASS" : "FAIL") \(label): \(observation)")
+    if !correct { failures += 1 }
+  }
+
+  let fm = FileManager.default
+  let directory = fm.temporaryDirectory.appendingPathComponent("qa-folder-" + UUID().uuidString)
+  let broad = directory.appendingPathComponent("files")
+  let closest = broad.appendingPathComponent("closer")
+  defer { try! fm.removeItem(at: directory) }
+  let children = ["ordinary", "\u{0301}draft"]
+  for child in children {
+    try fm.createDirectory(at: closest.appendingPathComponent(child), withIntermediateDirectories: true)
+  }
+  func resolved(_ url: URL) throws -> CanonicalFolder {
+    guard let folder = resolveFolder(url.path, home: "/") else {
+      throw Failure("fixture could not resolve a real path")
+    }
+    return folder
+  }
+  let matcher = try FolderMatcher([
+    FolderRow(id: "broader", identity: .approved(try resolved(broad)), checked: false),
+    FolderRow(id: "closest", identity: .approved(try resolved(closest)), checked: false),
+  ])
+  for child in children {
+    let result = try matcher.match(resolved(closest.appendingPathComponent(child))).id
+    witness(child == "ordinary" ? "ordinary child" : "leading combining mark", result == "closest", result)
+  }
+
+  // The rejected layout reopened an extra time after staging (last close 4 instead of 3).
+  let last = CommandLine.arguments.contains("--qa-rejected-layout") ? 4 : 3
+  let target = folder("/approved/parent/child")
+  func outcomes(_ fault: Model.Fault?) -> (Model, Bool, [String]) {
+    let model = Model(fault, finalFirstChatClose: last)
+    var events: [String] = []
+    do {
+      try probeFolders(model, target: target) { events.append($0) }
+      return (model, true, events)
+    } catch {
+      return (model, false, events)
+    }
+  }
+  let (good, supported, events) = outcomes(nil)
+  witness("stable closed readback", supported && good.checkedAtWrite == [1]
+    && good.firstCheckedAtTransition == [1] && good.visible.isEmpty
+    && events.last == "second_fresh_task_initial_state_verified", "supported=\(supported)")
+  let (before, beforeSupported, _) = outcomes(.losePreStageOnClose)
+  witness("pre-stage final close", !beforeSupported && before.staged == 0 && before.closed == [1, 2],
+    "supported=\(beforeSupported) writes=\(before.staged) checkedAtWrite=\(String(describing: before.checkedAtWrite))")
+  let (after, afterSupported, afterEvents) = outcomes(.losePostStageOnClose)
+  witness("post-stage final close", !afterSupported && after.staged == 1 && after.closed.last == last
+    && !afterEvents.contains("post_staging_checked_set_and_draft_verified"),
+    "supported=\(afterSupported) firstCheckedAtTransition=\(String(describing: after.firstCheckedAtTransition))")
+  let (second, secondSupported, secondEvents) = outcomes(.inheritOnFinalClose)
+  witness("second Task final close", !secondSupported && second.chat == 2 && second.visible == [1]
+    && !secondEvents.contains("second_fresh_task_initial_state_verified"),
+    "supported=\(secondSupported) finalChecked=\(second.visible)")
+  for fault in [Model.Fault.noClosedRead, .changedCatalogue] {
+    let (model, supported, _) = outcomes(fault)
+    witness("\(fault)", !supported && model.staged == 0 && model.closed == [1, 2],
+      "supported=\(supported) writes=\(model.staged)")
+  }
+  expect(failures == 0, "QA boundary replays")
+}
+
 func runFolderProbeTests() throws {
+  try runQAReplays()
   let exact = try FolderMatcher([row(1, "/a"), row(2, "/a/b"), row(3, "/a/b/c")])
   let matching = try ["/a", "/a/b", "/a/b/c", "/a/b/c/d"].map { try exact.match(folder($0)).id }
   expect(matching == [1, 2, 3, 3], "exact match and deepest component ancestor")
@@ -192,7 +286,7 @@ func runFolderProbeTests() throws {
   let good = Model()
   try probeFolders(good, target: target) { events.append($0) }
   expect(good.selected == [1] && good.staged == 1 && good.chat == 2, "one positive selection + one stage + a fresh second task")
-  expect(good.generations == [1, 2, 3, 4, 5] && good.closed == good.generations, "independent menus and cleanup")
+  expect(good.generations == [1, 2, 3, 4] && good.closed == good.generations, "independent menus and cleanup")
   expect(events == ["collision_rejected", "non_descendant_rejected", "reopened_checked_set_verified",
     "post_staging_checked_set_and_draft_verified", "second_fresh_task_initial_state_verified"],
     "positive proof reaches all stages")
@@ -200,7 +294,7 @@ func runFolderProbeTests() throws {
   let negatives: [(Model.Fault, Int, Int, Int)] = [
     (.initialChecked, 0, 0, 1), (.unapplied, 1, 0, 2), (.extraOnReopen, 1, 0, 2),
     (.loseAfterStage, 1, 1, 3), (.clearDraft, 1, 1, 3), (.focusStolen, 1, 1, 3),
-    (.swappedComposer, 1, 1, 3), (.clearOnDismiss, 1, 1, 4), (.inherit, 1, 1, 5), (.ambiguousRow, 0, 0, 1),
+    (.swappedComposer, 1, 1, 3), (.clearOnDismiss, 1, 1, 3), (.inherit, 1, 1, 4), (.ambiguousRow, 0, 0, 1),
     (.noCollision, 0, 0, 1), (.readError, 0, 0, 1), (.closeError, 1, 0, 1),
   ]
   for (fault, selections, writes, reads) in negatives {

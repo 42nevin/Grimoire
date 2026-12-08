@@ -1,17 +1,36 @@
 import Foundation
 
 struct CanonicalFolder: Hashable {
-  // Compare the filesystem's resolved component bytes, not Unicode-equivalent display names.
-  let components: [Data]
+  // A component can only be constructed from nonempty, slash-free filesystem bytes.
+  private struct Component: Hashable {
+    let bytes: Data
 
-  init?(resolvedPath: String) {
-    guard resolvedPath.hasPrefix("/"), !resolvedPath.utf8.contains(0) else { return nil }
-    let parts = resolvedPath.split(separator: "/")
-    guard !parts.contains("."), !parts.contains("..") else { return nil }
-    components = parts.map { Data($0.utf8) }
+    init?(_ bytes: String.UTF8View.SubSequence) {
+      guard !bytes.isEmpty, !bytes.contains(0x2f), !bytes.contains(0),
+        !bytes.elementsEqual([0x2e]), !bytes.elementsEqual([0x2e, 0x2e])
+      else { return nil }
+      self.bytes = Data(bytes)
+    }
   }
 
-  var basename: Data? { components.last }
+  private let components: [Component]
+
+  init?(resolvedPath: String) {
+    let bytes = resolvedPath.utf8
+    guard bytes.first == 0x2f else { return nil }
+    let parts = bytes.split(separator: 0x2f)
+    let components = parts.compactMap(Component.init)
+    guard components.count == parts.count else { return nil }
+    self.components = components
+  }
+
+  var basename: Data? { components.last?.bytes }
+  var depth: Int { components.count }
+  var path: String {
+    "/" + components.map { String(decoding: $0.bytes, as: UTF8.self) }.joined(separator: "/")
+  }
+
+  func contains(_ target: CanonicalFolder) -> Bool { target.components.starts(with: components) }
 }
 
 enum FolderIdentity: Hashable {
@@ -39,7 +58,7 @@ struct FolderMatcher<ID: Equatable> {
       !rows.enumerated().contains(where: { i, row in rows[..<i].contains { $0.id == row.id } })
     else { throw Failure("Duplicate folder row identity.") }
     guard !rows.contains(where: {
-      if case .approved(let root) = $0.identity { return root.components.isEmpty }
+      if case .approved(let root) = $0.identity { return root.depth == 0 }
       return $0.checked
     }) else { throw Failure("All-files access cannot prove a scoped attachment.") }
     self.rows = rows
@@ -52,11 +71,11 @@ struct FolderMatcher<ID: Equatable> {
     }
   }
 
+  var identities: Set<FolderIdentity> { Set(rows.map(\.identity)) }
   var checked: Set<FolderIdentity> { Set(rows.filter(\.checked).map(\.identity)) }
 
   func match(_ target: CanonicalFolder) throws -> FolderRow<ID> {
-    let root = roots.filter { target.components.starts(with: $0.components) }
-      .max { $0.components.count < $1.components.count }
+    let root = roots.filter { $0.contains(target) }.max { $0.depth < $1.depth }
     guard let root else { throw FolderMismatch.nonDescendant }
     guard roots.filter({ $0.basename == root.basename }).count == 1,
       let row = rows.first(where: { $0.identity == .approved(root) })

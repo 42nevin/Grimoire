@@ -45,6 +45,7 @@ protocol FolderProbeUI {
   func require(_ chat: Chat, text: String, writable: Bool) throws
   func openFolders(_ chat: Chat) throws -> Menu
   func readRows(_ menu: Menu) throws -> [FolderRow<RowID>]
+  func readClosedRows(_ menu: Menu) throws -> [FolderRow<RowID>]
   func select(_ row: FolderRow<RowID>, target: CanonicalFolder, from menu: Menu) throws
   func closeFolders(_ menu: Menu) throws
   func stage(_ text: String, in chat: Chat) throws
@@ -55,10 +56,13 @@ func probeFolders<UI: FolderProbeUI>(
   _ ui: UI, target: CanonicalFolder, emit: (String) -> Void
 ) throws {
   let witness = "Unsent folder diagnostic."
-  func inspect(_ chat: UI.Chat, _ body: (UI.Menu, FolderMatcher<UI.RowID>) throws -> Void) throws {
+  func inspect<T>(_ chat: UI.Chat, _ body: (UI.Menu, FolderMatcher<UI.RowID>) throws -> T)
+    throws -> (UI.Menu, T)
+  {
     let menu = try ui.openFolders(chat)
+    let result: T
     do {
-      try body(menu, FolderMatcher(try ui.readRows(menu)))
+      result = try body(menu, FolderMatcher(try ui.readRows(menu)))
     } catch {
       let original = error
       do { try ui.closeFolders(menu) }
@@ -66,11 +70,29 @@ func probeFolders<UI: FolderProbeUI>(
       throw original
     }
     try ui.closeFolders(menu)
+    return (menu, result)
   }
+
+  func attest(_ chat: UI.Chat, draft: String, writable: Bool,
+    verify: (FolderMatcher<UI.RowID>) throws -> Void
+  ) throws {
+    try ui.require(chat, text: draft, writable: writable)
+    let (menu, openCatalogue) = try inspect(chat) { _, rows in
+      try verify(rows)
+      return rows.identities
+    }
+    try ui.require(chat, text: draft, writable: writable)
+    let closed = try FolderMatcher(ui.readClosedRows(menu))
+    guard closed.identities == openCatalogue else {
+      throw Failure("Closed Folders control did not expose the same complete catalogue.")
+    }
+    try verify(closed)
+    try ui.require(chat, text: draft, writable: writable)
+  }
+
   let chat = try ui.freshTask(after: nil, draft: "")
   try ui.require(chat, text: "", writable: true)
-  var selected: FolderIdentity?
-  try inspect(chat) { menu, matcher in
+  let (_, selected) = try inspect(chat) { menu, matcher in
     let row = try matcher.match(target)
     guard !row.checked, matcher.checked.isEmpty else {
       throw Failure("First fresh Task must be empty and the root unchecked to prove selection.")
@@ -93,43 +115,29 @@ func probeFolders<UI: FolderProbeUI>(
     }
     try ui.require(chat, text: "", writable: true)
     try ui.select(row, target: target, from: menu)
-    selected = row.identity
+    return row.identity
   }
-  guard let selected else { throw Failure("No positive folder selection was observed.") }
 
   func requireSelection(_ matcher: FolderMatcher<UI.RowID>) throws {
     guard try matcher.match(target).identity == selected, matcher.checked == [selected] else {
-      throw Failure("Reopened checked set does not equal the selected root.")
+      throw Failure("Checked set does not equal the selected root.")
     }
   }
-  try ui.require(chat, text: "", writable: true)
-  try inspect(chat) { _, matcher in try requireSelection(matcher) }
-  try ui.require(chat, text: "", writable: true)
+  try attest(chat, draft: "", writable: true, verify: requireSelection)
   emit("reopened_checked_set_verified")
   try ui.stage(witness, in: chat)
   try ui.require(chat, text: witness, writable: false)
   try ui.requireSendEnabled(chat)
-  try inspect(chat) { _, matcher in
-    try requireSelection(matcher)
-    try ui.require(chat, text: witness, writable: false)
-  }
-  try ui.require(chat, text: witness, writable: false)
-  try ui.requireSendEnabled(chat)
-  // Cancellation itself may change a staged chat. Independently reopen once more to
-  // witness that the previous post-staging read and dismissal preserved attachment.
-  try inspect(chat) { _, matcher in try requireSelection(matcher) }
-  try ui.require(chat, text: witness, writable: false)
+  try attest(chat, draft: witness, writable: false, verify: requireSelection)
   try ui.requireSendEnabled(chat)
   emit("post_staging_checked_set_and_draft_verified")
 
   let next = try ui.freshTask(after: chat, draft: witness)
-  try ui.require(next, text: "", writable: true)
-  try inspect(next) { _, matcher in
+  try attest(next, draft: "", writable: true) { matcher in
     guard try matcher.match(target).identity == selected, matcher.checked.isEmpty else {
       throw Failure("Second fresh Task inherited a selection or lost the approved root.")
     }
   }
-  try ui.require(next, text: "", writable: true)
   emit("second_fresh_task_initial_state_verified")
 }
 
@@ -142,9 +150,15 @@ func unlocked() -> Bool {
   return session["CGSSessionScreenIsLocked"].map { $0 as? Bool == false } ?? true
 }
 
+private func folderPathInput(_ path: String) -> Bool {
+  path.utf8.first == 0x2f || path.utf8.starts(with: [0x7e, 0x2f]) || path.utf8.elementsEqual([0x7e])
+}
+
 func resolveFolder(_ path: String, home: String) -> CanonicalFolder? {
-  let absolute = path.hasPrefix("~/") ? home + String(path.dropFirst()) : path == "~" ? home : path
-  guard absolute.hasPrefix("/"), !absolute.utf8.contains(0), let resolved = realpath(absolute, nil)
+  guard folderPathInput(path) else { return nil }
+  let bytes = path.utf8
+  let absolute = bytes.first == 0x7e ? home + String(decoding: bytes.dropFirst(), as: UTF8.self) : path
+  guard absolute.utf8.first == 0x2f, !absolute.utf8.contains(0), let resolved = realpath(absolute, nil)
   else { return nil }
   defer { free(resolved) }
   guard let value = String(validatingUTF8: resolved) else { return nil }
@@ -455,7 +469,6 @@ final class Gemini: FolderProbeUI {
     var rows: [FolderRow<AXUIElement>] = []
     for node in nodes.dropFirst() {
       let role: String? = try read.attr(node, kAXRoleAttribute)
-      let id: String? = try read.attr(node, kAXIdentifierAttribute)
       let title: String? = try read.attr(node, kAXTitleAttribute)
       let label: String? = try read.attr(node, kAXDescriptionAttribute)
       if role == kAXScrollAreaRole || role == kAXTableRole || role == kAXOutlineRole {
@@ -485,55 +498,119 @@ final class Gemini: FolderProbeUI {
         let children: [AXUIElement] = try read.attr(node, kAXChildrenAttribute) ?? []
         if !children.isEmpty { continue }
       }
-      let help: String? = try read.attr(node, kAXHelpAttribute)
-      // AXSelected is highlight, not attachment. Checkboxes use their explicit binary AXValue.
-      let checkValue: Int? = role == kAXCheckBoxRole ? try read.attr(node, kAXValueAttribute) : nil
-      var details: [String: Any] = [
-        "event": "row", "generation": menu.generation, "ordinal": rows.count,
-      ]
-      details["role"] = role
-      details["identifier"] = id
-      details["title"] = title
-      details["description"] = label
-      details["help"] = help
-      details["mark"] = mark
-      details["checkboxValue"] = checkValue
-      emit(details)
-      let checked: Bool
-      if role == kAXMenuItemRole && mark == "" || role == kAXCheckBoxRole && checkValue == 0 {
-        checked = false
-      } else if role == kAXMenuItemRole && ["✓", "✔"].contains(mark ?? "")
-        || role == kAXCheckBoxRole && checkValue == 1 {
-        checked = true
-      } else {
-        throw Failure("A folder row has no explicit binary check state.")
-      }
-      let identity: FolderIdentity
-      if [title, label].contains("All files") {
-        identity = .allFiles
-      } else {
-        let paths = [title, label, help, id].compactMap({ $0 }).filter {
-          $0.hasPrefix("/") || $0.hasPrefix("~/") || $0 == "~"
-        }
-        let roots = paths.compactMap { resolveFolder($0, home: NSHomeDirectory()) }
-        guard paths.count == roots.count, Set(roots).count == 1, let root = roots.first else {
-          throw Failure("Folder row identity is missing, basename-only, or inconsistent.")
-        }
-        identity = .approved(root)
-      }
-      var resolved: [String: Any] = [
-        "event": "row_proof", "generation": menu.generation, "ordinal": rows.count, "checked": checked,
-      ]
-      switch identity {
-      case .approved(let root):
-        resolved["canonicalPath"] = "/" + root.components.map { String(decoding: $0, as: UTF8.self) }.joined(separator: "/")
-      case .allFiles: resolved["allFiles"] = true
-      }
-      emit(resolved)
-      rows.append(FolderRow(id: node, identity: identity, checked: checked))
+      rows.append(try decodeFolderRow(node, role: role, title: title, label: label, mark: mark,
+        generation: menu.generation, ordinal: rows.count, source: "open_menu", read: read))
     }
     try focus("row_readback")
     return rows
+  }
+
+  func readClosedRows(_ menu: Menu) throws -> [FolderRow<AXUIElement>] {
+    try focus("before_closed_folder_readback")
+    let read = AXRead()
+    try check(menu.chat, read: read)
+    guard try read.nodes(menu.chat.window).contains(menu.chip),
+      try shownMenu(menu.chip, read: read) == nil
+    else { throw Failure("The pinned Folders control is not present and closed.") }
+
+    // Do not query the dismissed menu or its saved row handles. Only a complete live
+    // checkbox catalogue under the closed chip can independently attest checked state.
+    let children: [AXUIElement]? = try read.attr(menu.chip, kAXChildrenAttribute)
+    guard let children, children.count == 1, let catalogue = children.first else {
+      throw Failure("Closed Folders control does not expose a complete read-only catalogue.")
+    }
+    let role: String? = try read.attr(catalogue, kAXRoleAttribute)
+    let entries: [AXUIElement]? = try read.attr(catalogue, kAXRowsAttribute)
+    let count: Int? = try read.attr(catalogue, kAXRowCountAttribute)
+    guard role == kAXTableRole || role == kAXOutlineRole,
+      let entries, !entries.isEmpty, entries.count == count,
+      Set(entries).count == entries.count
+    else { throw Failure("Closed Folders control has no verifiable row inventory.") }
+
+    let live = try read.nodes(catalogue)
+    guard entries.allSatisfy(live.contains) else {
+      throw Failure("Some closed catalogue rows are not accessible from the current control.")
+    }
+    var allCheckboxes = Set<AXUIElement>()
+    for node in live {
+      let role: String? = try read.attr(node, kAXRoleAttribute)
+      if role == kAXCheckBoxRole {
+        allCheckboxes.insert(node)
+      } else {
+        guard [kAXTableRole, kAXOutlineRole, kAXRowRole, kAXColumnRole, "AXCell",
+          kAXGroupRole, kAXStaticTextRole, kAXImageRole, kAXScrollBarRole].contains(role ?? ""),
+          try !read.actions(node).contains(kAXPressAction)
+        else { throw Failure("Closed folder catalogue has an unrecognized control.") }
+      }
+    }
+    var checkboxes = Set<AXUIElement>()
+    var rows: [FolderRow<AXUIElement>] = []
+    for entry in entries {
+      let checkbox = try read.unique(entry) { try read.attr($0, kAXRoleAttribute) == kAXCheckBoxRole }
+      guard let checkbox, checkboxes.insert(checkbox).inserted else {
+        throw Failure("A closed folder row has no unique explicit checkbox.")
+      }
+      let title: String? = try read.attr(checkbox, kAXTitleAttribute)
+      let label: String? = try read.attr(checkbox, kAXDescriptionAttribute)
+      rows.append(try decodeFolderRow(checkbox, role: kAXCheckBoxRole, title: title, label: label,
+        mark: nil, generation: menu.generation, ordinal: rows.count, source: "closed_control", read: read))
+    }
+    guard checkboxes == allCheckboxes, try shownMenu(menu.chip, read: read) == nil else {
+      throw Failure("Closed Folders control or its checked inventory changed during readback.")
+    }
+    try focus("after_closed_folder_readback")
+    return rows
+  }
+
+  private func decodeFolderRow(_ node: AXUIElement, role: String?, title: String?,
+    label: String?, mark: String?, generation: Int, ordinal: Int, source: String, read: AXRead
+  ) throws -> FolderRow<AXUIElement> {
+    let id: String? = try read.attr(node, kAXIdentifierAttribute)
+    let help: String? = try read.attr(node, kAXHelpAttribute)
+    // AXSelected is highlight, not attachment. Checkboxes use their explicit binary AXValue.
+    let checkValue: Int? = role == kAXCheckBoxRole ? try read.attr(node, kAXValueAttribute) : nil
+    var details: [String: Any] = [
+      "event": "row", "generation": generation, "ordinal": ordinal, "source": source,
+    ]
+    details["role"] = role
+    details["identifier"] = id
+    details["title"] = title
+    details["description"] = label
+    details["help"] = help
+    details["mark"] = mark
+    details["checkboxValue"] = checkValue
+    emit(details)
+    let checked: Bool
+    if role == kAXMenuItemRole && mark == "" || role == kAXCheckBoxRole && checkValue == 0 {
+      checked = false
+    } else if role == kAXMenuItemRole && ["✓", "✔"].contains(mark ?? "")
+      || role == kAXCheckBoxRole && checkValue == 1 {
+      checked = true
+    } else {
+      throw Failure("A folder row has no explicit binary check state.")
+    }
+    let identity: FolderIdentity
+    if [title, label].contains("All files") {
+      identity = .allFiles
+    } else {
+      let paths = [title, label, help, id].compactMap({ $0 }).filter(folderPathInput)
+      let roots = paths.compactMap { resolveFolder($0, home: NSHomeDirectory()) }
+      guard paths.count == roots.count, Set(roots).count == 1, let root = roots.first else {
+        throw Failure("Folder row identity is missing, basename-only, or inconsistent.")
+      }
+      identity = .approved(root)
+    }
+    var resolved: [String: Any] = [
+      "event": "row_proof", "generation": generation, "ordinal": ordinal, "source": source,
+      "checked": checked,
+    ]
+    switch identity {
+    case .approved(let root):
+      resolved["canonicalPath"] = root.path
+    case .allFiles: resolved["allFiles"] = true
+    }
+    emit(resolved)
+    return FolderRow(id: node, identity: identity, checked: checked)
   }
 
   func select(_ row: FolderRow<AXUIElement>, target: CanonicalFolder, from menu: Menu) throws {

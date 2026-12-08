@@ -4,6 +4,7 @@ set -euo pipefail
 umask 077
 cd "$(dirname "$0")"
 app="$(pwd -P)/build/GeminiDispatcher.app"
+exe="$app/Contents/MacOS/GeminiDispatcher"
 label=com.grimoire.gemini-dispatcher
 preview=false
 if [[ ${1:-} == --print-plist ]]; then preview=true; shift; fi
@@ -15,6 +16,12 @@ while [[ $# -gt 0 ]]; do
     *) echo "Unsupported service option: $1" >&2; exit 2;;
   esac
 done
+if ! "$preview"; then /usr/bin/codesign --verify --strict "$app"; fi
+if [[ ! -x $exe ]]; then
+  echo "Build GeminiDispatcher before validating or installing its LaunchAgent." >&2
+  exit 1
+fi
+"$exe" --validate-config
 tmp=$(mktemp -d)
 trap 'rm -r "$tmp"' EXIT
 f="$tmp/agent.plist"
@@ -22,7 +29,7 @@ p=/usr/bin/plutil
 "$p" -create xml1 "$f"
 "$p" -insert Label -string "$label" "$f"
 "$p" -insert ProgramArguments -array "$f"
-"$p" -insert ProgramArguments.0 -string "$app/Contents/MacOS/GeminiDispatcher" "$f"
+"$p" -insert ProgramArguments.0 -string "$exe" "$f"
 i=1
 for arg in "${args[@]+"${args[@]}"}"; do
   "$p" -insert "ProgramArguments.$i" -string "$arg" "$f"
@@ -33,14 +40,9 @@ done
 "$p" -insert KeepAlive.SuccessfulExit -bool false "$f"
 "$p" -insert ThrottleInterval -integer 60 "$f"
 "$p" -insert LimitLoadToSessionType -string Aqua "$f"
-"$p" -insert EnvironmentVariables -dictionary "$f"
-for key in INTENTD_BIN INTENTD_DATA_DIR INTENT_BRIDGE_WORKSPACE_ALLOWLIST; do
-  if [[ ${!key+x} ]]; then "$p" -insert "EnvironmentVariables.$key" -string "${!key}" "$f"; fi
-done
 "$p" -insert StandardErrorPath -string "$HOME/Library/Logs/$label.log" "$f"
 "$p" -lint "$f" >/dev/null
 if "$preview"; then cat "$f"; exit; fi
-/usr/bin/codesign --verify --strict "$app"
 domain="gui/$(id -u)"
 dst="$HOME/Library/LaunchAgents/$label.plist"
 mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"

@@ -4,6 +4,11 @@ private struct Workspace: Decodable {
   let id: String
   let archived: Bool?
   let status: String?
+  let worktreePath, repositoryPath: String?
+
+  var workspaceFolder: String? {
+    [worktreePath, repositoryPath].compactMap { $0.map(trimPolicyWhitespace) }.first { !$0.isEmpty }
+  }
 }
 private struct Note: Decodable {
   struct Metadata: Decodable {
@@ -31,26 +36,26 @@ struct IntentReader {
     case workspaces = "workspace.list"
     case notes = "note.list"
   }
-  private let bin: String
+  private let policy: DispatcherConfig
+  private let parent: [String: String]
+  private let home: String
   private let env: [String: String]
-  private let allowed: Set<String>?
-  init(_ parent: [String: String]) {
-    bin = parent["INTENTD_BIN"] ?? "/Applications/Intent.app/Contents/Resources/intentd/intentd"
-    env = parent.filter {
-      ["HOME", "TMPDIR", "USER", "LOGNAME", "PATH", "INTENTD_DATA_DIR"].contains($0.key)
-    }
-    allowed = parent["INTENT_BRIDGE_WORKSPACE_ALLOWLIST"].map {
-      Set(
-        $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter {
-          !$0.isEmpty
-        })
-    }
+
+  init(_ parent: [String: String], home: String, policy: DispatcherConfig) {
+    self.parent = parent
+    self.home = home
+    self.policy = policy
+    var child = parent.filter { ["HOME", "TMPDIR", "USER", "LOGNAME", "PATH"].contains($0.key) }
+    child["HOME"] = home
+    child["INTENTD_DATA_DIR"] = policy.intentdDataDir
+    env = child
   }
+
   private func call<T: Decodable>(_ method: Method, _ params: [String: Any]) throws -> T {
     let child = Process()
     let pipe = Pipe()
-    guard bin.hasPrefix("/") else { throw Failure("INTENTD_BIN must be absolute") }
-    child.executableURL = URL(fileURLWithPath: bin)
+    try policy.assertCurrent(parent, home: home)
+    child.executableURL = URL(fileURLWithPath: policy.intentdBin)
     child.arguments = [
       "call", method.rawValue, "--params",
       String(decoding: try JSONSerialization.data(withJSONObject: params), as: UTF8.self),
@@ -77,7 +82,7 @@ struct IntentReader {
     child.waitUntilExit()
     guard child.terminationStatus == 0 else {
       throw Failure(
-        "Intent \(method.rawValue) failed. Open Intent and check INTENTD_BIN / INTENTD_DATA_DIR.")
+        "Intent \(method.rawValue) failed. Open Intent and check intentdBin / intentdDataDir in config.json.")
     }
     return try JSONDecoder().decode(T.self, from: data)
   }
@@ -95,32 +100,29 @@ struct IntentReader {
       let result: Workspaces = try call(.workspaces, params)
       for w in result.workspaces
       where w.archived != true && !["Retired", "Archived"].contains(w.status ?? "")
-        && allowed?.contains(w.id) != false
+        && policy.includes(w.id)
       {
         try pages(["limit": 200, "projection": "slim", "workspaceId": w.id]) { args in
           let list: Notes = try call(.notes, args)
           for n in list.notes
           where n.id != "spec" && n.tags?.contains("gemini-handoff") == true && n.isArchived != true
           {
-            guard n.workspaceId == w.id, let rev = n.rev, rev >= 0, !n.id.isEmpty,
-              n.id.utf8.count <= 128,
-              n.id.utf8.allSatisfy({
-                (65...90).contains($0) || (97...122).contains($0) || (48...57).contains($0)
-                  || [45, 46, 95].contains($0)
-              })
-            else {
+            guard n.workspaceId.utf8.elementsEqual(w.id.utf8), let rev = n.rev else {
               throw Failure("Invalid handoff identity or revision. Skipping incomplete scan.")
             }
-            rows.append(
-              Item(
-                key: Key(workspace: w.id, note: n.id, rev: rev),
-                status: n.metadata?.task?.status ?? "open", updated: n.updatedAt ?? ""))
+            let key = Key(workspace: w.id, note: n.id, rev: rev)
+            guard key.valid else {
+              throw Failure("Invalid handoff identity or revision. Skipping incomplete scan.")
+            }
+            rows.append(Item(key: key, status: n.metadata?.task?.status ?? "open",
+              updated: n.updatedAt ?? "", workspaceFolder: w.workspaceFolder))
           }
           return list.nextToken
         }
       }
       return result.nextToken
     }
+    try policy.assertCurrent(parent, home: home)
     return rows
   }
 }

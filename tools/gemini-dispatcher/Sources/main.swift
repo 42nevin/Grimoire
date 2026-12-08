@@ -60,70 +60,57 @@ private func notify(_ message: String) throws {
   if let error = result.error { throw Failure(error) }
 }
 private func run(_ options: Options) throws {
-  let keys = [
-    "HOME", "TMPDIR", "PATH", "USER", "LOGNAME", "INTENTD_BIN", "INTENTD_DATA_DIR",
-    "INTENT_BRIDGE_WORKSPACE_ALLOWLIST",
-  ]
-  let env = Dictionary(
-    uniqueKeysWithValues: keys.compactMap { key -> (String, String)? in
-      getenv(key).map { (key, String(cString: $0)) }
-    })
-  let daemon = IntentReader(env)
-  var cooldown = Cooldown()
+  let env = ProcessInfo.processInfo.environment
+  let home = dispatcherHome(env)
+  let policy = try DispatcherConfig.load(env, home: home)
+  let daemon = IntentReader(env, home: home, policy: policy)
+  let directory = home + "/Library/Application Support/gemini-dispatcher"
+  try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true,
+    attributes: [.posixPermissions: 0o700])
+  let state = try StateStore(directory: directory)
+  var offered: Set<Key> = []
   func pass() throws {
-    guard unlocked() else {
-      log("Deferred: session locked or unavailable.")
+    if options.mode == .probe {
+      guard unlocked() else { throw Failure("Deferred: session locked or unavailable.") }
+      _ = try daemon.snapshot()
+      _ = try Gemini()
+      log("Probe OK: Intent scan completed and a trusted Gemini window is available. No UI actions performed.")
       return
     }
     let items = try daemon.snapshot()
-    if options.mode == .probe {
-      _ = try Gemini()
-      log(
-        "Probe OK: Intent scan completed and a trusted Gemini window is available. No UI actions performed."
-      )
-      return
-    }
-    let now = ProcessInfo.processInfo.systemUptime
-    guard let decision = cooldown.next(items, now: now, capacity: options.capacity) else {
+    let now = Date()
+    guard let decision = try state.next(items, now: now, capacity: options.capacity, alreadyOffered: offered) else {
       if options.once || options.mode == .dryRun {
-        log("No eligible send: check workspace scope, status, capacity and cooldown.")
+        log("No eligible handoff: check workspace scope, status, capacity and cooldown.")
       }
       return
     }
     switch decision {
-    case .warn(let k):
-      log("Needs attention: note \(k.note) rev \(k.rev) remains unclaimed.")
+    case .warn(let key):
       if options.mode != .dryRun {
-        try notify(
-          "Note \(k.note) is still unclaimed after two attempts. Check the Gemini chat and connector."
-        )
+        guard try state.takeAlert(for: key, now: now) else { return }
       }
-    case .send(let k):
+      log("Needs attention: note \(key.note) rev \(key.rev) remains unclaimed; check the Gemini chat before any manual retry.")
+      if options.mode == .notifyOnly { try notify("Check the Gemini chat for note \(key.note) before retrying.") }
+    case .prepare(let item):
+      let key = item.key
       if options.mode == .dryRun {
-        log("Would send note \(k.note), revision \(k.rev), workspace \(k.workspace).")
+        log("Eligible handoff: note \(key.note), revision \(key.rev), workspace \(key.workspace).")
         return
       }
-      let instruction = workerPrompt(k)
-      if options.mode == .notifyOnly {
-        guard unlocked() else { return }
-        let board = NSPasteboard.general
-        board.clearContents()
-        guard board.setString(instruction, forType: .string) else {
-          throw Failure("Could not copy manual prompt.")
-        }
-        cooldown.sent(k, now: now)
-        try notify("Prompt copied for \(k.note). Paste it in a new Gemini Task chat.")
+      guard options.mode == .notifyOnly else {
+        offered.insert(key)
+        log("Manual Send required for note \(key.note); use --notify-only to copy the worker prompt.")
         return
       }
-      let gemini = try Gemini()
-      try gemini.checkBeforeNewChat()  // A human draft or missing grant must not consume attempts.
-      // From the first UI mutation onward an acknowledgement may be lost. Count the attempt conservatively.
-      cooldown.sent(k, now: now)
-      let cleared = try submitTask(instruction, gemini)
-      guard cleared else {
-        throw Failure("Submit attempted; composer clearing not confirmed. Cooldown applies.")
-      }
-      log("Submitted note \(k.note) rev \(k.rev); composer cleared. Awaiting the Intent claim.")
+      guard unlocked() else { return }
+      try policy.assertCurrent(env, home: home)
+      let instruction = try workerPrompt(item)
+      let board = NSPasteboard.general
+      board.clearContents()
+      guard board.setString(instruction, forType: .string) else { throw Failure("Could not copy manual prompt.") }
+      offered.insert(key)
+      try notify("Prompt copied for \(key.note). Connect the correct folder and paste it in a new Gemini Task chat.")
     }
   }
   repeat {
@@ -136,12 +123,24 @@ private func run(_ options: Options) throws {
   } while true
 }
 
+private func dispatcherHome(_ env: [String: String]) -> String {
+  env["HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? NSHomeDirectory()
+}
+
 if CommandLine.arguments.dropFirst() == ["--help"] {
   print(
     "GeminiDispatcher [--probe | --dry-run | --notify-only] [--once] [--poll-seconds N] [--max-in-progress N]"
   )
 } else {
-  do { try run(Options(Array(CommandLine.arguments.dropFirst()))) } catch {
+  do {
+    let args = Array(CommandLine.arguments.dropFirst())
+    if args == ["--validate-config"] {
+      let env = ProcessInfo.processInfo.environment
+      _ = try DispatcherConfig.load(env, home: dispatcherHome(env))
+    } else {
+      try run(Options(args))
+    }
+  } catch {
     log(String(describing: error))
     exit(1)
   }

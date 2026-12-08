@@ -1,0 +1,173 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { loadConfig } from "../src/config.js";
+import type { AllowedRpcMethod, IntentdClient } from "../src/rpc.js";
+import { createBridgeServer } from "../src/server.js";
+import { HandoffBridgeService } from "../src/service.js";
+
+const OWNER_AGENT = "agent-11111111-1111-4111-8111-111111111111";
+
+function createInMemoryClient(): IntentdClient {
+  let noteContent = [
+    "---",
+    `owner_agent_id: ${OWNER_AGENT}`,
+    "---",
+    "# Demo Handoff",
+    "## Acceptance Criteria",
+    "- [ ] Criterion A",
+  ].join("\n");
+  let taskStatus = "not_started";
+
+  return {
+    async call<T>(method: AllowedRpcMethod, params: Record<string, unknown> = {}): Promise<T> {
+      switch (method) {
+        case "workspace.list":
+          return {
+            workspaces: [
+              {
+                id: "ws-demo",
+                title: "Demo Workspace",
+                status: "Active",
+                archived: false,
+                worktreePath: "/tmp/demo-ws",
+              },
+            ],
+            nextToken: null,
+          } as T;
+        case "note.list":
+          return {
+            notes: [
+              {
+                id: "handoff-1",
+                workspaceId: "ws-demo",
+                title: "Demo Task",
+                tags: ["gemini-handoff"],
+                isArchived: false,
+                metadata: { task: { status: taskStatus } },
+                updatedAt: "2026-12-08T00:00:00Z",
+              },
+            ],
+            nextToken: null,
+          } as T;
+        case "note.get":
+          return {
+            note: {
+              id: "handoff-1",
+              workspaceId: "ws-demo",
+              title: "Demo Task",
+              tags: ["gemini-handoff"],
+              isArchived: false,
+              metadata: { task: { status: taskStatus } },
+              content: noteContent,
+              updatedAt: "2026-12-08T00:00:00Z",
+            },
+          } as T;
+        case "note.add":
+          noteContent += String(params.content ?? "");
+          return { ok: true, noteId: "handoff-1" } as T;
+        case "task.updateNoteStatus":
+          taskStatus = String(params.status);
+          return { ok: true, noteId: "handoff-1", status: taskStatus } as T;
+        case "task.markAsTask":
+          taskStatus = String(params.status);
+          return { ok: true, noteId: "handoff-1", status: taskStatus } as T;
+        case "agent.get":
+          return {
+            agent: {
+              id: OWNER_AGENT,
+              workspaceId: "ws-demo",
+              name: "Owner Agent",
+              status: "idle",
+              retiredAt: null,
+            },
+          } as T;
+        case "agent.queueMessage":
+          return {
+            success: true,
+            queuedMessage: { id: "queued-1", position: 0 },
+            turnId: "turn-99",
+          } as T;
+      }
+    },
+  };
+}
+
+function parseFirstText(result: { content?: unknown[] }): Record<string, unknown> {
+  const first = result.content?.[0] as { type: string; text: string } | undefined;
+  assert.ok(first && first.type === "text");
+  return JSON.parse(first.text) as Record<string, unknown>;
+}
+
+test("MCP server exposes exact 5 tools and executes full workflow over MCP protocol", async () => {
+  const cfg = loadConfig({});
+  const service = new HandoffBridgeService(createInMemoryClient(), cfg);
+  const server = createBridgeServer(service);
+
+  const client = new Client({ name: "test-client", version: "0.1.0" });
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+
+  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+
+  try {
+    const listedTools = await client.listTools();
+    const names = listedTools.tools.map((t) => t.name).sort();
+    assert.deepEqual(names, [
+      "list_handoffs",
+      "notify_agent",
+      "post_report",
+      "read_handoff",
+      "set_status",
+    ]);
+
+    const handoffsRes = await client.callTool({ name: "list_handoffs", arguments: {} });
+    assert.equal(handoffsRes.isError, undefined);
+    const handoffsData = parseFirstText(handoffsRes as { content?: unknown[] });
+    assert.equal(handoffsData.total, 1);
+
+    const readRes = await client.callTool({
+      name: "read_handoff",
+      arguments: { noteId: "handoff-1" },
+    });
+    assert.equal(readRes.isError, undefined);
+    const readData = parseFirstText(readRes as { content?: unknown[] });
+    assert.equal(readData.ownerAgentId, OWNER_AGENT);
+
+    const statusRes = await client.callTool({
+      name: "set_status",
+      arguments: { noteId: "handoff-1", status: "in_progress" },
+    });
+    assert.equal(statusRes.isError, undefined);
+
+    const reportRes = await client.callTool({
+      name: "post_report",
+      arguments: { noteId: "handoff-1", markdown: "Work done." },
+    });
+    assert.equal(reportRes.isError, undefined);
+
+    const notifyRes = await client.callTool({
+      name: "notify_agent",
+      arguments: { noteId: "handoff-1", message: "Please review." },
+    });
+    assert.equal(notifyRes.isError, undefined);
+    const notifyData = parseFirstText(notifyRes as { content?: unknown[] });
+    assert.equal(notifyData.agentId, OWNER_AGENT);
+
+    // Invalid schema arguments fail closed
+    assert.equal((await client.callTool({
+        name: "set_status",
+        arguments: { noteId: "handoff-1", status: "cancelled" },
+      })).isError, true);
+
+    // Domain error surfaces cleanly as tool isError:true without crashing transport
+    const missingRes = await client.callTool({
+      name: "read_handoff",
+      arguments: { noteId: "spec" },
+    });
+    assert.equal(missingRes.isError, true);
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});

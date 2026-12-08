@@ -1,0 +1,197 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  HANDOFF_STATUSES,
+  HANDOFF_TAG,
+  formatReportAppend,
+  mergeAcceptanceCriteria,
+  parseHandoffContent,
+  resolveOwnerAgent,
+  resolveWorkspaceFolder,
+  truncateText,
+  validateAgentId,
+  validateNoteId,
+} from "../src/handoff.js";
+
+test("constants match specification", () => {
+  assert.equal(HANDOFF_TAG, "gemini-handoff");
+  assert.deepEqual(HANDOFF_STATUSES, ["in_progress", "complete", "blocked"]);
+});
+
+test("validateNoteId accepts valid ids and rejects invalid or spec", () => {
+  assert.equal(
+    validateNoteId("  eb862ae9-5c8f-4bd4-8aad-4a2985beeb9a  "),
+    "eb862ae9-5c8f-4bd4-8aad-4a2985beeb9a",
+  );
+  assert.equal(validateNoteId("task_1.v2"), "task_1.v2");
+
+  assert.throws(() => validateNoteId(""), /invalid/i);
+  assert.throws(() => validateNoteId("   "), /invalid/i);
+  assert.throws(() => validateNoteId("spec"), /spec/i);
+  assert.throws(() => validateNoteId("SPEC"), /spec/i);
+  assert.throws(() => validateNoteId("../secret"), /invalid/i);
+  assert.throws(() => validateNoteId("note id with spaces"), /invalid/i);
+  assert.throws(() => validateNoteId("a".repeat(129)), /invalid/i);
+});
+
+test("validateAgentId accepts canonical agent-{uuid} only", () => {
+  const valid = "agent-4629125c-8107-4514-a410-6d9f56397ccc";
+  assert.equal(validateAgentId(`  ${valid} `), valid);
+  assert.equal(validateAgentId(valid.toUpperCase()), valid.toUpperCase());
+  assert.equal(validateAgentId("agent-not-a-uuid"), null);
+  assert.equal(validateAgentId("4629125c-8107-4514-a410-6d9f56397ccc"), null);
+  assert.equal(validateAgentId(""), null);
+  assert.equal(validateAgentId(undefined), null);
+  assert.equal(validateAgentId(null), null);
+});
+
+test("resolveWorkspaceFolder prefers worktreePath and falls back to repositoryPath", () => {
+  assert.equal(
+    resolveWorkspaceFolder({
+      worktreePath: "/path/to/worktree",
+      repositoryPath: "/path/to/repo",
+    }),
+    "/path/to/worktree",
+  );
+  assert.equal(
+    resolveWorkspaceFolder({
+      worktreePath: null,
+      repositoryPath: "/path/to/plain-folder",
+    }),
+    "/path/to/plain-folder",
+  );
+  assert.equal(
+    resolveWorkspaceFolder({
+      worktreePath: "   ",
+      repositoryPath: "  /path/to/repo  ",
+    }),
+    "/path/to/repo",
+  );
+  assert.equal(resolveWorkspaceFolder({}), null);
+});
+
+test("parseHandoffContent parses LF/CRLF frontmatter, quotes, aliases, and acceptance criteria", () => {
+  const content = [
+    "---",
+    'owner_agent_id: "agent-4629125c-8107-4514-a410-6d9f56397ccc"',
+    "targetFolder: '/tmp/sample-repo'",
+    "status: not_started",
+    "# comment line ignored",
+    "---",
+    "",
+    "# Implement Feature X",
+    "",
+    "Some context here.",
+    "",
+    "## Acceptance Criteria",
+    "- [ ] Unit tests pass",
+    "- [x] Lint is clean",
+    "1. Update README",
+    "",
+    "## Notes",
+    "- Not an acceptance criterion",
+  ].join("\r\n");
+
+  const parsed = parseHandoffContent(content);
+  assert.equal(
+    parsed.frontmatter.ownerAgentId,
+    "agent-4629125c-8107-4514-a410-6d9f56397ccc",
+  );
+  assert.equal(parsed.frontmatter.workspaceFolder, "/tmp/sample-repo");
+  assert.equal(parsed.frontmatter.status, "not_started");
+  assert.deepEqual(parsed.acceptanceCriteria, [
+    "Unit tests pass",
+    "Lint is clean",
+    "Update README",
+  ]);
+  assert.ok(parsed.body.startsWith("# Implement Feature X"));
+});
+
+test("parseHandoffContent handles malformed owner_agent_id and missing frontmatter", () => {
+  const content = [
+    "---",
+    "ownerAgentId: invalid-agent-id",
+    "workspace_folder: /tmp/ws",
+    "---",
+    "### Acceptance Criteria",
+    "* Works without crashes",
+  ].join("\n");
+
+  const parsed = parseHandoffContent(content);
+  assert.equal(parsed.frontmatter.ownerAgentIdRaw, "invalid-agent-id");
+  assert.equal(parsed.frontmatter.ownerAgentId, null);
+  assert.equal(parsed.frontmatter.workspaceFolder, "/tmp/ws");
+  assert.deepEqual(parsed.acceptanceCriteria, ["Works without crashes"]);
+
+  const noFrontmatter = parseHandoffContent("# Plain Markdown\nNo criteria");
+  assert.equal(noFrontmatter.frontmatter.ownerAgentId, null);
+  assert.deepEqual(noFrontmatter.acceptanceCriteria, []);
+});
+
+test("mergeAcceptanceCriteria combines task metadata and markdown items without duplicates", () => {
+  const merged = mergeAcceptanceCriteria(
+    ["Unit tests pass", { text: "Zero warnings" }, { description: "Docs updated" }],
+    ["Unit tests pass", "E2E smoke check passes"],
+  );
+  assert.deepEqual(merged, [
+    "Unit tests pass",
+    "Zero warnings",
+    "Docs updated",
+    "E2E smoke check passes",
+  ]);
+});
+
+test("resolveOwnerAgent enforces frontmatter precedence and single task assignee fallback", () => {
+  const a1 = "agent-11111111-1111-4111-8111-111111111111";
+  const a2 = "agent-22222222-2222-4222-8222-222222222222";
+
+  assert.deepEqual(resolveOwnerAgent(a1, [a2]), {
+    ownerAgentId: a1,
+    source: "frontmatter",
+  });
+  assert.deepEqual(resolveOwnerAgent(null, [a2]), {
+    ownerAgentId: a2,
+    source: "task_metadata",
+  });
+  assert.deepEqual(resolveOwnerAgent(null, [a1, a2]), {
+    ownerAgentId: null,
+    source: "none",
+  });
+  assert.deepEqual(resolveOwnerAgent(null, ["bad-id"]), {
+    ownerAgentId: null,
+    source: "none",
+  });
+  assert.deepEqual(resolveOwnerAgent(null, []), {
+    ownerAgentId: null,
+    source: "none",
+  });
+});
+
+test("formatReportAppend formats dated heading and rejects invalid inputs", () => {
+  const now = new Date("2026-12-08T10:00:00.000Z");
+  const formatted = formatReportAppend("  Implemented X.\n\n- Tested Y  ", 32_000, now);
+  assert.equal(
+    formatted,
+    "\n\n## Gemini Handoff Report (2026-12-08T10:00:00.000Z)\n\nImplemented X.\n\n- Tested Y\n",
+  );
+
+  assert.throws(() => formatReportAppend("", 32_000, now), /empty/i);
+  assert.throws(() => formatReportAppend("   \n ", 32_000, now), /empty/i);
+  assert.throws(() => formatReportAppend("abc\0def", 32_000, now), /nul/i);
+  assert.throws(() => formatReportAppend("x".repeat(101), 100, now), /exceeds/i);
+});
+
+test("truncateText preserves short strings and cleanly truncates long ones", () => {
+  assert.deepEqual(truncateText("hello", 10), {
+    text: "hello",
+    truncated: false,
+    originalChars: 5,
+  });
+
+  const long = "a".repeat(200);
+  const res = truncateText(long, 100);
+  assert.equal(res.truncated, true);
+  assert.equal(res.originalChars, 200);
+  assert.ok(res.text.length <= 100);
+  assert.ok(res.text.includes("[truncated"));
+});

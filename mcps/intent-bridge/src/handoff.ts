@@ -1,0 +1,292 @@
+export const HANDOFF_TAG = "gemini-handoff";
+export const HANDOFF_STATUSES = ["in_progress", "complete", "blocked"] as const;
+export type HandoffStatus = (typeof HANDOFF_STATUSES)[number];
+
+export const CLOSED_TASK_STATUSES: ReadonlySet<string> = new Set([
+  "complete",
+  "cancelled",
+]);
+
+const NOTE_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
+const AGENT_ID_RE =
+  /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export interface HandoffFrontmatter {
+  readonly ownerAgentIdRaw?: string;
+  readonly ownerAgentId: string | null;
+  readonly workspaceFolder?: string;
+  readonly status?: string;
+}
+
+export interface ParsedHandoffContent {
+  readonly frontmatter: HandoffFrontmatter;
+  readonly acceptanceCriteria: string[];
+  readonly body: string;
+}
+
+export interface OwnerAgentResolution {
+  readonly ownerAgentId: string | null;
+  readonly source: "frontmatter" | "task_metadata" | "none";
+}
+
+export interface TruncatedTextResult {
+  readonly text: string;
+  readonly truncated: boolean;
+  readonly originalChars: number;
+}
+
+/** Validate a handoff note ID and explicitly reject the workspace spec note. */
+export function validateNoteId(noteId: string): string {
+  const trimmed = noteId.trim();
+  if (trimmed.toLowerCase() === "spec") {
+    throw new Error("The workspace 'spec' note cannot be used as a handoff note.");
+  }
+  if (!NOTE_ID_RE.test(trimmed)) {
+    throw new Error(
+      `Invalid noteId '${noteId}': must be 1-128 characters matching [A-Za-z0-9._-].`,
+    );
+  }
+  return trimmed;
+}
+
+/** Validate canonical Intent `agent-{uuid}` identifiers; returns null otherwise. */
+export function validateAgentId(id: string | undefined | null): string | null {
+  if (typeof id !== "string") {
+    return null;
+  }
+  const trimmed = id.trim();
+  return AGENT_ID_RE.test(trimmed) ? trimmed : null;
+}
+
+/** Resolve workspace working directory from worktreePath or plain-folder repositoryPath. */
+export function resolveWorkspaceFolder(ws: {
+  worktreePath?: string | null;
+  repositoryPath?: string | null;
+}): string | null {
+  const worktree = ws.worktreePath?.trim();
+  if (worktree && worktree.length > 0) {
+    return worktree;
+  }
+  const repo = ws.repositoryPath?.trim();
+  if (repo && repo.length > 0) {
+    return repo;
+  }
+  return null;
+}
+
+function stripMatchingQuotes(value: string): string {
+  const trimmed = value.trim();
+  if (
+    trimmed.length >= 2 &&
+    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+      (trimmed.startsWith("'") && trimmed.endsWith("'")))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+function extractAcceptanceCriteria(body: string): string[] {
+  const lines = body.replace(/\r\n/g, "\n").split("\n");
+  const items: string[] = [];
+  let inSection = false;
+  let sectionLevel = 0;
+
+  for (const rawLine of lines) {
+    const headingMatch = rawLine.match(/^(#{1,6})\s+(.+?)\s*$/);
+    if (headingMatch) {
+      const level = headingMatch[1]!.length;
+      const title = headingMatch[2]!.trim().toLowerCase();
+      if (/^acceptance\s+criteria\b/.test(title)) {
+        inSection = true;
+        sectionLevel = level;
+        continue;
+      }
+      if (inSection && level <= sectionLevel) {
+        inSection = false;
+      }
+      continue;
+    }
+
+    if (!inSection) {
+      continue;
+    }
+
+    const bulletMatch = rawLine.match(
+      /^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX/]\]\s*)?(.+?)\s*$/,
+    );
+    if (bulletMatch && bulletMatch[1]) {
+      const cleaned = bulletMatch[1].trim();
+      if (cleaned.length > 0) {
+        items.push(cleaned);
+      }
+    }
+  }
+
+  return items;
+}
+
+/** Parse optional YAML frontmatter and Acceptance Criteria list from handoff markdown. */
+export function parseHandoffContent(content: string): ParsedHandoffContent {
+  const normalized = content.replace(/\r\n/g, "\n");
+  let body = normalized;
+  let ownerAgentIdRaw: string | undefined;
+  let workspaceFolder: string | undefined;
+  let status: string | undefined;
+
+  if (normalized.startsWith("---\n")) {
+    const headerRegion = normalized.split(/^## Gemini Handoff Report \(/m, 1)[0]!;
+    const closeIdx = headerRegion.indexOf("\n---", 4);
+    if (closeIdx !== -1) {
+      const afterClose = normalized.slice(closeIdx + 4);
+      if (afterClose === "" || afterClose.startsWith("\n")) {
+        const block = normalized.slice(4, closeIdx);
+        body = afterClose.replace(/^\n+/, "");
+
+        for (const rawLine of block.split("\n")) {
+          const line = rawLine.trim();
+          if (line.length === 0 || line.startsWith("#")) {
+            continue;
+          }
+          const colonIdx = line.indexOf(":");
+          if (colonIdx <= 0) {
+            continue;
+          }
+          const key = line.slice(0, colonIdx).trim().toLowerCase();
+          const val = stripMatchingQuotes(line.slice(colonIdx + 1));
+          if (val.length === 0) {
+            continue;
+          }
+
+          if (key === "owner_agent_id" || key === "owneragentid") {
+            ownerAgentIdRaw = val;
+          } else if (
+            key === "workspace_folder" ||
+            key === "workspacefolder" ||
+            key === "target_folder" ||
+            key === "targetfolder"
+          ) {
+            workspaceFolder = val;
+          } else if (key === "status") {
+            status = val;
+          }
+        }
+      }
+    }
+  }
+
+  return {
+    frontmatter: {
+      ...(ownerAgentIdRaw !== undefined ? { ownerAgentIdRaw } : {}),
+      ownerAgentId: validateAgentId(ownerAgentIdRaw),
+      ...(workspaceFolder !== undefined ? { workspaceFolder } : {}),
+      ...(status !== undefined ? { status } : {}),
+    },
+    acceptanceCriteria: extractAcceptanceCriteria(body),
+    body,
+  };
+}
+
+/** Merge daemon task metadata acceptanceCriteria with markdown checklist items without duplicates. */
+export function mergeAcceptanceCriteria(
+  taskMetaCriteria: unknown,
+  parsedCriteria: readonly string[],
+): string[] {
+  const seen = new Set<string>();
+  const merged: string[] = [];
+
+  const pushUnique = (candidate: string) => {
+    const trimmed = candidate.trim();
+    if (trimmed.length > 0 && !seen.has(trimmed)) {
+      seen.add(trimmed);
+      merged.push(trimmed);
+    }
+  };
+
+  if (Array.isArray(taskMetaCriteria)) {
+    for (const item of taskMetaCriteria) {
+      if (typeof item === "string") {
+        pushUnique(item);
+      } else if (item && typeof item === "object") {
+        const record = item as Record<string, unknown>;
+        if (typeof record.text === "string") {
+          pushUnique(record.text);
+        } else if (typeof record.description === "string") {
+          pushUnique(record.description);
+        }
+      }
+    }
+  } else if (typeof taskMetaCriteria === "string") {
+    for (const line of taskMetaCriteria.split(/\r?\n/)) {
+      pushUnique(line.replace(/^\s*[-*+]\s*(?:\[[ xX/]\]\s*)?/, ""));
+    }
+  }
+
+  for (const item of parsedCriteria) {
+    pushUnique(item);
+  }
+
+  return merged;
+}
+
+/** Resolve owning Intent agent from frontmatter first, or a unique task assignee second. */
+export function resolveOwnerAgent(
+  parsedOwnerAgentId: string | null,
+  assignedAgentIds: unknown,
+): OwnerAgentResolution {
+  const frontmatterId = validateAgentId(parsedOwnerAgentId);
+  if (frontmatterId) {
+    return { ownerAgentId: frontmatterId, source: "frontmatter" };
+  }
+
+  if (Array.isArray(assignedAgentIds)) {
+    const validIds = assignedAgentIds
+      .map((id) => (typeof id === "string" ? validateAgentId(id) : null))
+      .filter((id): id is string => id !== null);
+    const uniqueIds = [...new Set(validIds)];
+    if (uniqueIds.length === 1 && uniqueIds[0]) {
+      return { ownerAgentId: uniqueIds[0], source: "task_metadata" };
+    }
+  }
+
+  return { ownerAgentId: null, source: "none" };
+}
+
+/** Validate and wrap a Gemini implementation report as a dated append-only Markdown section. */
+export function formatReportAppend(
+  markdown: string,
+  maxChars = 32_000,
+  now: Date = new Date(),
+): string {
+  if (markdown.includes("\0")) {
+    throw new Error("Report markdown must not contain NUL bytes.");
+  }
+  const trimmed = markdown.trim();
+  if (trimmed.length === 0) {
+    throw new Error("Report markdown must not be empty.");
+  }
+  if (trimmed.length > maxChars) {
+    throw new Error(
+      `Report markdown exceeds maximum allowed length (${trimmed.length} > ${maxChars} chars).`,
+    );
+  }
+  return `\n\n## Gemini Handoff Report (${now.toISOString()})\n\n${trimmed}\n`;
+}
+
+/** Cap arbitrary text output cleanly to `maxChars`. */
+export function truncateText(
+  text: string,
+  maxChars: number,
+): TruncatedTextResult {
+  const originalChars = text.length;
+  if (originalChars <= maxChars) {
+    return { text, truncated: false, originalChars };
+  }
+  const marker = `\n\n...[truncated; showing ${maxChars} limit of ${originalChars} chars]`;
+  const sliceLen = Math.max(0, maxChars - marker.length);
+  return {
+    text: `${text.slice(0, sliceLen)}${marker}`.slice(0, maxChars),
+    truncated: true,
+    originalChars,
+  };
+}

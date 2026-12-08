@@ -1,0 +1,27 @@
+{
+  "name": "intent-bridge",
+  "version": "0.1.0",
+  "description": "Local stdio MCP bridge for picking up gemini-handoff tasks from Intent and reporting results back.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "intent-bridge": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && chmod +x dist/index.js",
+    "start": "node dist/index.js",
+    "test": "npm run build && tsc -p tsconfig.test.json && node --test dist-test/test/handoff.test.js dist-test/test/rpc.test.js dist-test/test/service.test.js dist-test/test/mcp-protocol.test.js",
+    "test:e2e": "npm run build && node --test test/e2e-live.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  }
+}

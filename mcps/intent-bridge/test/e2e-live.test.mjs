@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { realpathSync } from "node:fs";
+import { resolve } from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { loadConfig } from "../dist/config.js";
+import { buildSanitizedChildEnv } from "../dist/rpc.js";
+
+test("a real local owner receives a handoff review request", async (t) => {
+  const workspaceId = process.env.BRIDGE_TEST_WORKSPACE;
+  const owner = process.env.BRIDGE_TEST_OWNER;
+  assert.ok(workspaceId && owner, "Set BRIDGE_TEST_WORKSPACE and BRIDGE_TEST_OWNER explicitly");
+  const cfg = loadConfig();
+  const env = buildSanitizedChildEnv(process.env, cfg.intentdDataDir);
+  const rpc = (method, params) => JSON.parse(execFileSync(cfg.intentdBin,
+    ["call", method, "--params", JSON.stringify({workspaceId, ...params})],
+    {env, encoding: "utf8", timeout: cfg.timeoutMs, stdio:["ignore","pipe","pipe"]}));
+  const ws = rpc("workspace.get", {}).workspace;
+  const folder = ws.worktreePath || ws.repositoryPath;
+  assert.equal(realpathSync(folder), realpathSync(resolve("../..")), "only test this checkout");
+  assert.equal(rpc("agent.get", {agentId: owner}).agent.workspaceId, workspaceId);
+  const title = "Disposable bridge test " + randomUUID();
+  const content = `---\nowner_agent_id: ${owner}\n---\n## Acceptance Criteria\n- Preserve this paragraph.`;
+  const fixture = rpc("note.create", {title, content, tags:["gemini-handoff"]});
+  const noteId = fixture.note?.id || fixture.noteId || fixture.id;
+  assert.ok(noteId && noteId !== "spec");
+  t.after(() => {
+    assert.equal(rpc("note.get", {noteId}).note.title, title);
+    rpc("note.delete", {noteId});
+    assert.throws(() => rpc("note.get", {noteId}), /not found/i);
+  });
+  const client = new Client({name:"bridge-live-test", version:"1"});
+  await client.connect(new StdioClientTransport({command:process.execPath,
+    args:[resolve("dist/index.js")], env:{...env, INTENTD_BIN:cfg.intentdBin,
+      INTENT_BRIDGE_WORKSPACE_ALLOWLIST:workspaceId}}));
+  t.after(() => client.close());
+  const call = async (name, args) => {
+    const result = await client.callTool({name, arguments:args});
+    const text = result.content[0].text;
+    assert.ok(!result.isError, text);
+    return JSON.parse(text);
+  };
+  const list = async () => (await call("list_handoffs", {})).handoffs;
+  assert.ok((await list()).some(n => n.noteId === noteId && n.workspaceFolder === folder));
+  const read = () => call("read_handoff", {noteId});
+  const first = await read();
+  assert.deepEqual(first.acceptanceCriteria, ["Preserve this paragraph."]);
+  assert.equal(first.ownerAgent.id, owner);
+  await call("set_status", {noteId, status:"in_progress"});
+  assert.equal((await read()).status, "in_progress");
+  await call("post_report", {noteId, markdown:"Verified disposable fixture."});
+  const after = (await read()).content;
+  assert.ok(after.startsWith(first.content) && after.trimEnd().endsWith("Verified disposable fixture."));
+  await call("set_status", {noteId, status:"complete"});
+  assert.equal((await read()).status, "complete");
+  assert.ok(!(await list()).some(n => n.noteId === noteId));
+  const receipt = await call("notify_agent", {noteId, message:"Disposable bridge smoke test passed. No action required."});
+  assert.equal(receipt.agentId, owner);
+  assert.ok(receipt.queuedMessageId || receipt.turnId, "missing queue receipt");
+  t.diagnostic("Owner notification receipt: " + (receipt.queuedMessageId || receipt.turnId));
+});

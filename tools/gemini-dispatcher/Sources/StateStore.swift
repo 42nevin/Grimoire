@@ -18,10 +18,21 @@ private final class DispatcherWriter {
   let directory: Int32
   private let lock: Int32
 
-  init(_ path: String) throws {
+  convenience init(_ path: String) throws {
     let dir = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
     guard dir >= 0 else { throw Failure("DISPATCHER_STATE_UNAVAILABLE: cannot open state directory") }
+    try self.init(owning: dir, checked: nil)
+  }
+
+  convenience init(isolated checked: IsolatedDescriptor, using fd: Int32) throws {
+    let dir = fcntl(fd, F_DUPFD_CLOEXEC, 0)
+    guard dir >= 0 else { throw IsolatedHome.invalid("cannot retain checked state directory") }
+    try self.init(owning: dir, checked: checked)
+  }
+
+  private init(owning dir: Int32, checked: IsolatedDescriptor?) throws {
     do {
+      try checked?.require(dir)
       var info = stat()
       guard fstat(dir, &info) == 0, info.st_uid == geteuid(), info.st_mode & 0o7777 == 0o700,
         faccessat(dir, ".", W_OK, AT_EACCESS) == 0
@@ -80,8 +91,16 @@ final class StateStore {
     return format
   }
 
-  init(directory: String) throws {
-    writer = try DispatcherWriter(directory)
+  convenience init(directory: String) throws {
+    try self.init(writer: DispatcherWriter(directory))
+  }
+
+  convenience init(isolated directory: IsolatedDescriptor, using fd: Int32) throws {
+    try self.init(writer: DispatcherWriter(isolated: directory, using: fd))
+  }
+
+  private init(writer: DispatcherWriter) throws {
+    self.writer = writer
     let fd = openat(writer.directory, "state.json", O_RDWR | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
     if fd < 0 {
       guard errno == ENOENT else {
@@ -200,7 +219,7 @@ final class StateStore {
       let data = try encoder.encode(Document(schemaVersion: 1, attempts: entries))
       let tmp = ".state-" + UUID().uuidString
       let error = Failure("DISPATCHER_STATE_UNAVAILABLE: cannot persist state.json")
-      let fd = openat(directory, tmp, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
+      let fd = openat(directory, tmp, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
       guard fd >= 0 else { throw error }
       defer {
         close(fd)

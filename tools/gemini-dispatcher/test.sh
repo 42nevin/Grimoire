@@ -10,5 +10,6 @@ swift Sources/{Policy,Config,Daemon}.swift Tests/Reader/main.swift -o "$tmp/read
 "$tmp/reader" "$PWD/Tests/fixture-intentd.sh"
 swift Sources/{Policy,Config,StateStore}.swift Tests/Durable/main.swift -o "$tmp/durable"
 "$tmp/durable"
-swift -D DISPATCHER_TEST Sources/*.swift Tests/FolderProbe/Witness.swift -o "$tmp/folder-probe"
+swift -D DISPATCHER_TEST Sources/*.swift Tests/FolderProbe/Witness.swift Tests/IsolatedProbe/IsolationWitness.swift -o "$tmp/folder-probe"
 "$tmp/folder-probe"
+bash Tests/IsolatedProbe/snapshot-failure.sh

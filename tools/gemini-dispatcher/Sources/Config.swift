@@ -1,3 +1,4 @@
+import CryptoKit
 import Darwin
 import Foundation
 
@@ -113,6 +114,18 @@ private struct PolicyDocument: Decodable {
   }
 }
 
+enum DispatcherPaths {
+  static let configDirectory = ".config"
+  static let libraryDirectory = "Library"
+  static let policyParents = [configDirectory, "intent-bridge"]
+  static let policyName = "config.json"
+  static let stateFolders = [libraryDirectory, "Application Support", "gemini-dispatcher"]
+
+  static func path(in home: String, _ components: [String]) -> String {
+    (home == "/" ? "" : home) + "/" + components.joined(separator: "/")
+  }
+}
+
 struct DispatcherConfig {
   let intentdBin: String
   let intentdDataDir: String?
@@ -123,25 +136,36 @@ struct DispatcherConfig {
     allowlist?.contains(Data(workspace.utf8)) != false
   }
 
-  static func load(_ env: [String: String], home: String) throws -> Self {
+  static func checkLegacyEnvironment(_ env: [String: String]) throws {
     if env["INTENT_BRIDGE_WORKSPACE_ALLOWLIST"] != nil {
       throw Failure("CONFIG_LEGACY_ENV_FORBIDDEN: remove INTENT_BRIDGE_WORKSPACE_ALLOWLIST and use config.json")
     }
-    let invalid = PolicyDocument.invalid
+  }
+
+  fileprivate static func decode(_ data: Data, home: String) throws -> Self {
+    guard let bytes = strictJSONBytes(data) else { throw PolicyDocument.invalid }
     do {
-      guard PolicyDocument.absolute(home) else { throw invalid }
-      let fd = open(home + "/.config/intent-bridge/config.json", O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
-      guard fd >= 0 else { throw invalid }
-      defer { close(fd) }
-      guard isPrivateRegularFile(fd) else { throw invalid }
-      let data = try FileHandle(fileDescriptor: fd, closeOnDealloc: false).readToEnd() ?? Data()
-      guard let bytes = strictJSONBytes(data) else { throw invalid }
       let document = try JSONDecoder().decode(PolicyDocument.self, from: bytes)
       return Self(
         intentdBin: document.intentdBin ?? "/Applications/Intent.app/Contents/Resources/intentd/intentd",
         intentdDataDir: document.intentdDataDir,
         leaseDir: document.leaseDir ?? (home as NSString).appendingPathComponent("Library/Application Support/intent-bridge/claims"),
         allowlist: document.allowlist)
+    } catch { throw PolicyDocument.invalid }
+  }
+
+  static func load(_ env: [String: String], home: String) throws -> Self {
+    try checkLegacyEnvironment(env)
+    let invalid = PolicyDocument.invalid
+    do {
+      guard PolicyDocument.absolute(home) else { throw invalid }
+      let file = DispatcherPaths.path(in: home, DispatcherPaths.policyParents + [DispatcherPaths.policyName])
+      let fd = open(file, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+      guard fd >= 0 else { throw invalid }
+      defer { close(fd) }
+      guard isPrivateRegularFile(fd) else { throw invalid }
+      let data = try FileHandle(fileDescriptor: fd, closeOnDealloc: false).readToEnd() ?? Data()
+      return try decode(data, home: home)
     } catch { throw invalid }
   }
 
@@ -153,5 +177,185 @@ struct DispatcherConfig {
     else {
       throw Failure("CONFIG_RESTART_REQUIRED: shared workspace scope or bindings changed; restart all bridge callers")
     }
+  }
+}
+
+// Owns the exact object that passed the isolated-home walk. The consuming FD is checked again.
+final class IsolatedDescriptor {
+  enum Kind { case directory, policy }
+  let fd: Int32
+  fileprivate let path: String
+  private let kind: Kind
+  private let device: dev_t
+  private let inode: ino_t
+
+  fileprivate init(owning fd: Int32, path: String, kind: Kind) throws {
+    let info: stat
+    do { info = try Self.inspect(fd, path: path, kind: kind) }
+    catch {
+      close(fd)
+      throw error
+    }
+    self.fd = fd
+    self.path = path
+    self.kind = kind
+    device = info.st_dev
+    inode = info.st_ino
+  }
+
+  fileprivate static func pathname(_ fd: Int32) throws -> String {
+    var name = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+    guard fcntl(fd, F_GETPATH, &name) == 0, let path = String(validatingUTF8: name),
+      PolicyDocument.absolute(path)
+    else { throw IsolatedHome.invalid("cannot resolve the opened handle") }
+    return path
+  }
+
+  static func isPrivate(_ info: stat, kind: Kind) -> Bool {
+    let expectedType = kind == .directory ? S_IFDIR : S_IFREG
+    let expectedMode = kind == .directory ? 0o700 : 0o600
+    return info.st_uid == geteuid() && info.st_mode & S_IFMT == expectedType
+      && info.st_mode & 0o7777 == expectedMode
+  }
+
+  private static func inspect(_ fd: Int32, path: String, kind: Kind) throws -> stat {
+    var info = stat()
+    guard fstat(fd, &info) == 0, isPrivate(info, kind: kind),
+      try pathname(fd).utf8.elementsEqual(path.utf8)
+    else { throw IsolatedHome.invalid("handle has wrong kind, owner, mode or canonical path") }
+    return info
+  }
+
+  func require(_ used: Int32) throws {
+    let info = try Self.inspect(used, path: path, kind: kind)
+    guard info.st_dev == device, info.st_ino == inode else {
+      throw IsolatedHome.invalid("consumer handle is not the checked object")
+    }
+  }
+
+  deinit { close(fd) }
+}
+
+final class IsolatedHome {
+  struct ValidatedConfig {
+    let policy: DispatcherConfig
+    let sha256: String
+    fileprivate let file: IsolatedDescriptor
+
+    fileprivate static func read(checked: IsolatedDescriptor, using fd: Int32) throws -> Data {
+      try checked.require(fd)
+      do {
+        guard lseek(fd, 0, SEEK_SET) == 0 else { throw PolicyDocument.invalid }
+        return try FileHandle(fileDescriptor: fd, closeOnDealloc: false).readToEnd() ?? Data()
+      } catch { throw PolicyDocument.invalid }
+    }
+
+    fileprivate static func digest(_ data: Data) -> String {
+      SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+  }
+
+  static func invalid(_ reason: String) -> Failure { Failure("ISOLATED_HOME_INVALID: " + reason) }
+
+  private static let dirFlags = O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC
+  private let root: IsolatedDescriptor
+  var path: String { root.path }
+
+  static func loginHomes() throws -> [String] {
+    guard let user = getpwuid(geteuid()), let path = user.pointee.pw_dir,
+      let accountHome = String(validatingUTF8: path)
+    else { throw invalid("cannot determine the login home") }
+    return [NSHomeDirectory(), accountHome]
+  }
+
+  private static func real(_ path: String) throws -> String {
+    guard PolicyDocument.absolute(path), let pointer = realpath(path, nil) else {
+      throw invalid("cannot canonicalize an isolation boundary")
+    }
+    defer { free(pointer) }
+    guard let result = String(validatingUTF8: pointer) else { throw invalid("non-UTF-8 boundary") }
+    return result
+  }
+
+  private static func contains(_ ancestor: String, _ child: String) -> Bool {
+    child.utf8.elementsEqual(ancestor.utf8)
+      || child.utf8.starts(with: (ancestor == "/" ? ancestor : ancestor + "/").utf8)
+  }
+
+  init(_ requested: String, loginHomes: [String]) throws {
+    guard PolicyDocument.absolute(requested), !loginHomes.isEmpty else {
+      throw Self.invalid("expected an absolute scratch directory")
+    }
+    // Strip redundant separators; a trailing slash or '/.' must not defeat O_NOFOLLOW.
+    let parts = requested.utf8.split(separator: 47)
+    guard !parts.isEmpty, parts.allSatisfy({ !$0.elementsEqual([46]) && !$0.elementsEqual([46, 46]) })
+    else { throw Self.invalid("scratch path must name a directory directly") }
+    let path = "/" + parts.map { String(decoding: $0, as: UTF8.self) }.joined(separator: "/")
+    let fd = open(path, Self.dirFlags)
+    guard fd >= 0 else { throw Self.invalid("cannot open scratch directory without following symlinks") }
+    let canonical: String
+    do { canonical = try Self.real(IsolatedDescriptor.pathname(fd)) }
+    catch {
+      close(fd)
+      throw error
+    }
+    let root = try IsolatedDescriptor(owning: fd, path: canonical, kind: .directory)
+    for candidate in loginHomes {
+      let login = try Self.real(candidate)
+      let protected = [DispatcherPaths.configDirectory, DispatcherPaths.libraryDirectory]
+        .map { DispatcherPaths.path(in: login, [$0]) }
+      guard !Self.contains(canonical, login), !protected.contains(where: { Self.contains($0, canonical) })
+      else { throw Self.invalid("scratch directory overlaps protected login-home paths") }
+    }
+    self.root = root
+  }
+
+  private func directory(_ parent: IsolatedDescriptor, _ name: String, create: Bool) throws -> IsolatedDescriptor {
+    try parent.require(parent.fd)
+    if create, mkdirat(parent.fd, name, 0o700) != 0, errno != EEXIST {
+      throw Self.invalid("cannot create a private scratch descendant")
+    }
+    let fd = openat(parent.fd, name, Self.dirFlags)
+    if fd < 0 {
+      if !create, errno == ENOENT { throw PolicyDocument.invalid }
+      throw Self.invalid("cannot open private scratch descendant without following symlinks")
+    }
+    return try IsolatedDescriptor(owning: fd, path: parent.path + "/" + name, kind: .directory)
+  }
+
+  private func walk(_ names: [String], create: Bool) throws -> IsolatedDescriptor {
+    try names.reduce(root) { try directory($0, $1, create: create) }
+  }
+
+  private func policyFile() throws -> IsolatedDescriptor {
+    let bridge = try walk(DispatcherPaths.policyParents, create: false)
+    try bridge.require(bridge.fd)
+    let name = DispatcherPaths.policyName
+    let fd = openat(bridge.fd, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+    if fd < 0 {
+      if errno == ENOENT { throw PolicyDocument.invalid }
+      throw Self.invalid("cannot open isolated config.json without following symlinks")
+    }
+    return try IsolatedDescriptor(owning: fd, path: bridge.path + "/" + name, kind: .policy)
+  }
+
+  func loadConfig(using consumerFD: (Int32) throws -> Int32) throws -> ValidatedConfig {
+    let file = try policyFile()
+    let data = try ValidatedConfig.read(checked: file, using: consumerFD(file.fd))
+    return ValidatedConfig(policy: try DispatcherConfig.decode(data, home: path),
+      sha256: ValidatedConfig.digest(data), file: file)
+  }
+
+  func assertCurrent(_ validated: ValidatedConfig) throws {
+    let current = try policyFile()
+    defer { withExtendedLifetime(current) {} }
+    let data = try ValidatedConfig.read(checked: validated.file, using: current.fd)
+    guard ValidatedConfig.digest(data) == validated.sha256 else {
+      throw Failure("CONFIG_RESTART_REQUIRED: isolated config.json bytes changed")
+    }
+  }
+
+  func stateDirectory() throws -> IsolatedDescriptor {
+    try walk(DispatcherPaths.stateFolders, create: true)
   }
 }

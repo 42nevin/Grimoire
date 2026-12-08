@@ -1,22 +1,38 @@
 import AppKit
 import UserNotifications
 
-private enum Mode: String { case dispatch, probe, probeFolders = "probe-folders", dryRun = "dry-run", notifyOnly = "notify-only" }
+private enum Mode: String {
+  case dispatch, probe, probeFolders = "probe-folders", dryRun = "dry-run", notifyOnly = "notify-only"
+  case validateConfig = "validate-config"
+}
 private struct Options {
   var mode = Mode.dispatch, once = false
   var targetFolder: String?
+  var isolatedHome: String?
   var capacity = 1, interval: TimeInterval = 5
   init(_ argv: [String]) throws {
+    let isolatedModeError = Failure(
+      "ISOLATED_HOME_FORBIDDEN_MODE: use --isolated-home only with --validate-config or --probe-folders")
+    let requestsIsolation = argv.contains("--isolated-home")
+    if requestsIsolation && argv.contains("--once") { throw isolatedModeError }
     var args = argv.makeIterator()
     while let arg = args.next() {
       if arg.hasPrefix("--"), let selected = Mode(rawValue: String(arg.dropFirst(2))),
         selected != .dispatch
       {
-        guard mode == .dispatch else { throw Failure("Select only one dispatcher mode.") }
+        guard mode == .dispatch else {
+          if requestsIsolation { throw isolatedModeError }
+          throw Failure("Select only one dispatcher mode.")
+        }
         mode = selected
         continue
       }
       switch arg {
+      case "--isolated-home":
+        guard isolatedHome == nil, let path = args.next(), !path.isEmpty, !path.hasPrefix("--") else {
+          throw IsolatedHome.invalid("expected one absolute scratch directory")
+        }
+        isolatedHome = path
       case "--target-folder":
         guard targetFolder == nil, let path = args.next(), !path.isEmpty, !path.hasPrefix("--") else {
           throw Failure("Expected one path for --target-folder.")
@@ -35,6 +51,12 @@ private struct Options {
         interval = n
       default: throw Failure("Unknown argument: \(arg)")
       }
+    }
+    if isolatedHome != nil, mode != .validateConfig && mode != .probeFolders {
+      throw isolatedModeError
+    }
+    if mode == .validateConfig, argv.count != (isolatedHome == nil ? 1 : 3) {
+      throw Failure("--validate-config accepts only an optional --isolated-home directory.")
     }
     guard targetFolder == nil || mode == .probeFolders else {
       throw Failure("--target-folder requires --probe-folders.")
@@ -97,11 +119,10 @@ private func notify(_ message: String) throws {
   }
   if let error = result.error { throw Failure(error) }
 }
-private func run(_ options: Options) throws {
-  let env = ProcessInfo.processInfo.environment
+private func run(_ options: Options, env: [String: String]) throws {
   let home = dispatcherHome(env)
   let policy = try DispatcherConfig.load(env, home: home)
-  let directory = home + "/Library/Application Support/gemini-dispatcher"
+  let directory = DispatcherPaths.path(in: home, DispatcherPaths.stateFolders)
   try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true,
     attributes: [.posixPermissions: 0o700])
   let state = try StateStore(directory: directory)
@@ -188,22 +209,63 @@ private func dispatcherHome(_ env: [String: String]) -> String {
   env["HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? NSHomeDirectory()
 }
 
+private struct IsolatedConfigWitness: Encodable {
+  let event = "isolated_config_validated"
+  let configSha256: String
+  let isolatedHome: String
+}
+
+func runDispatcherCLI(
+  _ arguments: [String], env: [String: String],
+  loginHomes: () throws -> [String] = IsolatedHome.loginHomes,
+  configConsumerFD: (Int32) throws -> Int32 = { $0 },
+  stateConsumerFD: (Int32) throws -> Int32 = { $0 },
+  writeWitness: (Data) throws -> Void = { try FileHandle.standardOutput.write(contentsOf: $0) },
+  folderDiagnostic: (String?) throws -> Void = runFolderDiagnostic
+) throws {
+  let options = try Options(arguments)
+  guard let path = options.isolatedHome else {
+    if options.mode == .validateConfig {
+      _ = try DispatcherConfig.load(env, home: dispatcherHome(env))
+    } else {
+      try run(options, env: env)
+    }
+    return
+  }
+  try DispatcherConfig.checkLegacyEnvironment(env)
+  let home = try IsolatedHome(path, loginHomes: loginHomes())
+  let validated = try home.loadConfig(using: configConsumerFD)
+  func emitWitness() throws {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+    var data = try encoder.encode(IsolatedConfigWitness(configSha256: validated.sha256, isolatedHome: home.path))
+    data.append(10)
+    try writeWitness(data)
+  }
+  if options.mode == .validateConfig {
+    try emitWitness()
+    return
+  }
+  try home.assertCurrent(validated)
+  let directory = try home.stateDirectory()
+  let state = try StateStore(isolated: directory, using: stateConsumerFD(directory.fd))
+  defer { withExtendedLifetime(state) {} }
+  try home.assertCurrent(validated)
+  try emitWitness()
+  try folderDiagnostic(options.targetFolder)
+}
+
 #if DISPATCHER_TEST
 try runFolderProbeTests()
+try runIsolatedProbeTests()
 #else
 if CommandLine.arguments.dropFirst() == ["--help"] {
   print(
-    "GeminiDispatcher [--probe | --dry-run | --notify-only] [--once] [--poll-seconds N] [--max-in-progress N]\nGeminiDispatcher --probe-folders --target-folder <path>"
+    "GeminiDispatcher [--probe | --dry-run | --notify-only] [--once] [--poll-seconds N] [--max-in-progress N]\nGeminiDispatcher --probe-folders [--isolated-home <absolute dir>] --target-folder <path>\nGeminiDispatcher --validate-config [--isolated-home <absolute dir>]"
   )
 } else {
   do {
-    let args = Array(CommandLine.arguments.dropFirst())
-    if args == ["--validate-config"] {
-      let env = ProcessInfo.processInfo.environment
-      _ = try DispatcherConfig.load(env, home: dispatcherHome(env))
-    } else {
-      try run(Options(args))
-    }
+    try runDispatcherCLI(Array(CommandLine.arguments.dropFirst()), env: ProcessInfo.processInfo.environment)
   } catch {
     log(String(describing: error))
     exit(1)

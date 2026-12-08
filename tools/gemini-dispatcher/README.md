@@ -50,13 +50,20 @@ The build uses the system Swift compiler and the first valid **Apple Development
 
 ## Owner-only folder diagnostic (no Send)
 
-Only run this after the signed offline build is verified. Use iTerm as the foreground app, with Gemini inactive, an empty composer and a spare window. Stop any installed helper first. In Gemini, pre-approve a disposable root containing the target and two other disposable roots with the same final path component. The latter are negative controls; the probe never selects them. Do not use real project folders for this check.
+Use only the exact signed build cleared by offline review and the owner runbook. Stop any installed helper first: an isolated process does not share the login helper's writer lock. Keep iTerm foreground and Gemini inactive with an empty composer in a spare window. The diagnostic uses an already-approved disposable target root and two already-approved, same-named roots as negative controls; if those roots are missing, record a setup gap rather than adding folders for the run.
 
-```sh
-run_dispatcher --probe-folders --target-folder "$HOME/probe-root/test-worktree"
+The owner runbook supplies the isolated directory, seal verification, quiet-host checks, and before/after login-home snapshots. Pass the scratch directory as an absolute argument; do not change shared login-home policy or set `HOME` via `open --env`. The directory and its policy parents must be owned by the running user with mode `0700`. Use an ordinary `0600` config file (an empty allowlist is enough, since the probe issues no Intent RPCs). The diagnostic rejects symlinked descendants and protected login-home locations.
+
+The only commands that accept `--isolated-home` are `--validate-config` and `--probe-folders`, without `--once`. In the approved runbook the arguments sent to the signed bundle are:
+
+```text
+--validate-config --isolated-home <absolute-scratch-directory>
+--probe-folders --isolated-home <absolute-scratch-directory> --target-folder <target>
 ```
 
-Use an existing local directory. An omitted or invalid target takes no UI action. The probe opens fresh Task chats, checks an already approved root, reopens the folder menu to verify the checked set, stages inert unsent text, then checks that reopening the menu preserved the draft, attachment and foreground app. Before writing or certifying either chat, it also requires a complete read-only checked-state catalogue from the same Folders control after dismissal; another menu open is not evidence of that boundary. A second fresh Task must show no inherited attachment. The diagnostic never adds a folder, presses Send, copies to the clipboard, or calls Intent. It can leave a disposable unsent draft or an open menu on failure; review and close them manually. It uses the normal single-writer lock but writes no Send reservation.
+Validate first. The isolated validator emits one `isolated_config_validated` JSON line with the canonical scratch directory and SHA-256 of the actual parsed config bytes, and never creates `Library/`. The probe emits the same witness after acquiring its scratch-only state lock, before touching Gemini. Treat missing or mismatched evidence, including a failed snapshot, as a stop. A target beginning with `~/` still refers to the user's login folder. Bare `--validate-config` stays silent on success for existing launch scripts.
+
+Use an existing local directory. An omitted or invalid target takes no UI action. The probe opens fresh Task chats, checks an already approved root, reopens the folder menu to verify the checked set, stages inert unsent text, then checks that reopening the menu preserved the draft, attachment and foreground app. Before writing or certifying either chat, it also requires a complete read-only checked-state catalogue from the same Folders control after dismissal; another menu open is not evidence of that boundary. A second fresh Task must show no inherited attachment. The diagnostic never adds a folder, presses Send, copies to the clipboard, or calls Intent. It can leave a disposable unsent draft or an open menu on failure; review and close them manually. It uses a single-writer lock in the selected state directory but writes no Send reservation.
 
 The JSON lines report menu generations, AX identities and marks, focus observations and the final result. Paths are local; redact them before sharing logs. Missing full paths, unknown check state, hidden rows, a changed chat or focus, or any inconclusive readback produce `UNSUPPORTED`. Highlight is not a checkmark. A supported result is evidence for this signed build and observed Gemini version, **not** permission to enable unattended Send or proof of OS confinement.
 

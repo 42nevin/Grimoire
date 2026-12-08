@@ -22,7 +22,7 @@ private func row(_ id: Int, _ path: String, checked: Bool = false) -> FolderRow<
   FolderRow(id: id, identity: .approved(folder(path)), checked: checked)
 }
 
-private final class Model: FolderProbeUI {
+final class Model: FolderProbeUI {
   struct Menu: Equatable { let chat: Int; let generation: Int }
   enum Fault { case initialChecked, unapplied, extraOnReopen, loseAfterStage, clearOnDismiss, losePreStageOnClose, losePostStageOnClose, inheritOnFinalClose,
     noClosedRead, changedCatalogue, clearDraft,

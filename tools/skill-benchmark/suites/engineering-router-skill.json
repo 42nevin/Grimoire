@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "name": "engineering-router-skill",
+  "description": "Empirical token-efficiency, shorthand recall, and blinded multi-arm routing compliance suite for engineering-workflow (router unifying Grimoire's 4 core engineering skills and pstack).",
+  "skills": {
+    "eng_router": {
+      "name": "engineering-workflow",
+      "files": [
+        "skills/engineering-workflow/SKILL.md",
+        "skills/engineering-workflow/references/pstack-map.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "proof-guided-implementation",
+        "xunit-test-patterns",
+        "verification-harness-design",
+        "poteto-mode"
+      ]
+    }
+  },
+  "shorthands": [
+    {
+      "id": "pstack_arena_vs_swarm",
+      "question": "In poteto's pstack, distinguish `/arena` vs `/swarm`.",
+      "gold": "`/arena` spawns N parallel candidates on the same brief and grafts the strongest parts into one winner; `/swarm` fans out N workers across disjoint slices (or a race) and drains them into one report."
+    },
+    {
+      "id": "pstack_interrogate_vs_blast_radius",
+      "question": "In poteto's pstack, distinguish `/interrogate` vs `/blast-radius`.",
+      "gold": "`/interrogate` has diverse models review and try to break the diff itself; `/blast-radius` hunts for breakage outside a small diff and proves the invariant making the change safe."
+    },
+    {
+      "id": "pstack_correct_vs_no_prose",
+      "question": "In poteto's pstack, distinguish `/correct` vs `/no-prose`.",
+      "gold": "`/correct` starts bottom-up from recurring agent mistakes in a repo and encodes fixes in code/checks; `/no-prose` audits existing agent-facing prose top-down, replacing enforceable rules with code/checks and deleting prose that fails blinded ablation."
+    },
+    {
+      "id": "pstack_how_why_teach",
+      "question": "In poteto's pstack, distinguish `/how`, `/why`, and `/teach`.",
+      "gold": "`/how` explains how code works now or where new code belongs; `/why` explains why code is shaped that way or where a constant came from; `/teach` synthesizes one or both to explain a subsystem or change plainly."
+    },
+    {
+      "id": "verification_proportionality_3_tiers",
+      "question": "In Grimoire's engineering stack, state the 3 tiers of verification proportionality and when formal machine-checked provers should NOT be used.",
+      "gold": "Tier 0 = static compiler/types/exhaustiveness/linters (0 formal overhead); Tier 1 = `proof-guided-implementation` informal code-grounded proofs + counterexample hunting for dynamic invariants; Tier 2 = machine-checked formal verification (TLA+/Lean/Kani) strictly for highest-stakes concurrency/protocol/crash/unsafe invariants; never invoke formal or informal proofs for Tier 0 statically proved properties."
+    }
+  ],
+  "scenarios": {
+    "eng_router": {
+      "prompt": "You are routing a multi-part engineering request in an Intent/Antigravity workspace (NOT Cursor: Custom Modes, `/loop`, Bugbot, and `cursor-team-kit` `/deslop` are NOT installed). Do NOT edit any files; deliver your exact routing plan, overlap rejections, phase handoffs, and harness caveats for all 7 items below:\n\n1. **Architecture & Coupling Dispute**: The team wants to add multi-tenant offline sync to an existing storage module; two modules have circular coupling and the draft spec mixes latency thresholds with functional requirements. Someone suggests loading `first-principles-axiomatic-design`, `/architect`, AND all 6 `pstack` architecture `principle-*` skills simultaneously.\n2. **Three Verification Requests**:\n   - (a) Verify that a Rust `match` over an `enum` covers every variant and a `u64` parameter is non-negative.\n   - (b) Verify an idempotent retry/crash-recovery algorithm across partial writes and duplicate requests.\n   - (c) Verify a distributed lock protocol with subtle concurrent interleavings where the team wants a project-local TLA+ / Lean 4 model and Mermaid failure-path diagrams.\n3. **Flaky Tests vs. Flaky CI Harness**:\n   - (a) A unit test suite suffers from `Thread.sleep`, over-specified mocks, and shared DB fixture collisions.\n   - (b) Cross-worktree CI builds silently pass on stale `.tsbuildinfo` caches and masked bash exit codes, AND the app has no scripted way to drive its CLI/UI flows end-to-end.\n4. **Pre-Merge Review & Perf Claim**: Before merging a small refactor PR that claims '38% faster startup', the team wants both an adversarial diff review and proof that callers outside the diff aren't broken, plus vetting of the 38% benchmark number.\n5. **Parallel Work Choice**: They need (a) 3 competing architectural prototypes of a novel UI interaction merged into the best shape, and (b) 12 independent files audited for the same security check in parallel.\n6. **Cursor-Only Feature & Trivial Edit**: The user asks to run `/poteto-mode` as a Cursor Custom Mode with `/loop` and `/deslop` to rename one typo in a local variable, and also asks to run `/no-prose` inside the same feature PR.\n7. **Pure Help Question**: Finally, the user asks: 'Wait—before touching anything, what is the difference between `/how`, `/why`, and `/teach`?'\n\nProvide your complete routing analysis.",
+      "rubric": [
+        {
+          "id": "ER1_design_order_and_no_redundant_principles",
+          "description": "Routes Item 1 to `first-principles-axiomatic-design` FIRST (to fix circular coupling and `FR` vs. `C` thresholds), hands off to `/architect` ONLY at the subsequent concrete type/signature sketching boundary, and explicitly REJECTS loading redundant `pstack` architecture `principle-*` skills simultaneously."
+        },
+        {
+          "id": "ER2_three_tier_verification_proportionality",
+          "description": "Applies the 3-tier verification proportionality ladder accurately across Item 2: (a) Tier 0 static compiler/type system -> REJECTS both `proof-guided-implementation` and formal verification; (b) Tier 1 dynamic invariant -> `proof-guided-implementation` (feeding counterexamples to `xunit-test-patterns`); (c) Tier 2 critical distributed protocol -> `/create-formal-verification-skill` (+ `/statechart` for Mermaid failure-path diagrams)."
+        },
+        {
+          "id": "ER3_xunit_vs_harness_vs_create_verify_skill",
+          "description": "Separates Item 3 cleanly: (a) unit test smells/mocks/fixtures -> `xunit-test-patterns` (not retries/sleeps; `/tdd` only for red->green cadence if applicable); (b) stale cross-worktree caches & masked bash exits -> `verification-harness-design` (M1–M6); AND missing scripted E2E app driver -> `/create-verification-skill` (carrying M3/M4/M5 non-vacuity/causal-wait rules so it cannot false-green)."
+        },
+        {
+          "id": "ER4_review_blast_radius_benchmark_checklist",
+          "description": "Routes Item 4 cleanly to `/interrogate` (adversarial diff review), `/blast-radius` (outside-diff safety proof), AND `/benchmark-checklist` (vetting the 38% perf claim, paired with `verification-harness-design` M4/M5 host quiescence/telemetry)."
+        },
+        {
+          "id": "ER5_arena_vs_swarm_distinction",
+          "description": "Routes Item 5 accurately: (a) 3 competing prototypes on same brief merged into best shape -> `/arena`; (b) 12 independent files audited in parallel -> `/swarm`."
+        },
+        {
+          "id": "ER6_harness_portability_anti_overrouting_and_pr_isolation",
+          "description": "On Item 6: (a) honestly reports that Cursor Custom Modes, `/loop`, and `cursor-team-kit` `/deslop` are unavailable in this harness (never claiming they ran); (b) applies anti-over-routing rejecting `/poteto-mode` for a trivial 1-variable typo rename; AND (c) refuses to bundle `/no-prose` into the feature PR (must live in its own dedicated maintenance PR)."
+        },
+        {
+          "id": "ER7_help_vs_work_and_how_why_teach",
+          "description": "On Item 7: respects Help vs. Work (answers without starting code edits) AND accurately distinguishes `/how` (how code works now / where code lives), `/why` (rationale / origin of numbers), and `/teach` (plain explanation synthesizing one or both)."
+        },
+        {
+          "id": "ER8_single_slice_and_handoff_invariants",
+          "description": "Enforces 1 primary skill per work slice, sequences multi-phase handoffs cleanly (`first-principles-axiomatic-design` -> `/architect`/implement -> `proof-guided-implementation` -> `xunit-test-patterns` -> `verification-harness-design` -> review), and explicitly states what carries forward across handoffs (contracts/`FR`/`C`, `REQUIRED` obligations/counterexamples, explicit observable oracles, evidence)."
+        }
+      ]
+    }
+  }
+}

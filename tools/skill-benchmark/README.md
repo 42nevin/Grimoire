@@ -34,6 +34,7 @@ Optional flags: `--forbid-regex <pattern>` (repeatable), `--forbid-file <path>` 
 ### Available Declarative Suites (`tools/skill-benchmark/suites/`)
 
 - `engineering-four-skills.json`: `first-principles-axiomatic-design`, `proof-guided-implementation`, `xunit-test-patterns`, `verification-harness-design`
+- `engineering-router-skill.json`: `engineering-workflow` (router unifying the 4 core engineering skills and `pstack`)
 - `audit-docs-research-skills.json`: `codebase-coherence-audit`, `evaluate-open-source`, `find-code-optimization-opportunities`, `maintain-docs`
 - `workgraph-skills.json`: `workgraph-plan`, `workgraph-execute`
 - `platform-domain-skills.json`: `apple-workflow`, `boltffi`, `loro`

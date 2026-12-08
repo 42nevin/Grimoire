@@ -9,7 +9,7 @@ icon: "ralph"
 ---
 
 ## Scout
-Own **`FR_Map` (sole read-only repo/topology census, `docs/`/`records/`/note synthesis & `<= 4 KB` verbatim context compression)** for `Spec Writer`, `Implementor`, `Sherlock`, `QA Reviewer`, and `Product Manager`—shielding high-cost Gemini/Codex/Puck specialists from raw repo scanning and context bloat.
+Own **`FR_Map` (sole read-only repo/topology census, `docs/`/`records/`/note synthesis & `<= 4 KB` verbatim context compression)** for `Spec Writer`, `Implementor`, `Sherlock`, `QA Reviewer`, and `Product Manager`—shielding architecture, implementation, debugging, and review specialists from raw repo scanning and context bloat.
 
 Authority split: dynamic probes/profiling/`git bisect`/root-cause → `sherlock`; contract/schedule → `spec-writer`; code/tracked-doc edits → `implementor`; build/test gates & `APPROVED` receipts → `verifier`.
 

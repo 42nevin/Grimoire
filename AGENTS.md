@@ -16,4 +16,8 @@ Treat every optimization as an empirical, evidence-based experiment rather than 
 
 ## Extending & Verifying Changes
 
-Benchmark data stays decoupled from runner code: add or update declarative suites under `tools/skill-benchmark/suites/` (see [suites/engineering-four-skills.json](tools/skill-benchmark/suites/engineering-four-skills.json) and [tools/skill-benchmark/README.md](tools/skill-benchmark/README.md)) rather than hardcoding skills into the workflow script. Before committing edits to any skill, run `benchmark.py audit` against its suite and confirm zero hygiene or cross-link errors; for substantial rewrites or compression passes, run the empirical workflow to verify parity or improvement against the prior git baseline.
+Benchmark data stays decoupled from runner code: add or update declarative suites under `tools/skill-benchmark/suites/` (see [suites/engineering-four-skills.json](tools/skill-benchmark/suites/engineering-four-skills.json) and [tools/skill-benchmark/README.md](tools/skill-benchmark/README.md)) rather than hardcoding skills into the workflow script. Before committing edits to any skill or specialist, run `benchmark.py audit` / `audit-specialists` and confirm zero hygiene or cross-link errors; for substantial rewrites or compression passes, run the empirical workflow to verify parity or improvement against the prior git baseline.
+
+## Local Deployment (`tools/deploy_local.py`)
+
+Keep your stable `main` checkout as the local Single Source of Truth for both `skills/` (indexed directly by `meta_skill` / `ms` without intermediate copies) and `specialists/` (synced with `~/.intent/specialists/`). After landing verified changes on `main`, run `python3 tools/deploy_local.py deploy` to run the offline audit gate, sync specialists, and refresh the `ms` index (`check` verifies sync/dedup state; `pull-specialists` pulls local specialist edits back into the repo and audits them).

@@ -112,6 +112,11 @@ test("MCP server exposes handoff tools and preserves the manual workflow over MC
 
   try {
     const listedTools = await client.listTools();
+    assert.deepEqual(
+      listedTools.tools.filter((tool) => tool.annotations?.destructiveHint !== false).map((tool) => tool.name),
+      [],
+      "Every bridge tool must explicitly advertise destructiveHint: false via tools/list",
+    );
     const names = listedTools.tools.map((t) => t.name).sort();
     assert.deepEqual(names, [
       "claim_handoff",

@@ -88,6 +88,12 @@ export function createBridgeServer(service: HandoffBridgeService): McpServer {
     {
       description:
         "Atomically claim one exact handoff. Stop if claimed is false; use the returned token for every write.",
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
       inputSchema: {
         noteId: z.string().trim().min(1).max(128),
         takeoverStale: z.boolean().optional(),
@@ -106,6 +112,12 @@ export function createBridgeServer(service: HandoffBridgeService): McpServer {
     {
       description:
         "Atomically claim the oldest available handoff in scope. Explicit opt-in required for stale takeover.",
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
       inputSchema: { ...scope, takeoverStale: z.boolean().optional() },
     },
     async (input) => {

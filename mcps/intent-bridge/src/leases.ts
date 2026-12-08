@@ -7,6 +7,7 @@ const revision = z.number().int().nonnegative().safe();
 const sha256 = z.string().regex(/^[0-9a-f]{64}$/);
 const reportState = z.discriminatedUnion("state", [
   z.object({ state: z.literal("none") }),
+  z.object({ state: z.literal("legacy_unhashed_present") }),
   z.object({ state: z.literal("appending_uncertain"), sha256 }),
   z.object({ state: z.literal("confirmed"), sha256 }),
 ]);
@@ -39,6 +40,7 @@ const legacyAttempt = identity.extend({
 const base = legacyAttempt.extend({
   schemaVersion: z.literal(2),
   attempt: revision.min(1),
+  legacyV1: z.literal(true).optional(),
   notification,
   reportState: reportState.default({ state: "none" }),
   confirmedReportHashes: z.array(sha256).max(1).optional(),
@@ -53,7 +55,10 @@ const paused = base.extend({
   pausedRev: revision,
   pauseReason: z.string().min(1),
 });
-const finished = base.extend({ concurrentIntentEditWarning: finishWarning.optional() });
+const finished = base.extend({
+  settledRev: revision.nullable().default(null),
+  concurrentIntentEditWarning: finishWarning.optional(),
+});
 const settledBlocked = finished.extend({ phase: z.literal("settled_blocked") });
 const settledComplete = finished.extend({ phase: z.literal("settled_complete") });
 const confirmed = z.discriminatedUnion("phase", [active, paused, settledBlocked, settledComplete]);
@@ -82,6 +87,23 @@ export function unresolved(lease: Lease | null): lease is Extract<Lease, {
   phase: "reserving" | "uncertain_claim";
 }> {
   return lease?.phase === "reserving" || lease?.phase === "uncertain_claim";
+}
+
+export function unresolvedMutation(lease: Lease | null):
+  "claim_outcome_uncertain" | "report_outcome_uncertain" | "status_outcome_uncertain" | null {
+  if (!lease) return null;
+  switch (lease.phase) {
+    case "reserving":
+    case "uncertain_claim":
+      return "claim_outcome_uncertain";
+    case "active":
+      if (lease.finishPending !== undefined) return "status_outcome_uncertain";
+      // Fall through to the append fence shared by confirmed phases.
+    case "paused_prerequisite":
+    case "settled_blocked":
+    case "settled_complete":
+      return lease.reportState.state === "appending_uncertain" ? "report_outcome_uncertain" : null;
+  }
 }
 
 const reportHashes = (attempt: ConfirmedLease): string[] =>
@@ -149,7 +171,7 @@ export class LeaseFile {
     if (legacyVersion.safeParse(raw).success) {
       lease = {
         ...legacyAttempt.parse(raw),
-        schemaVersion: 2, attempt: 1, phase: "active",
+        schemaVersion: 2, attempt: 1, phase: "active", legacyV1: true,
         notification: notification.parse(raw), reportState: { state: "none" },
       };
     } else {
@@ -180,6 +202,12 @@ export class LeaseFile {
   }
   async forget() {
     await unlink(this.path + ".json");
+    const dir = await open(this.dir, "r");
+    try {
+      await dir.sync();
+    } finally {
+      await dir.close();
+    }
   }
 
   async locked<T>(action: () => Promise<T>): Promise<T> {

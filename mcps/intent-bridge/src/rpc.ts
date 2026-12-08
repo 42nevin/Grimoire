@@ -1,4 +1,4 @@
-import { execFile as nodeExecFile, type ExecFileOptions } from "node:child_process";
+import { execFile as nodeExecFile, type ChildProcess, type ExecFileException, type ExecFileOptions } from "node:child_process";
 import type { BridgeConfig } from "./config.js";
 
 /** Hard allowlist of Intent JSON-RPC methods reachable through intent-bridge. */
@@ -35,6 +35,17 @@ export class IntentdUnavailableError extends Error {
   }
 }
 
+export class IntentdPreSpawnError extends IntentdUnavailableError {
+  readonly definiteNoSubmission = true;
+  constructor(message: string, cause: Error) {
+    super(message);
+    this.name = "IntentdPreSpawnError";
+    this.cause = cause;
+  }
+}
+
+const UV_SPAWN_CODES: ReadonlySet<string> = new Set(["ENOENT", "ENOTDIR", "ENOEXEC", "EACCES"]);
+
 /** Raised when intentd returns a structured JSON-RPC error envelope. */
 export class IntentdRpcError extends Error {
   readonly code: number;
@@ -62,7 +73,7 @@ export type ExecFileFn = (
   args: readonly string[],
   options: ExecFileOptions,
   callback: (error: Error | null, stdout: string, stderr: string) => void,
-) => void;
+) => ChildProcess | void;
 
 /** Assert fail-closed that `method` belongs to ALLOWED_RPC_METHODS. */
 export function assertAllowedRpcMethod(
@@ -147,7 +158,8 @@ export class IntentdCliClient implements IntentdClient {
     }
 
     return new Promise<T>((resolve, reject) => {
-      this.execFileFn(
+      let spawned = false;
+      const child = this.execFileFn(
         this.config.intentdBin,
         args,
         {
@@ -158,14 +170,16 @@ export class IntentdCliClient implements IntentdClient {
         },
         (error, stdout, stderr) => {
           if (error) {
-            const nodeErr = error as NodeJS.ErrnoException & {
-              killed?: boolean;
-              signal?: string;
-            };
-            if (nodeErr.code === "ENOENT") {
+            const nodeErr = error as ExecFileException & { syscall?: string; spawned?: boolean };
+            if (!spawned && nodeErr.spawned !== true && !nodeErr.killed && nodeErr.signal == null &&
+                stdout === "" && stderr === "" && typeof nodeErr.code === "string" && UV_SPAWN_CODES.has(nodeErr.code) &&
+                (nodeErr.syscall === undefined || nodeErr.syscall.startsWith("spawn"))) {
               reject(
-                new IntentdUnavailableError(
-                  `Intent CLI binary not found at '${this.config.intentdBin}'. Set INTENTD_BIN to the intentd executable path.`,
+                new IntentdPreSpawnError(
+                  nodeErr.code === "ENOENT"
+                    ? `Intent CLI binary not found at '${this.config.intentdBin}'. Set INTENTD_BIN to the intentd executable path.`
+                    : `Intent CLI could not start (${nodeErr.code}); check its executable path and permissions.`,
+                  error,
                 ),
               );
               return;
@@ -179,7 +193,8 @@ export class IntentdCliClient implements IntentdClient {
               return;
             }
 
-            const rpcErr = tryParseRpcErrorFromStderr(stderr);
+            const rpcErr = nodeErr.signal == null && typeof nodeErr.code === "number"
+              ? tryParseRpcErrorFromStderr(stderr) : null;
             if (rpcErr) {
               reject(rpcErr);
               return;
@@ -219,6 +234,10 @@ export class IntentdCliClient implements IntentdClient {
           }
         },
       );
+      if (child) {
+        spawned = child.pid !== undefined;
+        child.once("spawn", () => { spawned = true; });
+      }
     });
   }
 }

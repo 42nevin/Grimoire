@@ -254,3 +254,51 @@ test("quiesced CLI recovery requires explicit attestations before a marker-free 
   assert.equal((await note()).content.split("Verified.").length - 1, 1);
   assert.equal(await readFile(join(f.dir, "writes"), "utf8"), "in_progress\ncomplete\n");
 });
+
+test("cutover: CLI confirmation is one-shot and cannot clear an unsettled write", { timeout: 10_000 }, async (t) => {
+  const f = await fixture(t);
+  const notePath = join(f.dir, "note.json");
+  const key = createHash("sha256").update(JSON.stringify([workspaceId, noteId])).digest("hex");
+  const leasePath = join(f.policy.leaseDir, key + ".json");
+  const token = "11111111-1111-4111-8111-111111111111";
+  const legacy = {
+    noteId, workspaceId, claimToken: token, claimedRev: 2, status: "ready",
+    claimedAt: new Date().toISOString(), leaseExpiresAt: new Date(Date.now() + 60_000).toISOString(),
+  };
+  const record = { ...legacy, schemaVersion: 2, attempt: 1, legacyV1: true, phase: "active",
+    notification: { status: "ready" }, reportState: { state: "none" } };
+  const note = JSON.parse(await readFile(notePath, "utf8"));
+  note.content += `\n\n<!-- intent-bridge-claim: ${token} -->\n`;
+  note.rev = 4;
+  const writeStatus = async (status) => {
+    note.metadata.task.status = status;
+    await writeFile(notePath, JSON.stringify(note));
+  };
+  const confirm = (...options) => exec(process.execPath, [
+    entry, "reconcile", "--note", noteId, "--callers-stopped", "--confirm-legacy-settled", ...options,
+  ], { env: f.env, timeout: 3_000 });
+  await mkdir(f.policy.leaseDir);
+  await writeStatus("complete");
+  const pending = { ...record, finishPending: { status: "complete", expectedRev: 4 } };
+  await writeFile(leasePath, JSON.stringify(pending));
+  await assert.rejects(confirm(), { stderr: /status_outcome_uncertain/ });
+  assert.deepEqual(JSON.parse(await readFile(leasePath, "utf8")), pending);
+  const appending = { ...record, reportState: { state: "appending_uncertain", sha256: "a".repeat(64) } };
+  await writeFile(leasePath, JSON.stringify(appending));
+  await assert.rejects(confirm(), { stderr: /report_outcome_uncertain/ });
+  assert.deepEqual(JSON.parse(await readFile(leasePath, "utf8")), appending);
+  await writeFile(leasePath, JSON.stringify({ ...legacy, status: "sending" }));
+  await assert.rejects(confirm(), { stderr: /legacy_v1_terminal_notify_unproven/ });
+  await writeFile(leasePath, JSON.stringify(legacy));
+  await writeStatus("cancelled");
+  await assert.rejects(confirm(), { stderr: /legacy_v1_terminal_notify_unproven/ });
+  assert.deepEqual(JSON.parse(await readFile(leasePath, "utf8")), legacy);
+  await writeStatus("blocked");
+  assert.equal(JSON.parse((await confirm()).stdout).outcome, "legacy_settled_confirmed");
+  const settled = JSON.parse(await readFile(leasePath, "utf8"));
+  assert.equal(settled.phase, "settled_blocked");
+  assert.equal(settled.settledRev, 4);
+  await assert.rejects(confirm(), { stderr: /legacy_v1_terminal_notify_unproven/ });
+  assert.deepEqual(JSON.parse(await readFile(leasePath, "utf8")), settled);
+  await assert.rejects(readFile(join(f.dir, "writes")), { code: "ENOENT" });
+});

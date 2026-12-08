@@ -19,16 +19,21 @@ async function main(): Promise<void> {
         note: { type: "string" },
         "callers-stopped": { type: "boolean" },
         "daemon-restarted": { type: "boolean" },
+        "confirm-legacy-settled": { type: "boolean" },
+        "allow-without-report": { type: "boolean" },
       },
     });
+    const confirm = values["confirm-legacy-settled"] === true;
     if ((command !== "unlock" && command !== "reconcile") ||
         !values.note || !values["callers-stopped"] ||
-        (command === "unlock" && values["daemon-restarted"])) {
-      throw Error("Stop all bridge callers, then use: intent-bridge unlock|reconcile --note <id> --callers-stopped [--daemon-restarted (reconcile only)]");
+        (command === "unlock" && (values["daemon-restarted"] || confirm)) ||
+        (values["allow-without-report"] && !confirm) || (confirm && values["daemon-restarted"])) {
+      throw Error("Stop all bridge callers, then use: intent-bridge unlock|reconcile --note <id> --callers-stopped [--daemon-restarted | --confirm-legacy-settled [--allow-without-report] (reconcile only)]");
     }
     const result = command === "unlock"
       ? await service.unlockHandoff(values.note)
-      : await service.reconcileHandoff(values.note, values["daemon-restarted"] === true);
+      : await service.reconcileHandoff(values.note, values["daemon-restarted"] === true,
+        confirm ? { allowWithoutReport: values["allow-without-report"] === true } : undefined);
     process.stdout.write(JSON.stringify(result) + "\n");
     return;
   }

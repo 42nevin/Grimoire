@@ -1,4 +1,8 @@
 import test from "node:test";
+import { ChildProcess } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import assert from "node:assert/strict";
 import { loadConfig as loadPolicy } from "../src/config.js";
 import { loadConfig, policyFixture } from "./config.js";
@@ -6,6 +10,7 @@ import {
   ALLOWED_RPC_METHODS,
   DisallowedRpcMethodError,
   IntentdCliClient,
+  IntentdPreSpawnError,
   IntentdRpcError,
   IntentdUnavailableError,
   assertAllowedRpcMethod,
@@ -236,4 +241,45 @@ test("IntentdCliClient reports IntentdUnavailableError on daemon down, ENOENT, a
     (err: unknown) =>
       err instanceof IntentdUnavailableError && err.message.includes("timed out"),
   );
+});
+
+test("pre-spawn: real absent executable is definite no-submission", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "bridge-pre-spawn-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const client = new IntentdCliClient(loadConfig({ intentdBin: join(dir, "missing") }));
+  await assert.rejects(client.call("workspace.list"), err =>
+    err instanceof IntentdPreSpawnError && err.definiteNoSubmission);
+});
+
+test("pre-spawn: only the clean uv_spawn signature is definite", async () => {
+  for (const code of ["ENOENT", "ENOTDIR", "ENOEXEC", "EACCES"]) {
+    const client = new IntentdCliClient(loadConfig({}), (_file, _args, _opts, callback) =>
+      callback(Object.assign(Error("spawn failed"), { code, syscall: "spawn /fixture" }), "", ""));
+    await assert.rejects(client.call("workspace.list"), IntentdPreSpawnError);
+  }
+  const rpcRefusal = '{"code":-32601,"message":"not submitted"}';
+  const outcomes = [
+    { syscall: "read" },
+    { spawned: true },
+    { killed: true },
+    { signal: "SIGKILL" },
+    { stdout: "{}" },
+    { stderr: " " },
+    { code: "ERR_CHILD_PROCESS_STDIO_MAXBUFFER", stderr: rpcRefusal },
+    { code: 2 },
+    { code: 2, signal: "SIGKILL", stderr: rpcRefusal },
+    { spawnEvent: true },
+  ];
+  for (const { stdout = "", stderr = "", spawnEvent, ...details } of outcomes) {
+    const client = new IntentdCliClient(loadConfig({}), (_file, _args, _opts, callback) => {
+      const child = new ChildProcess();
+      queueMicrotask(() => {
+        if (spawnEvent) child.emit("spawn");
+        callback(Object.assign(Error("transport failed"), { code: "ENOENT", ...details }), stdout, stderr);
+      });
+      return child;
+    });
+    await assert.rejects(client.call("workspace.list"), err =>
+      err instanceof Error && !(err instanceof IntentdPreSpawnError || err instanceof IntentdRpcError));
+  }
 });

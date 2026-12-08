@@ -305,12 +305,21 @@ function framedReport(content: string, token: string, footerIndex: number) {
   return { headingIndex: heading.index, payload };
 }
 
-export function legacyReportHash(content: string, token: string): string | null {
-  const normalized = content.replace(/\r\n/g, "\n");
-  const footer = "\n" + claimMarker(token) + "\n";
-  const index = (normalized + "\n").indexOf(footer);
-  const frame = index < 0 ? null : framedReport(normalized, token, index);
-  return frame ? reportHash(canonicalReport(frame.payload, Infinity)) : null;
+export function claimReportEvidence(content: string, token: string) {
+  const normalized = `\n${content.replace(/\r\n/g, "\n")}\n`;
+  const prefix = `\n<!-- intent-bridge-claim: ${token}`;
+  const unhashed = normalized.indexOf(prefix + " -->\n");
+  const hashed = normalized.indexOf(prefix + " sha256:");
+  if (unhashed < 0 && hashed < 0) return null;
+  if (unhashed >= 0 && hashed >= 0) return { state: "unverifiable" as const };
+  const index = hashed >= 0 ? hashed : unhashed;
+  const frame = framedReport(normalized, token, index);
+  if (frame) {
+    const sha256 = reportHash(canonicalReport(frame.payload, Infinity));
+    if (hashed < 0 || normalized.startsWith(`\n${claimMarker(token, sha256)}\n`, index))
+      return { state: "confirmed" as const, sha256 };
+  }
+  return hashed < 0 ? { state: "legacy_unhashed_present" as const } : { state: "unverifiable" as const };
 }
 
 export function peelClaimReport(content: string): string | null {

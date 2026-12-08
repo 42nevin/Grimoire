@@ -1567,3 +1567,72 @@ test("cutover: an applied but unacknowledged v1-origin finish still needs daemon
   assert.deepEqual(await f.file.read(), fenced);
   assert.equal(f.countMutations(), 1);
 });
+
+for (const plain of [true, false]) {
+  test(`claim read boundary: no-spawn ${plain ? "before promotion rolls back" : "after acknowledged write stays fenced"}`, async () => {
+    const f = await settlementFixture(), worker = f.service();
+    await worker.settleHandoff(f.args);
+    const prior = await f.file.read();
+    assert.ok(prior?.phase === "settled_complete" && prior.notification.status === "notified");
+    f.editStatus("not_started");
+    if (plain) f.note.metadata = {};
+    const reopenedRev = f.note.rev;
+    const effects = f.countMutations();
+
+    let updateReply: "not_task" | "acknowledged" | undefined;
+    const statusTrace: string[] = [];
+    const broken = new IntentdCliClient(f.config, (_file, args, _opts, callback) => {
+      const [verb, method, option, raw] = args;
+      assert.equal(verb, "call");
+      assert.equal(option, "--params");
+      const params = JSON.parse(raw!);
+      if (method === "task.updateNoteStatus" || method === "task.markAsTask" ||
+          (method === "note.get" && updateReply !== undefined)) {
+        statusTrace.push(method);
+        assert.equal(params.workspaceId, f.workspaceId);
+        assert.equal(params.noteId, f.noteId);
+      }
+      if (method === "note.get" && updateReply !== undefined) {
+        callback(Object.assign(Error("missing process"), { code: "ENOENT", syscall: "spawn" }), "", "");
+        return;
+      }
+      void f.client.call(method as AllowedRpcMethod, params).then(
+        result => {
+          if (method === "task.updateNoteStatus") updateReply = "acknowledged";
+          callback(null, JSON.stringify(result), "");
+        },
+        (err: IntentdRpcError) => {
+          if (method === "task.updateNoteStatus" && err.code === -32603 &&
+              err.rpcMessage === "Note is not a task. Use markAsTask() first.") updateReply = "not_task";
+          callback(Object.assign(Error("RPC failed"), { code: 1 }), "",
+            JSON.stringify({ code: err.code, message: err.rpcMessage, data: err.data }));
+        },
+      );
+    });
+    await assert.rejects(f.service(broken).claimHandoff(f.args),
+      plain ? /CLI binary not found/ : /claim_outcome_uncertain/);
+    assert.deepEqual(statusTrace, ["task.updateNoteStatus", "note.get"]);
+    assert.equal(f.countMutations(), effects + 1);
+    const after = await f.file.read();
+    if (plain) {
+      assert.equal(updateReply, "not_task");
+      assert.equal(f.note.rev, reopenedRev);
+      assert.deepEqual(f.note.metadata, {});
+      assert.deepEqual(after, prior);
+      const retry = await worker.claimHandoff(f.args);
+      assert.ok(retry.claimed && retry.claimToken !== f.args.claimToken);
+      assert.equal(f.status(), "in_progress");
+      assert.deepEqual(f.calls.slice(-3).map(c => c.method), ["note.get", "task.markAsTask", "note.get"]);
+    } else {
+      assert.equal(updateReply, "acknowledged");
+      assert.equal(f.status(), "in_progress");
+      assert.equal(f.note.rev, Number(reopenedRev) + 1);
+      assert.ok(after?.phase === "uncertain_claim" && after.acknowledged);
+      assert.deepEqual(after.previous, prior);
+      assert.deepEqual(await worker.claimHandoff({ ...f.args, takeoverStale: true }),
+        { claimed: false, reason: "claim_outcome_uncertain" });
+      assert.deepEqual(await f.file.read(), after);
+      assert.equal(f.countMutations(), effects + 1);
+    }
+  });
+}

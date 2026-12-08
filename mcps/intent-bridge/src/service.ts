@@ -964,7 +964,11 @@ export class HandoffBridgeService {
       const notTask = "Note is not a task. Use markAsTask() first.";
       if (err instanceof IntentdRpcError && err.code === -32603 &&
           (err.data ?? err.rpcMessage) === notTask) {
-        const live = await this.tryGetActiveHandoffNote(workspace, note.id);
+        const live = await this.tryGetActiveHandoffNote(workspace, note.id).catch((readError: unknown) => {
+          if (readError instanceof IntentdPreSpawnError)
+            throw new DefiniteStatusRefusal(readError.message, { cause: readError });
+          throw readError;
+        });
         if (!live || getEffectiveStatus(live.note) !== getEffectiveStatus(note) ||
             isHeldOrClosed(getEffectiveStatus(live.note)) || live.note.rev !== note.rev)
           throw new DefiniteStatusRefusal("Intent changed before task promotion; no status was written.");

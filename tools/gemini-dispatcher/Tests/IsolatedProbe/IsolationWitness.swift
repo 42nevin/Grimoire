@@ -248,3 +248,262 @@ func runIsolatedProbeTests() throws {
     "positive fake probe uses only isolated directory")
   print("Isolated probe witnesses passed: mode fence, private path/ownership checks, same-path wrong FD, drift and positive no-Send adapter.")
 }
+
+func runSharedIsolationReplays() throws {
+  let fm = FileManager.default
+  let scratch = fm.temporaryDirectory.appendingPathComponent("shared-isolation-" + UUID().uuidString).path
+  let emptyPolicy = Data("{\"schemaVersion\":1,\"workspaceScope\":{\"mode\":\"allowlist\",\"workspaceIds\":[]}}".utf8)
+  let config = "/.config/intent-bridge/config.json"
+  let state = "/Library/Application Support/gemini-dispatcher"
+  let lock = state + "/dispatcher.lock"
+  let ledger = state + "/state.json"
+  let ledgerBytes = Data("{\"schemaVersion\":1,\"attempts\":[]}".utf8)
+  var total = 0, failures = 0
+
+  func mkdir(_ path: String) throws {
+    try fm.createDirectory(atPath: path, withIntermediateDirectories: false,
+      attributes: [.posixPermissions: 0o700])
+  }
+  func privateFile(_ path: String, _ data: Data) throws {
+    try data.write(to: URL(fileURLWithPath: path))
+    guard chmod(path, 0o600) == 0 else { throw Failure("fixture file was not made private") }
+  }
+  func policyRoot(_ path: String) throws {
+    try mkdir(path + "/.config")
+    try mkdir(path + "/.config/intent-bridge")
+    try privateFile(path + config, emptyPolicy)
+  }
+  func stateRoot(_ path: String) throws {
+    try mkdir(path + "/Library")
+    try mkdir(path + "/Library/Application Support")
+    try mkdir(path + state)
+  }
+  func fingerprint(_ path: String) throws -> [String: Data] {
+    var output: [String: Data] = [:]
+    for name in try fm.contentsOfDirectory(atPath: path).sorted() {
+      let full = path + "/" + name
+      var info = stat()
+      guard lstat(full, &info) == 0 else { throw Failure("could not snapshot mock login home") }
+      switch info.st_mode & S_IFMT {
+      case S_IFLNK:
+        output[name] = Data(try fm.destinationOfSymbolicLink(atPath: full).utf8)
+      case S_IFDIR:
+        output[name + "/"] = Data()
+        for (leaf, data) in try fingerprint(full) { output[name + "/" + leaf] = data }
+      case S_IFREG:
+        output[name] = try Data(contentsOf: URL(fileURLWithPath: full))
+      default:
+        throw Failure("unexpected entry in mock login snapshot")
+      }
+    }
+    return output
+  }
+  func availableLock(_ path: String) throws -> Bool {
+    let fd = open(path, O_RDWR | O_NOFOLLOW | O_CLOEXEC)
+    guard fd >= 0 else { throw Failure("could not open independent mock login lock") }
+    defer { close(fd) }
+    if flock(fd, LOCK_EX | LOCK_NB) == 0 { return true }
+    guard errno == EWOULDBLOCK else { throw Failure("unexpected mock login lock error") }
+    return false
+  }
+
+  struct Observation {
+    var error: String?
+    var policyReads = 0, lockCalls = 0, stateReads = 0
+    var witnesses = 0, diagnostics = 0
+    var loginLockAvailable: Bool?
+  }
+  func observe(_ directory: String, homes: [String], loginLock: String? = nil,
+    probe: Bool = false, isolated: Bool = true,
+    configFD: (Int32) throws -> Int32 = { $0 }, stateFD: (Int32) throws -> Int32 = { $0 }
+  ) throws -> Observation {
+    var o = Observation()
+    let args = (probe ? ["--probe-folders", "--target-folder", "/fixture"] : ["--validate-config"])
+      + (isolated ? ["--isolated-home", directory] : [])
+    func witnessed(_ data: Data) { o.witnesses += 1 }
+    func diagnostic(_ path: String?) throws {
+      o.diagnostics += 1
+      if let loginLock { o.loginLockAvailable = try availableLock(loginLock) }
+    }
+    do {
+      #if ISOLATION_SHARED_BASELINE
+      try runDispatcherCLI(args, env: ["HOME": directory], loginHomes: { homes },
+        configConsumerFD: configFD, stateConsumerFD: stateFD,
+        writeWitness: witnessed, folderDiagnostic: diagnostic)
+      #else
+      let io = IsolatedFileIO(read: { fd, kind in
+        switch kind {
+        case .policy: o.policyReads += 1
+        case .state: o.stateReads += 1
+        }
+        return try IsolatedFileIO.system.read(fd, kind)
+      }, lock: { fd in
+        o.lockCalls += 1
+        return IsolatedFileIO.system.lock(fd)
+      })
+      try runDispatcherCLI(args, env: ["HOME": directory], loginHomes: { homes },
+        configConsumerFD: configFD, stateConsumerFD: stateFD, fileIO: io, writeWitness: witnessed, folderDiagnostic: diagnostic)
+      #endif
+    } catch { o.error = String(describing: error) }
+    return o
+  }
+  func result(_ label: String, _ passed: Bool, evidence: String) {
+    print("\(passed ? "PASS" : "FAIL") \(label): \(evidence)")
+    total += 1
+    if !passed { failures += 1 }
+  }
+  func runBoundary(_ label: String, directory: String, homes: [String], protectedTree: String?,
+    shouldRefuse: Bool
+  ) throws {
+    var roots = homes
+    if let protectedTree { roots.append(protectedTree) }
+    let before = try roots.map(fingerprint)
+    let o = try observe(directory, homes: homes, probe: true)
+    let same = try before == roots.map(fingerprint)
+    let accepted = o.error == nil && o.witnesses == 1 && o.diagnostics == 1
+    let refused = o.error?.hasPrefix("ISOLATED_HOME_INVALID") == true && o.policyReads == 0
+      && o.lockCalls == 0 && o.stateReads == 0 && o.witnesses == 0 && o.diagnostics == 0
+    result(label, same && (shouldRefuse ? refused : accepted),
+      evidence: "error=\(o.error ?? "none") policyReads=\(o.policyReads) flock=\(o.lockCalls) witness=\(o.witnesses) probe=\(o.diagnostics) mockUnchanged=\(same)")
+  }
+
+  try mkdir(scratch)
+  defer { try! fm.removeItem(atPath: scratch) }
+
+  for source in 0...1 {
+    for name in [".config", "Library"] {
+      for relation in ["equal", "inside", "contains", "disjoint", "absent", "indeterminate", "looping"] {
+        let fixture = scratch + "/\(source)-\(name)-\(relation)"
+        try mkdir(fixture)
+        let homes = [fixture + "/system-home", fixture + "/account-home"]
+        for home in homes { try mkdir(home) }
+        let enclosing = fixture + "/enclosing"
+        let target = enclosing + (name == "Library" ? "/Library" : "/protected")
+        try mkdir(enclosing)
+        try mkdir(target)
+        // A small mock payload makes accidental state/policy writes observable.
+        try privateFile(target + "/sentinel", Data("protected\n".utf8))
+        let entry = homes[source] + "/" + name
+        switch relation {
+        case "absent": break
+        case "indeterminate":
+          try fm.createSymbolicLink(atPath: entry, withDestinationPath: fixture + "/missing")
+        case "looping":
+          try fm.createSymbolicLink(atPath: entry, withDestinationPath: entry)
+        default:
+          try fm.createSymbolicLink(atPath: entry, withDestinationPath: target)
+        }
+        let candidate: String
+        switch relation {
+        case "equal": candidate = target
+        case "inside":
+          candidate = target + "/candidate"
+          try mkdir(candidate)
+        case "contains": candidate = enclosing
+        default:
+          candidate = fixture + "/scratch"
+          try mkdir(candidate)
+        }
+        try policyRoot(candidate)
+        // Snapshot the alias target separately; the snapshot itself never follows symlinks.
+        try runBoundary("source \(source) \(name) \(relation)", directory: candidate, homes: homes,
+          protectedTree: relation == "contains" ? enclosing : target,
+          shouldRefuse: !["disjoint", "absent"].contains(relation))
+      }
+
+      let caseFixture = scratch + "/\(source)-\(name)-alternate-volume-spelling"
+      try mkdir(caseFixture)
+      let homes = [caseFixture + "/system-home", caseFixture + "/account-home"]
+      for home in homes { try mkdir(home) }
+      let alternate = homes[source] + "/" + (name == "Library" ? "library" : ".CONFIG")
+      try mkdir(alternate)
+      try policyRoot(alternate)
+      var expectedInfo = stat(), alternateInfo = stat()
+      let intended = homes[source] + "/" + name
+      if stat(intended, &expectedInfo) == 0 {
+        guard stat(alternate, &alternateInfo) == 0,
+          expectedInfo.st_dev == alternateInfo.st_dev, expectedInfo.st_ino == alternateInfo.st_ino
+        else { throw Failure("alternate name did not identify the case-equivalent fixture") }
+        try runBoundary("source \(source) \(name) filesystem-equivalent case", directory: alternate,
+          homes: homes, protectedTree: nil, shouldRefuse: true)
+      } else {
+        guard errno == ENOENT else { throw Failure("cannot determine case behavior of the fixture volume") }
+        print("Not applicable: source \(source) \(name) case-equivalent spelling on a case-sensitive volume")
+      }
+    }
+  }
+
+  for kind in ["policy", "lock", "state"] {
+    for shared in [false, true] {
+      let fixture = scratch + "/\(kind)-\(shared)"
+      try mkdir(fixture)
+      let homes = [fixture + "/system-home", fixture + "/account-home"]
+      let candidate = fixture + "/probe"
+      for home in homes { try mkdir(home) }
+      try mkdir(candidate)
+      let login = homes[0]
+      for path in [login, candidate] {
+        try policyRoot(path)
+        try stateRoot(path)
+        try privateFile(path + lock, Data())
+        try privateFile(path + ledger, ledgerBytes)
+      }
+      let suffix = kind == "policy" ? config : kind == "lock" ? lock : ledger
+      if shared {
+        try fm.removeItem(atPath: candidate + suffix)
+        try fm.linkItem(atPath: login + suffix, toPath: candidate + suffix)
+      }
+      let before = try homes.map(fingerprint)
+      let o = try observe(candidate, homes: homes, loginLock: login + lock, probe: true)
+      let lockIsFreeAfter = try availableLock(login + lock)
+      let same = try before == homes.map(fingerprint)
+      let good = o.error == nil && o.witnesses == 1 && o.diagnostics == 1 && o.loginLockAvailable == true
+      let refused = o.error?.hasPrefix("ISOLATED_HOME_INVALID") == true && o.witnesses == 0 && o.diagnostics == 0
+        && o.stateReads == 0 && (kind != "policy" || o.policyReads == 0)
+        && (kind == "state" || o.lockCalls == 0)
+      #if ISOLATION_SHARED_BASELINE
+      let countsMatch = true
+      #else
+      let countsMatch = shared || (o.policyReads == 3 && o.lockCalls == 1 && o.stateReads == 1)
+      #endif
+      result("\(kind) \(shared ? "two names" : "one name")", same && lockIsFreeAfter
+        && countsMatch && (shared ? refused : good),
+        evidence: "error=\(o.error ?? "none") policyReads=\(o.policyReads) flock=\(o.lockCalls) stateReads=\(o.stateReads) witness=\(o.witnesses) probe=\(o.diagnostics) loginLockDuring=\(String(describing: o.loginLockAvailable)) mockUnchanged=\(same)")
+      if shared && kind == "policy" {
+        let ordinary = try observe(candidate, homes: homes, isolated: false)
+        result("ordinary shared-policy validation stays silent", ordinary.error == nil && ordinary.witnesses == 0,
+          evidence: ordinary.error ?? "accepted without witness")
+      } else if shared {
+        let ordinary = try StateStore(directory: candidate + state)
+        let ordinaryLoginLockAvailable = try availableLock(login + lock)
+        withExtendedLifetime(ordinary) {}
+        result("ordinary shared-\(kind) behavior unchanged", ordinaryLoginLockAvailable == (kind == "state"),
+          evidence: "opened ordinary state; mock login lock available=\(ordinaryLoginLockAvailable)")
+      }
+    }
+  }
+
+  for beforeRead in [true, false] {
+    let fixture = scratch + "/point-of-use-\(beforeRead)"
+    try mkdir(fixture)
+    let homes = [fixture + "/system-home", fixture + "/account-home"]
+    for home in homes { try mkdir(home) }
+    let candidate = fixture + "/probe"
+    try mkdir(candidate)
+    try policyRoot(candidate)
+    let before = try homes.map(fingerprint)
+    func linkAtBoundary(_ fd: Int32) throws -> Int32 {
+      try fm.linkItem(atPath: candidate + config, toPath: fixture + "/alias")
+      return fd
+    }
+    let o = try observe(candidate, homes: homes, probe: true,
+      configFD: beforeRead ? linkAtBoundary : { $0 }, stateFD: beforeRead ? { $0 } : linkAtBoundary)
+    let same = try before == homes.map(fingerprint)
+    let refused = o.error?.hasPrefix("ISOLATED_HOME_INVALID") == true && o.witnesses == 0 && o.diagnostics == 0
+      && o.policyReads == (beforeRead ? 0 : 2) && o.lockCalls == (beforeRead ? 0 : 1)
+    result("policy link at \(beforeRead ? "first read" : "revalidation")", same && refused,
+      evidence: "error=\(o.error ?? "none") policyReads=\(o.policyReads) flock=\(o.lockCalls) witness=\(o.witnesses) probe=\(o.diagnostics)")
+  }
+  print("Shared-isolation replays: \(total - failures)/\(total) passed.")
+  checkIsolation(total > 0 && failures == 0, "actual protected-tree or shared-file boundary")
+}

@@ -180,6 +180,30 @@ struct DispatcherConfig {
   }
 }
 
+struct IsolatedFileIO {
+  enum Read { case policy, state }
+  let read: (Int32, Read) throws -> Data
+  let lock: (Int32) -> Int32
+
+  static let system = IsolatedFileIO(read: { fd, _ in
+    try FileHandle(fileDescriptor: fd, closeOnDealloc: false).readToEnd() ?? Data()
+  }, lock: { flock($0, LOCK_EX | LOCK_NB) })
+}
+
+private struct DirectoryIdentity: Hashable {
+  let device: dev_t
+  let inode: ino_t
+
+  init(_ fd: Int32) throws {
+    var info = stat()
+    guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFDIR,
+      faccessat(fd, ".", X_OK, AT_EACCESS) == 0
+    else { throw IsolatedHome.invalid("cannot determine a searchable directory boundary") }
+    device = info.st_dev
+    inode = info.st_ino
+  }
+}
+
 // Owns the exact object that passed the isolated-home walk. The consuming FD is checked again.
 final class IsolatedDescriptor {
   enum Kind { case directory, policy }
@@ -216,13 +240,26 @@ final class IsolatedDescriptor {
     let expectedMode = kind == .directory ? 0o700 : 0o600
     return info.st_uid == geteuid() && info.st_mode & S_IFMT == expectedType
       && info.st_mode & 0o7777 == expectedMode
+      && (kind == .directory || info.st_nlink == 1)
+  }
+
+  static func requirePrivateFile(_ fd: Int32) throws {
+    _ = try privateMetadata(fd, kind: .policy)
+  }
+
+  private static func privateMetadata(_ fd: Int32, kind: Kind) throws -> stat {
+    var info = stat()
+    guard fstat(fd, &info) == 0, isPrivate(info, kind: kind) else {
+      throw IsolatedHome.invalid("handle must be private, owned, and single-link if regular")
+    }
+    return info
   }
 
   private static func inspect(_ fd: Int32, path: String, kind: Kind) throws -> stat {
-    var info = stat()
-    guard fstat(fd, &info) == 0, isPrivate(info, kind: kind),
-      try pathname(fd).utf8.elementsEqual(path.utf8)
-    else { throw IsolatedHome.invalid("handle has wrong kind, owner, mode or canonical path") }
+    let info = try privateMetadata(fd, kind: kind)
+    guard try pathname(fd).utf8.elementsEqual(path.utf8) else {
+      throw IsolatedHome.invalid("handle has the wrong canonical path")
+    }
     return info
   }
 
@@ -242,11 +279,11 @@ final class IsolatedHome {
     let sha256: String
     fileprivate let file: IsolatedDescriptor
 
-    fileprivate static func read(checked: IsolatedDescriptor, using fd: Int32) throws -> Data {
+    fileprivate static func read(checked: IsolatedDescriptor, using fd: Int32, io: IsolatedFileIO) throws -> Data {
       try checked.require(fd)
       do {
         guard lseek(fd, 0, SEEK_SET) == 0 else { throw PolicyDocument.invalid }
-        return try FileHandle(fileDescriptor: fd, closeOnDealloc: false).readToEnd() ?? Data()
+        return try io.read(fd, .policy)
       } catch { throw PolicyDocument.invalid }
     }
 
@@ -259,6 +296,7 @@ final class IsolatedHome {
 
   private static let dirFlags = O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC
   private let root: IsolatedDescriptor
+  private let io: IsolatedFileIO
   var path: String { root.path }
 
   static func loginHomes() throws -> [String] {
@@ -282,7 +320,68 @@ final class IsolatedHome {
       || child.utf8.starts(with: (ancestor == "/" ? ancestor : ancestor + "/").utf8)
   }
 
-  init(_ requested: String, loginHomes: [String]) throws {
+  private static func directoryAncestry(_ fd: Int32) throws -> Set<DirectoryIdentity> {
+    var cursor = fcntl(fd, F_DUPFD_CLOEXEC, 0)
+    guard cursor >= 0 else { throw invalid("cannot retain a directory boundary") }
+    defer { close(cursor) }
+    var current = try DirectoryIdentity(cursor)
+    var visited: Set<DirectoryIdentity> = [current]
+    for _ in 0..<MAXPATHLEN {
+      let parent = openat(cursor, "..", dirFlags)
+      guard parent >= 0 else { throw invalid("cannot inspect a directory ancestor") }
+      close(cursor)
+      cursor = parent
+      let next = try DirectoryIdentity(cursor)
+      if next == current {
+        guard try IsolatedDescriptor.pathname(cursor) == "/" else {
+          throw invalid("directory ancestry ended outside the filesystem root")
+        }
+        return visited
+      }
+      guard visited.insert(next).inserted else { throw invalid("directory ancestry did not terminate") }
+      current = next
+    }
+    throw invalid("cannot establish complete directory ancestry")
+  }
+
+  private static func checkProtectedDirectories(_ root: IsolatedDescriptor, loginHomes: [String]) throws {
+    try root.require(root.fd)
+    let identity = try DirectoryIdentity(root.fd)
+    let ancestry = try directoryAncestry(root.fd)
+    for candidate in loginHomes {
+      let login = try real(candidate)
+      let names = [DispatcherPaths.configDirectory, DispatcherPaths.libraryDirectory]
+      let intended = names.map { DispatcherPaths.path(in: login, [$0]) }
+      guard !contains(root.path, login), !intended.contains(where: { contains($0, root.path) }) else {
+        throw invalid("scratch directory overlaps protected login-home paths")
+      }
+
+      let homeFD = open(login, dirFlags)
+      guard homeFD >= 0 else { throw invalid("cannot inspect login-home directory metadata") }
+      defer { close(homeFD) }
+      guard try !directoryAncestry(homeFD).contains(identity) else {
+        throw invalid("scratch directory is a login-home ancestor")
+      }
+
+      for name in names {
+        var entry = stat()
+        // Only a missing name in the verified parent is absent; a dangling alias is not.
+        guard fstatat(homeFD, name, &entry, AT_SYMLINK_NOFOLLOW) == 0 else {
+          if errno == ENOENT { continue }
+          throw invalid("cannot determine the protected directory entry")
+        }
+        let protectedFD = openat(homeFD, name, dirFlags & ~O_NOFOLLOW)
+        guard protectedFD >= 0 else { throw invalid("cannot inspect the existing protected directory") }
+        defer { close(protectedFD) }
+        let protected = try DirectoryIdentity(protectedFD)
+        guard !ancestry.contains(protected), try !directoryAncestry(protectedFD).contains(identity) else {
+          throw invalid("scratch directory overlaps an actual protected login-home directory")
+        }
+      }
+    }
+  }
+
+  init(_ requested: String, loginHomes: [String], fileIO: IsolatedFileIO = .system) throws {
     guard PolicyDocument.absolute(requested), !loginHomes.isEmpty else {
       throw Self.invalid("expected an absolute scratch directory")
     }
@@ -300,14 +399,9 @@ final class IsolatedHome {
       throw error
     }
     let root = try IsolatedDescriptor(owning: fd, path: canonical, kind: .directory)
-    for candidate in loginHomes {
-      let login = try Self.real(candidate)
-      let protected = [DispatcherPaths.configDirectory, DispatcherPaths.libraryDirectory]
-        .map { DispatcherPaths.path(in: login, [$0]) }
-      guard !Self.contains(canonical, login), !protected.contains(where: { Self.contains($0, canonical) })
-      else { throw Self.invalid("scratch directory overlaps protected login-home paths") }
-    }
+    try Self.checkProtectedDirectories(root, loginHomes: loginHomes)
     self.root = root
+    io = fileIO
   }
 
   private func directory(_ parent: IsolatedDescriptor, _ name: String, create: Bool) throws -> IsolatedDescriptor {
@@ -341,7 +435,7 @@ final class IsolatedHome {
 
   func loadConfig(using consumerFD: (Int32) throws -> Int32) throws -> ValidatedConfig {
     let file = try policyFile()
-    let data = try ValidatedConfig.read(checked: file, using: consumerFD(file.fd))
+    let data = try ValidatedConfig.read(checked: file, using: consumerFD(file.fd), io: io)
     return ValidatedConfig(policy: try DispatcherConfig.decode(data, home: path),
       sha256: ValidatedConfig.digest(data), file: file)
   }
@@ -349,7 +443,7 @@ final class IsolatedHome {
   func assertCurrent(_ validated: ValidatedConfig) throws {
     let current = try policyFile()
     defer { withExtendedLifetime(current) {} }
-    let data = try ValidatedConfig.read(checked: validated.file, using: current.fd)
+    let data = try ValidatedConfig.read(checked: validated.file, using: current.fd, io: io)
     guard ValidatedConfig.digest(data) == validated.sha256 else {
       throw Failure("CONFIG_RESTART_REQUIRED: isolated config.json bytes changed")
     }

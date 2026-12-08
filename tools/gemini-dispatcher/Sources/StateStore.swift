@@ -17,22 +17,23 @@ enum SendOutcome {
 private final class DispatcherWriter {
   let directory: Int32
   private let lock: Int32
+  let isolatedIO: IsolatedFileIO?
 
   convenience init(_ path: String) throws {
     let dir = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
     guard dir >= 0 else { throw Failure("DISPATCHER_STATE_UNAVAILABLE: cannot open state directory") }
-    try self.init(owning: dir, checked: nil)
+    try self.init(owning: dir, isolation: nil)
   }
 
-  convenience init(isolated checked: IsolatedDescriptor, using fd: Int32) throws {
+  convenience init(isolated checked: IsolatedDescriptor, using fd: Int32, io: IsolatedFileIO) throws {
     let dir = fcntl(fd, F_DUPFD_CLOEXEC, 0)
     guard dir >= 0 else { throw IsolatedHome.invalid("cannot retain checked state directory") }
-    try self.init(owning: dir, checked: checked)
+    try self.init(owning: dir, isolation: (checked, io))
   }
 
-  private init(owning dir: Int32, checked: IsolatedDescriptor?) throws {
+  private init(owning dir: Int32, isolation: (directory: IsolatedDescriptor, io: IsolatedFileIO)?) throws {
     do {
-      try checked?.require(dir)
+      try isolation?.directory.require(dir)
       var info = stat()
       guard fstat(dir, &info) == 0, info.st_uid == geteuid(), info.st_mode & 0o7777 == 0o700,
         faccessat(dir, ".", W_OK, AT_EACCESS) == 0
@@ -44,10 +45,13 @@ private final class DispatcherWriter {
       let fd = openat(dir, "dispatcher.lock", flags | O_CREAT, 0o600)
       guard fd >= 0 else { throw Failure("DISPATCHER_STATE_UNAVAILABLE: cannot open dispatcher.lock") }
       do {
-        guard isPrivateRegularFile(fd) else {
+        if isolation != nil {
+          try IsolatedDescriptor.requirePrivateFile(fd)
+        } else if !isPrivateRegularFile(fd) {
           throw Failure("DISPATCHER_STATE_UNAVAILABLE: dispatcher.lock must be regular and 0600")
         }
-        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
+        let locked = isolation?.io.lock(fd) ?? flock(fd, LOCK_EX | LOCK_NB)
+        guard locked == 0 else {
           if errno == EWOULDBLOCK { throw Failure("DISPATCHER_BUSY: another dispatcher holds dispatcher.lock") }
           throw Failure("DISPATCHER_STATE_UNAVAILABLE: cannot lock dispatcher.lock")
         }
@@ -57,6 +61,7 @@ private final class DispatcherWriter {
       }
       directory = dir
       lock = fd
+      isolatedIO = isolation?.io
     } catch {
       close(dir)
       throw error
@@ -95,8 +100,8 @@ final class StateStore {
     try self.init(writer: DispatcherWriter(directory))
   }
 
-  convenience init(isolated directory: IsolatedDescriptor, using fd: Int32) throws {
-    try self.init(writer: DispatcherWriter(isolated: directory, using: fd))
+  convenience init(isolated directory: IsolatedDescriptor, using fd: Int32, io: IsolatedFileIO = .system) throws {
+    try self.init(writer: DispatcherWriter(isolated: directory, using: fd, io: io))
   }
 
   private init(writer: DispatcherWriter) throws {
@@ -113,10 +118,16 @@ final class StateStore {
     defer { close(fd) }
 
     let invalid = Failure("DISPATCHER_STATE_INVALID: state.json must be a valid version 1 file (mode 0600)")
-    guard isPrivateRegularFile(fd) else { throw invalid }
+    if writer.isolatedIO != nil {
+      try IsolatedDescriptor.requirePrivateFile(fd)
+    } else if !isPrivateRegularFile(fd) {
+      throw invalid
+    }
     let decoded: Document
     do {
-      let data = try FileHandle(fileDescriptor: fd, closeOnDealloc: false).readToEnd() ?? Data()
+      let data: Data
+      if let io = writer.isolatedIO { data = try io.read(fd, .state) }
+      else { data = try FileHandle(fileDescriptor: fd, closeOnDealloc: false).readToEnd() ?? Data() }
       guard let bytes = strictJSONBytes(data) else { throw invalid }
       let decoder = JSONDecoder()
       decoder.dateDecodingStrategy = .custom { decoder in

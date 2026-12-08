@@ -220,6 +220,7 @@ func runDispatcherCLI(
   loginHomes: () throws -> [String] = IsolatedHome.loginHomes,
   configConsumerFD: (Int32) throws -> Int32 = { $0 },
   stateConsumerFD: (Int32) throws -> Int32 = { $0 },
+  fileIO: IsolatedFileIO = .system,
   writeWitness: (Data) throws -> Void = { try FileHandle.standardOutput.write(contentsOf: $0) },
   folderDiagnostic: (String?) throws -> Void = runFolderDiagnostic
 ) throws {
@@ -233,7 +234,7 @@ func runDispatcherCLI(
     return
   }
   try DispatcherConfig.checkLegacyEnvironment(env)
-  let home = try IsolatedHome(path, loginHomes: loginHomes())
+  let home = try IsolatedHome(path, loginHomes: loginHomes(), fileIO: fileIO)
   let validated = try home.loadConfig(using: configConsumerFD)
   func emitWitness() throws {
     let encoder = JSONEncoder()
@@ -248,7 +249,7 @@ func runDispatcherCLI(
   }
   try home.assertCurrent(validated)
   let directory = try home.stateDirectory()
-  let state = try StateStore(isolated: directory, using: stateConsumerFD(directory.fd))
+  let state = try StateStore(isolated: directory, using: stateConsumerFD(directory.fd), io: fileIO)
   defer { withExtendedLifetime(state) {} }
   try home.assertCurrent(validated)
   try emitWitness()
@@ -258,6 +259,7 @@ func runDispatcherCLI(
 #if DISPATCHER_TEST
 try runFolderProbeTests()
 try runIsolatedProbeTests()
+try runSharedIsolationReplays()
 #else
 if CommandLine.arguments.dropFirst() == ["--help"] {
   print(

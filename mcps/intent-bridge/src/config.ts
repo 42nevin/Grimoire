@@ -63,11 +63,14 @@ function readPolicy(path: string) {
   }
 }
 
-export function loadConfig(env: NodeJS.ProcessEnv = process.env): BridgeConfig {
+export function loadConfig(
+  env: NodeJS.ProcessEnv = process.env,
+  home: string = homedir(),
+): BridgeConfig {
   if ("INTENT_BRIDGE_WORKSPACE_ALLOWLIST" in env) {
     throw Error("CONFIG_LEGACY_ENV_FORBIDDEN: remove INTENT_BRIDGE_WORKSPACE_ALLOWLIST and use config.json");
   }
-  const path = env.INTENT_BRIDGE_CONFIG_PATH ?? join(homedir(), ".config/intent-bridge/config.json");
+  const path = join(home, ".config/intent-bridge/config.json");
   let policy: z.infer<typeof policySchema>;
   try {
     policy = readPolicy(absolutePath.parse(path));
@@ -76,7 +79,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BridgeConfig {
   }
 
   return {
-    leaseDir: policy.leaseDir ?? join(homedir(), "Library/Application Support/intent-bridge/claims"),
+    leaseDir: policy.leaseDir ?? join(home, "Library/Application Support/intent-bridge/claims"),
     leaseTtlMs: boundedInt(env.INTENT_BRIDGE_LEASE_TTL_MS, 1_000, LEASE_TTL_MS),
     intentdBin: policy.intentdBin ?? DEFAULT_INTENTD_BIN,
     intentdDataDir: policy.intentdDataDir,
@@ -92,8 +95,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BridgeConfig {
   };
 }
 
-export function assertConfigCurrent(loaded: BridgeConfig, env: NodeJS.ProcessEnv = process.env) {
-  const current = loadConfig(env);
+export function assertConfigCurrent(
+  loaded: BridgeConfig,
+  env: NodeJS.ProcessEnv = process.env,
+  home: string = homedir(),
+) {
+  const current = loadConfig(env, home);
   const before = loaded.workspaceAllowlist;
   const after = current.workspaceAllowlist;
   const sameScope = before === null || after === null

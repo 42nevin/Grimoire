@@ -83,20 +83,20 @@ test("buildSanitizedChildEnv strips unrelated and secret env vars", () => {
 });
 
 test("config.json binds policy, including empty scope, and ignores legacy binding overrides", () => {
+  const home = policyFixture({
+    intentdBin: "/custom/bin/intentd",
+    intentdDataDir: "/custom/data",
+    leaseDir: "/custom/claims",
+    workspaceScope: { mode: "allowlist", workspaceIds: ["ws-1", "ws-2", "ws-1"] },
+  });
   const cfg = loadPolicy({
-    INTENT_BRIDGE_CONFIG_PATH: policyFixture({
-      intentdBin: "/custom/bin/intentd",
-      intentdDataDir: "/custom/data",
-      leaseDir: "/custom/claims",
-      workspaceScope: { mode: "allowlist", workspaceIds: ["ws-1", "ws-2", "ws-1"] },
-    }),
     INTENTD_BIN: "/ignored/bin",
     INTENTD_DATA_DIR: "/ignored/data",
     INTENT_BRIDGE_STATE_DIR: "/ignored/claims",
     INTENT_BRIDGE_TIMEOUT_MS: "999999",
     INTENT_BRIDGE_LEASE_TTL_MS: "86400000",
     INTENT_BRIDGE_MAX_OUTPUT_CHARS: "200000",
-  });
+  }, home);
   assert.equal(cfg.intentdBin, "/custom/bin/intentd");
   assert.equal(cfg.intentdDataDir, "/custom/data");
   assert.equal(cfg.leaseDir, "/custom/claims");

@@ -54,12 +54,17 @@ function payload(reply) {
 }
 const claimTool = { name: "claim_handoff", arguments: { noteId } };
 
-test("two independent stdio servers share policy and race to claim one task", { timeout: 10_000 }, async (t) => {
+test("two shipped stdio servers share canonical policy despite a valid alternate file", { timeout: 10_000 }, async (t) => {
   const f = await fixture(t);
+  const alternate = await fixture(t);
+  await writeFile(alternate.path, JSON.stringify({
+    ...alternate.policy,
+    workspaceScope: { mode: "allowlist", workspaceIds: [] },
+  }));
   const clients = [];
   try {
     clients.push(await connect(f.env, "default-policy"));
-    clients.push(await connect({ ...f.env, INTENT_BRIDGE_CONFIG_PATH: f.path }, "explicit-connector"));
+    clients.push(await connect({ ...f.env, INTENT_BRIDGE_CONFIG_PATH: alternate.path }, "stale-pointer"));
     for (const client of clients) {
       const result = payload(await client.callTool({ name: "list_handoffs", arguments: {} }));
       assert.deepEqual(result.handoffs.map((h) => [h.workspaceId, h.noteId]), [[workspaceId, noteId]]);
@@ -86,6 +91,11 @@ test("two independent stdio servers share policy and race to claim one task", { 
     assert.notEqual(resumed.claimToken, claimToken);
     assert.equal(JSON.parse(await readFile(join(f.dir, "note.json"), "utf8")).metadata.task.status, "in_progress");
     assert.equal(await readFile(join(f.dir, "writes"), "utf8"), "in_progress\n");
+    const key = createHash("sha256").update(JSON.stringify([workspaceId, noteId])).digest("hex");
+    const lease = JSON.parse(await readFile(join(f.policy.leaseDir, key + ".json"), "utf8"));
+    assert.equal(lease.claimToken, resumed.claimToken);
+    await assert.rejects(stat(alternate.policy.leaseDir), { code: "ENOENT" });
+    await assert.rejects(stat(join(alternate.dir, "writes")), { code: "ENOENT" });
   } finally {
     await Promise.allSettled(clients.map((c) => c.close()));
   }
@@ -94,8 +104,12 @@ test("two independent stdio servers share policy and race to claim one task", { 
 test("startup refuses missing, corrupt, too-open and stale legacy policy; empty scope is runnable", { timeout: 10_000 }, async (t) => {
   const f = await fixture(t);
   const launch = (env) => exec(process.execPath, [entry], { env, timeout: 3_000 });
-  await assert.rejects(launch({ ...f.env, INTENT_BRIDGE_CONFIG_PATH: f.path + ".missing" }),
+  const alternate = join(f.dir, "alternate-policy.json");
+  await writeFile(alternate, JSON.stringify(f.policy), { mode: 0o600 });
+  await rm(f.path);
+  await assert.rejects(launch({ ...f.env, INTENT_BRIDGE_CONFIG_PATH: alternate }),
     { stderr: /CONFIG_INVALID_OR_MISSING/ });
+  await writeFile(f.path, JSON.stringify(f.policy), { mode: 0o600 });
   await assert.rejects(launch({ ...f.env, INTENT_BRIDGE_WORKSPACE_ALLOWLIST: "" }),
     { stderr: /CONFIG_LEGACY_ENV_FORBIDDEN/ });
   for (const bad of ["{", JSON.stringify({ ...f.policy, schemaVersion: 2 }),

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -66,7 +66,9 @@ test("a real local owner receives a handoff review request", async (t) => {
   const client = new Client({ name: "bridge-live-test", version: "1" });
   const stateDir = mkdtempSync(join(tmpdir(), "bridge-live-"));
   t.after(() => rmSync(stateDir, { recursive: true, force: true }));
-  const path = join(stateDir, "config.json");
+  const policyDir = join(stateDir, ".config", "intent-bridge");
+  mkdirSync(policyDir, { recursive: true });
+  const path = join(policyDir, "config.json");
   writeFileSync(path, JSON.stringify({
     schemaVersion: 1,
     workspaceScope: { mode: "allowlist", workspaceIds: [workspaceId] },
@@ -77,11 +79,8 @@ test("a real local owner receives a handoff review request", async (t) => {
   await client.connect(
     new StdioClientTransport({
       command: process.execPath,
-      args: [resolve("dist/index.js")],
-      env: {
-        ...env,
-        INTENT_BRIDGE_CONFIG_PATH: path,
-      },
+      args: [resolve("test/fixtures/live-stdio.mjs"), stateDir],
+      env,
     }),
   );
   t.after(() => client.close());

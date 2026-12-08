@@ -1,5 +1,5 @@
 import { after } from "node:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadConfig as loadPolicy } from "../src/config.js";
@@ -9,15 +9,17 @@ after(() => rmSync(dir, { recursive: true, force: true }));
 
 export function policyFixture(policy: Record<string, unknown> = {}) {
   const root = mkdtempSync(join(dir, "policy-"));
-  const path = join(root, "config.json");
+  const policyDir = join(root, ".config", "intent-bridge");
+  mkdirSync(policyDir, { recursive: true });
+  const path = join(policyDir, "config.json");
   writeFileSync(path, JSON.stringify({
     schemaVersion: 1,
     workspaceScope: { mode: "unrestricted" },
     leaseDir: join(root, "claims"),
     ...policy,
   }), { mode: 0o600 });
-  return path;
+  return root;
 }
 
 export const loadConfig = (policy: Record<string, unknown> = {}) =>
-  loadPolicy({ INTENT_BRIDGE_CONFIG_PATH: policyFixture(policy) });
+  loadPolicy({}, policyFixture(policy));

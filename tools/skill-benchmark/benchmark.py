@@ -3,7 +3,7 @@
 
 Usage:
   python3 tools/skill-benchmark/benchmark.py audit --suite tools/skill-benchmark/suites/engineering-four-skills.json [--baseline HEAD]
-  uv run --with tiktoken python3 tools/skill-benchmark/benchmark.py audit --suite tools/skill-benchmark/suites/engineering-four-skills.json --baseline 57d7643
+  uv run --with tiktoken python3 tools/skill-benchmark/benchmark.py audit --suite tools/skill-benchmark/suites/engineering-four-skills.json --baseline HEAD~1
   python3 tools/skill-benchmark/benchmark.py audit-specialists [--baseline HEAD] [--max-role-reminder-tokens 300]
   python3 tools/skill-benchmark/benchmark.py validate-suite --suite tools/skill-benchmark/suites/engineering-four-skills.json
   python3 tools/skill-benchmark/benchmark.py report --input tools/skill-benchmark/results/latest.json

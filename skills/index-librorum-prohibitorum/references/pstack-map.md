@@ -1,6 +1,6 @@
 # `pstack` Catalog & Grimoire Overlap Map
 
-On-demand reference for `engineering-workflow`. Load when selecting a specific `pstack` skill, playbook, or principle, or checking whether a `pstack` principle is already covered by an active Grimoire engineering skill.
+On-demand reference for `index-librorum-prohibitorum` (`/index`). Load when selecting a specific `pstack` skill, playbook, or principle, or checking whether a `pstack` principle is already covered by an active Grimoire engineering skill.
 
 ## 1. `pstack` Operational Skills (36)
 

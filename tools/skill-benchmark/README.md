@@ -22,7 +22,7 @@ python3 tools/skill-benchmark/benchmark.py validate-suite \
 # Exact BPE token diff vs. a git baseline + hygiene & cross-link gate
 uv run --with tiktoken python3 tools/skill-benchmark/benchmark.py audit \
   --suite tools/skill-benchmark/suites/engineering-four-skills.json \
-  --baseline 57d7643
+  --baseline HEAD~1
 
 # Audit all specialists/*.md for tiered token budgets (frontmatter / roleReminder / body) & portability
 uv run --with tiktoken python3 tools/skill-benchmark/benchmark.py audit-specialists \
@@ -34,7 +34,7 @@ Optional flags: `--forbid-regex <pattern>` (repeatable), `--forbid-file <path>` 
 ### Available Declarative Suites (`tools/skill-benchmark/suites/`)
 
 - `engineering-four-skills.json`: `first-principles-axiomatic-design`, `proof-guided-implementation`, `xunit-test-patterns`, `verification-harness-design`
-- `engineering-router-skill.json`: `engineering-workflow` (router unifying the 4 core engineering skills and `pstack`)
+- `engineering-router-skill.json`: `index-librorum-prohibitorum` (`/index`, router unifying the 4 core engineering skills and `pstack`)
 - `audit-docs-research-skills.json`: `codebase-coherence-audit`, `evaluate-open-source`, `find-code-optimization-opportunities`, `maintain-docs`
 - `workgraph-skills.json`: `workgraph-plan`, `workgraph-execute`
 - `platform-domain-skills.json`: `apple-workflow`, `boltffi`, `loro`
@@ -47,11 +47,11 @@ Invoke `run_workflow` with `ScriptPath` pointing to `tools/skill-benchmark/eval_
 {
   "suite": "tools/skill-benchmark/suites/engineering-four-skills.json",
   "experiments": ["A", "B"],
-  "baseline_ref": "57d7643",
+  "baseline_ref": "HEAD~1",
   "shorthand_models": ["flash", "inherit"],
   "arms": [
     { "name": "no_skill_flash", "mode": "no_skill", "model": "flash" },
-    { "name": "baseline_full_flash", "mode": "git_full", "git_ref": "57d7643", "model": "flash" },
+    { "name": "baseline_full_flash", "mode": "git_full", "git_ref": "HEAD~1", "model": "flash" },
     { "name": "candidate_full_flash", "mode": "worktree_full", "model": "flash" },
     { "name": "candidate_skill_only_flash", "mode": "worktree_skill_only", "model": "flash" }
   ],

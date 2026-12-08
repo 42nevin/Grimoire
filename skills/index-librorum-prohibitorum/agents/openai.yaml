@@ -1,0 +1,4 @@
+interface:
+  display_name: "Index Librorum Prohibitorum"
+  short_description: "Route engineering tasks across Grimoire's 4 core skills and pstack (/index)"
+  default_prompt: "Use $index-librorum-prohibitorum (/index) to select the smallest non-overlapping skill per work slice across Grimoire's 4 core engineering skills (first-principles-axiomatic-design, proof-guided-implementation, xunit-test-patterns, verification-harness-design) and pstack, enforcing overlap boundaries and harness portability."

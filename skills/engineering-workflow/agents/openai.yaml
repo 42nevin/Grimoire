@@ -1,4 +1,0 @@
-interface:
-  display_name: "Engineering Workflow"
-  short_description: "Route engineering tasks across Grimoire's 4 core skills and pstack"
-  default_prompt: "Use $engineering-workflow to select the smallest non-overlapping skill per work slice across Grimoire's 4 core engineering skills (first-principles-axiomatic-design, proof-guided-implementation, xunit-test-patterns, verification-harness-design) and pstack, enforcing overlap boundaries and harness portability."

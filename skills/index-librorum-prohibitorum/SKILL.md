@@ -1,9 +1,9 @@
 ---
-name: engineering-workflow
-description: "Route software engineering tasks across Grimoire's 4 core skills (first-principles-axiomatic-design, proof-guided-implementation, xunit-test-patterns, verification-harness-design) and pstack (poteto-mode, playbooks, principles, /architect, /interrogate, /blast-radius, /tdd, /arena, /swarm, /create-verification-skill, /create-formal-verification-skill, /benchmark-checklist). Use to pick one non-overlapping primary skill per slice, enforce verification proportionality, sequence handoffs, or advise which workflow fits."
+name: index-librorum-prohibitorum
+description: "Index Librorum Prohibitorum (/index): route software engineering tasks across Grimoire's 4 core skills (first-principles-axiomatic-design, proof-guided-implementation, xunit-test-patterns, verification-harness-design) and pstack (poteto-mode, playbooks, principles, /architect, /interrogate, /blast-radius, /tdd, /arena, /swarm, /create-verification-skill, /create-formal-verification-skill, /benchmark-checklist). Use for /index or to pick one non-overlapping primary skill per slice, enforce verification proportionality, sequence handoffs, or advise which workflow fits."
 ---
 
-# Engineering Workflow Router
+# Index Librorum Prohibitorum (`/index`)
 
 Unifies **Grimoire's 4 deductive engineering skills** with **`pstack`** (operational skills, `/poteto-mode` playbooks, and principles). Pick **one primary skill per work slice**; keep deep methodology in leaf skills and enforce overlap, proportionality, and harness-portability rules here.
 

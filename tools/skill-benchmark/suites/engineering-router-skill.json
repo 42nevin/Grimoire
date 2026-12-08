@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "name": "engineering-router-skill",
-  "description": "Empirical token-efficiency, shorthand recall, and blinded multi-arm routing compliance suite for engineering-workflow (router unifying Grimoire's 4 core engineering skills and pstack).",
+  "description": "Empirical token-efficiency, shorthand recall, and blinded multi-arm routing compliance suite for index-librorum-prohibitorum (/index — router unifying Grimoire's 4 core engineering skills and pstack).",
   "skills": {
     "eng_router": {
-      "name": "engineering-workflow",
+      "name": "index-librorum-prohibitorum",
       "files": [
-        "skills/engineering-workflow/SKILL.md",
-        "skills/engineering-workflow/references/pstack-map.md"
+        "skills/index-librorum-prohibitorum/SKILL.md",
+        "skills/index-librorum-prohibitorum/references/pstack-map.md"
       ],
       "companion_skills": [
         "first-principles-axiomatic-design",

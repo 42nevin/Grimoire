@@ -12,7 +12,7 @@ let lease = home.appendingPathComponent("leases").path
 let env = [
   "INTENTD_BIN": "/wrong/bin", "INTENTD_DATA_DIR": "/wrong/data",
   "INTENT_BRIDGE_CONFIG_PATH": "/wrong/config",
-  "FIXTURE_SECRET": "not-a-credential",
+  "FIXTURE_SECRET": "must-not-be-forwarded",
 ]
 
 func configure(_ scope: [String: Any]) throws -> DispatcherConfig {
@@ -59,4 +59,13 @@ do {
 }
 let finalTrace = try Data(contentsOf: trace)
 precondition(finalTrace == originalTrace, "changed lease binding must prevent any new daemon RPC")
+try Data("invalid policy".utf8).write(to: path)
+do {
+  _ = try active.snapshot()
+  preconditionFailure("reader ignored invalid canonical policy")
+} catch let error as Failure {
+  precondition(error.description.hasPrefix("CONFIG_INVALID_OR_MISSING:"))
+}
+let invalidTrace = try Data(contentsOf: trace)
+precondition(invalidTrace == originalTrace, "invalid policy must prevent any new daemon RPC")
 print("Read-only paginated adapter: shared scope, canonical folders, bindings, drift and status checks passed.")

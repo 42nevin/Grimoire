@@ -1,10 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-mkdir -p build
-tmp=$(mktemp -d "$PWD/build/.tests.XXXXXX")
+tmp=$(mktemp -d)
 trap 'rm -r "$tmp"' EXIT
-/usr/bin/swiftc -module-cache-path "$PWD/build/ModuleCache" Sources/Policy.swift Tests/main.swift -o "$tmp/test"
+swift() { /usr/bin/swiftc -module-cache-path "$tmp/ModuleCache" "$@"; }
+swift Sources/{Policy,Config,StateStore}.swift Tests/main.swift -o "$tmp/test"
 "$tmp/test"
-/usr/bin/swiftc -module-cache-path "$PWD/build/ModuleCache" Sources/{Policy,Daemon}.swift Tests/Reader/main.swift -o "$tmp/reader"
+swift Sources/{Policy,Config,Daemon}.swift Tests/Reader/main.swift -o "$tmp/reader"
 "$tmp/reader" "$PWD/Tests/fixture-intentd.sh"
+swift Sources/{Policy,Config,StateStore}.swift Tests/Durable/main.swift -o "$tmp/durable"
+"$tmp/durable"

@@ -1,6 +1,6 @@
 # Background handoff dispatcher (macOS)
 
-When an Intent agent leaves a tagged task, this helper finds it and opens a **new Gemini Task chat in the background**. It sends the note ID, not the note contents or credentials. The [stdio bridge](../../mcps/intent-bridge/README.md) owns the claim, writes, and review notification. The helper cannot claim or complete a note: it only polls `workspace.list` and `note.list`. Install it only for workspaces whose handoff authors and connected folders you trust.
+When an Intent agent leaves a tagged task, this helper finds it and prepares a worker instruction. It names the note and workspace folder, not the note contents or credentials. The [stdio bridge](../../mcps/intent-bridge/README.md) owns the claim, writes, and review notification. The helper only polls `workspace.list` and `note.list`. **Send remains manual.** Use it only for workspaces whose handoff authors and connected folders you trust.
 
 ## Build and check without touching Gemini
 
@@ -18,19 +18,27 @@ app="$PWD/build/GeminiDispatcher.app"
 
 The build uses the system Swift compiler and the first valid **Apple Development** signing identity. To choose another certificate, run `security find-identity -v -p codesigning` and then `SIGN_IDENTITY='<certificate fingerprint>' ./build.sh`. Only for a disposable build, `SIGN_IDENTITY=- ./build.sh` explicitly opts into ad-hoc signing. Use the same team, identifier, and bundle path across rebuilds for a consistent macOS permission identity; the OS can still require approval again.
 
-## Verify externally before enabling automatic dispatch
+## Configure and verify without sending
 
 1. Prefer **Magpie Hub**: enable intent-bridge in Magpie Library for the `agy` hub. Gemini's existing `~/.gemini/config/mcp_config.json` should point to `http://127.0.0.1:3425/mcp/magpie/hub/agy`. Verify that `intent-bridge__claim_handoff` appears. This route avoids freezing a local tool schema in Gemini's SwiftData UI entries and avoids launching the child CLI inside Gemini's Seatbelt sandbox. Do not add a duplicate UI entry or start another HTTP service. Direct registration remains supported with bare tool names such as `claim_handoff`. Use one route for the entire claim.
    Connect the intended folder in Gemini and leave a Gemini window open. In **System Settings → Privacy & Security → Accessibility**, add the signed `GeminiDispatcher.app` built above. macOS notification permission is separate. Do not grant Intent, a shell, or a test runner extra permissions to make the probe pass.
-2. In the same iTerm session, narrow the workspace first. Launch the bundle via Launch Services; do not start another copy while a job is installed. `-g` asks Launch Services not to foreground it. The explicit `--env` passes the allowlist to the app independently of iTerm's environment:
+2. Configure the shared policy before launching. Create or update `~/.config/intent-bridge/config.json` as a regular, non-symlink file with mode `0600`; do not overwrite a working bridge policy:
+
+   ```json
+   {
+     "schemaVersion": 1,
+     "workspaceScope": { "mode": "allowlist", "workspaceIds": ["<workspace-id>"] }
+   }
+   ```
+
+   Use a restrictive umask (`umask 077`) when creating the file and set its mode with `chmod 600 ~/.config/intent-bridge/config.json`. An empty allowlist matches nothing; `{"mode":"unrestricted"}` explicitly allows all active workspaces. For a nondefault daemon or lease location, set the optional absolute `intentdBin`, `intentdDataDir`, or `leaseDir` in the same file. Remove any stale `INTENT_BRIDGE_WORKSPACE_ALLOWLIST` variable from your shell and launch environment; even an empty value causes refusal. Do not pass policy via `open --env`.
+3. Launch the signed bundle from iTerm. Stop any installed job first; a concurrent invocation fails rather than sharing the writer lock.
 
    ```sh
-   export INTENT_BRIDGE_WORKSPACE_ALLOWLIST='<workspace-id>'
    app="$PWD/build/GeminiDispatcher.app"
    logdir=$(mktemp -d)
    run_dispatcher() {
      /usr/bin/open -n -g -W --stdout "$logdir/out" --stderr "$logdir/err" \
-       --env "INTENT_BRIDGE_WORKSPACE_ALLOWLIST=$INTENT_BRIDGE_WORKSPACE_ALLOWLIST" \
        -a "$app" --args "$@"
      cat "$logdir/out" "$logdir/err"
    }
@@ -38,19 +46,12 @@ The build uses the system Swift compiler and the first valid **Apple Development
    run_dispatcher --dry-run --once
    ```
 
-   Probe is read-only. Dry-run must not change Gemini, clipboard, or Intent. Check the selected note before enabling real dispatch. If using a nondefault daemon, set `INTENTD_BIN` and/or `INTENTD_DATA_DIR` for the service and pass them with additional `--env KEY=value` options when using `open`.
-3. For the **first real send**, use an isolated allowlisted workspace or ensure only the intended smoke note is claimable. Reopen the desired task in Intent yourself and verify it is the dry-run selection. With another app frontmost, run:
-
-   ```sh
-   run_dispatcher --once
-   ```
-
-   Verify the frontmost app did not change; a **new Task-mode chat** in Gemini named the exact note; Intent shows one claim, one report and a review notification. If Gemini's UI is localized or identifiers changed, treat failure as a stop condition—not a reason to drive the keyboard. **Do not repeatedly run `--once`**: separate processes do not share the cooldown.
+   Probe checks Intent and Gemini accessibility without changing either app. Dry-run checks the selection without contacting Gemini or touching the clipboard. Neither sends; both may initialize or recover local dispatcher state. To hand off manually, run `run_dispatcher --notify-only --once`, connect the matching folder in a Gemini Task chat, paste the instruction, and send it yourself. The prompt's `workspaceFolder` scopes instructions, not OS access. Unattended Send remains gated on the later owner-run iTerm `--probe-folders` check and Wave 3 approval; this version does not provide it.
 
 ## Install or stop
 
 ```sh
-# From tools/gemini-dispatcher, with the allowlist still exported:
+# From tools/gemini-dispatcher, after building and configuring the shared policy:
 ./install-launchagent.sh --print-plist --max-in-progress 1  # preview only
 ./install-launchagent.sh --max-in-progress 1                # starts the job now
 launchctl print "gui/$(id -u)/com.grimoire.gemini-dispatcher"
@@ -58,12 +59,12 @@ launchctl print "gui/$(id -u)/com.grimoire.gemini-dispatcher"
 ./uninstall-launchagent.sh
 ```
 
-The user LaunchAgent runs in the Aqua login session and points at the verified bundle **in place**. Install from a stable checkout; uninstall before moving or rebuilding it. Its plist snapshots only the supported daemon/allowlist environment, not your shell environment. Reinstall after changing the allowlist. To diagnose startup errors, inspect `~/Library/Logs/com.grimoire.gemini-dispatcher.log`.
+The user LaunchAgent runs in the Aqua login session and points at the verified bundle **in place**. Install from a stable checkout; uninstall before moving or rebuilding it. Preview and install validate the same canonical policy as the dispatcher; the plist does not store daemon or workspace overrides. Reinstall a legacy job to replace its old plist. After changing effective policy or bindings, restart the dispatcher and bridge callers; they refuse to use the old policy. To diagnose startup errors, inspect `~/Library/Logs/com.grimoire.gemini-dispatcher.log`.
 
 ## Operational boundaries
 
-The default daemon scans every 5 seconds. Set `--poll-seconds N` (1–3600 seconds) and `--max-in-progress N` when invoking the helper or installing the job. A full paginated scan of allowed workspaces must succeed before a send is considered. Already dispatched, not-yet-claimed notes reserve capacity during cooldown.
+The default poll interval is 5 seconds. Set `--poll-seconds N` (1–3600 seconds) and `--max-in-progress N` when invoking the helper or installing the job. It only considers a handoff after a full scan under current policy. A stalled `in_progress` task occupies capacity until a human resolves it or takes over an expired bridge lease.
 
-- Normal dispatch uses Accessibility, never activation, pasting, synthetic keystrokes or AppleScript. It requires a Gemini window, an unlocked session, an empty or background Gemini composer, and available running-task capacity (default one). A frontmost draft defers a send. The helper checks Task mode and an enabled Submit button before pressing, then checks for a cleared composer. A cleared composer is **not** a claim receipt.
-- Use `--notify-only --once` for an explicitly manual alternative: copy the worker instruction and deliver a local notification instead of using AX. This is the only mode intended to replace clipboard contents.
-- Cooldown is local to one process: one retry per unchanged note revision after 60 seconds; persistent non-claim prompts an attention warning instead of further sends. Restarting clears this history. Run one dispatcher per login; the bridge's cross-process claim protects task writes even if two chats appear. A stalled `in_progress` task occupies capacity until a human resolves it or explicitly takes over an expired bridge lease.
+- Only `--notify-only` replaces the clipboard. Copying a prompt is not counted as a Send or a claim.
+- A single writer holds an exclusive `flock` on `dispatcher.lock` in `~/Library/Application Support/gemini-dispatcher/`. That directory also holds atomic, mode-`0600` `state.json` with UTC timestamps. A corrupt or unwritable state file stops dispatch; restarting keeps the saved history.
+- The accounting layer records intent before a Send could run. If it cannot prove whether the Send happened, it fences that task revision and warns once rather than sending again. A confirmed Send is also not retried and becomes eligible for one warning after 120 seconds if still unclaimed. Only proof that no press occurred permits retry. Composer clearing is not an Intent claim receipt.

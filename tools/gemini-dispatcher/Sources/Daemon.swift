@@ -105,7 +105,7 @@ struct IntentReader {
         try pages(["limit": 200, "projection": "slim", "workspaceId": w.id]) { args in
           let list: Notes = try call(.notes, args)
           for n in list.notes
-          where n.id != "spec" && n.tags?.contains("gemini-handoff") == true && n.isArchived != true
+          where n.id.lowercased() != "spec" && n.tags?.contains("gemini-handoff") == true && n.isArchived != true
           {
             guard n.workspaceId.utf8.elementsEqual(w.id.utf8), let rev = n.rev else {
               throw Failure("Invalid handoff identity or revision. Skipping incomplete scan.")
@@ -114,7 +114,8 @@ struct IntentReader {
             guard key.valid else {
               throw Failure("Invalid handoff identity or revision. Skipping incomplete scan.")
             }
-            rows.append(Item(key: key, status: n.metadata?.task?.status ?? "open",
+            let status = n.metadata?.task?.status.map(trimPolicyWhitespace) ?? ""
+            rows.append(Item(key: key, status: status.isEmpty ? "open" : status,
               updated: n.updatedAt ?? "", workspaceFolder: w.workspaceFolder))
           }
           return list.nextToken

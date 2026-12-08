@@ -85,6 +85,7 @@ private func run(_ options: Options) throws {
       }
       return
     }
+    try policy.assertCurrent(env, home: home)
     switch decision {
     case .warn(let key):
       if options.mode != .dryRun {
@@ -104,7 +105,6 @@ private func run(_ options: Options) throws {
         return
       }
       guard unlocked() else { return }
-      try policy.assertCurrent(env, home: home)
       let instruction = try workerPrompt(item)
       let board = NSPasteboard.general
       board.clearContents()

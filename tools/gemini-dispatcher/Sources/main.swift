@@ -1,17 +1,27 @@
 import AppKit
 import UserNotifications
 
-private enum Mode { case dispatch, probe, dryRun, notifyOnly }
+private enum Mode: String { case dispatch, probe, probeFolders = "probe-folders", dryRun = "dry-run", notifyOnly = "notify-only" }
 private struct Options {
   var mode = Mode.dispatch, once = false
+  var targetFolder: String?
   var capacity = 1, interval: TimeInterval = 5
   init(_ argv: [String]) throws {
     var args = argv.makeIterator()
     while let arg = args.next() {
-      switch arg {
-      case "--probe", "--dry-run", "--notify-only":
+      if arg.hasPrefix("--"), let selected = Mode(rawValue: String(arg.dropFirst(2))),
+        selected != .dispatch
+      {
         guard mode == .dispatch else { throw Failure("Select only one dispatcher mode.") }
-        mode = arg == "--probe" ? .probe : arg == "--dry-run" ? .dryRun : .notifyOnly
+        mode = selected
+        continue
+      }
+      switch arg {
+      case "--target-folder":
+        guard targetFolder == nil, let path = args.next(), !path.isEmpty, !path.hasPrefix("--") else {
+          throw Failure("Expected one path for --target-folder.")
+        }
+        targetFolder = path
       case "--once": once = true
       case "--max-in-progress":
         guard let s = args.next(), let n = Int(s), n > 0 else {
@@ -26,8 +36,36 @@ private struct Options {
       default: throw Failure("Unknown argument: \(arg)")
       }
     }
+    guard targetFolder == nil || mode == .probeFolders else {
+      throw Failure("--target-folder requires --probe-folders.")
+    }
   }
 }
+
+func poll(once: Bool, interval: TimeInterval, pass: () throws -> Void,
+  alert: (String) -> Void, sleep: (TimeInterval) throws -> Void
+) throws {
+  var delay: TimeInterval = 5
+  var errors: Set<String> = []
+  repeat {
+    let next: TimeInterval
+    do {
+      try pass()
+      if once { return }
+      delay = 5
+      errors.removeAll()
+      next = interval
+    } catch {
+      if once { throw error }
+      let message = (error as? FolderMismatch)?.rawValue ?? String(describing: error)
+      if errors.count < 16 && errors.insert(message).inserted { alert(message) }
+      next = delay
+      delay = min(delay * 2, 60)
+    }
+    try sleep(next)
+  } while true
+}
+
 private func log(_ text: String) { FileHandle.standardError.write(Data((text + "\n").utf8)) }
 // Never use a shell/AppleScript to show a notification. A receipt means enqueued, not displayed.
 private func notify(_ message: String) throws {
@@ -63,11 +101,17 @@ private func run(_ options: Options) throws {
   let env = ProcessInfo.processInfo.environment
   let home = dispatcherHome(env)
   let policy = try DispatcherConfig.load(env, home: home)
-  let daemon = IntentReader(env, home: home, policy: policy)
   let directory = home + "/Library/Application Support/gemini-dispatcher"
   try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true,
     attributes: [.posixPermissions: 0o700])
   let state = try StateStore(directory: directory)
+  defer { withExtendedLifetime(state) {} }
+  if options.mode == .probeFolders {
+    try policy.assertCurrent(env, home: home)
+    try runFolderDiagnostic(options.targetFolder)
+    return
+  }
+  let daemon = IntentReader(env, home: home, policy: policy)
   var offered: Set<Key> = []
   func pass() throws {
     if options.mode == .probe {
@@ -113,23 +157,43 @@ private func run(_ options: Options) throws {
       try notify("Prompt copied for \(key.note). Connect the correct folder and paste it in a new Gemini Task chat.")
     }
   }
-  repeat {
-    do { try pass() } catch {
-      if options.once || options.mode == .probe { throw error }
-      log(String(describing: error))
+  try poll(once: options.once || options.mode == .probe, interval: options.interval,
+    pass: pass, alert: log, sleep: Thread.sleep(forTimeInterval:))
+}
+
+private func runFolderDiagnostic(_ path: String?) throws {
+  func emit(_ fields: [String: Any]) {
+    do {
+      let json = try JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys])
+      print(String(decoding: json, as: UTF8.self))
+    } catch {
+      log("Could not encode folder diagnostic evidence: \(error)")
     }
-    if options.once || options.mode == .probe { break }
-    Thread.sleep(forTimeInterval: options.interval)
-  } while true
+  }
+  do {
+    guard let path, let target = resolveFolder(path, home: NSHomeDirectory()) else {
+      throw Failure("Provide an existing absolute or ~/ path with --target-folder. No UI actions performed.")
+    }
+    let ui = try Gemini(probing: true, emit: emit)
+    try probeFolders(ui, target: target) { emit(["event": $0]) }
+    emit(["event": "result", "status": "SUPPORTED", "sendPresses": 0])
+  } catch {
+    let reason = (error as? FolderMismatch)?.rawValue ?? String(describing: error)
+    emit(["event": "result", "status": "UNSUPPORTED", "reason": reason, "sendPresses": 0])
+    throw Failure(reason)
+  }
 }
 
 private func dispatcherHome(_ env: [String: String]) -> String {
   env["HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? NSHomeDirectory()
 }
 
+#if DISPATCHER_TEST
+try runFolderProbeTests()
+#else
 if CommandLine.arguments.dropFirst() == ["--help"] {
   print(
-    "GeminiDispatcher [--probe | --dry-run | --notify-only] [--once] [--poll-seconds N] [--max-in-progress N]"
+    "GeminiDispatcher [--probe | --dry-run | --notify-only] [--once] [--poll-seconds N] [--max-in-progress N]\nGeminiDispatcher --probe-folders --target-folder <path>"
   )
 } else {
   do {
@@ -145,3 +209,4 @@ if CommandLine.arguments.dropFirst() == ["--help"] {
     exit(1)
   }
 }
+#endif

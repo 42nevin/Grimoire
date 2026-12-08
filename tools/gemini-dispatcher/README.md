@@ -46,7 +46,19 @@ The build uses the system Swift compiler and the first valid **Apple Development
    run_dispatcher --dry-run --once
    ```
 
-   Probe checks Intent and Gemini accessibility without changing either app. Dry-run checks the selection without contacting Gemini or touching the clipboard. Neither sends; both may initialize or recover local dispatcher state. To hand off manually, run `run_dispatcher --notify-only --once`, connect the matching folder in a Gemini Task chat, paste the instruction, and send it yourself. The prompt's `workspaceFolder` scopes instructions, not OS access. Unattended Send remains gated on the later owner-run iTerm `--probe-folders` check and Wave 3 approval; this version does not provide it.
+   Probe checks Intent and Gemini accessibility without changing either app. Dry-run checks the selection without contacting Gemini or touching the clipboard. Neither sends; both may initialize or recover local dispatcher state. To hand off manually, run `run_dispatcher --notify-only --once`, connect the matching folder in a Gemini Task chat, paste the instruction, and send it yourself. The prompt's `workspaceFolder` scopes instructions, not OS access. Unattended Send remains gated on the owner-run iTerm `--probe-folders` check and Wave 3 approval; this version does not provide it.
+
+## Owner-only folder diagnostic (no Send)
+
+Only run this after the signed offline build is verified. Use iTerm as the foreground app, with Gemini inactive, an empty composer and a spare window. Stop any installed helper first. In Gemini, pre-approve a disposable root containing the target and two other disposable roots with the same final path component. The latter are negative controls; the probe never selects them. Do not use real project folders for this check.
+
+```sh
+run_dispatcher --probe-folders --target-folder "$HOME/probe-root/test-worktree"
+```
+
+Use an existing local directory. An omitted or invalid target takes no UI action. The probe opens fresh Task chats, checks an already approved root, reopens the folder menu to verify the checked set, stages inert unsent text, then checks that reopening the menu preserved the draft, attachment and foreground app. A second fresh Task must show no inherited attachment. The diagnostic never adds a folder, presses Send, copies to the clipboard, or calls Intent. It can leave a disposable unsent draft or an open menu on failure; review and close them manually. It uses the normal single-writer lock but writes no Send reservation.
+
+The JSON lines report menu generations, AX identities and marks, focus observations and the final result. Paths are local; redact them before sharing logs. Missing full paths, unknown check state, hidden rows, a changed chat or focus, or any inconclusive readback produce `UNSUPPORTED`. Highlight is not a checkmark. A supported result is evidence for this signed build and observed Gemini version, **not** permission to enable unattended Send or proof of OS confinement.
 
 ## Install or stop
 
@@ -63,7 +75,7 @@ The user LaunchAgent runs in the Aqua login session and points at the verified b
 
 ## Operational boundaries
 
-The default poll interval is 5 seconds. Set `--poll-seconds N` (1–3600 seconds) and `--max-in-progress N` when invoking the helper or installing the job. It only considers a handoff after a full scan under current policy. A stalled `in_progress` task occupies capacity until a human resolves it or takes over an expired bridge lease.
+The default poll interval is 5 seconds. Set `--poll-seconds N` (1–3600 seconds) and `--max-in-progress N` when invoking the helper or installing the job. It only considers a handoff after a full scan under current policy. Consecutive poll errors wait 5, 10, 20, 40, then at most 60 seconds; identical alerts are deduplicated within a failure episode (up to 16 distinct alerts). A successful pass restores the configured interval. A stalled `in_progress` task occupies capacity until a human resolves it or takes over an expired bridge lease.
 
 - Only `--notify-only` replaces the clipboard. Copying a prompt is not counted as a Send or a claim.
 - A single writer holds an exclusive `flock` on `dispatcher.lock` in `~/Library/Application Support/gemini-dispatcher/`. That directory also holds atomic, mode-`0600` `state.json` with UTC timestamps. A corrupt or unwritable state file stops dispatch; restarting keeps the saved history.

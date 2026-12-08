@@ -1,0 +1,213 @@
+import Foundation
+
+private func expect(_ condition: Bool, _ message: String) {
+  guard condition else {
+    FileHandle.standardError.write(Data(("FAIL: " + message + "\n").utf8))
+    exit(1)
+  }
+}
+
+private func rejects(_ message: String, as expected: FolderMismatch? = nil, _ run: () throws -> Void) {
+  do {
+    try run()
+    expect(false, message)
+  } catch {
+    if let expected { expect(error as? FolderMismatch == expected, message + ": wrong failure") }
+  }
+}
+
+private func folder(_ path: String) -> CanonicalFolder { CanonicalFolder(resolvedPath: path)! }
+
+private func row(_ id: Int, _ path: String, checked: Bool = false) -> FolderRow<Int> {
+  FolderRow(id: id, identity: .approved(folder(path)), checked: checked)
+}
+
+private final class Model: FolderProbeUI {
+  struct Menu: Equatable { let chat: Int; let generation: Int }
+  enum Fault { case initialChecked, unapplied, extraOnReopen, loseAfterStage, clearOnDismiss, clearDraft,
+    focusStolen, swappedComposer, inherit, ambiguousRow, noCollision, readError, closeError }
+  let fault: Fault?
+  var chat = 0
+  var prompt = ""
+  var menu: Menu?
+  var generations: [Int] = []
+  var visible: Set<Int> = []
+  var selected: [Int] = []
+  var staged = 0
+  var closed: [Int] = []
+  var inactive = true
+
+  init(_ fault: Fault? = nil) { self.fault = fault }
+
+  func freshTask(after old: Int?, draft: String) throws -> Int {
+    guard old == (chat == 0 ? nil : chat), draft == prompt, menu == nil, inactive
+    else { throw Failure("fixture cannot open a fresh task") }
+    chat += 1
+    prompt = ""
+    if fault != .inherit { visible = [] }
+    if fault == .initialChecked { visible = [1] }
+    return chat
+  }
+
+  func require(_ chat: Int, text: String, writable: Bool) throws {
+    guard self.chat == chat, inactive, prompt == text, !writable || text.isEmpty else {
+      throw Failure("fixture composer, draft or focus changed")
+    }
+  }
+
+  func openFolders(_ chat: Int) throws -> Menu {
+    guard self.chat == chat, menu == nil, inactive else { throw Failure("wrong chat or menu not closed") }
+    let new = Menu(chat: chat, generation: generations.count + 1)
+    generations.append(new.generation)
+    menu = new
+    if new.generation == 2 && fault == .extraOnReopen { visible.insert(2) }
+    if new.generation == 3 {
+      if fault == .loseAfterStage { visible = [] }
+      if fault == .clearDraft { prompt = "" }
+      if fault == .focusStolen { inactive = false }
+      if fault == .swappedComposer { self.chat += 1 }
+    }
+    return new
+  }
+
+  func readRows(_ menu: Menu) throws -> [FolderRow<Int>] {
+    guard menu == self.menu else { throw Failure("wrong menu") }
+    if fault == .readError { throw Failure("readback failed") }
+    var rows = [
+      row(1, "/approved/parent", checked: visible.contains(1)),
+      row(2, "/other/sample", checked: visible.contains(2)),
+    ]
+    if fault != .noCollision { rows.append(row(3, "/another/sample")) }
+    if fault == .ambiguousRow { rows.append(row(4, "/approved/parent")) }
+    return rows
+  }
+
+  func select(_ row: FolderRow<Int>, target: CanonicalFolder, from menu: Menu) throws {
+    let current = try FolderMatcher(readRows(menu)).match(target)
+    guard menu == self.menu, menu.chat == chat, row.id == current.id,
+      row.identity == current.identity, !current.checked
+    else { throw Failure("fixture refuses wrong row") }
+    selected.append(row.id)
+    if fault != .unapplied { visible.insert(row.id) }
+  }
+
+  func closeFolders(_ menu: Menu) throws {
+    guard menu == self.menu else { throw Failure("cleanup used a different menu") }
+    closed.append(menu.generation)
+    if fault == .closeError { throw Failure("menu could not be closed") }
+    if fault == .clearOnDismiss && menu.generation == 3 { visible = [] }
+    self.menu = nil
+  }
+
+  func stage(_ text: String, in chat: Int) throws {
+    try require(chat, text: "", writable: true)
+    guard menu == nil else { throw Failure("stage ran while the menu was open") }
+    prompt = text
+    staged += 1
+  }
+
+  func requireSendEnabled(_ chat: Int) throws {
+    guard chat == self.chat, !prompt.isEmpty, inactive else { throw Failure("Send is disabled") }
+  }
+}
+
+func runFolderProbeTests() throws {
+  let exact = try FolderMatcher([row(1, "/a"), row(2, "/a/b"), row(3, "/a/b/c")])
+  let matching = try ["/a", "/a/b", "/a/b/c", "/a/b/c/d"].map { try exact.match(folder($0)).id }
+  expect(matching == [1, 2, 3, 3], "exact match and deepest component ancestor")
+  expect(CanonicalFolder(resolvedPath: "a") == nil, "reject basename-only input")
+  rejects("reject component prefix", as: .nonDescendant) { _ = try exact.match(folder("/ab/b")) }
+  let twins = try FolderMatcher([row(1, "/a"), row(2, "/a/b"), row(3, "/x/b")])
+  rejects("deepest matching root collision cannot fall back", as: .collision) {
+    _ = try twins.match(folder("/a/b/c"))
+  }
+  rejects("reject canonical duplicate rows") { _ = try FolderMatcher([row(1, "/a"), row(2, "/a")]) }
+  rejects("reject duplicate AX row ID") { _ = try FolderMatcher([row(1, "/a"), row(1, "/b")]) }
+  let extra = try FolderMatcher([row(1, "/a", checked: true), row(2, "/b", checked: true)])
+  rejects("reject checked extra root", as: .extraChecked) { _ = try extra.match(folder("/a")) }
+  rejects("reject checked all-files") {
+    _ = try FolderMatcher([FolderRow(id: 1, identity: .allFiles, checked: true)])
+  }
+  rejects("reject filesystem root as all-files") { _ = try FolderMatcher([row(1, "/")]) }
+  let normalized = try FolderMatcher([row(1, "/café")])
+  rejects("different byte spelling is not an alias unless resolved by the filesystem", as: .nonDescendant) {
+    _ = try normalized.match(folder("/cafe\u{301}"))
+  }
+
+  let fm = FileManager.default
+  let scratch = fm.temporaryDirectory.appendingPathComponent("folder-probe-" + UUID().uuidString)
+  try fm.createDirectory(at: scratch.appendingPathComponent("real/child"), withIntermediateDirectories: true)
+  defer { try! fm.removeItem(at: scratch) }
+  try fm.createSymbolicLink(atPath: scratch.path + "/alias", withDestinationPath: "real/child")
+  let resolved = resolveFolder("~/alias/..", home: scratch.path)
+  expect(resolved != nil && resolved == resolveFolder(scratch.path + "/real", home: scratch.path),
+    "tilde expands and symlinks resolve before '..'")
+
+  let window = try resolveChat(focused: { 1 }, main: { throw Failure("must not look at main") },
+    windows: { throw Failure("must not enumerate") }, composers: { [$0 + 10] })
+  expect(window == ChatHandle(window: 1, composer: 11), "focus wins only when composer-bearing")
+  let main = try resolveChat(focused: { 1 }, main: { 2 }, windows: { [1, 2, 3] },
+    composers: { $0 == 1 ? [] : [$0 + 10] })
+  expect(main == ChatHandle(window: 2, composer: 12), "main wins when focused window lacks composer")
+  let only = try resolveChat(focused: { nil }, main: { 1 }, windows: { [1, 2, 3, 3] },
+    composers: { $0 == 3 ? [13] : [] })
+  expect(only == ChatHandle(window: 3, composer: 13), "fallback finds unique composer among multiple windows")
+  rejects("fallback must reject multiple composer windows") {
+    _ = try resolveChat(focused: { nil }, main: { nil }, windows: { [1, 2] }, composers: { [$0 + 10] })
+  }
+  rejects("ambiguous focused composer must not fall back") {
+    _ = try resolveChat(focused: { 1 }, main: { 2 }, windows: { [] },
+      composers: { $0 == 1 ? [11, 12] : [13] })
+  }
+  rejects("failed AX traversal must not be interpreted as no composer") {
+    _ = try resolveChat(focused: { 1 }, main: { 2 }, windows: { [] }, composers: {
+      if $0 == 1 { throw Failure("AX timeout") }
+      return [12]
+    })
+  }
+
+  var sleeps: [TimeInterval] = [], alerts: [String] = []
+  let passes: [String?] = ["rpc", "rpc", "scope", "rpc", "rpc", "rpc", nil, "rpc"]
+  var index = 0
+  enum Stop: Error { case done }
+  do {
+    try poll(once: false, interval: 9, pass: {
+      if let message = passes[index] { throw Failure(message) }
+    }, alert: { alerts.append($0) }, sleep: {
+      sleeps.append($0)
+      index += 1
+      if index == passes.count { throw Stop.done }
+    })
+    expect(false, "continuous poll exited without the test stop")
+  } catch Stop.done {}
+  expect(sleeps == [5, 10, 20, 40, 60, 60, 9, 5], "real poll loop cap, cadence, recovery")
+  expect(alerts == ["rpc", "scope", "rpc"], "deduplicate each failure, reset on success")
+  rejects("one-shot failure propagates with no wait or alert") {
+    try poll(once: true, interval: 9, pass: { throw Failure("failure") },
+      alert: { _ in expect(false, "one-shot alert") }, sleep: { _ in expect(false, "one-shot wait") })
+  }
+
+  let target = folder("/approved/parent/child")
+  var events: [String] = []
+  let good = Model()
+  try probeFolders(good, target: target) { events.append($0) }
+  expect(good.selected == [1] && good.staged == 1 && good.chat == 2, "one positive selection + one stage + a fresh second task")
+  expect(good.generations == [1, 2, 3, 4, 5] && good.closed == good.generations, "independent menus and cleanup")
+  expect(events == ["collision_rejected", "non_descendant_rejected", "reopened_checked_set_verified",
+    "post_staging_checked_set_and_draft_verified", "second_fresh_task_initial_state_verified"],
+    "positive proof reaches all stages")
+
+  let negatives: [(Model.Fault, Int, Int, Int)] = [
+    (.initialChecked, 0, 0, 1), (.unapplied, 1, 0, 2), (.extraOnReopen, 1, 0, 2),
+    (.loseAfterStage, 1, 1, 3), (.clearDraft, 1, 1, 3), (.focusStolen, 1, 1, 3),
+    (.swappedComposer, 1, 1, 3), (.clearOnDismiss, 1, 1, 4), (.inherit, 1, 1, 5), (.ambiguousRow, 0, 0, 1),
+    (.noCollision, 0, 0, 1), (.readError, 0, 0, 1), (.closeError, 1, 0, 1),
+  ]
+  for (fault, selections, writes, reads) in negatives {
+    let failed = Model(fault)
+    rejects("probe falsely accepted \(fault)") { try probeFolders(failed, target: target) { _ in } }
+    expect(failed.selected.count == selections && failed.staged == writes && failed.closed.count == reads,
+      "failure boundary and cleanup for \(fault)")
+  }
+  print("Folder-probe witnesses executed: \(negatives.count) negative flows and one full positive flow; matcher, window and poll checks passed.")
+}

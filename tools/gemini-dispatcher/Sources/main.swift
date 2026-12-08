@@ -29,9 +29,6 @@ private struct Options {
   }
 }
 private func log(_ text: String) { FileHandle.standardError.write(Data((text + "\n").utf8)) }
-private func prompt(_ key: Key) -> String {
-  "Use intent-bridge claim_handoff for exact noteId \(key.note). Stop unless claimed:true. Work only on its acceptance criteria in the matching connected folder. Pass the returned claimToken to post_report, set_status complete or blocked, then notify_agent. Stop on token rejection."
-}
 // Never use a shell/AppleScript to show a notification. A receipt means enqueued, not displayed.
 private func notify(_ message: String) throws {
   let center = UNUserNotificationCenter.current()
@@ -106,7 +103,7 @@ private func run(_ options: Options) throws {
         log("Would send note \(k.note), revision \(k.rev), workspace \(k.workspace).")
         return
       }
-      let instruction = prompt(k)
+      let instruction = workerPrompt(k)
       if options.mode == .notifyOnly {
         guard unlocked() else { return }
         let board = NSPasteboard.general

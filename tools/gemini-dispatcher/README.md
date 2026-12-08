@@ -20,7 +20,8 @@ The build uses the system Swift compiler and the first valid **Apple Development
 
 ## Verify externally before enabling automatic dispatch
 
-1. Register or restart **intent-bridge** in Gemini's Local MCP settings and verify that **claim_handoff** appears. Connect the intended folder in Gemini and leave a Gemini window open. In **System Settings → Privacy & Security → Accessibility**, add the signed `GeminiDispatcher.app` built above. macOS notification permission is separate. Do not grant Intent, a shell, or a test runner extra permissions to make the probe pass.
+1. Prefer **Magpie Hub**: enable intent-bridge in Magpie Library for the `agy` hub. Gemini's existing `~/.gemini/config/mcp_config.json` should point to `http://127.0.0.1:3425/mcp/magpie/hub/agy`. Verify that `intent-bridge__claim_handoff` appears. This route avoids freezing a local tool schema in Gemini's SwiftData UI entries and avoids launching the child CLI inside Gemini's Seatbelt sandbox. Do not add a duplicate UI entry or start another HTTP service. Direct registration remains supported with bare tool names such as `claim_handoff`. Use one route for the entire claim.
+   Connect the intended folder in Gemini and leave a Gemini window open. In **System Settings → Privacy & Security → Accessibility**, add the signed `GeminiDispatcher.app` built above. macOS notification permission is separate. Do not grant Intent, a shell, or a test runner extra permissions to make the probe pass.
 2. In the same iTerm session, narrow the workspace first. Launch the bundle via Launch Services; do not start another copy while a job is installed. `-g` asks Launch Services not to foreground it. The explicit `--env` passes the allowlist to the app independently of iTerm's environment:
 
    ```sh

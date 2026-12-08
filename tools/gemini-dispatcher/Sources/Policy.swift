@@ -25,6 +25,15 @@ struct Key: Hashable {
   let note: String
   let rev: Int
 }
+func workerPrompt(_ key: Key) -> String {
+  [
+    "For exact noteId \(key.note), use one route throughout.",
+    "Prefer Magpie Hub: intent-bridge__claim_handoff → intent-bridge__post_report → intent-bridge__set_status → intent-bridge__notify_agent.",
+    "Only if Hub tools are absent, use direct intent-bridge: claim_handoff → post_report → set_status → notify_agent.",
+    "Claim first; stop unless claimed:true. Execute the acceptance criteria only inside the matching connected folder.",
+    "Pass the returned claimToken to report, set status complete or blocked, then notify. Stop on token rejection; never repeat a write through the other route.",
+  ].joined(separator: " ")
+}
 struct Item {
   let key: Key
   let status: String

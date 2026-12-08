@@ -51,3 +51,16 @@ ui.cleared = false
 check((try? submitTask("hello", ui)) == false, "uncertain send consumes an attempt")
 check(ui.events.suffix(4) == ["new", "task", "value", "send"], "ordered background dispatch")
 print("Draft protection, Task-mode gate, send order and uncertain-submit checks passed.")
+
+let instruction = workerPrompt(a.key)
+let words = Set(instruction.split { !$0.isLetter && $0 != "_" && $0 != "-" }.map(String.init))
+for tool in ["claim_handoff", "post_report", "set_status", "notify_agent"] {
+  check(
+    words.contains("intent-bridge__" + tool) && words.contains(tool),
+    "dispatch must name both routes for " + tool)
+}
+check(
+  instruction.contains("noteId " + a.key.note) && instruction.contains("claimToken")
+    && !instruction.contains("\n"),
+  "single-line prompt carries exact note ID and token contract")
+print("Hub and direct worker instruction checks passed.")

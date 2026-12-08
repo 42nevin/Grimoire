@@ -103,7 +103,7 @@ function parseFirstText(result: { content?: unknown[] }): Record<string, unknown
 test("MCP server exposes handoff tools and preserves the manual workflow over MCP", async () => {
   const cfg = loadConfig({});
   const service = new HandoffBridgeService(createInMemoryClient(), cfg);
-  const server = createBridgeServer(service);
+  const server = createBridgeServer(service, () => {});
 
   const client = new Client({ name: "test-client", version: "0.1.0" });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();

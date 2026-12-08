@@ -120,6 +120,29 @@ test("startup refuses missing, corrupt, too-open and stale legacy policy; empty 
   }
 });
 
+test("an open connector refuses calls when its shared policy is removed, broken, or changed", { timeout: 10_000 }, async (t) => {
+  const f = await fixture(t);
+  const client = await connect(f.env, "open-connector");
+  try {
+    assert.equal(payload(await client.callTool({ name: "list_handoffs", arguments: {} })).total, 1);
+    for (const [contents, expected] of [
+      [null, /CONFIG_INVALID_OR_MISSING/],
+      ["{", /CONFIG_INVALID_OR_MISSING/],
+      [JSON.stringify({ ...f.policy, workspaceScope: { mode: "allowlist", workspaceIds: [] } }),
+        /CONFIG_RESTART_REQUIRED/],
+    ]) {
+      if (contents === null) await rm(f.path);
+      else await writeFile(f.path, contents, { mode: 0o600 });
+      const result = await client.callTool(claimTool);
+      assert.equal(result.isError, true);
+      assert.match(result.content[0].text, expected);
+    }
+    await assert.rejects(readFile(join(f.dir, "writes")), { code: "ENOENT" });
+  } finally {
+    await client.close();
+  }
+});
+
 test("live owner survives two competing bridge callers; SIGKILL leaves a lock only the operator can clear", { timeout: 10_000 }, async (t) => {
   const f = await fixture(t);
   const leaseModule = new URL("../dist/leases.js", import.meta.url).href;

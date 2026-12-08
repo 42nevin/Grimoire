@@ -91,3 +91,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BridgeConfig {
     maxListPages: DEFAULT_MAX_LIST_PAGES,
   };
 }
+
+export function assertConfigCurrent(loaded: BridgeConfig, env: NodeJS.ProcessEnv = process.env) {
+  const current = loadConfig(env);
+  const before = loaded.workspaceAllowlist;
+  const after = current.workspaceAllowlist;
+  const sameScope = before === null || after === null
+    ? before === after
+    : before.size === after.size && [...before].every((id) => after.has(id));
+  if (!sameScope || current.intentdBin !== loaded.intentdBin ||
+      current.intentdDataDir !== loaded.intentdDataDir || current.leaseDir !== loaded.leaseDir) {
+    throw Error("CONFIG_RESTART_REQUIRED: shared workspace scope or bindings changed; restart all bridge callers");
+  }
+}

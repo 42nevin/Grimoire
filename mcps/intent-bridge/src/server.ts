@@ -36,7 +36,10 @@ const token = z
   .uuid()
   .optional()
   .describe("Token returned by the winning claim");
-export function createBridgeServer(service: HandoffBridgeService): McpServer {
+export function createBridgeServer(
+  service: HandoffBridgeService,
+  assertPolicyCurrent: () => void,
+): McpServer {
   const { maxOutputChars, maxReportChars, maxMessageChars } = service.config;
 
   const server = new McpServer({
@@ -75,6 +78,7 @@ export function createBridgeServer(service: HandoffBridgeService): McpServer {
     },
     async (input) => {
       try {
+        assertPolicyCurrent();
         const result = await service.listHandoffs(input);
         return jsonResult(result, maxOutputChars);
       } catch (err) {
@@ -101,6 +105,7 @@ export function createBridgeServer(service: HandoffBridgeService): McpServer {
     },
     async (input) => {
       try {
+        assertPolicyCurrent();
         return jsonResult(await service.claimHandoff(input), maxOutputChars);
       } catch (e) {
         return errorResult(e, maxOutputChars);
@@ -122,6 +127,7 @@ export function createBridgeServer(service: HandoffBridgeService): McpServer {
     },
     async (input) => {
       try {
+        assertPolicyCurrent();
         return jsonResult(
           await service.claimNextHandoff(input),
           maxOutputChars,
@@ -146,6 +152,7 @@ export function createBridgeServer(service: HandoffBridgeService): McpServer {
     },
     async (input) => {
       try {
+        assertPolicyCurrent();
         return jsonResult(await service.pauseHandoff(input), maxOutputChars);
       } catch (err) {
         return errorResult(err, maxOutputChars);
@@ -161,6 +168,7 @@ export function createBridgeServer(service: HandoffBridgeService): McpServer {
     },
     async (input) => {
       try {
+        assertPolicyCurrent();
         return jsonResult(await service.resumeHandoff(input), maxOutputChars);
       } catch (err) {
         return errorResult(err, maxOutputChars);
@@ -190,6 +198,7 @@ export function createBridgeServer(service: HandoffBridgeService): McpServer {
     },
     async ({ noteId }) => {
       try {
+        assertPolicyCurrent();
         const result = await service.readHandoff({ noteId });
         return jsonResult(result, maxOutputChars);
       } catch (err) {
@@ -228,6 +237,7 @@ export function createBridgeServer(service: HandoffBridgeService): McpServer {
     },
     async (input) => {
       try {
+        assertPolicyCurrent();
         const result = await service.postReport(input);
         return jsonResult(result, maxOutputChars);
       } catch (err) {
@@ -262,6 +272,7 @@ export function createBridgeServer(service: HandoffBridgeService): McpServer {
     },
     async (input) => {
       try {
+        assertPolicyCurrent();
         const result = await service.setStatus(input);
         return jsonResult(result, maxOutputChars);
       } catch (err) {
@@ -300,6 +311,7 @@ export function createBridgeServer(service: HandoffBridgeService): McpServer {
     },
     async (input) => {
       try {
+        assertPolicyCurrent();
         const result = await service.notifyAgent(input);
         return jsonResult(result, maxOutputChars);
       } catch (err) {

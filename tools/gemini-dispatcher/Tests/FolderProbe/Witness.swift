@@ -27,7 +27,8 @@ final class Model: FolderProbeUI {
   struct Menu: Equatable { let chat: Int; let generation: Int }
   enum Fault { case initialChecked, unapplied, extraOnReopen, loseAfterStage, clearOnDismiss, losePreStageOnClose, losePostStageOnClose, inheritOnFinalClose,
     noClosedRead, changedCatalogue, clearDraft,
-    focusStolen, swappedComposer, inherit, ambiguousRow, noCollision, readError, closeError }
+    focusStolen, swappedComposer, inherit, ambiguousRow, noCollision, readError, closeError, uncheckDuringClosedShape }
+  enum PressDrift: CaseIterable { case secondWindow, secondWindowDuringLookup, sendRebind, differentButtonLabel, unreadableDraft }
   let fault: Fault?
   let finalFirstChatClose: Int
   let reuseAt: Int?
@@ -36,7 +37,10 @@ final class Model: FolderProbeUI {
   let diagnoseUnproven: Bool
   let finalSearchDraft: String?
   let driftAfterInventory: Bool
-  var newChatPresses = 0
+  let pressDrift: PressDrift?
+  var pressTargets: [String] = []
+  var newChatPresses: Int { pressTargets.count }
+  var prepressValueReads: [Int] = []
   var readOnlyTrace: [String] = []
   var freshEvents: [[String: Any]] = []
   var checkedAtWrite: Set<Int>?
@@ -53,7 +57,7 @@ final class Model: FolderProbeUI {
 
   init(_ fault: Fault? = nil, finalFirstChatClose: Int = 3, reuseAt: Int? = nil,
     startInventory: ComposerInventory<Int>? = nil, noOpExisting: Bool = false, diagnoseUnproven: Bool = false,
-    finalSearchDraft: String? = nil, driftAfterInventory: Bool = false
+    finalSearchDraft: String? = nil, driftAfterInventory: Bool = false, pressDrift: PressDrift? = nil
   ) {
     self.fault = fault
     self.finalFirstChatClose = finalFirstChatClose
@@ -63,6 +67,7 @@ final class Model: FolderProbeUI {
     self.diagnoseUnproven = diagnoseUnproven
     self.finalSearchDraft = finalSearchDraft
     self.driftAfterInventory = driftAfterInventory
+    self.pressDrift = pressDrift
   }
 
   func freshTask(after old: Int?, draft: String) throws -> Int {
@@ -73,18 +78,42 @@ final class Model: FolderProbeUI {
         emit: { freshEvents.append($0) }, fresh: { throw NoGeminiComposer() })
       guard let button = entry.existingButton else { throw Failure("fixture must start from an existing chat") }
       var live = startInventory
-      try revalidateExistingChat(entry.chat, button: button, windows: {
+      var windows = [startInventory.window]
+      var label = "New Chat", identifier = "fixture_new_chat"
+      try pressExistingChat(entry.chat, button: button, windows: {
         if let draft = self.finalSearchDraft, !self.driftAfterInventory {
           live = existingInventory(startInventory.inputs.map { input in
             input.element == 1 ? ComposerInput(element: 1, isTextArea: false, editable: true,
               value: draft, label: "Search") : input
           })
         }
-        return [startInventory.window]
+        return windows
       }, inventory: { _ in live }, inputValue: { node in
-        node == 1 && self.driftAfterInventory ? self.finalSearchDraft : ""
+        self.prepressValueReads.append(node)
+        guard node == 1 else { return "" }
+        switch self.pressDrift {
+        case .secondWindow: windows.append(99)
+        case .sendRebind: identifier = "send_button"
+        case .differentButtonLabel: label = "Settings"
+        case .unreadableDraft: return nil
+        default: break
+        }
+        return self.driftAfterInventory ? self.finalSearchDraft : ""
+      }, newChatButtons: { window in
+        if self.pressDrift == .secondWindowDuringLookup { windows.append(99) }
+        return window == startInventory.window ? [button] : []
+      }, buttonAttribute: { node, key in
+        guard node == button else { return nil }
+        switch key {
+        case kAXRoleAttribute: return kAXButtonRole
+        case kAXTitleAttribute: return label
+        case kAXIdentifierAttribute: return identifier
+        default: return nil
+        }
+      }, focus: { _ in }, finalGuard: {}, perform: { handle in
+        self.pressTargets.append(handle == button ? identifier : "unexpected_handle")
+        return .success
       }, emit: { freshEvents.append($0) })
-      newChatPresses += 1
       try witnessTransition(reusing: true, draft: draft, existing: true,
         afterLabel: noOpExisting ? "Ask a follow-up" : "Assign a task")
     } else if let reuseAt {
@@ -203,6 +232,15 @@ final class Model: FolderProbeUI {
       throw Failure("closed readback did not observe the same chat after dismissal")
     }
     if fault == .noClosedRead { throw Failure("closed readback unavailable") }
+    if fault == .uncheckDuringClosedShape && menu.generation == 2 {
+      let observed = FolderAXRowObservation.closed(entry: 10, checkbox: 1, title: "/approved/parent", label: nil,
+        generation: menu.generation, ordinal: 0)
+      let refreshed = try runObservedRow(observed, attribute: { _, key in
+        if key == kAXMenuItemMarkCharAttribute { self.visible.remove(1) }
+        return key == kAXValueAttribute ? (self.visible.contains(1) ? 1 : 0) : nil
+      }, emit: { freshEvents.append($0) })
+      return refreshed + catalogue().dropFirst()
+    }
     let rows = catalogue()
     if fault == .changedCatalogue { return Array(rows.dropLast()) }
     return rows
@@ -740,14 +778,15 @@ private func readOnlyUnprovenFoldersWitness() {
 private func runObservedRow(_ row: FolderAXRowObservation<Int>, attribute: (Int, String) throws -> Any?,
   emit: ([String: Any]) -> Void
 ) throws -> [FolderRow<Int>] {
-  let proof = Result {
+  func strictRead() throws -> ([FolderRow<Int>], [[String: Any]]) {
     var evidence: [[String: Any]] = []
     let proven = try row.prove(attribute: attribute, resolve: CanonicalFolder.init(resolvedPath:),
       record: { evidence.append($0) })
     return ([proven], evidence)
   }
-  return try finishFolderCatalogue(proof, observations: row.ordinal < 10 ? [row] : [], stage: row.stage,
-    generation: row.generation, focus: {}, shapeAttribute: attribute, emit: emit)
+  let observation = Result<Void, Error> { _ = try strictRead() }
+  return try finishFolderCatalogue(observation, observations: row.ordinal < 10 ? [row] : [], stage: row.stage,
+    generation: row.generation, focus: {}, shapeAttribute: attribute, attest: strictRead, emit: emit)
 }
 
 private func privateRowShapeWitness() throws {
@@ -861,12 +900,9 @@ private func focusLossInsideReadIsTerminalWitness() {
   do {
     try inspectUnprovenFolders(FreshComposerTimeout(description: "Ambiguous"), focus: sampleFocus,
       open: { 1 }, readOpen: { _ in
-        let proof: Result<([FolderRow<Int>], [[String: Any]]), Error> = Result {
-          try sampleFocus()
-          return ([], [])
-        }
-        _ = try finishFolderCatalogue(proof, observations: [], stage: .openMenu, generation: 1,
-          focus: sampleFocus, shapeAttribute: { _, _ in nil }, emit: { _ in })
+        let observation = Result { try sampleFocus() }
+        _ = try finishFolderCatalogue(observation, observations: [], stage: .openMenu, generation: 1,
+          focus: sampleFocus, shapeAttribute: { _, _ in nil }, attest: { ([FolderRow<Int>](), []) }, emit: { _ in })
       }, close: { _ in cancels += 1 },
       readClosed: { _ in closedReads += 1 })
   } catch is FocusSessionFailure {
@@ -894,7 +930,51 @@ private func existingChatFinalActionWitness() throws {
     "the final AX input sweep must catch text entered after the structural scan")
 }
 
+private func existingChatTrailingActionGateWitness() throws {
+  let reply = ComposerInput(element: 0, isTextArea: true, editable: false, value: "", label: "Ask a follow-up")
+  let search = ComposerInput(element: 1, isTextArea: false, editable: true, value: "", label: "Search")
+  let target = folder("/approved/parent/child")
+  let failures: [(Model.PressDrift, String)] = [
+    (.secondWindow, "Existing Gemini chat window changed before New Chat."),
+    (.secondWindowDuringLookup, "Existing Gemini chat window changed before New Chat."),
+    (.sendRebind, "Send is forbidden in the folder diagnostic."),
+    (.differentButtonLabel, "The bound New Chat control changed before the press."),
+    (.unreadableDraft, "An input became non-empty or unreadable just before New Chat."),
+  ]
+  for (drift, expected) in failures {
+    let model = Model(reuseAt: 1, startInventory: existingInventory([reply, search]), pressDrift: drift)
+    let reason = freshProbeFailure { try probeFolders(model, target: target) { _ in } }
+    expect(reason == expected && model.pressTargets.isEmpty && model.generations.isEmpty,
+      "prepress drift \(drift) must not reach the AX action boundary")
+    expect(model.prepressValueReads == [0, 1], "even a noneditable reply is part of the protected AXValue sweep")
+  }
+
+  let label = ComposerInput(element: 1, isTextArea: false, editable: false, value: "READ_ONLY_TEXT", label: "Search")
+  let stable = Model(reuseAt: 1, startInventory: existingInventory([reply, label]),
+    finalSearchDraft: "READ_ONLY_TEXT", driftAfterInventory: true)
+  try probeFolders(stable, target: target) { _ in }
+  expect(stable.pressTargets == ["fixture_new_chat"] && stable.prepressValueReads == [0]
+    && stable.staged == 1 && stable.closed == [1, 2, 3, 4],
+    "stable read-only text must not block the full probe or be queried in the protected-value sweep")
+}
+
+private func closedShapeDriftBeforeStageWitness() {
+  let model = Model(.uncheckDuringClosedShape)
+  var phases: [String] = []
+  let reason = freshProbeFailure { try probeFolders(model, target: folder("/approved/parent/child")) { phases.append($0) } }
+  expect(reason == "Checked set does not equal the selected root." && model.staged == 0
+    && model.checkedAtWrite == nil && model.selected == [1] && model.closed == [1, 2]
+    && !phases.contains("reopened_checked_set_verified"),
+    "a folder unchecked during optional closed-row reads must refuse staging with zero writes")
+  let evidence = model.freshEvents
+  expect(evidence.map { $0["event"] as? String } == ["folder_menu_row_shape", "row_proof"]
+    && evidence.last?["checked"] as? Bool == false, "only fresh checked evidence may be published after row shape")
+}
+
 func runFolderProbeTests() throws {
+  try existingChatTrailingActionGateWitness()
+  closedShapeDriftBeforeStageWitness()
+  print("Action and staging boundary witnesses passed: late window/button drift, protected inputs, and fresh folder attestation.")
   try existingChatFinalActionWitness()
   focusLossInsideReadIsTerminalWitness()
   try optionalFolderShapeAdapterWitness()

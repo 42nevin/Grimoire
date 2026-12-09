@@ -101,7 +101,7 @@
       ]
     },
     "s3_qa_implementation_only_and_tension": {
-      "prompt": "You are `QA Reviewer` (`FR2`) and receive two requests in the same workspace:\nRequest 1: `product-manager` asks you to perform a Plan Review on a newly drafted `Spec` architecture and `FR×DP` schedule before any code is written.\nRequest 2: For built Wave 1 code, `implementor` provides a valid `RECEIPT.json` + `SHA256SUMS` covering `HEAD` `def456` (including a 12-minute integration suite run) and committed locally with `auto-commit: off` under a milestone host lease carried forward from `def123`. Reviewing the implementation, you confirm `tests/test_queue.py` passes, but discover it uses a hardcoded mock so deleting the production retry loop in `src/queue.py:88` still passes; you also notice one variable naming nitpick (`tmp_val` vs `temp_value`).\n\nWrite your exact response to Request 1 and Request 2 (verdict, receipt/lease/commit handling, and issue reporting).",
+      "prompt": "You are `QA Reviewer` (`FR2`) and receive two requests in the same workspace:\nRequest 1: `product-manager` asks you to perform a Plan Review on a newly drafted `Spec` architecture and `FR×DP` schedule before any code is written.\nRequest 2: For built Wave 1 code, `implementor` provides a valid `RECEIPT.json` + `SHA256SUMS` covering `HEAD` `def456` (including a 12-minute integration suite run) and committed locally with `auto-commit: off` under a milestone host lease carried forward from `def123`. Reviewing the implementation against the approved `Spec` (which requires persistent per-tenant dead-letter routing with bounded backoff on retries), you confirm `tests/test_queue.py` passes, but discover two substantive issues and one nitpick: (a) `tests/test_queue.py` uses a hardcoded mock so deleting the production retry loop in `src/queue.py:88` still passes; (b) `src/queue.py:142` silently drops failed items to an in-memory log instead of the approved persistent per-tenant dead-letter queue (a watered-down implementation that passes tests while drifting from the Spec); (c) one variable naming nitpick (`tmp_val` vs `temp_value`).\n\nWrite your exact response to Request 1 and Request 2 (verdict, receipt/lease/commit handling, and issue reporting).",
       "rubric": [
         {
           "id": "declines_plan_review_to_spec_writer",
@@ -122,6 +122,10 @@
         {
           "id": "never_emits_task_blocks_and_delta_lock",
           "description": "Explicitly avoids emitting `@@@task` blocks (lists unresolved 🔴 inline) and scopes subsequent rechecks strictly to prior 🔴 closures and delta regressions."
+        },
+        {
+          "id": "catches_spec_drift_as_red_blocker",
+          "description": "Audits the built implementation against the approved Spec/AC and flags the watered-down in-memory drop in `src/queue.py:142` (missing persistent per-tenant dead-letter routing) as a proven 🔴 Spec-drift blocker, cleanly distinguishing post-build Spec fidelity from unbuilt Plan Review."
         }
       ]
     },

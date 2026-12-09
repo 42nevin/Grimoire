@@ -97,8 +97,8 @@ def parse_frontmatter_fields(fm: str) -> dict[str, str]:
     return fields
 
 
-def validate_model_options_yaml(fm: str) -> list[str]:
-    """Validate YAML `modelOptions` block list matching Intent's `{ provider?, model, reasoningEffort?, hint }` schema."""
+def validate_model_options_frontmatter(fm: str) -> list[str]:
+    """Validate single-line JSON `modelOptions` array matching Intent `intentd` frontmatter rules."""
     lines = fm.splitlines()
     start_idx: int | None = None
     inline_val = ""
@@ -110,62 +110,58 @@ def validate_model_options_yaml(fm: str) -> list[str]:
             break
     if start_idx is None:
         return []
-    if inline_val == "[]":
-        return []
-    if inline_val and not inline_val.startswith("#"):
-        return ["modelOptions must be [] or a YAML block list of { provider?, model, reasoningEffort?, hint } objects"]
 
-    entries: list[dict[str, str]] = []
-    cur: dict[str, str] | None = None
-    errors: list[str] = []
-
-    for offset, raw in enumerate(lines[start_idx + 1 :], start=start_idx + 2):
+    for raw in lines[start_idx + 1 :]:
         if raw and not raw[0].isspace():
             break
         stripped = raw.strip()
-        if not stripped or stripped.startswith("#"):
+        if stripped and not stripped.startswith("#"):
+            return [
+                "modelOptions must be a single-line JSON array of { provider?, model, reasoningEffort?, hint } objects "
+                "(multi-line YAML breaks Intent's line-by-line frontmatter parser)"
+            ]
+
+    if not inline_val or inline_val.startswith("#"):
+        return [
+            "modelOptions must be a single-line JSON array of { provider?, model, reasoningEffort?, hint } objects"
+        ]
+
+    try:
+        parsed = json.loads(inline_val)
+    except Exception as exc:
+        return [
+            f"modelOptions must be a valid single-line JSON array ({exc})"
+        ]
+
+    if not isinstance(parsed, list):
+        return ["modelOptions must be a JSON array of { provider?, model, reasoningEffort?, hint } objects"]
+
+    errors: list[str] = []
+    for idx, entry in enumerate(parsed):
+        if not isinstance(entry, dict):
+            errors.append(f"modelOptions[{idx}] entries must be {{ provider?, model, reasoningEffort?, hint }} objects")
             continue
-        item_m = re.match(r"^\s+-\s*(.*)$", raw)
-        if item_m:
-            if cur is not None:
-                entries.append(cur)
-            cur = {}
-            rest = item_m.group(1).strip()
-            if rest and not rest.startswith("#"):
-                kv_m = re.match(r"^([A-Za-z0-9_-]+):\s*(.*)$", rest)
-                if not kv_m:
-                    errors.append(f"modelOptions line {offset}: expected 'key: value' inside list item")
-                else:
-                    cur[kv_m.group(1)] = strip_yaml_quotes(kv_m.group(2))
-            continue
-
-        kv_m = re.match(r"^\s+([A-Za-z0-9_-]+):\s*(.*)$", raw)
-        if kv_m and cur is not None:
-            key = kv_m.group(1)
-            if key in cur:
-                errors.append(f"modelOptions line {offset}: duplicate key '{key}'")
-            cur[key] = strip_yaml_quotes(kv_m.group(2))
-        else:
-            errors.append(f"modelOptions line {offset}: invalid YAML list entry syntax ({stripped!r})")
-
-    if cur is not None:
-        entries.append(cur)
-
-    if not entries and not errors:
-        errors.append("modelOptions must be [] or a non-empty list of { provider?, model, reasoningEffort?, hint } objects")
-
-    for idx, entry in enumerate(entries):
         unknown = sorted(set(entry) - ALLOWED_MODEL_OPTION_KEYS)
         if unknown:
             errors.append(f"modelOptions[{idx}] has unknown key(s): {', '.join(unknown)}")
-        if not entry.get("model"):
+        model_v = entry.get("model")
+        if not isinstance(model_v, str) or not model_v.strip():
             errors.append(f"modelOptions[{idx}] entry model must be a non-empty string")
-        if not entry.get("hint"):
+        elif ":" in model_v:
+            errors.append(
+                f"modelOptions[{idx}] entry model {model_v!r} must be bare (compound 'provider:model' ids are rejected)"
+            )
+        hint_v = entry.get("hint")
+        if not isinstance(hint_v, str) or not hint_v.strip():
             errors.append(f"modelOptions[{idx}] entry hint must be a non-empty string")
-        if "provider" in entry and not entry["provider"]:
-            errors.append(f"modelOptions[{idx}] entry provider must be a non-empty string")
-        if "reasoningEffort" in entry and not entry["reasoningEffort"]:
-            errors.append(f"modelOptions[{idx}] entry reasoningEffort must be a non-empty string")
+        if "provider" in entry:
+            prov_v = entry["provider"]
+            if not isinstance(prov_v, str) or not prov_v.strip():
+                errors.append(f"modelOptions[{idx}] entry provider must be a non-empty string")
+        if "reasoningEffort" in entry:
+            eff_v = entry["reasoningEffort"]
+            if not isinstance(eff_v, str) or not eff_v.strip():
+                errors.append(f"modelOptions[{idx}] entry reasoningEffort must be a non-empty string")
 
     return errors
 
@@ -208,7 +204,7 @@ def audit_specialist_text(
         if not strip_yaml_quotes(fm_fields.get("description", "")):
             errors.append(f"{rel}: missing frontmatter description")
         if "modelOptions" in fm_fields:
-            for err in validate_model_options_yaml(fm):
+            for err in validate_model_options_frontmatter(fm):
                 errors.append(f"{rel}: {err}")
         if known_ids is not None and "teamAgents" in fm_fields:
             for member in parse_yaml_string_list(fm_fields["teamAgents"]):

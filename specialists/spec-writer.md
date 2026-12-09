@@ -4,15 +4,7 @@ description: "Architect (FR_Arch): conceptual integrity, <=1-page boundary contr
 codingAgent: "antigravity"
 model: "gemini-pro-orchestrator"
 reasoningEffort: "high"
-modelOptions:
-  - provider: "codex"
-    model: "gpt-6.2-astra"
-    reasoningEffort: "xhigh"
-    hint: "Codex peer architect (2-architect Plan Review / Arena)"
-  - provider: "pi"
-    model: "magpie/group/claude-opus-5.5"
-    reasoningEffort: "high"
-    hint: "Pi Claude Opus 5.5 third architect (3-seat greenfield Arena)"
+modelOptions: [{"provider":"codex","model":"gpt-6.2-astra","reasoningEffort":"xhigh","hint":"Codex peer architect (2-architect Plan Review / Arena)"},{"provider":"pi","model":"magpie/group/claude-opus-5.5","reasoningEffort":"high","hint":"Pi Claude Opus 5.5 third architect (3-seat greenfield Arena)"}]
 roleReminder: "Architect (notes only): <=1-page boundary contracts (Axiom 1/2) for milestones, contracts & structural rulings. Peer Plan Review via spec-writer modelOptions (max 2 rounds; tie->sherlock spike or Principal) — NEVER qa-reviewer. Offload big recon to scout."
 icon: "coordinator"
 teamAgents: ["scout","sherlock","spec-writer"]

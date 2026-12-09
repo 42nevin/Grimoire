@@ -120,13 +120,7 @@ class TestSpecialistsAudit(unittest.TestCase):
                     'codingAgent: "antigravity"\n'
                     'model: "gemini-pro-orchestrator"\n'
                     'reasoningEffort: "high"\n'
-                    'modelOptions:\n'
-                    '  - provider: "codex"\n'
-                    '    model: "gpt-6.2-astra"\n'
-                    '    reasoningEffort: "xhigh"\n'
-                    '    hint: "Peer architect"\n'
-                    '  - model: "magpie/group/hob"\n'
-                    '    hint: "Third model"\n'
+                    'modelOptions: [{"provider":"codex","model":"gpt-6.2-astra","reasoningEffort":"xhigh","hint":"Peer"},{"model":"magpie/group/claude-opus-5.5","hint":"Third"}]\n'
                     'roleReminder: "Notes only."\n'
                     '---\n\n'
                     '## Spec Writer\nDesign cleanly.\n'
@@ -140,6 +134,29 @@ class TestSpecialistsAudit(unittest.TestCase):
             ok_proc = run_cli("audit-specialists", "--repo", str(repo))
             self.assertEqual(ok_proc.returncode, 0, msg=ok_proc.stdout + ok_proc.stderr)
 
+            # Multi-line YAML block syntax breaks intentd's line-by-line frontmatter parser -> must fail
+            self._write(
+                repo,
+                "specialists/multiline-yaml.md",
+                (
+                    '---\n'
+                    'name: "Multiline YAML"\n'
+                    'description: "Breaks intentd."\n'
+                    'model: "gemini-pro-orchestrator"\n'
+                    'modelOptions:\n'
+                    '  - provider: "codex"\n'
+                    '    model: "gpt-6.2-astra"\n'
+                    '    hint: "Peer"\n'
+                    '---\n\n'
+                    'Body.\n'
+                ),
+            )
+            ml_proc = run_cli("audit-specialists", "--repo", str(repo))
+            self.assertNotEqual(ml_proc.returncode, 0)
+            self.assertIn("single-line JSON", ml_proc.stdout)
+            (repo / "specialists" / "multiline-yaml.md").unlink()
+
+            # Invalid JSON entries: compound model ID, empty provider, unknown key, missing hint/model -> must fail
             self._write(
                 repo,
                 "specialists/bad-opts.md",
@@ -147,11 +164,7 @@ class TestSpecialistsAudit(unittest.TestCase):
                     '---\n'
                     'name: "Bad Opts"\n'
                     'description: "Invalid modelOptions."\n'
-                    'modelOptions:\n'
-                    '  - provider: ""\n'
-                    '    model: "gpt-6.2-astra"\n'
-                    '    extraKey: "nope"\n'
-                    '  - hint: "Missing model"\n'
+                    'modelOptions: [{"provider":"","model":"codex:gpt-6.2-astra","extraKey":"nope"},{"hint":"Missing model"}]\n'
                     '---\n\n'
                     'Body.\n'
                 ),
@@ -162,6 +175,8 @@ class TestSpecialistsAudit(unittest.TestCase):
             self.assertIn("SPECIALISTS_HYGIENE_AUDIT: FAIL", out)
             self.assertIn("modelOptions", out)
             self.assertIn("extraKey", out)
+            self.assertIn("provider", out)
+            self.assertIn("compound", out)
             self.assertIn("hint", out)
             self.assertIn("model", out)
 

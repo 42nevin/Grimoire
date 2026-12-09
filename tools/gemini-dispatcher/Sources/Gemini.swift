@@ -6,6 +6,61 @@ struct ChatHandle<Element: Equatable>: Equatable {
   let composer: Element
 }
 
+private enum FreshProbeOutcome: String, CaseIterable {
+  case noMatch, sameElement, replacementValueMissing, replacementNonempty, accepted, walkDeadline
+}
+
+struct FreshComposerProbe {
+  private let emit: ([String: Any]) -> Void
+  private let started = ProcessInfo.processInfo.systemUptime
+  private var counts: [FreshProbeOutcome: Int] = [:]
+  private var samples = 0
+  private var lastOutcome: FreshProbeOutcome?
+
+  init(emit: @escaping ([String: Any]) -> Void) { self.emit = emit }
+
+  mutating func sample<Element: Equatable>(replacing previous: Element, find: () throws -> Element?,
+    value: (Element) throws -> String?
+  ) throws -> Element? {
+    let candidate: Element?
+    do { candidate = try find() }
+    catch let deadline as AXReadDeadline {
+      record(.walkDeadline)
+      throw failure(deadline.description)
+    }
+    guard let composer = candidate else { record(.noMatch); return nil }
+    guard composer != previous else { record(.sameElement); return nil }
+
+    let text: String?
+    do { text = try value(composer) }
+    catch {
+      record(.replacementValueMissing)
+      if let deadline = error as? AXReadDeadline { throw failure(deadline.description) }
+      throw error
+    }
+    guard let text else { record(.replacementValueMissing); return nil }
+    guard text == "" else { record(.replacementNonempty); return nil }
+    record(.accepted)
+    return composer
+  }
+
+  private mutating func record(_ outcome: FreshProbeOutcome) {
+    samples += 1
+    counts[outcome, default: 0] += 1
+    lastOutcome = outcome
+    emit(["event": "fresh_composer_sample", "outcome": outcome.rawValue, "sample": samples,
+      "elapsedMs": Int((ProcessInfo.processInfo.systemUptime - started) * 1000)])
+  }
+
+  func failure(_ reason: String) -> Failure {
+    let tally = FreshProbeOutcome.allCases.compactMap { outcome in
+      counts[outcome].map { "\(outcome.rawValue):\($0)" }
+    }.joined(separator: ",")
+    return Failure("\(reason) lastOutcome=\(lastOutcome?.rawValue ?? "none"), samples=\(samples)"
+      + (tally.isEmpty ? "" : ", outcomes=\(tally)"))
+  }
+}
+
 func resolveChat<Element: Equatable>(
   focused: () throws -> Element?, main: () throws -> Element?, windows: () throws -> [Element],
   composers: (Element) throws -> [Element]
@@ -176,6 +231,12 @@ struct AXReadError: Error, CustomStringConvertible {
   var description: String { "stage=\(stage): \(operation) (AX \(code.rawValue))." }
 }
 
+private struct AXReadDeadline: Error, CustomStringConvertible {
+  let stage: String
+
+  var description: String { "stage=\(stage): Gemini Accessibility read exceeded its deadline." }
+}
+
 func walkAXTree<Element: Hashable>(
   _ root: Element, tolerateInvalidDescendants: Bool,
   check: () throws -> Void, children: (Element) throws -> [Element],
@@ -258,7 +319,7 @@ struct AXRead {
 
   func check() throws {
     guard ProcessInfo.processInfo.systemUptime < deadline else {
-      throw Failure("stage=\(stage): Gemini Accessibility read exceeded its deadline.")
+      throw AXReadDeadline(stage: stage)
     }
   }
 
@@ -425,14 +486,14 @@ final class Gemini: FolderProbeUI {
     guard result == .success else { throw Failure("Gemini rejected \(stage) (AX \(result.rawValue)).") }
   }
 
-  private func wait<T>(_ stage: String, _ sample: (AXRead) throws -> T?) throws -> T {
+  private func wait<T>(_ stage: String, timeout: (() -> Failure)? = nil, _ sample: (AXRead) throws -> T?) throws -> T {
     let deadline = ProcessInfo.processInfo.systemUptime + 3
     while ProcessInfo.processInfo.systemUptime < deadline {
       try focus(stage)
       if let result = try sample(AXRead(stage: stage, deadline: deadline)) { return result }
       RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.08))
     }
-    throw Failure("Gemini did not expose \(stage).")
+    throw timeout?() ?? Failure("Gemini did not expose \(stage).")
   }
 
   func freshTask(after previous: Chat?, draft: String) throws -> Chat {
@@ -448,11 +509,11 @@ final class Gemini: FolderProbeUI {
       throw Failure("New Chat would replace an unknown or user-written draft.")
     }
     try evidenceAction(kAXPressAction, new, stage: "new_chat")
-    let fresh: AXUIElement = try wait("fresh_empty_composer") { read in
-      guard let composer = try self.pinnedComposer(in: old.window, read: read),
-        composer != old.composer, try read.attr(composer, kAXValueAttribute) == ""
-      else { return nil }
-      return composer
+    var probe = FreshComposerProbe(emit: emit)
+    let fresh: AXUIElement = try wait("fresh_empty_composer",
+      timeout: { probe.failure("Gemini did not expose fresh_empty_composer.") }) { read in
+      try probe.sample(replacing: old.composer, find: { try self.pinnedComposer(in: old.window, read: read) },
+        value: { try read.attr($0, kAXValueAttribute) })
     }
     let chat = Chat(window: old.window, composer: fresh)
     if try AXRead(stage: "task_mode").attr(fresh, kAXDescriptionAttribute) != "Assign a task" {

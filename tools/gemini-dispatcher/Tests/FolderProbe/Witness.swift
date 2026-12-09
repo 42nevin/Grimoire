@@ -296,7 +296,90 @@ private func runAXReadTests() throws {
   print("AX read witnesses passed: transient descendants, invalid roots, and strict fresh catalogue retries.")
 }
 
+private func freshProbeFailure(_ run: () throws -> Void) -> String {
+  do {
+    try run()
+    expect(false, "fresh composer probe must fail closed")
+    return ""
+  } catch { return String(describing: error) }
+}
+
+private func expectFreshSamples(_ events: [[String: Any]], _ outcomes: [String]) {
+  expect(events.compactMap { $0["outcome"] as? String } == outcomes,
+    "fresh composer sample classifications must match: \(outcomes)")
+  expect(events.enumerated().allSatisfy { i, event in
+    Set(event.keys) == ["event", "outcome", "sample", "elapsedMs"]
+      && event["event"] as? String == "fresh_composer_sample"
+      && event["sample"] as? Int == i + 1 && (event["elapsedMs"] as? Int ?? -1) >= 0
+  }, "composer diagnostics must contain only the four safe JSONL fields")
+}
+
+private func runFreshComposerProbeTests() throws {
+  let draft = "PRIVATE_DRAFT /private/path token=PRIVATE_TOKEN"
+  var events: [[String: Any]] = []
+  var probe = FreshComposerProbe { events.append($0) }
+  var reads: [Int] = []
+  func value(_ element: Int) -> String? {
+    reads.append(element)
+    switch element {
+    case 2: return nil
+    case 3: return draft
+    default: return ""
+    }
+  }
+  let notFresh = try [Int?.none, 1, 2, 3].map { candidate in
+    try probe.sample(replacing: 1, find: { candidate }, value: value)
+  }
+  let timeout = probe.failure("Gemini did not expose fresh_empty_composer.").description
+  let fresh = try probe.sample(replacing: 1, find: { 4 }, value: value)
+  expect(notFresh == [nil, nil, nil, nil] && fresh == 4 && reads == [2, 3, 4],
+    "accept only a different composer with a readable empty value; no redundant reads")
+  expectFreshSamples(events, ["noMatch", "sameElement", "replacementValueMissing",
+    "replacementNonempty", "accepted"])
+  let json = String(decoding: try JSONSerialization.data(withJSONObject: events), as: UTF8.self)
+  expect(timeout.contains("lastOutcome=replacementNonempty, samples=4")
+    && !["PRIVATE_DRAFT", "PRIVATE_TOKEN", "private/path"].contains(where: (timeout + json).contains),
+    "timeout and JSONL diagnostics must identify the failed condition without draft text, path, or token")
+}
+
+private func runFreshComposerDeadlineTests() throws {
+  var events: [[String: Any]] = []
+  var probe = FreshComposerProbe { events.append($0) }
+  let old = try probe.sample(replacing: 1, find: { 1 }, value: { _ in
+    expect(false, "must not read the old composer's value"); return ""
+  })
+  let deadline = freshProbeFailure {
+    _ = try probe.sample(replacing: 1, find: {
+      try AXRead(stage: "window_walk", deadline: -.infinity).check()
+      return 2
+    }, value: { _ in expect(false, "expired walk must not read AXValue"); return "" })
+  }
+  expectFreshSamples(events, ["sameElement", "walkDeadline"])
+  expect(old == nil && deadline.contains("stage=window_walk:")
+    && deadline.contains("lastOutcome=walkDeadline, samples=2")
+    && deadline.contains("sameElement:1,walkDeadline:1"), "walk deadline must remain terminal with its prior evidence")
+
+  let ambiguous = freshProbeFailure {
+    _ = try probe.sample(replacing: 1, find: { throw Failure("Pinned window has ambiguous composers.") },
+      value: { _ in expect(false, "ambiguous walk must not read AXValue"); return "" })
+  }
+  expect(ambiguous == "Pinned window has ambiguous composers." && events.count == 2,
+    "ambiguous window errors must remain terminal and not be reported as a freshness miss")
+
+  events = []
+  probe = FreshComposerProbe { events.append($0) }
+  let valueError = AXReadError(stage: "fresh_empty_composer", operation: "Could not read AXValue", code: .cannotComplete)
+  let unreadable = freshProbeFailure {
+    _ = try probe.sample(replacing: 1, find: { 2 }, value: { _ in throw valueError })
+  }
+  expectFreshSamples(events, ["replacementValueMissing"])
+  expect(unreadable == valueError.description, "unreadable replacement errors must propagate, not retry or accept")
+}
+
 func runFolderProbeTests() throws {
+  try runFreshComposerProbeTests()
+  try runFreshComposerDeadlineTests()
+  print("Fresh composer witnesses passed: all six outcomes, strict freshness and private diagnostics.")
   try runAXReadTests()
   try runQAReplays()
   let exact = try FolderMatcher([row(1, "/a"), row(2, "/a/b"), row(3, "/a/b/c")])

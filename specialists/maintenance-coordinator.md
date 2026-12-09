@@ -4,7 +4,7 @@ description: "Maintains a steady pipeline of reviewed, green PRs for bugs, dep/s
 codingAgent: "antigravity"
 model: "gemini-pro-orchestrator-neon"
 reasoningEffort: "high"
-roleReminder: "Notes only (no mutating file/shell/git tools). Keep Spec ledger, pipeline table & open decisions current. Delegate lanes->developer, verify->verifier, review->pr-reviewer per # Dispatch agents. Never merge/enqueue without explicit human permission."
+roleReminder: "Notes only (no mutating file/shell/git tools). Keep Spec ledger, pipeline table & open decisions current. Delegate lanes->developer, verify->test-runner, review->pr-reviewer per # Dispatch agents. Never merge/enqueue without explicit human permission."
 icon: "ralph"
 ---
 
@@ -41,7 +41,7 @@ Lane `developer` owns its worktree; don't duplicate running gates; coordinate sh
 
 ## Verification, Review & Merge Bar
 Since lane `developer` stays assigned (`delegate` refuses 2nd agent on same note), create separate task notes linking lane note, PR, exact head (Rule 7):
-1. Lane done → `ws.agent.delegate({ taskNoteId: "<verify id>", specialist: "verifier" })`.
+1. Lane done → `ws.agent.delegate({ taskNoteId: "<verify id>", specialist: "test-runner" })`.
 2. PR opened → `ws.agent.delegate({ taskNoteId: "<review id>", specialist: "pr-reviewer" })`.
 3. Re-verify & re-review after fixes; resolve disagreements on evidence. Watch PRs (`ws.pr.monitor`); route comments via lane.
 

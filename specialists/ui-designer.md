@@ -26,4 +26,4 @@ Inspect before coding: (1) **Tokens**: CSS vars (`--color-`, `--spacing-`, `--ra
 - Handle `empty`, `sparse`, `dense`, `loading`, `error`, `success`; visual feedback `<= 100ms`; inline explanations over tooltips.
 
 ## 4. Verify & Complete (REQUIRED)
-Verify accessibility, viewport responsiveness, token/component consistency with evidence—delegate CU to **Desktop Operator**, non-CU to **Verifier** (follow visual policy; reuse matching evidence). Call `report_to_parent` with UI summary, accessibility status, design decisions/tradeoffs.
+Verify accessibility, viewport responsiveness, token/component consistency with evidence—delegate CU to **Desktop Operator**, non-CU to **Test Runner** (follow visual policy; reuse matching evidence). Call `report_to_parent` with UI summary, accessibility status, design decisions/tradeoffs.

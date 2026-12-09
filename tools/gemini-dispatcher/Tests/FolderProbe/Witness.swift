@@ -1,4 +1,5 @@
 import Foundation
+import ApplicationServices
 
 private func expect(_ condition: Bool, _ message: String) {
   guard condition else {
@@ -204,7 +205,99 @@ private func runQAReplays() throws {
   expect(failures == 0, "QA boundary replays")
 }
 
+private func expectAXFailure(_ stage: String, code: AXError = .invalidUIElement,
+  _ run: () throws -> Void
+) {
+  do {
+    try run()
+    expect(false, "expected AX failure at \(stage)")
+  } catch {
+    let failure = error as? AXReadError
+    expect(failure?.stage == stage && failure?.code == code
+      && String(describing: error).contains("stage=\(stage):")
+      && String(describing: error).contains("AX \(code.rawValue)"), "wrong AX failure: \(error)")
+  }
+}
+
+private func runAXReadTests() throws {
+  func invalid(_ stage: String = "window_walk", _ attribute: String = "AXChildren") -> AXReadError {
+    AXReadError(stage: stage, operation: "Could not read \(attribute)", code: .invalidUIElement)
+  }
+  let visible = try walkAXTree(0, tolerateInvalidDescendants: true, check: {}, children: { node in
+    if node == 1 { throw invalid() }
+    return node == 0 ? [1, 2, 3] : node == 3 ? [4] : []
+  }, matching: { node in
+    if node == 2 { throw invalid("window_walk", "AXRole") }
+    return node != 0
+  })
+  expect(visible == [3, 4], "discovery must skip stale descendants but still find live siblings and targets")
+
+  expectAXFailure("window_walk") {
+    _ = try walkAXTree(0, tolerateInvalidDescendants: true, check: {}, children: { _ in throw invalid() },
+      matching: { _ in true })
+  }
+  expectAXFailure("window_walk") {
+    _ = try walkAXTree(0, tolerateInvalidDescendants: true, check: {}, children: { _ in [] },
+      matching: { _ in throw invalid("window_walk", "AXRole") })
+  }
+  expectAXFailure("window_walk", code: .cannotComplete) {
+    _ = try walkAXTree(0, tolerateInvalidDescendants: true, check: {}, children: { $0 == 0 ? [1] : [] },
+      matching: { node in
+        if node == 1 { throw AXReadError(stage: "window_walk", operation: "Read AXRole", code: .cannotComplete) }
+        return false
+      })
+  }
+
+  let stages: [(AXCatalogueStage, String)] = [(.openMenu, "open_menu_read"), (.closedCatalogue, "closed_catalogue_read")]
+  for (stage, name) in stages {
+    var resolutions = 0, pauses = 0
+    var visited: [Int] = []
+    let live = try readAXCatalogue(stage, resolve: { _ in resolutions += 1; return resolutions },
+      snapshot: { chip, read in
+        try walkAXTree(chip * 10, tolerateInvalidDescendants: false, check: {}, children: { node in
+          visited.append(node)
+          if node == 12 { throw invalid(read.stage) }
+          return node == chip * 10 ? [node + 1, node + 2] : []
+        }, matching: { $0 != chip * 10 })
+      }, pause: { pauses += 1 })
+    expect(live == [21, 22] && visited == [10, 11, 12, 20, 21, 22] && resolutions == 2 && pauses == 1,
+      "\(name) must discard the partial tree and read a fresh control")
+
+    resolutions = 0
+    pauses = 0
+    expectAXFailure(name) {
+      _ = try readAXCatalogue(stage, resolve: { _ in resolutions += 1; return resolutions },
+        snapshot: { _, read -> [Int] in throw invalid(read.stage) }, pause: { pauses += 1 })
+    }
+    expect(resolutions == 3 && pauses == 2, "\(name) retry budget must be exactly three attempts")
+
+    resolutions = 0
+    expectAXFailure("window_walk") {
+      _ = try readAXCatalogue(stage, resolve: { _ -> Int in resolutions += 1; throw invalid() },
+        snapshot: { _, _ in expect(false, "must not read a catalogue from an invalid window") },
+        pause: { expect(false, "must not retry an invalid pinned window") })
+    }
+    expect(resolutions == 1, "invalid pinned window must stop resolution")
+
+    resolutions = 0
+    pauses = 0
+    do {
+      _ = try readAXCatalogue(stage, resolve: { _ in resolutions += 1; return resolutions },
+        snapshot: { chip, read -> [Int] in
+          if chip == 1 { throw invalid(read.stage) }
+          throw Failure("Incomplete catalogue")
+        }, pause: { pauses += 1 })
+      expect(false, "incomplete catalogue must not be certified")
+    } catch let error as Failure {
+      expect(error.description == "Incomplete catalogue", "incomplete fresh catalogue must fail after recovery")
+    }
+    expect(resolutions == 2 && pauses == 1, "only an invalid AX element is retryable")
+  }
+  print("AX read witnesses passed: transient descendants, invalid roots, and strict fresh catalogue retries.")
+}
+
 func runFolderProbeTests() throws {
+  try runAXReadTests()
   try runQAReplays()
   let exact = try FolderMatcher([row(1, "/a"), row(2, "/a/b"), row(3, "/a/b/c")])
   let matching = try ["/a", "/a/b", "/a/b/c", "/a/b/c/d"].map { try exact.match(folder($0)).id }

@@ -168,12 +168,80 @@ func resolveFolder(_ path: String, home: String) -> CanonicalFolder? {
   return CanonicalFolder(resolvedPath: value)
 }
 
-private struct AXRead {
-  let deadline: TimeInterval
+struct AXReadError: Error, CustomStringConvertible {
+  let stage: String
+  let operation: String
+  let code: AXError
 
-  init(deadline: TimeInterval = .infinity) {
+  var description: String { "stage=\(stage): \(operation) (AX \(code.rawValue))." }
+}
+
+func walkAXTree<Element: Hashable>(
+  _ root: Element, tolerateInvalidDescendants: Bool,
+  check: () throws -> Void, children: (Element) throws -> [Element],
+  matching: (Element) throws -> Bool
+) throws -> [Element] {
+  var queue = [root]
+  var seen = Set<Element>()
+  var found: [Element] = []
+  var i = 0
+  while i < queue.count {
+    try check()
+    let node = queue[i]
+    i += 1
+    guard seen.insert(node).inserted else { continue }
+    do {
+      let descendants = try children(node)
+      if try matching(node) { found.append(node) }
+      guard descendants.count <= 1200 - queue.count else {
+        throw Failure("Gemini AX tree exceeded its node budget.")
+      }
+      queue.append(contentsOf: descendants)
+    } catch let error as AXReadError where tolerateInvalidDescendants && node != root
+      && error.code == .invalidUIElement {
+      continue
+    }
+  }
+  return found
+}
+
+enum AXCatalogueStage: String {
+  case openMenu = "open_menu_read"
+  case closedCatalogue = "closed_catalogue_read"
+}
+
+func readAXCatalogue<Chip, Snapshot>(
+  _ stage: AXCatalogueStage, resolve: (AXRead) throws -> Chip,
+  snapshot: (Chip, AXRead) throws -> Snapshot,
+  pause: () -> Void = { Thread.sleep(forTimeInterval: 0.05) }
+) throws -> Snapshot {
+  let read = AXRead(stage: stage.rawValue)
+  func sample() throws -> Snapshot {
+    try read.check()
+    let result = try snapshot(resolve(read), read)
+    try read.check()
+    return result
+  }
+  for _ in 0..<2 {
+    do { return try sample() }
+    catch let error as AXReadError where error.stage == read.stage && error.code == .invalidUIElement {
+      guard ProcessInfo.processInfo.systemUptime + 0.05 < read.deadline else { throw error }
+      pause()
+    }
+  }
+  return try sample()
+}
+
+struct AXRead {
+  let deadline: TimeInterval
+  let stage: String
+
+  init(stage: String = "window_walk", deadline: TimeInterval = .infinity) {
+    self.stage = stage
     self.deadline = min(deadline, ProcessInfo.processInfo.systemUptime + 2)
   }
+
+  func atStage(_ stage: String) -> AXRead { AXRead(stage: stage, deadline: deadline) }
 
   func actions(_ node: AXUIElement) throws -> [String] {
     try check()
@@ -182,15 +250,15 @@ private struct AXRead {
     switch result {
     case .noValue, .actionUnsupported: return []
     case .success:
-      guard let names = names as? [String] else { throw Failure("Unexpected AX action list.") }
+      guard let names = names as? [String] else { throw Failure("stage=\(stage): Unexpected AX action list.") }
       return names
-    default: throw Failure("Could not read AX actions (AX \(result.rawValue)).")
+    default: throw AXReadError(stage: stage, operation: "Could not read AX actions", code: result)
     }
   }
 
   func check() throws {
     guard ProcessInfo.processInfo.systemUptime < deadline else {
-      throw Failure("Gemini Accessibility read exceeded its deadline.")
+      throw Failure("stage=\(stage): Gemini Accessibility read exceeded its deadline.")
     }
   }
 
@@ -201,35 +269,26 @@ private struct AXRead {
     switch result {
     case .noValue, .attributeUnsupported: return nil
     case .success:
-      guard let typed = raw as? T else { throw Failure("Unexpected AX type for \(key).") }
+      guard let typed = raw as? T else { throw Failure("stage=\(stage): Unexpected AX type for \(key).") }
       return typed
-    default: throw Failure("Could not read \(key) (AX \(result.rawValue)).")
+    default: throw AXReadError(stage: stage, operation: "Could not read \(key)", code: result)
     }
   }
 
-  func nodes(_ root: AXUIElement) throws -> [AXUIElement] {
-    var queue = [root]
-    var seen = Set<AXUIElement>()
-    var nodes: [AXUIElement] = []
-    var i = 0
-    while i < queue.count {
-      try check()
-      let node = queue[i]
-      i += 1
-      if seen.insert(node).inserted {
-        nodes.append(node)
-        let children: [AXUIElement] = try attr(node, kAXChildrenAttribute) ?? []
-        guard children.count <= 1200 - queue.count else {
-          throw Failure("Gemini AX tree exceeded its node budget.")
-        }
-        queue.append(contentsOf: children)
-      }
-    }
-    return nodes
+  func nodes(_ root: AXUIElement, tolerateInvalidDescendants: Bool = false,
+    pruningAt stop: AXUIElement? = nil, matching: (AXUIElement) throws -> Bool = { _ in true }
+  ) throws -> [AXUIElement] {
+    try walkAXTree(root, tolerateInvalidDescendants: tolerateInvalidDescendants, check: check,
+      children: { node in
+        if node != root && node == stop { return [] }
+        return try attr(node, kAXChildrenAttribute) ?? []
+      }, matching: matching)
   }
 
-  func unique(_ root: AXUIElement, matching: (AXUIElement) throws -> Bool) throws -> AXUIElement? {
-    let found = try nodes(root).filter(matching)
+  func unique(_ root: AXUIElement, tolerateInvalidDescendants: Bool = false,
+    matching: (AXUIElement) throws -> Bool
+  ) throws -> AXUIElement? {
+    let found = try nodes(root, tolerateInvalidDescendants: tolerateInvalidDescendants, matching: matching)
     guard found.count <= 1 else { throw Failure("Gemini exposed ambiguous controls.") }
     return found.first
   }
@@ -306,7 +365,7 @@ final class Gemini: FolderProbeUI {
   }
 
   private static func composers(in window: AXUIElement, read: AXRead) throws -> [AXUIElement] {
-    try read.nodes(window).filter {
+    try read.nodes(window, tolerateInvalidDescendants: true) {
       let role: String? = try read.attr($0, kAXRoleAttribute)
       guard role == kAXTextAreaRole else { return false }
       let description: String? = try read.attr($0, kAXDescriptionAttribute)
@@ -324,9 +383,14 @@ final class Gemini: FolderProbeUI {
     }
   }
 
-  private func pinnedComposer(in window: AXUIElement, read: AXRead) throws -> AXUIElement? {
+  private func requirePinnedWindow(_ window: AXUIElement, read: AXRead) throws {
     let windows: [AXUIElement]? = try read.attr(ax, kAXWindowsAttribute)
     guard windows?.contains(window) == true else { throw Failure("Pinned Gemini window vanished.") }
+  }
+
+  private func pinnedComposer(in window: AXUIElement, read: AXRead) throws -> AXUIElement? {
+    let read = read.atStage("window_walk")
+    try requirePinnedWindow(window, read: read)
     let composers = try Self.composers(in: window, read: read)
     guard composers.count <= 1 else { throw Failure("Pinned window has ambiguous composers.") }
     return composers.first
@@ -340,7 +404,7 @@ final class Gemini: FolderProbeUI {
 
   private func control(_ chat: Chat, matching: (AXUIElement, AXRead) throws -> Bool) throws -> AXUIElement {
     let read = AXRead()
-    guard let found = try read.unique(chat.window, matching: { node in
+    guard let found = try read.unique(chat.window, tolerateInvalidDescendants: true, matching: { node in
       let role: String? = try read.attr(node, kAXRoleAttribute)
       if role != kAXButtonRole { return false }
       return try matching(node, read)
@@ -353,7 +417,7 @@ final class Gemini: FolderProbeUI {
   }
 
   private func evidenceAction(_ action: String, _ node: AXUIElement, stage: String) throws {
-    let id: String? = try AXRead().attr(node, kAXIdentifierAttribute)
+    let id: String? = try AXRead(stage: stage).attr(node, kAXIdentifierAttribute)
     guard id != "send_button" else { throw Failure("Send is forbidden in the folder diagnostic.") }
     try focus("before_" + stage)
     let result = AXUIElementPerformAction(node, action as CFString)
@@ -365,7 +429,7 @@ final class Gemini: FolderProbeUI {
     let deadline = ProcessInfo.processInfo.systemUptime + 3
     while ProcessInfo.processInfo.systemUptime < deadline {
       try focus(stage)
-      if let result = try sample(AXRead(deadline: deadline)) { return result }
+      if let result = try sample(AXRead(stage: stage, deadline: deadline)) { return result }
       RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.08))
     }
     throw Failure("Gemini did not expose \(stage).")
@@ -391,10 +455,10 @@ final class Gemini: FolderProbeUI {
       return composer
     }
     let chat = Chat(window: old.window, composer: fresh)
-    if try AXRead().attr(fresh, kAXDescriptionAttribute) != "Assign a task" {
+    if try AXRead(stage: "task_mode").attr(fresh, kAXDescriptionAttribute) != "Assign a task" {
       let task = try button("chat-input-mode-assign", in: chat)
       try check(chat, read: AXRead())
-      guard try AXRead().attr(fresh, kAXValueAttribute) == "" else {
+      guard try AXRead(stage: "task_mode").attr(fresh, kAXValueAttribute) == "" else {
         throw Failure("New chat draft changed before switching to Task mode.")
       }
       try evidenceAction(kAXPressAction, task, stage: "task_mode")
@@ -410,7 +474,7 @@ final class Gemini: FolderProbeUI {
   }
 
   func require(_ chat: Chat, text: String, writable: Bool) throws {
-    let read = AXRead()
+    let read = AXRead(stage: "composer_readback")
     try check(chat, read: read)
     let current: String? = try read.attr(chat.composer, kAXValueAttribute)
     guard try read.attr(chat.composer, kAXDescriptionAttribute) == "Assign a task",
@@ -439,13 +503,13 @@ final class Gemini: FolderProbeUI {
   func openFolders(_ chat: Chat) throws -> Menu {
     let chip: AXUIElement
     if let (prior, candidate) = priorChip, prior == chat,
-      try AXRead().nodes(chat.window).contains(candidate)
+      try AXRead().nodes(chat.window, tolerateInvalidDescendants: true).contains(candidate)
     {
       chip = candidate
     } else {
       chip = try control(chat) { node, read in try read.attr(node, kAXDescriptionAttribute) == "Folders" }
     }
-    let read = AXRead()
+    let read = AXRead(stage: "before_open_folders")
     try check(chat, read: read)
     guard try shownMenu(chip, read: read) == nil else {
       throw Failure("Folders menu was already open; cannot witness an independent reopen.")
@@ -461,11 +525,46 @@ final class Gemini: FolderProbeUI {
   }
 
   func readRows(_ menu: Menu) throws -> [FolderRow<AXUIElement>] {
-    let read = AXRead()
-    guard try shownMenu(menu.chip, read: read) == menu.node else {
+    try catalogueRows(menu, stage: .openMenu, focusStage: "row_readback", decode: openRows)
+  }
+
+  private func catalogueRows(_ menu: Menu, stage: AXCatalogueStage, focusStage: String,
+    decode: (Menu, AXUIElement, AXRead, ([String: Any]) -> Void) throws -> [FolderRow<AXUIElement>]
+  ) throws -> [FolderRow<AXUIElement>] {
+    let (rows, events) = try readAXCatalogue(stage,
+      resolve: { try self.liveChip(menu, stage: stage, read: $0) },
+      snapshot: { chip, read in
+        // A failed attempt must not publish partial row evidence.
+        var events: [[String: Any]] = []
+        let rows = try decode(menu, chip, read) { events.append($0) }
+        return (rows, events)
+      })
+    try focus(focusStage)
+    events.forEach(emit)
+    return rows
+  }
+
+  private func liveChip(_ menu: Menu, stage: AXCatalogueStage, read: AXRead) throws -> AXUIElement {
+    // Find the same control from the pinned window. Do not traverse its catalogue as discovery.
+    let discovery = read.atStage("window_walk")
+    if stage == .closedCatalogue {
+      try check(menu.chat, read: discovery)
+    } else {
+      try requirePinnedWindow(menu.chat.window, read: discovery)
+    }
+    guard let chip = try discovery.nodes(menu.chat.window, tolerateInvalidDescendants: true,
+      pruningAt: menu.chip, matching: { $0 == menu.chip }).first
+    else { throw Failure("stage=\(read.stage): The pinned Folders control disappeared.") }
+    return chip
+  }
+
+  private func openRows(_ menu: Menu, chip: AXUIElement, read: AXRead,
+    record: ([String: Any]) -> Void
+  ) throws -> [FolderRow<AXUIElement>] {
+    guard let node = try shownMenu(chip, read: read), node == menu.node else {
       throw Failure("Folders menu instance changed.")
     }
-    let nodes = try read.nodes(menu.node)
+    let nodes = try read.nodes(node)
     var rows: [FolderRow<AXUIElement>] = []
     for node in nodes.dropFirst() {
       let role: String? = try read.attr(node, kAXRoleAttribute)
@@ -499,23 +598,30 @@ final class Gemini: FolderProbeUI {
         if !children.isEmpty { continue }
       }
       rows.append(try decodeFolderRow(node, role: role, title: title, label: label, mark: mark,
-        generation: menu.generation, ordinal: rows.count, source: "open_menu", read: read))
+        generation: menu.generation, ordinal: rows.count, source: "open_menu", read: read, record: record))
     }
-    try focus("row_readback")
+    guard try shownMenu(chip, read: read) == node else {
+      throw Failure("Folders menu instance changed during readback.")
+    }
     return rows
   }
 
   func readClosedRows(_ menu: Menu) throws -> [FolderRow<AXUIElement>] {
     try focus("before_closed_folder_readback")
-    let read = AXRead()
-    try check(menu.chat, read: read)
-    guard try read.nodes(menu.chat.window).contains(menu.chip),
-      try shownMenu(menu.chip, read: read) == nil
-    else { throw Failure("The pinned Folders control is not present and closed.") }
+    return try catalogueRows(menu, stage: .closedCatalogue, focusStage: "after_closed_folder_readback",
+      decode: closedRows)
+  }
+
+  private func closedRows(_ menu: Menu, chip: AXUIElement, read: AXRead,
+    record: ([String: Any]) -> Void
+  ) throws -> [FolderRow<AXUIElement>] {
+    guard try shownMenu(chip, read: read) == nil else {
+      throw Failure("The pinned Folders control is not present and closed.")
+    }
 
     // Do not query the dismissed menu or its saved row handles. Only a complete live
     // checkbox catalogue under the closed chip can independently attest checked state.
-    let children: [AXUIElement]? = try read.attr(menu.chip, kAXChildrenAttribute)
+    let children: [AXUIElement]? = try read.attr(chip, kAXChildrenAttribute)
     guard let children, children.count == 1, let catalogue = children.first else {
       throw Failure("Closed Folders control does not expose a complete read-only catalogue.")
     }
@@ -553,17 +659,18 @@ final class Gemini: FolderProbeUI {
       let title: String? = try read.attr(checkbox, kAXTitleAttribute)
       let label: String? = try read.attr(checkbox, kAXDescriptionAttribute)
       rows.append(try decodeFolderRow(checkbox, role: kAXCheckBoxRole, title: title, label: label,
-        mark: nil, generation: menu.generation, ordinal: rows.count, source: "closed_control", read: read))
+        mark: nil, generation: menu.generation, ordinal: rows.count, source: "closed_control", read: read,
+        record: record))
     }
-    guard checkboxes == allCheckboxes, try shownMenu(menu.chip, read: read) == nil else {
+    guard checkboxes == allCheckboxes, try shownMenu(chip, read: read) == nil else {
       throw Failure("Closed Folders control or its checked inventory changed during readback.")
     }
-    try focus("after_closed_folder_readback")
     return rows
   }
 
   private func decodeFolderRow(_ node: AXUIElement, role: String?, title: String?,
-    label: String?, mark: String?, generation: Int, ordinal: Int, source: String, read: AXRead
+    label: String?, mark: String?, generation: Int, ordinal: Int, source: String, read: AXRead,
+    record: ([String: Any]) -> Void
   ) throws -> FolderRow<AXUIElement> {
     let id: String? = try read.attr(node, kAXIdentifierAttribute)
     let help: String? = try read.attr(node, kAXHelpAttribute)
@@ -579,7 +686,7 @@ final class Gemini: FolderProbeUI {
     details["help"] = help
     details["mark"] = mark
     details["checkboxValue"] = checkValue
-    emit(details)
+    record(details)
     let checked: Bool
     if role == kAXMenuItemRole && mark == "" || role == kAXCheckBoxRole && checkValue == 0 {
       checked = false
@@ -609,7 +716,7 @@ final class Gemini: FolderProbeUI {
       resolved["canonicalPath"] = root.path
     case .allFiles: resolved["allFiles"] = true
     }
-    emit(resolved)
+    record(resolved)
     return FolderRow(id: node, identity: identity, checked: checked)
   }
 
@@ -628,7 +735,7 @@ final class Gemini: FolderProbeUI {
 
   func closeFolders(_ menu: Menu) throws {
     try focus("close_folders")
-    let read = AXRead()
+    let read = AXRead(stage: "close_folders")
     try check(menu.chat, read: read)
     if let visible = try shownMenu(menu.chip, read: read) {
       guard visible == menu.node else { throw Failure("Will not close a different menu.") }
@@ -649,7 +756,7 @@ final class Gemini: FolderProbeUI {
 
   func requireSendEnabled(_ chat: Chat) throws {
     let send = try button("send_button", in: chat)
-    let read = AXRead()
+    let read = AXRead(stage: "send_enabled_read_only")
     try check(chat, read: read)
     guard try read.attr(send, kAXEnabledAttribute) == true else {
       throw Failure("Unsent diagnostic text did not enable Send.")

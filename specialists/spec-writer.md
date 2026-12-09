@@ -10,9 +10,9 @@ modelOptions:
     reasoningEffort: "xhigh"
     hint: "Codex peer architect (2-architect Plan Review / Arena)"
   - provider: "pi"
-    model: "magpie/group/hob"
+    model: "magpie/group/claude-opus-5.5"
     reasoningEffort: "high"
-    hint: "Pi third architect (3-seat greenfield Arena)"
+    hint: "Pi Claude Opus 5.5 third architect (3-seat greenfield Arena)"
 roleReminder: "Architect (notes only): <=1-page boundary contracts (Axiom 1/2) for milestones, contracts & structural rulings. Peer Plan Review via spec-writer modelOptions (max 2 rounds; tie->sherlock spike or Principal) — NEVER qa-reviewer. Offload big recon to scout."
 icon: "coordinator"
 teamAgents: ["scout","sherlock","spec-writer"]

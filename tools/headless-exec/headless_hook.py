@@ -354,12 +354,12 @@ def handle_antigravity(stdin_text: str) -> str:
 
 
 def handle_codex(stdin_text: str) -> str:
-    """Process Codex CLI PreToolUse hook payload; emit nothing when passing through."""
+    """Process Codex/Claude/Droid PreToolUse hook payload; emit nothing when passing through."""
     try:
         payload = json.loads(stdin_text)
         if not isinstance(payload, dict):
             return ""
-        if payload.get("tool_name") != "Bash":
+        if payload.get("tool_name") not in ("Bash", "Execute"):
             return ""
         tool_input = payload.get("tool_input")
         cmd = tool_input.get("command") if isinstance(tool_input, dict) else None
@@ -380,9 +380,24 @@ def handle_codex(stdin_text: str) -> str:
     return ""
 
 
+def handle_auto(stdin_text: str) -> str:
+    """Auto-detect Antigravity (`toolCall`) vs Codex/Claude/Droid (`tool_name`) PreToolUse schema."""
+    try:
+        payload = json.loads(stdin_text)
+    except Exception:
+        return ""
+    if not isinstance(payload, dict):
+        return ""
+    if "toolCall" in payload:
+        return handle_antigravity(stdin_text)
+    if "tool_name" in payload:
+        return handle_codex(stdin_text)
+    return ""
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="PreToolUse hook adapter for headless-run.")
-    parser.add_argument("mode", choices=["rewrite", "antigravity", "codex"])
+    parser.add_argument("mode", choices=["rewrite", "antigravity", "codex", "auto"])
     parser.add_argument("--cmd", default=None, help="Optional inline command for rewrite mode.")
     ns = parser.parse_args(argv)
 
@@ -399,7 +414,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write(handle_antigravity(stdin_text))
         return 0
 
-    out = handle_codex(stdin_text)
+    out = handle_auto(stdin_text) if ns.mode == "auto" else handle_codex(stdin_text)
     if out:
         sys.stdout.write(out)
     return 0

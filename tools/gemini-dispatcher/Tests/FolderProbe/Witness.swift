@@ -31,6 +31,11 @@ final class Model: FolderProbeUI {
   let fault: Fault?
   let finalFirstChatClose: Int
   let reuseAt: Int?
+  let startInventory: ComposerInventory<Int>?
+  let noOpExisting: Bool
+  let diagnoseUnproven: Bool
+  var newChatPresses = 0
+  var readOnlyTrace: [String] = []
   var freshEvents: [[String: Any]] = []
   var checkedAtWrite: Set<Int>?
   var firstCheckedAtTransition: Set<Int>?
@@ -44,16 +49,29 @@ final class Model: FolderProbeUI {
   var closed: [Int] = []
   var inactive = true
 
-  init(_ fault: Fault? = nil, finalFirstChatClose: Int = 3, reuseAt: Int? = nil) {
+  init(_ fault: Fault? = nil, finalFirstChatClose: Int = 3, reuseAt: Int? = nil,
+    startInventory: ComposerInventory<Int>? = nil, noOpExisting: Bool = false, diagnoseUnproven: Bool = false
+  ) {
     self.fault = fault
     self.finalFirstChatClose = finalFirstChatClose
     self.reuseAt = reuseAt
+    self.startInventory = startInventory
+    self.noOpExisting = noOpExisting
+    self.diagnoseUnproven = diagnoseUnproven
   }
 
   func freshTask(after old: Int?, draft: String) throws -> Int {
     guard old == (chat == 0 ? nil : chat), draft == prompt, menu == nil, inactive
     else { throw Failure("fixture cannot open a fresh task") }
-    if let reuseAt { try witnessTransition(reusing: reuseAt == chat, draft: draft) }
+    if chat == 0, let startInventory {
+      let entry = try resolveProbeChat(windowCount: 1, inventories: [.success(startInventory)],
+        emit: { freshEvents.append($0) }, fresh: { throw NoGeminiComposer() })
+      newChatPresses += 1
+      try witnessTransition(reusing: true, draft: draft, existing: entry.existing,
+        afterLabel: noOpExisting ? "Ask a follow-up" : "Assign a task")
+    } else if let reuseAt {
+      try witnessTransition(reusing: reuseAt == chat, draft: draft)
+    }
     if chat == 1 { firstCheckedAtTransition = visible }
     chat += 1
     prompt = ""
@@ -62,18 +80,42 @@ final class Model: FolderProbeUI {
     return chat
   }
 
-  private func witnessTransition(reusing: Bool, draft: String) throws {
-    var probe = FreshComposerProbe(priorDraftNonEmpty: !draft.isEmpty) { self.freshEvents.append($0) }
+  private func witnessTransition(reusing: Bool, draft: String, existing: Bool = false,
+    afterLabel: String = "Assign a task"
+  ) throws {
+    var probe = FreshComposerProbe(priorDraftNonEmpty: !draft.isEmpty, priorExistingChat: existing) { self.freshEvents.append($0) }
     var time = 0.0
     let result: FreshComposer<Int>
     do {
       result = try probe.wait(replacing: chat, now: { time }, pause: { time += 2.8 }, focus: {},
         find: { read in
           if time > 0 { time = 3; try read.atStage("window_walk").check() }
-          return reusing ? self.chat : self.chat + 1
+          return ComposerDescription(afterLabel).isFreshMode ? (reusing ? self.chat : self.chat + 1) : nil
         }, value: { _, _ in "" })
     } catch let timeout as FreshComposerTimeout {
       probe.emitAmbiguity(before: ambiguityBefore, after: ambiguityAfter)
+      if diagnoseUnproven && probe.hasEmptyReuseAmbiguity {
+        try inspectUnprovenFolders(timeout, focus: {
+          guard self.inactive else { throw Failure("fixture foreground changed") }
+        }, open: {
+          self.readOnlyTrace.append("open")
+          return try self.openFolders(self.chat)
+        }, readOpen: { menu in
+          _ = try self.readRows(menu)
+          let shape = FolderAXRow(role: "AXMenuItem", title: "/approved/parent", label: nil,
+            help: nil, value: nil, mark: "", identifier: nil)
+          _ = try shape.read(id: 1, generation: menu.generation, ordinal: 0, source: "open_menu",
+            resolve: CanonicalFolder.init(resolvedPath:), record: { if let event = $0["event"] as? String {
+              self.readOnlyTrace.append(event)
+            } })
+        }, close: { menu in
+          self.readOnlyTrace.append("close")
+          try self.closeFolders(menu)
+        }, readClosed: { menu in
+          self.readOnlyTrace.append("closed_read")
+          _ = try self.readClosedRows(menu)
+        })
+      }
       throw timeout
     }
     guard try result.taskComposer(replacing: chat, find: { result.composer },
@@ -609,7 +651,126 @@ private func freshChatLateReadWitnesses() {
     && inBudget.outcomes == ["accepted"], "an in-budget walk and empty replacement must still be accepted")
 }
 
+private func existingInventory(_ inputs: [ComposerInput<Int>] = [
+  ComposerInput(element: 0, isTextArea: true, editable: true, value: "", label: "Ask a follow-up")
+]) -> ComposerInventory<Int> {
+  ComposerInventory(window: 10, inputs: inputs, newChatButtons: [20], newChatEnabled: true,
+    foldersPresent: false, taskModePresent: true, roles: ["AXTextArea": 1, "AXButton": 2])
+}
+
+private func existingChatTransitionWitness() throws {
+  let target = folder("/approved/parent/child")
+  let transitioned = Model(reuseAt: 1, startInventory: existingInventory())
+  var phases: [String] = []
+  try probeFolders(transitioned, target: target) { phases.append($0) }
+  let witnesses = freshWitnessEvents(transitioned).compactMap { $0["witness"] as? String }
+  expect(witnesses == ["reused_from_existing_chat", "reused_draft_cleared"] && transitioned.newChatPresses == 1
+    && transitioned.closed == [1, 2, 3, 4] && transitioned.selected == [1] && transitioned.staged == 1
+    && transitioned.firstCheckedAtTransition == [1] && transitioned.visible.isEmpty
+    && phases.last == "second_fresh_task_initial_state_verified", "existing-chat AX label transition must run the complete folder proof")
+
+  let noOp = Model(reuseAt: 1, startInventory: existingInventory(), noOpExisting: true)
+  let failure = freshProbeFailure { try probeFolders(noOp, target: target) { _ in } }
+  expect(failure.contains("lastOutcome=noMatch") && noOp.newChatPresses == 1 && noOp.generations.isEmpty
+    && freshWitnessEvents(noOp).isEmpty, "a same-handle no-op with the old reply label must not certify freshness")
+}
+
+private func existingChatDraftGuardWitness() throws {
+  let reply = ComposerInput(element: 0, isTextArea: true, editable: true, value: "", label: "Ask a follow-up")
+  let nonempty = ComposerInput(element: 1, isTextArea: false, editable: true, value: "PRIVATE_DRAFT_TOKEN",
+    label: "Search")
+  let second = ComposerInput(element: 2, isTextArea: true, editable: true, value: "",
+    label: "PRIVATE_TITLE_TOKEN", identifier: "PRIVATE_IDENTIFIER_TOKEN", subrole: "PRIVATE_SUBROLE_TOKEN")
+  let unreadable = ComposerInput(element: 0, isTextArea: true, editable: true, value: nil, label: "Ask a follow-up")
+  for (inputs, areas, unsafe) in [([reply, nonempty], 1, 1), ([reply, second], 2, 0), ([unreadable], 1, 1)] {
+    let blocked = Model(reuseAt: 1, startInventory: existingInventory(inputs))
+    let reason = freshProbeFailure { try probeFolders(blocked, target: folder("/approved/parent/child")) { _ in } }
+    expect(reason == "Existing Gemini chat has no unambiguous draft-safe entry." && blocked.newChatPresses == 0
+      && blocked.generations.isEmpty, "invalid input inventory must stop the probe before New Chat")
+    let report = blocked.freshEvents.first
+    expect(report?["event"] as? String == "window_composer_inventory" && report?["textAreaCount"] as? Int == areas
+      && report?["editableNonEmptyInputCount"] as? Int == unsafe, "inventory must explain why existing chat is blocked")
+    let json = String(decoding: try JSONSerialization.data(withJSONObject: blocked.freshEvents), as: UTF8.self)
+    expect(!json.contains("PRIVATE_"), "inventory must not include draft, title-like labels, or untrusted metadata")
+  }
+  let safe = reply.diagnostic
+  expect(safe["safeUiLabel"] as? String == "Ask a follow-up" && unreadable.diagnostic["safeUiLabel"] as? String == "<redacted>",
+    "an allowlisted UI label is printable only for a verified empty value")
+}
+
+private func readOnlyUnprovenFoldersWitness() {
+  let target = folder("/approved/parent/child")
+  let model = Model(reuseAt: 0, diagnoseUnproven: true)
+  do {
+    try probeFolders(model, target: target) { _ in expect(false, "read-only fallback must not claim folder proof") }
+    expect(false, "read-only fallback must never report SUPPORTED")
+  } catch let error as InconclusiveFreshChat {
+    let result = folderDiagnosticFailure(error)
+    expect(result.reason.contains("lastOutcome=sameElement") && result.event["status"] as? String == "UNSUPPORTED"
+      && result.event["disposition"] as? String == "INCONCLUSIVE_FRESH_CHAT_WITNESS"
+      && result.event["sendPresses"] as? Int == 0, "read-only fallback keeps its inconclusive no-Send verdict")
+  } catch { expect(false, "wrong read-only disposition: \(error)") }
+  expect(model.readOnlyTrace == ["open", "folder_menu_row_shape", "row_proof", "close", "closed_read"]
+    && model.generations == [1] && model.closed == [1] && model.selected.isEmpty && model.staged == 0,
+    "same-element diagnostic must read both catalogues without selecting or staging")
+
+  let bad = Model(.closeError, reuseAt: 0, diagnoseUnproven: true)
+  let reason = freshProbeFailure { try probeFolders(bad, target: target) { _ in } }
+  expect(reason.contains("menu could not be closed") && bad.readOnlyTrace.last == "close",
+    "failed dismissal must abort before closed catalogue readback")
+}
+
+private func privateRowShapeWitness() throws {
+  var events: [[String: Any]] = []
+  let observed = FolderAXRow(role: "AXMenuItem", title: "/PRIVATE_FOLDER", label: "~/PRIVATE_HOME",
+    help: "PRIVATE_HELP", value: "All files", mark: nil, identifier: "PRIVATE_ID")
+  let reason = freshProbeFailure {
+    try inspectUnprovenFolders(FreshComposerTimeout(description: "Ambiguous"), focus: {}, open: { 1 }, readOpen: { _ in
+      _ = try observed.read(id: 1, generation: 1, ordinal: 0, source: "open_menu", subrole: "PRIVATE_SUBROLE",
+        childRoles: ["AXStaticText", "PRIVATE_ROLE"], childText: [["/PRIVATE_CHILD", "PRIVATE_CHILD_TEXT", nil]],
+        resolve: { _ in nil }, record: { events.append($0) })
+    }, close: { _ in }, readClosed: { _ in })
+  }
+  let shape = events.first
+  expect(events.count == 1 && shape?["event"] as? String == "folder_menu_row_shape"
+    && shape?["titleKind"] as? String == "abs_path" && shape?["descKind"] as? String == "tilde_path"
+    && shape?["helpKind"] as? String == "text" && shape?["valueKind"] as? String == "all_files"
+    && shape?["markCharKind"] as? String == "nil" && shape?["identifierKind"] as? String == "text"
+    && shape?["childRoles"] as? [String] == ["AXStaticText", "<redacted>"]
+    && shape?["childStaticTextKinds"] as? [[String]] == [["abs_path", "text", "nil"]], "row shape must expose kinds, not raw values")
+  let proven = FolderAXRow(role: "AXCheckBox", title: "/PRIVATE_CHECKBOX", label: nil,
+    help: nil, value: 0, mark: nil, identifier: nil)
+  _ = try proven.read(id: 2, generation: 1, ordinal: 0, source: "closed_control",
+    resolve: CanonicalFolder.init(resolvedPath:), record: { events.append($0) })
+  _ = try proven.read(id: 3, generation: 1, ordinal: 10, source: "closed_control",
+    resolve: CanonicalFolder.init(resolvedPath:), record: { events.append($0) })
+  expect(events.filter { $0["event"] as? String == "folder_menu_row_shape" }.count == 2
+    && events[1]["source"] as? String == "closed_catalogue", "closed rows get the same telemetry, capped at ten")
+  let json = String(decoding: try JSONSerialization.data(withJSONObject: events), as: UTF8.self)
+  expect(reason.contains("A folder row has no explicit binary check state.") && !(reason + json).contains("PRIVATE_"),
+    "show the exact parser failure without leaking raw paths even when row proof succeeds")
+}
+
+private func readOnlyFocusSafetyWitness() {
+  var focused = true
+  var closed = false, readBack = false
+  let reason = freshProbeFailure {
+    try inspectUnprovenFolders(FreshComposerTimeout(description: "Ambiguous"), focus: {
+      guard focused else { throw Failure("Foreground changed") }
+    }, open: { 1 }, readOpen: { _ in focused = false }, close: { _ in closed = true },
+      readClosed: { _ in readBack = true })
+  }
+  expect(reason.contains("Foreground changed") && !closed && !readBack,
+    "read-only diagnostics must stop immediately on a foreground change")
+}
+
 func runFolderProbeTests() throws {
+  try existingChatTransitionWitness()
+  try existingChatDraftGuardWitness()
+  readOnlyUnprovenFoldersWitness()
+  try privateRowShapeWitness()
+  readOnlyFocusSafetyWitness()
+  print("Combined probe witnesses passed: safe entry, transition, read-only ambiguity, row privacy, focus safety.")
   try freshChatFoldersChipCacheWitness()
   freshChatLateReadWitnesses()
   print("Fresh-chat safety regressions passed: chip cache reset and post-read deadlines.")

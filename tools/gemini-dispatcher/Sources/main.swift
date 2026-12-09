@@ -182,6 +182,13 @@ private func run(_ options: Options, env: [String: String]) throws {
     pass: pass, alert: log, sleep: Thread.sleep(forTimeInterval:))
 }
 
+func folderDiagnosticFailure(_ error: Error) -> (reason: String, event: [String: Any]) {
+  let reason = (error as? FolderMismatch)?.rawValue ?? String(describing: error)
+  var result: [String: Any] = ["event": "result", "status": "UNSUPPORTED", "reason": reason, "sendPresses": 0]
+  if error is InconclusiveFreshChat { result["disposition"] = InconclusiveFreshChat.disposition }
+  return (reason, result)
+}
+
 private func runFolderDiagnostic(_ path: String?) throws {
   func emit(_ fields: [String: Any]) {
     do {
@@ -199,9 +206,9 @@ private func runFolderDiagnostic(_ path: String?) throws {
     try probeFolders(ui, target: target) { emit(["event": $0]) }
     emit(["event": "result", "status": "SUPPORTED", "sendPresses": 0])
   } catch {
-    let reason = (error as? FolderMismatch)?.rawValue ?? String(describing: error)
-    emit(["event": "result", "status": "UNSUPPORTED", "reason": reason, "sendPresses": 0])
-    throw Failure(reason)
+    let failure = folderDiagnosticFailure(error)
+    emit(failure.event)
+    throw Failure(failure.reason)
   }
 }
 

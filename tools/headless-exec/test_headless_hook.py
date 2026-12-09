@@ -185,6 +185,67 @@ class HeadlessHookTests(unittest.TestCase):
             self.assertEqual(rc_pass, 1)
             self.assertEqual(buf2.getvalue(), "")
 
+    def test_auto_mode_detects_antigravity_codex_and_droid_payloads(self) -> None:
+        import headless_hook as hh  # type: ignore[import-not-found]
+
+        with (
+            mock.patch.object(hh.shutil, "which", side_effect=self._mock_bins()),
+            mock.patch.object(hh, "_rtk_rewrite", return_value="rtk cargo test -p foo"),
+        ):
+            agy_out = json.loads(
+                hh.handle_auto(
+                    json.dumps({"toolCall": {"name": "run_command", "args": {"CommandLine": "cargo test -p foo"}}})
+                )
+            )
+            self.assertEqual(
+                agy_out["overwrite"],
+                {"CommandLine": "headless-run --idle-timeout 900 --wall-timeout 900 -- rtk cargo test -p foo"},
+            )
+            self.assertEqual(
+                json.loads(
+                    hh.handle_auto(
+                        json.dumps({"toolCall": {"name": "run_command", "args": {"CommandLine": "git status"}}})
+                    )
+                ),
+                {"decision": "allow"},
+            )
+
+            codex_out = json.loads(
+                hh.handle_auto(json.dumps({"tool_name": "Bash", "tool_input": {"command": "cargo test -p foo"}}))
+            )
+            self.assertEqual(
+                codex_out["hookSpecificOutput"]["updatedInput"],
+                {"command": "headless-run --idle-timeout 900 --wall-timeout 900 -- rtk cargo test -p foo"},
+            )
+            self.assertEqual(
+                hh.handle_auto(json.dumps({"tool_name": "Bash", "tool_input": {"command": "git status"}})),
+                "",
+            )
+
+            droid_out = json.loads(
+                hh.handle_auto(json.dumps({"tool_name": "Execute", "tool_input": {"command": "cargo test -p foo"}}))
+            )
+            self.assertEqual(
+                droid_out["hookSpecificOutput"]["updatedInput"],
+                {"command": "headless-run --idle-timeout 900 --wall-timeout 900 -- rtk cargo test -p foo"},
+            )
+            self.assertEqual(
+                hh.handle_auto(json.dumps({"tool_name": "Execute", "tool_input": {"command": "git status"}})),
+                "",
+            )
+
+            self.assertEqual(hh.handle_auto("{not-valid-json"), "")
+
+            buf = io.StringIO()
+            stdin_payload = json.dumps({"tool_name": "Execute", "tool_input": {"command": "cargo test -p foo"}})
+            with mock.patch.object(sys, "stdin", io.StringIO(stdin_payload)), mock.patch.object(sys, "stdout", buf):
+                rc = hh.main(["auto"])
+            self.assertEqual(rc, 0)
+            self.assertEqual(
+                json.loads(buf.getvalue())["hookSpecificOutput"]["permissionDecision"],
+                "allow",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,13 @@
+{
+  "name": "z-headless-exec-pi",
+  "version": "1.0.0",
+  "description": "Pi extension wrapping batch build/test commands in headless-run while preserving rtk compression.",
+  "keywords": [
+    "pi-package"
+  ],
+  "pi": {
+    "extensions": [
+      "./z-headless-exec.ts"
+    ]
+  }
+}

@@ -10,38 +10,143 @@ private enum FreshProbeOutcome: String, CaseIterable {
   case noMatch, sameElement, replacementValueMissing, replacementNonempty, accepted, walkDeadline
 }
 
+enum FreshChatWitness: String {
+  case replacedEmpty = "replaced_empty"
+  case reusedDraftCleared = "reused_draft_cleared"
+}
+
+struct FreshComposer<Element: Equatable>: Equatable {
+  let composer: Element
+  let witness: FreshChatWitness
+
+  func taskComposer(replacing previous: Element, find: () throws -> Element?,
+    description: (Element) throws -> String?, value: (Element) throws -> String?
+  ) throws -> Element? {
+    guard let candidate = try find(),
+      candidate != previous || (witness == .reusedDraftCleared && candidate == composer),
+      try description(candidate) == "Assign a task", try value(candidate) == ""
+    else { return nil }
+    return candidate
+  }
+}
+
+struct FreshChatSnapshot {
+  private enum Mode: String { case ask, task, other, missing }
+  private static let roles = ["AXScrollArea", "AXWebArea", "AXList", "AXStaticText", "AXGroup", "AXButton", "AXTextArea"]
+  private let newChatEnabled: Bool?
+  private let mode: Mode
+  private let title: String
+  private let roleHistogram: [String: Int]
+  private let foldersChipPresent: Bool
+
+  init(newChatEnabled: Bool?, composerDescription: String?, windowTitle: String?, roles: [String: Int],
+    foldersChipPresent: Bool
+  ) {
+    self.newChatEnabled = newChatEnabled
+    switch composerDescription {
+    case "Ask Gemini": mode = .ask
+    case "Assign a task": mode = .task
+    case nil: mode = .missing
+    default: mode = .other
+    }
+    title = windowTitle ?? ""
+    roleHistogram = Dictionary(uniqueKeysWithValues: Self.roles.map { ($0, roles[$0, default: 0]) })
+    self.foldersChipPresent = foldersChipPresent
+  }
+
+  func ambiguity(comparedTo after: Self, samples: Int, outcomes: [String: Int]) -> [String: Any] {
+    ["event": "fresh_chat_ambiguity", "disposition": "INCONCLUSIVE_FRESH_CHAT_WITNESS",
+      "priorDraftNonEmpty": false,
+      "newChatEnabledBefore": newChatEnabled.map { $0 as Any } ?? NSNull(),
+      "newChatEnabledAfter": after.newChatEnabled.map { $0 as Any } ?? NSNull(),
+      "composerModeBefore": mode.rawValue, "composerModeAfter": after.mode.rawValue,
+      "windowTitleChanged": !title.utf8.elementsEqual(after.title.utf8),
+      "windowTitleEmptyBefore": title.isEmpty, "windowTitleEmptyAfter": after.title.isEmpty,
+      "roleHistogramBefore": roleHistogram, "roleHistogramAfter": after.roleHistogram,
+      "foldersChipPresentBefore": foldersChipPresent, "foldersChipPresentAfter": after.foldersChipPresent,
+      "samples": samples, "outcomes": outcomes]
+  }
+}
+
+struct FreshComposerTimeout: Error, CustomStringConvertible {
+  let description: String
+}
+
 struct FreshComposerProbe {
   private let emit: ([String: Any]) -> Void
+  private let priorDraftNonEmpty: Bool
   private let started = ProcessInfo.processInfo.systemUptime
   private var counts: [FreshProbeOutcome: Int] = [:]
   private var samples = 0
   private var lastOutcome: FreshProbeOutcome?
 
-  init(emit: @escaping ([String: Any]) -> Void) { self.emit = emit }
+  init(priorDraftNonEmpty: Bool = false, emit: @escaping ([String: Any]) -> Void) {
+    self.priorDraftNonEmpty = priorDraftNonEmpty
+    self.emit = emit
+  }
 
   mutating func sample<Element: Equatable>(replacing previous: Element, find: () throws -> Element?,
-    value: (Element) throws -> String?
-  ) throws -> Element? {
+    value: (Element) throws -> String?, outerDeadline: TimeInterval? = nil
+  ) throws -> FreshComposer<Element>? {
     let candidate: Element?
     do { candidate = try find() }
     catch let deadline as AXReadDeadline {
+      if samples > 0 && deadline.cutoff == outerDeadline { throw timeout() }
       record(.walkDeadline)
       throw failure(deadline.description)
     }
     guard let composer = candidate else { record(.noMatch); return nil }
-    guard composer != previous else { record(.sameElement); return nil }
+    let reused = composer == previous
+    if reused && !priorDraftNonEmpty { record(.sameElement); return nil }
 
     let text: String?
     do { text = try value(composer) }
     catch {
+      if let deadline = error as? AXReadDeadline, samples > 0 && deadline.cutoff == outerDeadline { throw timeout() }
       record(.replacementValueMissing)
       if let deadline = error as? AXReadDeadline { throw failure(deadline.description) }
       throw error
     }
-    guard let text else { record(.replacementValueMissing); return nil }
-    guard text == "" else { record(.replacementNonempty); return nil }
+    guard let text else { record(reused ? .sameElement : .replacementValueMissing); return nil }
+    guard text == "" else { record(reused ? .sameElement : .replacementNonempty); return nil }
     record(.accepted)
-    return composer
+    return FreshComposer(composer: composer, witness: reused ? .reusedDraftCleared : .replacedEmpty)
+  }
+
+  mutating func wait<Element: Equatable>(replacing previous: Element,
+    now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+    pause: () -> Void = { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.08)) },
+    focus: () throws -> Void, find: (AXRead) throws -> Element?,
+    value: (Element, AXRead) throws -> String?
+  ) throws -> FreshComposer<Element> {
+    let outer = now() + 3
+    while now() < outer {
+      try focus()
+      let start = now()
+      guard start < outer else { break }
+      let sampleCutoff = start + 1.5
+      let read = AXRead(stage: "fresh_empty_composer", deadline: min(outer, sampleCutoff), now: now)
+      if let result = try sample(replacing: previous, find: { try find(read) },
+        value: { try value($0, read) }, outerDeadline: outer < sampleCutoff ? outer : nil) { return result }
+      pause()
+    }
+    throw timeout()
+  }
+
+  func emitWitness(_ witness: FreshChatWitness) {
+    emit(["event": "fresh_chat_witness", "witness": witness.rawValue, "priorDraftNonEmpty": priorDraftNonEmpty])
+  }
+
+  var hasEmptyReuseAmbiguity: Bool { !priorDraftNonEmpty && counts[.sameElement] != nil }
+
+  func emitAmbiguity(before: FreshChatSnapshot, after: FreshChatSnapshot) {
+    guard hasEmptyReuseAmbiguity else { return }
+    emit(before.ambiguity(comparedTo: after, samples: samples,
+      outcomes: Dictionary(uniqueKeysWithValues: counts.map { ($0.key.rawValue, $0.value) })))
+  }
+
+  private func timeout() -> FreshComposerTimeout {
+    FreshComposerTimeout(description: failure("Gemini did not expose fresh_empty_composer.").description)
   }
 
   private mutating func record(_ outcome: FreshProbeOutcome) {
@@ -188,6 +293,7 @@ func probeFolders<UI: FolderProbeUI>(
   emit("post_staging_checked_set_and_draft_verified")
 
   let next = try ui.freshTask(after: chat, draft: witness)
+  // A cleared composer does not prove that New Chat cleared the selected folders.
   try attest(next, draft: "", writable: true) { matcher in
     guard try matcher.match(target).identity == selected, matcher.checked.isEmpty else {
       throw Failure("Second fresh Task inherited a selection or lost the approved root.")
@@ -233,6 +339,7 @@ struct AXReadError: Error, CustomStringConvertible {
 
 private struct AXReadDeadline: Error, CustomStringConvertible {
   let stage: String
+  let cutoff: TimeInterval
 
   var description: String { "stage=\(stage): Gemini Accessibility read exceeded its deadline." }
 }
@@ -296,13 +403,17 @@ func readAXCatalogue<Chip, Snapshot>(
 struct AXRead {
   let deadline: TimeInterval
   let stage: String
+  private let now: () -> TimeInterval
 
-  init(stage: String = "window_walk", deadline: TimeInterval = .infinity) {
+  init(stage: String = "window_walk", deadline: TimeInterval = .infinity,
+    now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+  ) {
     self.stage = stage
-    self.deadline = min(deadline, ProcessInfo.processInfo.systemUptime + 2)
+    self.now = now
+    self.deadline = min(deadline, now() + 2)
   }
 
-  func atStage(_ stage: String) -> AXRead { AXRead(stage: stage, deadline: deadline) }
+  func atStage(_ stage: String) -> AXRead { AXRead(stage: stage, deadline: deadline, now: now) }
 
   func actions(_ node: AXUIElement) throws -> [String] {
     try check()
@@ -318,8 +429,8 @@ struct AXRead {
   }
 
   func check() throws {
-    guard ProcessInfo.processInfo.systemUptime < deadline else {
-      throw AXReadDeadline(stage: stage)
+    guard now() < deadline else {
+      throw AXReadDeadline(stage: stage, cutoff: deadline)
     }
   }
 
@@ -486,35 +597,80 @@ final class Gemini: FolderProbeUI {
     guard result == .success else { throw Failure("Gemini rejected \(stage) (AX \(result.rawValue)).") }
   }
 
-  private func wait<T>(_ stage: String, timeout: (() -> Failure)? = nil, _ sample: (AXRead) throws -> T?) throws -> T {
+  private func wait<T>(_ stage: String, _ sample: (AXRead) throws -> T?) throws -> T {
     let deadline = ProcessInfo.processInfo.systemUptime + 3
     while ProcessInfo.processInfo.systemUptime < deadline {
       try focus(stage)
       if let result = try sample(AXRead(stage: stage, deadline: deadline)) { return result }
       RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.08))
     }
-    throw timeout?() ?? Failure("Gemini did not expose \(stage).")
+    throw Failure("Gemini did not expose \(stage).")
+  }
+
+  private func isNewChat(_ node: AXUIElement, read: AXRead) throws -> Bool {
+    let title: String? = try read.attr(node, kAXTitleAttribute)
+    let label: String? = try read.attr(node, kAXDescriptionAttribute)
+    return title?.lowercased() == "new chat" || label?.lowercased() == "new chat"
+  }
+
+  private func freshChatSnapshot(_ chat: Chat, newChat: AXUIElement? = nil) throws -> FreshChatSnapshot {
+    let read = AXRead(stage: "fresh_chat_ambiguity")
+    try requirePinnedWindow(chat.window, read: read)
+    let title: String? = try read.attr(chat.window, kAXTitleAttribute)
+    var roles: [String: Int] = [:]
+    var composerDescription: String?
+    var foldersPresent = false
+    var newChatButtons: [AXUIElement] = []
+    _ = try read.nodes(chat.window, tolerateInvalidDescendants: true) { node in
+      guard let role: String = try read.attr(node, kAXRoleAttribute) else { return false }
+      roles[role, default: 0] += 1
+      if role == kAXTextAreaRole && node == chat.composer {
+        composerDescription = try read.attr(node, kAXDescriptionAttribute)
+      }
+      if role == kAXButtonRole {
+        if try read.attr(node, kAXDescriptionAttribute) == "Folders" { foldersPresent = true }
+        if newChat == nil, try self.isNewChat(node, read: read) { newChatButtons.append(node) }
+      }
+      return false
+    }
+    let button = newChat ?? (newChatButtons.count == 1 ? newChatButtons.first : nil)
+    let enabled: Bool? = try button.flatMap { try read.attr($0, kAXEnabledAttribute) }
+    return FreshChatSnapshot(newChatEnabled: enabled, composerDescription: composerDescription,
+      windowTitle: title, roles: roles, foldersChipPresent: foldersPresent)
   }
 
   func freshTask(after previous: Chat?, draft: String) throws -> Chat {
     let old = previous ?? initial
-    let new = try control(old) { node, read in
-      let title: String? = try read.attr(node, kAXTitleAttribute)
-      let label: String? = try read.attr(node, kAXDescriptionAttribute)
-      return title?.lowercased() == "new chat" || label?.lowercased() == "new chat"
-    }
+    let new = try control(old, matching: isNewChat)
+    let before: Result<FreshChatSnapshot, Error>? = draft.isEmpty
+      ? Result { try freshChatSnapshot(old, newChat: new) } : nil
     let read = AXRead()
     try check(old, read: read)
-    guard try read.attr(old.composer, kAXValueAttribute) == draft else {
+    let oldValue: String? = try read.attr(old.composer, kAXValueAttribute)
+    guard oldValue?.utf8.elementsEqual(draft.utf8) == true else {
       throw Failure("New Chat would replace an unknown or user-written draft.")
     }
     try evidenceAction(kAXPressAction, new, stage: "new_chat")
-    var probe = FreshComposerProbe(emit: emit)
-    let fresh: AXUIElement = try wait("fresh_empty_composer",
-      timeout: { probe.failure("Gemini did not expose fresh_empty_composer.") }) { read in
-      try probe.sample(replacing: old.composer, find: { try self.pinnedComposer(in: old.window, read: read) },
-        value: { try read.attr($0, kAXValueAttribute) })
+    var probe = FreshComposerProbe(priorDraftNonEmpty: !draft.isEmpty, emit: emit)
+    let result: FreshComposer<AXUIElement>
+    do {
+      result = try probe.wait(replacing: old.composer, focus: { try self.focus("fresh_empty_composer") },
+        find: { try self.pinnedComposer(in: old.window, read: $0) },
+        value: { try $1.attr($0, kAXValueAttribute) })
+    } catch let timeout as FreshComposerTimeout {
+      if let before, probe.hasEmptyReuseAmbiguity {
+        do {
+          try focus("fresh_chat_ambiguity")
+          let after = try freshChatSnapshot(old)
+          try focus("fresh_chat_ambiguity")
+          try probe.emitAmbiguity(before: before.get(), after: after)
+        } catch {
+          throw Failure("\(timeout) Fresh-chat structural diagnostics unavailable: \(error)")
+        }
+      }
+      throw timeout
     }
+    let fresh = result.composer
     let chat = Chat(window: old.window, composer: fresh)
     if try AXRead(stage: "task_mode").attr(fresh, kAXDescriptionAttribute) != "Assign a task" {
       let task = try button("chat-input-mode-assign", in: chat)
@@ -524,14 +680,13 @@ final class Gemini: FolderProbeUI {
       }
       try evidenceAction(kAXPressAction, task, stage: "task_mode")
     }
-    return try wait("empty_task_composer") { read in
-      guard let composer = try self.pinnedComposer(in: old.window, read: read),
-        composer != old.composer,
-        try read.attr(composer, kAXDescriptionAttribute) == "Assign a task",
-        try read.attr(composer, kAXValueAttribute) == ""
-      else { return nil }
-      return Chat(window: old.window, composer: composer)
+    let task: AXUIElement = try wait("empty_task_composer") { read in
+      try result.taskComposer(replacing: old.composer,
+        find: { try self.pinnedComposer(in: old.window, read: read) },
+        description: { try read.attr($0, kAXDescriptionAttribute) }, value: { try read.attr($0, kAXValueAttribute) })
     }
+    probe.emitWitness(result.witness)
+    return Chat(window: old.window, composer: task)
   }
 
   func require(_ chat: Chat, text: String, writable: Bool) throws {

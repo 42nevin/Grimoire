@@ -30,6 +30,8 @@ final class Model: FolderProbeUI {
     focusStolen, swappedComposer, inherit, ambiguousRow, noCollision, readError, closeError }
   let fault: Fault?
   let finalFirstChatClose: Int
+  let reuseAt: Int?
+  var freshEvents: [[String: Any]] = []
   var checkedAtWrite: Set<Int>?
   var firstCheckedAtTransition: Set<Int>?
   var chat = 0
@@ -42,20 +44,42 @@ final class Model: FolderProbeUI {
   var closed: [Int] = []
   var inactive = true
 
-  init(_ fault: Fault? = nil, finalFirstChatClose: Int = 3) {
+  init(_ fault: Fault? = nil, finalFirstChatClose: Int = 3, reuseAt: Int? = nil) {
     self.fault = fault
     self.finalFirstChatClose = finalFirstChatClose
+    self.reuseAt = reuseAt
   }
 
   func freshTask(after old: Int?, draft: String) throws -> Int {
     guard old == (chat == 0 ? nil : chat), draft == prompt, menu == nil, inactive
     else { throw Failure("fixture cannot open a fresh task") }
+    if let reuseAt { try witnessTransition(reusing: reuseAt == chat, draft: draft) }
     if chat == 1 { firstCheckedAtTransition = visible }
     chat += 1
     prompt = ""
     if fault != .inherit { visible = [] }
     if fault == .initialChecked { visible = [1] }
     return chat
+  }
+
+  private func witnessTransition(reusing: Bool, draft: String) throws {
+    var probe = FreshComposerProbe(priorDraftNonEmpty: !draft.isEmpty) { self.freshEvents.append($0) }
+    var time = 0.0
+    let result: FreshComposer<Int>
+    do {
+      result = try probe.wait(replacing: chat, now: { time }, pause: { time += 2.8 }, focus: {},
+        find: { read in
+          if time > 0 { time = 3; try read.atStage("window_walk").check() }
+          return reusing ? self.chat : self.chat + 1
+        }, value: { _, _ in "" })
+    } catch let timeout as FreshComposerTimeout {
+      probe.emitAmbiguity(before: ambiguityBefore, after: ambiguityAfter)
+      throw timeout
+    }
+    guard try result.taskComposer(replacing: chat, find: { result.composer },
+      description: { _ in "Assign a task" }, value: { _ in "" }) != nil
+    else { throw Failure("fixture Task composer did not align") }
+    probe.emitWitness(result.witness)
   }
 
   func require(_ chat: Int, text: String, writable: Bool) throws {
@@ -332,7 +356,7 @@ private func runFreshComposerProbeTests() throws {
   }
   let timeout = probe.failure("Gemini did not expose fresh_empty_composer.").description
   let fresh = try probe.sample(replacing: 1, find: { 4 }, value: value)
-  expect(notFresh == [nil, nil, nil, nil] && fresh == 4 && reads == [2, 3, 4],
+  expect(notFresh == [nil, nil, nil, nil] && fresh?.composer == 4 && reads == [2, 3, 4],
     "accept only a different composer with a readable empty value; no redundant reads")
   expectFreshSamples(events, ["noMatch", "sameElement", "replacementValueMissing",
     "replacementNonempty", "accepted"])
@@ -376,7 +400,148 @@ private func runFreshComposerDeadlineTests() throws {
   expect(unreadable == valueError.description, "unreadable replacement errors must propagate, not retry or accept")
 }
 
+private let ambiguityBefore = FreshChatSnapshot(newChatEnabled: false, composerDescription: "Ask Gemini",
+  windowTitle: "PRIVATE_TITLE /private/before", roles: ["AXTextArea": 1, "AXButton": 2, "PRIVATE_ROLE": 5],
+  foldersChipPresent: false)
+private let ambiguityAfter = FreshChatSnapshot(newChatEnabled: true, composerDescription: "Assign a task",
+  windowTitle: "", roles: ["AXTextArea": 1, "AXGroup": 3], foldersChipPresent: true)
+
+private func freshWitnessEvents(_ model: Model) -> [[String: Any]] {
+  model.freshEvents.filter { $0["event"] as? String == "fresh_chat_witness" }
+}
+
+private func reusedDraftClearedWitness() throws {
+  var probe = FreshComposerProbe(priorDraftNonEmpty: true) { _ in }
+  let observed = try probe.sample(replacing: 1, find: { 1 }, value: { _ in "" })
+  expect(observed?.witness == .reusedDraftCleared && observed?.composer == 1, "cleared non-empty draft witnesses reuse")
+  let result = observed!
+  let accepted = try result.taskComposer(replacing: 1, find: { 1 },
+    description: { _ in "Assign a task" }, value: { _ in "" })
+  let changedForTask = try result.taskComposer(replacing: 1, find: { 2 },
+    description: { _ in "Assign a task" }, value: { _ in "" })
+  let ask = try result.taskComposer(replacing: 1, find: { 1 },
+    description: { _ in "Ask Gemini" }, value: { _ in "" })
+  let nonempty = try result.taskComposer(replacing: 1, find: { 1 },
+    description: { _ in "Assign a task" }, value: { _ in "not empty" })
+  expect(accepted == 1 && changedForTask == 2 && ask == nil && nonempty == nil,
+    "reused handle or a Task-mode replacement still requires Task mode and an empty draft")
+  let swapped = freshProbeFailure {
+    _ = try result.taskComposer(replacing: 1, find: { throw Failure("Pinned Gemini window vanished.") },
+      description: { _ in "Assign a task" }, value: { _ in "" })
+  }
+  expect(swapped == "Pinned Gemini window vanished.", "Task alignment must not accept a composer from a swapped window")
+
+  let target = folder("/approved/parent/child")
+  let clean = Model(reuseAt: 1)
+  var events: [String] = []
+  try probeFolders(clean, target: target) { events.append($0) }
+  let evidence = freshWitnessEvents(clean)
+  expect(evidence.count == 2 && evidence.last?["witness"] as? String == "reused_draft_cleared"
+    && evidence.last?["priorDraftNonEmpty"] as? Bool == true
+    && clean.firstCheckedAtTransition == [1] && clean.visible.isEmpty && clean.closed == [1, 2, 3, 4]
+    && events.last == "second_fresh_task_initial_state_verified", "reused draft reset must corroborate folder reset")
+  for fault in [Model.Fault.inherit, .inheritOnFinalClose] {
+    let retained = Model(fault, reuseAt: 1)
+    var reported: [String] = []
+    let reason = freshProbeFailure { try probeFolders(retained, target: target) { reported.append($0) } }
+    expect(reason == "Second fresh Task inherited a selection or lost the approved root."
+      && freshWitnessEvents(retained).last?["witness"] as? String == "reused_draft_cleared"
+      && retained.prompt.isEmpty && retained.visible == [1] && retained.closed == [1, 2, 3, 4]
+      && !reported.contains("second_fresh_task_initial_state_verified"), "retained folder fails from either catalogue despite clearing text")
+  }
+}
+
+private func reusedDraftNotClearedWitness() throws {
+  var events: [[String: Any]] = []
+  var probe = FreshComposerProbe(priorDraftNonEmpty: true) { events.append($0) }
+  let unchanged = try probe.sample(replacing: 1, find: { 1 }, value: { _ in "unchanged" })
+  let missing = try probe.sample(replacing: 1, find: { 1 }, value: { _ in nil })
+  expect(unchanged == nil && missing == nil, "reuse requires a readable empty value, not old text or nil")
+  expectFreshSamples(events, ["sameElement", "sameElement"])
+}
+
+private func replacedNonemptyDraftWitness() throws {
+  var probe = FreshComposerProbe(priorDraftNonEmpty: true) { _ in }
+  let result = try probe.sample(replacing: 1, find: { 2 }, value: { _ in "" })
+  expect(result?.witness == .replacedEmpty, "different empty handle remains valid for non-empty prior draft")
+  let matched = try result?.taskComposer(replacing: 1, find: { 2 },
+    description: { _ in "Assign a task" }, value: { _ in "" })
+  let old = try result?.taskComposer(replacing: 1, find: { 1 },
+    description: { _ in "Assign a task" }, value: { _ in "" })
+  expect(matched == 2 && old == nil, "replacement witness must not realign to the old handle")
+}
+
+private func alreadyEmptyReuseWitness() throws {
+  let ambiguous = Model(reuseAt: 0)
+  var phases: [String] = []
+  let reason = freshProbeFailure { try probeFolders(ambiguous, target: folder("/approved/parent/child")) { phases.append($0) } }
+  expect(reason.contains("lastOutcome=sameElement, samples=1") && !reason.contains("walkDeadline")
+    && phases.isEmpty && ambiguous.generations.isEmpty && ambiguous.selected.isEmpty && ambiguous.staged == 0,
+    "outer cutoff must preserve sameElement and block all downstream actions")
+  expect(ambiguous.freshEvents.count == 2, "one sameElement sample and one read-only ambiguity event")
+  let event = ambiguous.freshEvents.last!
+  let expectedKeys: Set<String> = ["event", "disposition", "priorDraftNonEmpty", "newChatEnabledBefore",
+    "newChatEnabledAfter", "composerModeBefore", "composerModeAfter", "windowTitleChanged",
+    "windowTitleEmptyBefore", "windowTitleEmptyAfter", "roleHistogramBefore", "roleHistogramAfter",
+    "foldersChipPresentBefore", "foldersChipPresentAfter", "samples", "outcomes"]
+  expect(Set(event.keys) == expectedKeys && event["event"] as? String == "fresh_chat_ambiguity"
+    && event["disposition"] as? String == "INCONCLUSIVE_FRESH_CHAT_WITNESS"
+    && event["priorDraftNonEmpty"] as? Bool == false && event["newChatEnabledBefore"] as? Bool == false
+    && event["newChatEnabledAfter"] as? Bool == true && event["composerModeBefore"] as? String == "ask"
+    && event["composerModeAfter"] as? String == "task" && event["windowTitleChanged"] as? Bool == true
+    && event["windowTitleEmptyBefore"] as? Bool == false && event["windowTitleEmptyAfter"] as? Bool == true
+    && event["foldersChipPresentBefore"] as? Bool == false && event["foldersChipPresentAfter"] as? Bool == true
+    && event["samples"] as? Int == 1 && event["outcomes"] as? [String: Int] == ["sameElement": 1],
+    "ambiguity event must expose the specified safe structural fields, never proof")
+  let histogram = ["AXScrollArea": 0, "AXWebArea": 0, "AXList": 0, "AXStaticText": 0, "AXGroup": 0,
+    "AXButton": 2, "AXTextArea": 1]
+  expect(event["roleHistogramBefore"] as? [String: Int] == histogram
+    && (event["roleHistogramAfter"] as? [String: Int])?["AXGroup"] == 3, "histogram must include only allowed roles")
+  let json = String(decoding: try JSONSerialization.data(withJSONObject: ambiguous.freshEvents), as: UTF8.self)
+  expect(!["PRIVATE_TITLE", "private/before", "PRIVATE_ROLE", "PRIVATE_DRAFT", "PRIVATE_TOKEN"]
+    .contains(where: (reason + json).contains), "ambiguity reason and JSONL must not expose private values")
+
+  var now = 0.0
+  var samples: [[String: Any]] = []
+  var probe = FreshComposerProbe { samples.append($0) }
+  let stall = freshProbeFailure {
+    _ = try probe.wait(replacing: 1, now: { now }, pause: {}, focus: {}, find: { read in
+      now = 1.5
+      try read.atStage("window_walk").check()
+      return 1
+    }, value: { _, _ in "" })
+  }
+  expectFreshSamples(samples, ["walkDeadline"])
+  expect(stall.contains("stage=window_walk:") && stall.contains("lastOutcome=walkDeadline, samples=1"),
+    "genuine single-sample 1.5-second stall must not be treated as outer expiry")
+}
+
+private func replacedEmptyDraftWitness() throws {
+  let model = Model(reuseAt: -1)
+  try probeFolders(model, target: folder("/approved/parent/child")) { _ in }
+  let evidence = freshWitnessEvents(model)
+  expect(evidence.count == 2 && evidence.first?["witness"] as? String == "replaced_empty"
+    && evidence.first?["priorDraftNonEmpty"] as? Bool == false && model.selected == [1],
+    "empty prior draft with a different empty handle still passes")
+}
+
+private func freshChatSafetyWitness() {
+  var probe = FreshComposerProbe { _ in expect(false, "focus loss must abort before a sample is recorded") }
+  let focus = freshProbeFailure {
+    _ = try probe.wait(replacing: 1, focus: { throw Failure("Foreground changed") },
+      find: { _ in expect(false, "focus loss must abort before any AX walk"); return 2 }, value: { _, _ in "" })
+  }
+  expect(focus == "Foreground changed", "fresh polling still fails closed on focus change")
+}
+
 func runFolderProbeTests() throws {
+  try reusedDraftClearedWitness()
+  try reusedDraftNotClearedWitness()
+  try replacedNonemptyDraftWitness()
+  try alreadyEmptyReuseWitness()
+  try replacedEmptyDraftWitness()
+  freshChatSafetyWitness()
+  print("Fresh-chat ruling witnesses passed: six offline suites.")
   try runFreshComposerProbeTests()
   try runFreshComposerDeadlineTests()
   print("Fresh composer witnesses passed: all six outcomes, strict freshness and private diagnostics.")

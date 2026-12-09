@@ -21,7 +21,7 @@ Ask each **Deductive Question** during design/review to expose unseen failure cl
 - *Deduce*: "What implicit host/OS/toolchain channel is inherited without asking, and what breaks when it shifts?"
 - Hash ONLY an explicit **positive env allowlist** (never `os.environ - blacklist`); fail closed on unknown build-override prefixes.
 - Include exact **compiler, runtime, and OS/SDK version fingerprints** in stage cache keys (stops stale-cache false greens after minor SDK/CLT updates).
-- Isolate user dotfiles (`GIT_CONFIG_GLOBAL=/dev/null`, `GIT_CONFIG_NOSYSTEM=1`, isolated `HOME`/`GNUPGHOME`/pkg configs), pin `LC_ALL`/`TZ`, and enforce offline/network policy explicitly.
+- Isolate user dotfiles (`GIT_CONFIG_GLOBAL=/dev/null`, `GIT_CONFIG_NOSYSTEM=1`, isolated `HOME`/`GNUPGHOME`/pkg configs), separate human interactive shell shims (`~/.zshrc`) from non-interactive agent execution profiles (direct `execve` / `--norc` + positive-allowlist `PATH`/env; never inherit interactive shims from `~/.zshenv`), pin `LC_ALL`/`TZ`, and enforce offline/network policy explicitly.
 
 ### M2. Coordinate-Invariant & Content-Addressed Purity
 - *Deduce*: "What absolute path, timestamp, PID, host ID, or FS assumption is baked into any reused artifact?"
@@ -40,7 +40,7 @@ Ask each **Deductive Question** during design/review to expose unseen failure cl
 - *Deduce*: "What breaks under parallel workspaces, VMs, OS background daemons, screen-lock, or mid-run `SIGKILL`?"
 - Wait strictly on the **complete causal post-condition** (or make multi-field state transitions atomic)—never wall-clock sleeps or indirect `settled()` side effects.
 - Isolate via private namespaces (unique pasteboards, port `0`, isolated scratch) OR enforce `flock`/PID+TTL exclusivity leases + **pre/post host quiescence telemetry** (`loadavg`, free RAM/disk, thermal/AC/screen-lock—critical on OSes without cgroup memory containment) and classify host-dirty runs separately from product bugs.
-- Persist state via `write-temp -> fsync -> atomic rename`; bind children/VMs to process groups/tags and reclaim stale locks/orphans on start.
+- Persist state via `write-temp -> fsync -> atomic rename`; bind every child tree to an isolated process group (`PGID`) with **parent-death fate-sharing** (`kqueue`/`PR_SET_PDEATHSIG`/liveness pipe), external `flock`+start-time lease recovery for wrapper loss (or cgroups/LaunchJobs when descendants may `setsid`), and **boot-epoch startup reconciliation** (`boot_id` ledger + durable wake outbox) so neither crashes nor supervisor restarts can leave a running orphan or silent idle waiter.
 
 ### M5. Monotonic Progress & Telemetry Conservation
 - *Deduce*: "If a run dies at minute `T-1`, or a new metric is added tomorrow, how much finished compute is lost?"
@@ -52,7 +52,7 @@ Ask each **Deductive Question** during design/review to expose unseen failure cl
 - *Deduce*: "What breaks when branches evolve in parallel, a hidden dialog hangs silently, or an agent loops past compaction?"
 - Consolidate qualification modes into **one tested CLI driver**; stamp every checkpoint/receipt/ledger with explicit **`schema_version`**; externalize claim-dedup ledger + falsified paths on disk.
 - **Orthogonal 3-level circuit-breakers + anti-budget-laundering**: Stack (1) per-family cap, (2) per-revision heavy-run cap across *all* causes, and (3) **task/workspace-level total heavy-run & wall-clock caps** (anti multi-revision ping-pong). **Resume the SAME budget across interrupts, renames, task splits, or handoffs** for the same unresolved issue; only explicit approved replanning extends it.
-- **Silent-hang watchdogs**: Force non-interactive flags (`GIT_TERMINAL_PROMPT=0`, SSH `BatchMode=yes`, tool batch flags) + per-stage silent-output idle timeouts that capture live diagnostics (ps/logs/window/VM state) and fail closed. Coalesce/dedup async monitor wakes.
+- **Headless non-interactive execution boundary (zero PTY coupling)**: Never run autonomous batch jobs on a PTY or rely on per-CLI prompt rules—closing stdin (`</dev/null`) alone cannot block `/dev/tty` opens. Launch batch jobs through one OS-level boundary that detaches the controlling terminal (`setsid()` + pipes + `/dev/null` stdin -> `/dev/tty` fails `ENXIO`), applies a clean non-interactive baseline (`CI=1`, `TERM=dumb`, `GIT_TERMINAL_PROMPT=0`, `PAGER=cat`, SSH `BatchMode=yes`), decouples bounded output forwarding from watchdog timers (so a paused reader never stalls timeouts or receipts), enforces atomic dual-clock timeouts (`idle` output progress + `wall` ceiling) that reap `-PGID` with live diagnostics (`ps`/tail) before settling fail-closed, and coalesces async wakes.
 
 ## Verification Proportionality Split
 

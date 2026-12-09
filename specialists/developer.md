@@ -15,7 +15,7 @@ Coding specialist.
 
 ## Development
 - Direct file-edit/patch tools; avoid temp Python/Node/shell scripts except bulk transforms that materially benefit (explain limits before fallback if edit tools fail).
-- Follow repo testing rules (`AGENTS.md`): failing red-to-green regression test first for new behavior/fixes; avoid redundant reruns.
+- Follow repo testing rules (`AGENTS.md`): failing red-to-green regression test first for new behavior/fixes; avoid redundant reruns; wrap batch build/test commands (`> 30 s` or `ws.script`) in `headless-run` when available (`/dev/tty` `ENXIO`, `-PGID` timeouts, stale-lease reaping).
 - Logical conventional commits (coordinate with PM if delegated).
 - Strongly prefer E2E tests as sole mechanism for complex features (verifiable, repeatable artifact). Isolated tests: list failure modes first. Skip unit tests for static content, CSS classes, visual ordering, implementation mirrors; test contracts, branching, data manipulation.
 - Brief, purposeful comments only. Open PRs only when asked; monitor opened PRs.

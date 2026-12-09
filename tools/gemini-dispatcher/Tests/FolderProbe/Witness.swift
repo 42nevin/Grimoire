@@ -34,6 +34,8 @@ final class Model: FolderProbeUI {
   let startInventory: ComposerInventory<Int>?
   let noOpExisting: Bool
   let diagnoseUnproven: Bool
+  let finalSearchDraft: String?
+  let driftAfterInventory: Bool
   var newChatPresses = 0
   var readOnlyTrace: [String] = []
   var freshEvents: [[String: Any]] = []
@@ -50,7 +52,8 @@ final class Model: FolderProbeUI {
   var inactive = true
 
   init(_ fault: Fault? = nil, finalFirstChatClose: Int = 3, reuseAt: Int? = nil,
-    startInventory: ComposerInventory<Int>? = nil, noOpExisting: Bool = false, diagnoseUnproven: Bool = false
+    startInventory: ComposerInventory<Int>? = nil, noOpExisting: Bool = false, diagnoseUnproven: Bool = false,
+    finalSearchDraft: String? = nil, driftAfterInventory: Bool = false
   ) {
     self.fault = fault
     self.finalFirstChatClose = finalFirstChatClose
@@ -58,6 +61,8 @@ final class Model: FolderProbeUI {
     self.startInventory = startInventory
     self.noOpExisting = noOpExisting
     self.diagnoseUnproven = diagnoseUnproven
+    self.finalSearchDraft = finalSearchDraft
+    self.driftAfterInventory = driftAfterInventory
   }
 
   func freshTask(after old: Int?, draft: String) throws -> Int {
@@ -66,8 +71,21 @@ final class Model: FolderProbeUI {
     if chat == 0, let startInventory {
       let entry = try resolveProbeChat(windowCount: 1, inventories: [.success(startInventory)],
         emit: { freshEvents.append($0) }, fresh: { throw NoGeminiComposer() })
+      guard let button = entry.existingButton else { throw Failure("fixture must start from an existing chat") }
+      var live = startInventory
+      try revalidateExistingChat(entry.chat, button: button, windows: {
+        if let draft = self.finalSearchDraft, !self.driftAfterInventory {
+          live = existingInventory(startInventory.inputs.map { input in
+            input.element == 1 ? ComposerInput(element: 1, isTextArea: false, editable: true,
+              value: draft, label: "Search") : input
+          })
+        }
+        return [startInventory.window]
+      }, inventory: { _ in live }, inputValue: { node in
+        node == 1 && self.driftAfterInventory ? self.finalSearchDraft : ""
+      }, emit: { freshEvents.append($0) })
       newChatPresses += 1
-      try witnessTransition(reusing: true, draft: draft, existing: entry.existing,
+      try witnessTransition(reusing: true, draft: draft, existing: true,
         afterLabel: noOpExisting ? "Ask a follow-up" : "Assign a task")
     } else if let reuseAt {
       try witnessTransition(reusing: reuseAt == chat, draft: draft)
@@ -102,12 +120,11 @@ final class Model: FolderProbeUI {
           return try self.openFolders(self.chat)
         }, readOpen: { menu in
           _ = try self.readRows(menu)
-          let shape = FolderAXRow(role: "AXMenuItem", title: "/approved/parent", label: nil,
-            help: nil, value: nil, mark: "", identifier: nil)
-          _ = try shape.read(id: 1, generation: menu.generation, ordinal: 0, source: "open_menu",
-            resolve: CanonicalFolder.init(resolvedPath:), record: { if let event = $0["event"] as? String {
-              self.readOnlyTrace.append(event)
-            } })
+          let row = FolderAXRowObservation(control: 1, enclosingRow: 1, role: "AXMenuItem",
+            title: "/approved/parent", label: nil, mark: "", generation: menu.generation, ordinal: 0, stage: .openMenu)
+          _ = try runObservedRow(row, attribute: { _, _ in nil }, emit: {
+            if let event = $0["event"] as? String { self.readOnlyTrace.append(event) }
+          })
         }, close: { menu in
           self.readOnlyTrace.append("close")
           try self.closeFolders(menu)
@@ -720,35 +737,106 @@ private func readOnlyUnprovenFoldersWitness() {
     "failed dismissal must abort before closed catalogue readback")
 }
 
+private func runObservedRow(_ row: FolderAXRowObservation<Int>, attribute: (Int, String) throws -> Any?,
+  emit: ([String: Any]) -> Void
+) throws -> [FolderRow<Int>] {
+  let proof = Result {
+    var evidence: [[String: Any]] = []
+    let proven = try row.prove(attribute: attribute, resolve: CanonicalFolder.init(resolvedPath:),
+      record: { evidence.append($0) })
+    return ([proven], evidence)
+  }
+  return try finishFolderCatalogue(proof, observations: row.ordinal < 10 ? [row] : [], stage: row.stage,
+    generation: row.generation, focus: {}, shapeAttribute: attribute, emit: emit)
+}
+
 private func privateRowShapeWitness() throws {
   var events: [[String: Any]] = []
-  let observed = FolderAXRow(role: "AXMenuItem", title: "/PRIVATE_FOLDER", label: "~/PRIVATE_HOME",
-    help: "PRIVATE_HELP", value: "All files", mark: nil, identifier: "PRIVATE_ID")
-  let reason = freshProbeFailure {
-    try inspectUnprovenFolders(FreshComposerTimeout(description: "Ambiguous"), focus: {}, open: { 1 }, readOpen: { _ in
-      _ = try observed.read(id: 1, generation: 1, ordinal: 0, source: "open_menu", subrole: "PRIVATE_SUBROLE",
-        childRoles: ["AXStaticText", "PRIVATE_ROLE"], childText: [["/PRIVATE_CHILD", "PRIVATE_CHILD_TEXT", nil]],
-        resolve: { _ in nil }, record: { events.append($0) })
-    }, close: { _ in }, readClosed: { _ in })
+  let observed = FolderAXRowObservation(control: 1, enclosingRow: 1, role: "AXMenuItem",
+    title: "/PRIVATE_FOLDER", label: "~/PRIVATE_HOME", mark: nil, generation: 1, ordinal: 0, stage: .openMenu)
+  func attribute(_ node: Int, _ key: String) -> Any? {
+    switch (node, key) {
+    case (1, kAXHelpAttribute): return "PRIVATE_HELP"
+    case (1, kAXValueAttribute): return "All files"
+    case (1, kAXIdentifierAttribute): return "PRIVATE_ID"
+    case (1, kAXSubroleAttribute): return "PRIVATE_SUBROLE"
+    case (1, kAXChildrenAttribute): return [2, 3]
+    case (2, kAXRoleAttribute): return "AXStaticText"
+    case (3, kAXRoleAttribute): return "PRIVATE_ROLE"
+    case (2, kAXTitleAttribute): return "/PRIVATE_CHILD"
+    case (2, kAXDescriptionAttribute): return "PRIVATE_CHILD_TEXT"
+    default: return nil
+    }
   }
+  let reason = freshProbeFailure { _ = try runObservedRow(observed, attribute: attribute) { events.append($0) } }
   let shape = events.first
-  expect(events.count == 1 && shape?["event"] as? String == "folder_menu_row_shape"
+  expect(events.count == 2 && shape?["event"] as? String == "folder_menu_row_shape"
     && shape?["titleKind"] as? String == "abs_path" && shape?["descKind"] as? String == "tilde_path"
     && shape?["helpKind"] as? String == "text" && shape?["valueKind"] as? String == "all_files"
     && shape?["markCharKind"] as? String == "nil" && shape?["identifierKind"] as? String == "text"
     && shape?["childRoles"] as? [String] == ["AXStaticText", "<redacted>"]
     && shape?["childStaticTextKinds"] as? [[String]] == [["abs_path", "text", "nil"]], "row shape must expose kinds, not raw values")
-  let proven = FolderAXRow(role: "AXCheckBox", title: "/PRIVATE_CHECKBOX", label: nil,
-    help: nil, value: 0, mark: nil, identifier: nil)
-  _ = try proven.read(id: 2, generation: 1, ordinal: 0, source: "closed_control",
-    resolve: CanonicalFolder.init(resolvedPath:), record: { events.append($0) })
-  _ = try proven.read(id: 3, generation: 1, ordinal: 10, source: "closed_control",
-    resolve: CanonicalFolder.init(resolvedPath:), record: { events.append($0) })
+  let proven = FolderAXRowObservation(control: 2, enclosingRow: 4, role: "AXCheckBox",
+    title: "/PRIVATE_CHECKBOX", label: nil, mark: nil, generation: 1, ordinal: 0, stage: .closedCatalogue)
+  let pastCap = FolderAXRowObservation(control: 2, enclosingRow: 4, role: "AXCheckBox",
+    title: "/PRIVATE_CHECKBOX", label: nil, mark: nil, generation: 1, ordinal: 10, stage: .closedCatalogue)
+  for row in [proven, pastCap] {
+    _ = try runObservedRow(row, attribute: { _, key in key == kAXValueAttribute ? 0 : nil }) { events.append($0) }
+  }
   expect(events.filter { $0["event"] as? String == "folder_menu_row_shape" }.count == 2
-    && events[1]["source"] as? String == "closed_catalogue", "closed rows get the same telemetry, capped at ten")
+    && events[2]["source"] as? String == "closed_catalogue", "closed rows get the same telemetry, capped at ten")
   let json = String(decoding: try JSONSerialization.data(withJSONObject: events), as: UTF8.self)
-  expect(reason.contains("A folder row has no explicit binary check state.") && !(reason + json).contains("PRIVATE_"),
+  expect(reason == "A folder row has no explicit binary check state." && !(reason + json).contains("PRIVATE_"),
     "show the exact parser failure without leaking raw paths even when row proof succeeds")
+}
+
+private func optionalFolderShapeAdapterWitness() throws {
+  func openRow(_ mark: String?) -> FolderAXRowObservation<Int> {
+    FolderAXRowObservation(control: 1, enclosingRow: 1, role: "AXMenuItem", title: "/synthetic/root",
+      label: nil, mark: mark, generation: 1, ordinal: 0, stage: .openMenu)
+  }
+  var valueReads = 0
+  func unavailableValue(_ node: Int, _ key: String) throws -> Any? {
+    if key == kAXValueAttribute {
+      valueReads += 1
+      throw AXReadError(stage: "fixture", operation: "Could not read AXValue", code: .cannotComplete)
+    }
+    return nil
+  }
+  var evidence: [[String: Any]] = []
+  let rows = try runObservedRow(openRow(""), attribute: unavailableValue) { evidence.append($0) }
+  expect(rows.first?.identity == .approved(folder("/synthetic/root")) && rows.first?.checked == false && valueReads == 1,
+    "an optional AXValue error must not prevent an otherwise valid open row proof")
+  expect(evidence.compactMap { $0["event"] as? String } == ["folder_menu_row_shape", "row_proof"]
+    && evidence.first?["unavailableAttributes"] as? [String] == ["AXValue"],
+    "optional shape field errors are explicit without invalidating the row")
+
+  evidence = []
+  let reason = freshProbeFailure {
+    _ = try runObservedRow(openRow(nil), attribute: unavailableValue) { evidence.append($0) }
+  }
+  expect(reason == "A folder row has no explicit binary check state."
+    && evidence.compactMap { $0["event"] as? String } == ["folder_menu_row_shape", "folder_row_parse_failure"]
+    && evidence.last?["reason"] as? String == reason, "missing mark retains its exact parser failure and an open shape")
+
+  let closed = FolderAXRowObservation.closed(entry: 11, checkbox: 12, title: "/synthetic/root",
+    label: nil, generation: 1, ordinal: 0)
+  evidence = []
+  _ = try runObservedRow(closed, attribute: { node, key in
+    switch (node, key) {
+    case (11, kAXChildrenAttribute): return [12, 13]
+    case (12, kAXRoleAttribute): return "AXCheckBox"
+    case (12, kAXValueAttribute): return 0
+    case (13, kAXRoleAttribute): return "AXStaticText"
+    case (13, kAXValueAttribute): return "/PRIVATE_SIBLING"
+    default: return nil
+    }
+  }) { evidence.append($0) }
+  expect(evidence.first?["childRoles"] as? [String] == ["AXCheckBox", "AXStaticText"]
+    && evidence.first?["childStaticTextKinds"] as? [[String]] == [["nil", "nil", "abs_path"]],
+    "closed diagnostic shape must read path siblings from the enclosing row, not the checkbox leaf")
+  let json = String(decoding: try JSONSerialization.data(withJSONObject: evidence), as: UTF8.self)
+  expect(!json.contains("PRIVATE_SIBLING"), "enclosing row diagnostics must not leak sibling paths")
 }
 
 private func readOnlyFocusSafetyWitness() {
@@ -764,7 +852,53 @@ private func readOnlyFocusSafetyWitness() {
     "read-only diagnostics must stop immediately on a foreground change")
 }
 
+private func focusLossInsideReadIsTerminalWitness() {
+  var samples = 0, cancels = 0, closedReads = 0
+  func sampleFocus() throws {
+    samples += 1
+    if samples == 3 { throw FocusSessionFailure() }
+  }
+  do {
+    try inspectUnprovenFolders(FreshComposerTimeout(description: "Ambiguous"), focus: sampleFocus,
+      open: { 1 }, readOpen: { _ in
+        let proof: Result<([FolderRow<Int>], [[String: Any]]), Error> = Result {
+          try sampleFocus()
+          return ([], [])
+        }
+        _ = try finishFolderCatalogue(proof, observations: [], stage: .openMenu, generation: 1,
+          focus: sampleFocus, shapeAttribute: { _, _ in nil }, emit: { _ in })
+      }, close: { _ in cancels += 1 },
+      readClosed: { _ in closedReads += 1 })
+  } catch is FocusSessionFailure {
+    expect(samples == 3 && cancels == 0 && closedReads == 0,
+      "first focus loss inside the read must be terminal even if the next sample would recover")
+  } catch { expect(false, "focus loss inside read must remain a terminal typed error") }
+}
+
+private func existingChatFinalActionWitness() throws {
+  let reply = ComposerInput(element: 0, isTextArea: true, editable: true, value: "", label: "Ask a follow-up")
+  let search = ComposerInput(element: 1, isTextArea: false, editable: true, value: "", label: "Search")
+  let model = Model(reuseAt: 1, startInventory: existingInventory([reply, search]), finalSearchDraft: "PRIVATE_LATE_DRAFT")
+  let reason = freshProbeFailure { try probeFolders(model, target: folder("/approved/parent/child")) { _ in } }
+  let counts = model.freshEvents.compactMap { $0["editableNonEmptyInputCount"] as? Int }
+  expect(model.newChatPresses == 0 && counts == [0, 1] && reason.contains("draft-safe entry"),
+    "a field populated during the final window check must block New Chat despite a safe startup inventory")
+  let json = String(decoding: try JSONSerialization.data(withJSONObject: model.freshEvents), as: UTF8.self)
+  expect(!json.contains("PRIVATE_LATE_DRAFT"), "the final action report must not expose the new draft")
+
+  let later = Model(reuseAt: 1, startInventory: existingInventory([reply, search]),
+    finalSearchDraft: "PRIVATE_AFTER_SCAN", driftAfterInventory: true)
+  let laterReason = freshProbeFailure { try probeFolders(later, target: folder("/approved/parent/child")) { _ in } }
+  expect(later.newChatPresses == 0 && laterReason == "An input became non-empty or unreadable just before New Chat."
+    && later.freshEvents.last?["status"] as? String == "prepress_rejected",
+    "the final AX input sweep must catch text entered after the structural scan")
+}
+
 func runFolderProbeTests() throws {
+  try existingChatFinalActionWitness()
+  focusLossInsideReadIsTerminalWitness()
+  try optionalFolderShapeAdapterWitness()
+  print("Combined probe QA regressions passed: final draft scan, terminal focus loss, and independent row shape.")
   try existingChatTransitionWitness()
   try existingChatDraftGuardWitness()
   readOnlyUnprovenFoldersWitness()

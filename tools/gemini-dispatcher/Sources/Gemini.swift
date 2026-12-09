@@ -97,6 +97,10 @@ struct InconclusiveFreshChat: Error, CustomStringConvertible {
   let description: String
 }
 
+struct FocusSessionFailure: Error, CustomStringConvertible {
+  let description = "Screen session or foreground app changed; Gemini must stay inactive."
+}
+
 enum ComposerDescription: String {
   case ask = "ask_gemini", task = "assign_a_task", other, missing
 
@@ -180,7 +184,7 @@ struct NoGeminiComposer: Error, CustomStringConvertible {
 
 func resolveProbeChat<Element: Equatable>(windowCount: Int, inventories: [Result<ComposerInventory<Element>, Error>],
   emit: ([String: Any]) -> Void, fresh: () throws -> ChatHandle<Element>
-) throws -> (chat: ChatHandle<Element>, existing: Bool) {
+) throws -> (chat: ChatHandle<Element>, existingButton: Element?) {
   if inventories.isEmpty { emit(["event": "window_composer_inventory", "windowCount": windowCount]) }
   for (ordinal, snapshot) in inventories.prefix(4).enumerated() {
     switch snapshot {
@@ -189,10 +193,43 @@ func resolveProbeChat<Element: Equatable>(windowCount: Int, inventories: [Result
       emit(["event": "window_composer_inventory", "windowCount": windowCount, "windowOrdinal": ordinal, "status": "unavailable"])
     }
   }
-  do { return (try fresh(), false) }
+  do { return (try fresh(), nil) }
   catch is NoGeminiComposer {
     guard windowCount == 1, inventories.count == 1 else { throw NoGeminiComposer() }
-    return (try inventories[0].get().existingEntry(windowCount: windowCount).chat, true)
+    let entry = try inventories[0].get().existingEntry(windowCount: windowCount)
+    return (entry.chat, entry.newChat)
+  }
+}
+
+func revalidateExistingChat<Element: Equatable>(_ old: ChatHandle<Element>, button: Element,
+  windows: () throws -> [Element], inventory: (Element) throws -> ComposerInventory<Element>,
+  inputValue: (Element) throws -> String?, emit: ([String: Any]) -> Void
+) throws {
+  let liveWindows = try windows()
+  guard liveWindows == [old.window] else {
+    emit(["event": "window_composer_inventory", "windowCount": liveWindows.count, "status": "window_changed"])
+    throw Failure("Existing Gemini chat window changed before New Chat.")
+  }
+  let live: ComposerInventory<Element>
+  do { live = try inventory(old.window) }
+  catch {
+    emit(["event": "window_composer_inventory", "windowCount": 1, "windowOrdinal": 0, "status": "unavailable"])
+    throw error
+  }
+  do {
+    let entry = try live.existingEntry(windowCount: 1)
+    guard entry.chat == old, entry.newChat == button, live.inputs.allSatisfy({ $0.state == .empty }) else {
+      throw Failure("Existing Gemini composer, input, or New Chat control changed before the press.")
+    }
+    // The final AX reads before New Chat must be the draft checks, not unrelated control metadata.
+    guard try live.inputs.allSatisfy({ try inputValue($0.element) == "" }) else {
+      throw Failure("An input became non-empty or unreadable just before New Chat.")
+    }
+  } catch {
+    var report = live.report(windowCount: 1, ordinal: 0)
+    report["status"] = "prepress_rejected"
+    emit(report)
+    throw error
   }
 }
 
@@ -362,13 +399,15 @@ func inspectUnprovenFolders<Menu>(_ timeout: FreshComposerTimeout, focus: () thr
     let menu = try open()
     try focus()
     do { try readOpen(menu) }
+    catch let failure as FocusSessionFailure { throw failure }
     catch { failures.append("Open Folders read: \(error)") }
     try focus()
     try close(menu)
     try focus()
     try readClosed(menu)
     try focus()
-  } catch { failures.append(String(describing: error)) }
+  } catch let failure as FocusSessionFailure { throw failure }
+  catch { failures.append(String(describing: error)) }
   let detail = failures.isEmpty ? "" : " Read-only Folders diagnostic: " + failures.joined(separator: "; ")
   throw InconclusiveFreshChat(description: timeout.description + detail)
 }
@@ -384,6 +423,8 @@ func probeFolders<UI: FolderProbeUI>(
     let result: T
     do {
       result = try body(menu, FolderMatcher(try ui.readRows(menu)))
+    } catch let failure as FocusSessionFailure {
+      throw failure
     } catch {
       let original = error
       do { try ui.closeFolders(menu) }
@@ -510,32 +551,38 @@ struct FolderAXRow {
   let mark: String?
   let identifier: String?
 
-  func read<Element: Equatable>(id: Element, generation: Int, ordinal: Int, source: String,
-    subrole: String? = nil, childRoles: [String?] = [], childText: [[Any?]] = [],
-    resolve: (String) -> CanonicalFolder?, record: ([String: Any]) -> Void
-  ) throws -> FolderRow<Element> {
-    if ordinal < 10 {
-      record(["event": "folder_menu_row_shape", "generation": generation, "ordinal": ordinal,
+  func shape(generation: Int, ordinal: Int, source: String, subrole: String?, childRoles: [String?],
+    childText: [[Any?]], unavailableAttributes: [String] = []
+  ) -> [String: Any] {
+    var event: [String: Any] = ["event": "folder_menu_row_shape", "generation": generation, "ordinal": ordinal,
         "source": source == "closed_control" ? "closed_catalogue" : source,
         "role": safeFolderRole(role), "subrole": safeAXSubrole(subrole),
         "childRoles": childRoles.map(safeFolderRole), "childStaticTextKinds": childText.map { $0.map(folderAttributeKind) },
         "titleKind": folderAttributeKind(title), "descKind": folderAttributeKind(label),
         "helpKind": folderAttributeKind(help), "valueKind": folderAttributeKind(value),
-        "markCharKind": folderAttributeKind(mark), "identifierKind": folderAttributeKind(identifier)])
-    }
+        "markCharKind": folderAttributeKind(mark), "identifierKind": folderAttributeKind(identifier)]
+    if !unavailableAttributes.isEmpty { event["unavailableAttributes"] = unavailableAttributes }
+    return event
+  }
+
+  static func checked(role: String?, value: Any?, mark: String?) throws -> Bool {
     let checkValue = role == kAXCheckBoxRole ? value as? Int : nil
     if role == kAXCheckBoxRole && value != nil && checkValue == nil {
       throw Failure("stage=closed_catalogue_read: Unexpected AX type for AXValue.")
     }
-    let checked: Bool
     if role == kAXMenuItemRole && mark == "" || role == kAXCheckBoxRole && checkValue == 0 {
-      checked = false
+      return false
     } else if role == kAXMenuItemRole && ["✓", "✔"].contains(mark ?? "")
       || role == kAXCheckBoxRole && checkValue == 1 {
-      checked = true
+      return true
     } else {
       throw Failure("A folder row has no explicit binary check state.")
     }
+  }
+
+  func prove<Element: Equatable>(id: Element, generation: Int, ordinal: Int, source: String, checked: Bool,
+    resolve: (String) -> CanonicalFolder?, record: ([String: Any]) -> Void
+  ) throws -> FolderRow<Element> {
     let identity: FolderIdentity
     if [title, label].contains("All files") {
       identity = .allFiles
@@ -550,6 +597,88 @@ struct FolderAXRow {
     record(["event": "row_proof", "generation": generation, "ordinal": ordinal,
       "source": source, "checked": checked, "allFiles": identity == .allFiles])
     return FolderRow(id: id, identity: identity, checked: checked)
+  }
+}
+
+struct FolderAXRowObservation<Element: Equatable> {
+  let control: Element
+  let enclosingRow: Element
+  let role: String?
+  let title: String?
+  let label: String?
+  let mark: String?
+  let generation: Int
+  let ordinal: Int
+  let stage: AXCatalogueStage
+
+  static func closed(entry: Element, checkbox: Element, title: String?, label: String?, generation: Int, ordinal: Int) -> Self {
+    Self(control: checkbox, enclosingRow: entry, role: kAXCheckBoxRole, title: title, label: label,
+      mark: nil, generation: generation, ordinal: ordinal, stage: .closedCatalogue)
+  }
+
+  private var source: String { stage == .openMenu ? "open_menu" : "closed_control" }
+
+  func prove(attribute: (Element, String) throws -> Any?, resolve: (String) -> CanonicalFolder?,
+    record: ([String: Any]) -> Void
+  ) throws -> FolderRow<Element> {
+    func text(_ key: String) throws -> String? {
+      guard let value = try attribute(control, key) else { return nil }
+      guard let value = value as? String else { throw Failure("stage=\(stage.rawValue): Unexpected AX type for \(key).") }
+      return value
+    }
+    let value = role == kAXCheckBoxRole ? try attribute(control, kAXValueAttribute) : nil
+    let checked = try FolderAXRow.checked(role: role, value: value, mark: mark)
+    let row = try FolderAXRow(role: role, title: title, label: label, help: text(kAXHelpAttribute), value: value,
+      mark: mark, identifier: text(kAXIdentifierAttribute))
+    return try row.prove(id: control, generation: generation, ordinal: ordinal, source: source, checked: checked,
+      resolve: resolve, record: record)
+  }
+
+  func shape(attribute: (Element, String) throws -> Any?) throws -> [String: Any] {
+    var unavailable = Set<String>()
+    func read(_ node: Element, _ key: String) throws -> Any? {
+      do { return try attribute(node, key) }
+      catch let failure as FocusSessionFailure { throw failure }
+      catch { unavailable.insert(key); return nil }
+    }
+    let subrole = try read(enclosingRow, kAXSubroleAttribute) as? String
+    let children = try read(enclosingRow, kAXChildrenAttribute) as? [Element] ?? []
+    var childRoles: [String?] = []
+    var childText: [[Any?]] = []
+    for child in children.prefix(16) {
+      let role = try read(child, kAXRoleAttribute) as? String
+      childRoles.append(role)
+      if role == kAXStaticTextRole {
+        childText.append(try [kAXTitleAttribute, kAXDescriptionAttribute, kAXValueAttribute].map { try read(child, $0) })
+      }
+    }
+    let row = try FolderAXRow(role: role, title: title, label: label, help: read(control, kAXHelpAttribute) as? String,
+      value: read(control, kAXValueAttribute),
+      mark: stage == .openMenu ? mark : read(control, kAXMenuItemMarkCharAttribute) as? String,
+      identifier: read(control, kAXIdentifierAttribute) as? String)
+    return row.shape(generation: generation, ordinal: ordinal, source: source, subrole: subrole,
+      childRoles: childRoles, childText: childText, unavailableAttributes: unavailable.sorted())
+  }
+}
+
+func finishFolderCatalogue<Element: Equatable>(
+  _ proof: Result<([FolderRow<Element>], [[String: Any]]), Error>, observations: [FolderAXRowObservation<Element>],
+  stage: AXCatalogueStage, generation: Int, focus: () throws -> Void,
+  shapeAttribute: (Element, String) throws -> Any?, emit: ([String: Any]) -> Void
+) throws -> [FolderRow<Element>] {
+  if case .failure(let failure as FocusSessionFailure) = proof { throw failure }
+  try focus()
+  let shapes = try observations.map { try $0.shape(attribute: shapeAttribute) }
+  try focus()
+  shapes.forEach(emit)
+  switch proof {
+  case .success(let (rows, events)):
+    events.forEach(emit)
+    return rows
+  case .failure(let error):
+    emit(["event": "folder_row_parse_failure", "generation": generation,
+      "source": stage == .openMenu ? "open_menu" : "closed_catalogue", "reason": String(describing: error)])
+    throw error
   }
 }
 
@@ -759,7 +888,7 @@ final class Gemini: FolderProbeUI {
   private let app: NSRunningApplication
   private let ax: AXUIElement
   private let initial: Chat
-  private let initialFromExistingChat: Bool
+  private let initialExistingButton: AXUIElement?
   private let foreground: ForegroundWitness?
   private let emit: ([String: Any]) -> Void
   private var foldersChip = FoldersChipCache<AXUIElement>()
@@ -796,19 +925,20 @@ final class Gemini: FolderProbeUI {
           composers: { try Self.composers(in: $0, read: read) })
       }
       initial = entry.chat
-      initialFromExistingChat = entry.existing
+      initialExistingButton = entry.existingButton
     } else {
       let read = AXRead()
       initial = try resolveChat(focused: { try read.attr(ax, kAXFocusedWindowAttribute) },
         main: { try read.attr(ax, kAXMainWindowAttribute) },
         windows: { try read.attr(ax, kAXWindowsAttribute) ?? [] },
         composers: { try Self.composers(in: $0, read: read) })
-      initialFromExistingChat = false
+      initialExistingButton = nil
     }
   }
 
-  private static func composerInventory(_ window: AXUIElement) throws -> ComposerInventory<AXUIElement> {
-    let read = AXRead(stage: "window_composer_inventory")
+  private static func composerInventory(_ window: AXUIElement,
+    read: AXRead = AXRead(stage: "window_composer_inventory")
+  ) throws -> ComposerInventory<AXUIElement> {
     var inputs: [ComposerInput<AXUIElement>] = []
     var roles: [String: Int] = [:]
     var newChat: [AXUIElement] = []
@@ -832,9 +962,13 @@ final class Gemini: FolderProbeUI {
       if role == kAXButtonRole {
         let label: String? = try read.attr(node, kAXDescriptionAttribute)
         let title: String? = try read.attr(node, kAXTitleAttribute)
-        if title?.lowercased() == "new chat" || label?.lowercased() == "new chat" { newChat.append(node) }
+        let id: String? = try read.attr(node, kAXIdentifierAttribute)
+        if title?.lowercased() == "new chat" || label?.lowercased() == "new chat" {
+          guard id != "send_button" else { throw Failure("Send is forbidden in the folder diagnostic.") }
+          newChat.append(node)
+        }
         if label == "Folders" { folders = true }
-        if try read.attr(node, kAXIdentifierAttribute) == "chat-input-mode-assign" { task = true }
+        if id == "chat-input-mode-assign" { task = true }
       }
       return false
     }
@@ -859,7 +993,7 @@ final class Gemini: FolderProbeUI {
     let unchanged = foreground?.unchanged(current) == true
     emit(["event": "focus", "stage": stage, "geminiInactive": inactive, "frontmostUnchanged": unchanged])
     guard unlocked(), !app.isTerminated, inactive, unchanged else {
-      throw Failure("Screen session or foreground app changed; Gemini must stay inactive.")
+      throw FocusSessionFailure()
     }
   }
 
@@ -896,9 +1030,12 @@ final class Gemini: FolderProbeUI {
     try control(chat) { node, read in try read.attr(node, kAXIdentifierAttribute) == id }
   }
 
-  private func evidenceAction(_ action: String, _ node: AXUIElement, stage: String) throws {
+  private func evidenceAction(_ action: String, _ node: AXUIElement, stage: String,
+    prepress: () throws -> Void = {}
+  ) throws {
     let id: String? = try AXRead(stage: stage).attr(node, kAXIdentifierAttribute)
     guard id != "send_button" else { throw Failure("Send is forbidden in the folder diagnostic.") }
+    try prepress()
     try focus("before_" + stage)
     let result = AXUIElementPerformAction(node, action as CFString)
     try focus("after_" + stage)
@@ -949,15 +1086,23 @@ final class Gemini: FolderProbeUI {
 
   func freshTask(after previous: Chat?, draft: String) throws -> Chat {
     let old = previous ?? initial
-    let existing = previous == nil && initialFromExistingChat
-    let new: AXUIElement
+    let existingButton = previous == nil ? initialExistingButton : nil
     let before: Result<FreshChatSnapshot, Error>?
-    if existing {
+    if let existingButton {
       guard draft.isEmpty else { throw Failure("Existing-chat probe requires an empty draft.") }
-      new = try revalidateExistingChat(old)
       before = nil
+      try evidenceAction(kAXPressAction, existingButton, stage: "new_chat") {
+        let read = AXRead(stage: "existing_chat_prepress")
+        try revalidateExistingChat(old, button: existingButton,
+          windows: { try read.attr(ax, kAXWindowsAttribute) ?? [] },
+          inventory: { try Self.composerInventory($0, read: read) }, inputValue: { input in
+            let value: String? = try read.attr(input, kAXValueAttribute)
+            try read.check()
+            return value
+          }, emit: emit)
+      }
     } else {
-      new = try control(old, matching: isNewChat)
+      let new = try control(old, matching: isNewChat)
       before = draft.isEmpty ? Result { try freshChatSnapshot(old, newChat: new) } : nil
       let read = AXRead()
       try check(old, read: read)
@@ -965,9 +1110,9 @@ final class Gemini: FolderProbeUI {
       guard oldValue?.utf8.elementsEqual(draft.utf8) == true else {
         throw Failure("New Chat would replace an unknown or user-written draft.")
       }
+      try evidenceAction(kAXPressAction, new, stage: "new_chat")
     }
-    try evidenceAction(kAXPressAction, new, stage: "new_chat")
-    var probe = FreshComposerProbe(priorDraftNonEmpty: !draft.isEmpty, priorExistingChat: existing, emit: emit)
+    var probe = FreshComposerProbe(priorDraftNonEmpty: !draft.isEmpty, priorExistingChat: existingButton != nil, emit: emit)
     let result: FreshComposer<AXUIElement>
     do {
       result = try probe.wait(replacing: old.composer, focus: { try self.focus("fresh_empty_composer") },
@@ -981,19 +1126,25 @@ final class Gemini: FolderProbeUI {
           let after = try freshChatSnapshot(old)
           try focus("fresh_chat_ambiguity")
           try probe.emitAmbiguity(before: before.get(), after: after)
+        } catch let failure as FocusSessionFailure {
+          throw InconclusiveFreshChat(description: "\(timeout) \(failure)")
         } catch {
           diagnostic = FreshComposerTimeout(description: "\(timeout) Fresh-chat structural diagnostics unavailable: \(error)")
         }
-        try inspectUnprovenFolders(diagnostic, focus: { try self.focus("unproven_folders_readback") },
-          open: {
-            let read = AXRead(stage: "unproven_folders_readback")
-            try self.check(old, read: read)
-            guard try read.attr(old.composer, kAXValueAttribute) == "" else {
-              throw Failure("Unproven chat composer is no longer empty.")
-            }
-            return try self.openFolders(old)
-          }, readOpen: { _ = try self.readRows($0) }, close: closeFolders,
-          readClosed: { _ = try self.readClosedRows($0) })
+        do {
+          try inspectUnprovenFolders(diagnostic, focus: { try self.focus("unproven_folders_readback") },
+            open: {
+              let read = AXRead(stage: "unproven_folders_readback")
+              try self.check(old, read: read)
+              guard try read.attr(old.composer, kAXValueAttribute) == "" else {
+                throw Failure("Unproven chat composer is no longer empty.")
+              }
+              return try self.openFolders(old)
+            }, readOpen: { _ = try self.readRows($0) }, close: closeFolders,
+            readClosed: { _ = try self.readClosedRows($0) })
+        } catch let failure as FocusSessionFailure {
+          throw InconclusiveFreshChat(description: "\(diagnostic) \(failure)")
+        }
       }
       throw timeout
     }
@@ -1015,38 +1166,6 @@ final class Gemini: FolderProbeUI {
     let freshTask = foldersChip.finishFreshChat(window: old.window, composer: task)
     probe.emitWitness(result.witness)
     return freshTask
-  }
-
-  private func revalidateExistingChat(_ old: Chat) throws -> AXUIElement {
-    let read = AXRead(stage: "window_composer_inventory")
-    let windows: [AXUIElement] = try read.attr(ax, kAXWindowsAttribute) ?? []
-    guard windows == [old.window] else {
-      emit(["event": "window_composer_inventory", "windowCount": windows.count, "status": "window_changed"])
-      throw Failure("Existing Gemini chat window changed before New Chat.")
-    }
-    let inventory: ComposerInventory<AXUIElement>
-    do { inventory = try Self.composerInventory(old.window) }
-    catch {
-      emit(["event": "window_composer_inventory", "windowCount": 1, "windowOrdinal": 0, "status": "unavailable"])
-      throw error
-    }
-    do {
-      let current = try inventory.existingEntry(windowCount: 1)
-      let lastRead = AXRead(stage: "existing_chat_prepress")
-      let liveWindows: [AXUIElement]? = try lastRead.attr(ax, kAXWindowsAttribute)
-      let description: String? = try lastRead.attr(old.composer, kAXDescriptionAttribute)
-      guard current.chat == old, liveWindows == [old.window],
-        ComposerDescription(description) == .other,
-        try lastRead.attr(old.composer, kAXValueAttribute) == "",
-        try lastRead.attr(current.newChat, kAXRoleAttribute) == kAXButtonRole,
-        try isNewChat(current.newChat, read: lastRead)
-      else { throw Failure("Existing Gemini composer or New Chat control changed before the press.") }
-      try lastRead.check()
-      return current.newChat
-    } catch {
-      emit(inventory.report(windowCount: windows.count, ordinal: 0))
-      throw error
-    }
   }
 
   func require(_ chat: Chat, text: String, writable: Bool) throws {
@@ -1102,34 +1221,24 @@ final class Gemini: FolderProbeUI {
   }
 
   private func catalogueRows(_ menu: Menu, stage: AXCatalogueStage, focusStage: String,
-    decode: (Menu, AXUIElement, AXRead, ([String: Any]) -> Void) throws -> [FolderRow<AXUIElement>]
+    decode: (Menu, AXUIElement, AXRead, (FolderAXRowObservation<AXUIElement>) -> Void, ([String: Any]) -> Void)
+      throws -> [FolderRow<AXUIElement>]
   ) throws -> [FolderRow<AXUIElement>] {
-    var shapes: [[String: Any]] = []
-    let rows: [FolderRow<AXUIElement>]
-    let events: [[String: Any]]
-    do {
-      (rows, events) = try readAXCatalogue(stage, resolve: { read in
-        shapes.removeAll()
+    var observations: [FolderAXRowObservation<AXUIElement>] = []
+    let proof = Result {
+      try readAXCatalogue(stage, resolve: { read in
+        observations.removeAll()
         return try self.liveChip(menu, stage: stage, read: read)
       }, snapshot: { chip, read in
         var events: [[String: Any]] = []
-        let rows = try decode(menu, chip, read) { event in
-          if event["event"] as? String == "folder_menu_row_shape" { shapes.append(event) }
-          events.append(event)
-        }
+        let rows = try decode(menu, chip, read, { observations.append($0) }, { events.append($0) })
         return (rows, events)
       })
-    } catch {
-      try focus(focusStage)
-      // Only structural telemetry, never partial row proof, survives an unsuccessful final attempt.
-      shapes.forEach(emit)
-      emit(["event": "folder_row_parse_failure", "generation": menu.generation,
-        "source": stage == .openMenu ? "open_menu" : "closed_catalogue", "reason": String(describing: error)])
-      throw error
     }
-    try focus(focusStage)
-    events.forEach(emit)
-    return rows
+    // Shape-only AX reads have their own budget and can neither certify nor invalidate the strict snapshot.
+    let shapeRead = AXRead(stage: "folder_menu_row_shape", deadline: ProcessInfo.processInfo.systemUptime + 0.6)
+    return try finishFolderCatalogue(proof, observations: observations, stage: stage, generation: menu.generation,
+      focus: { try self.focus(focusStage) }, shapeAttribute: { try shapeRead.attr($0, $1, as: Any.self) }, emit: emit)
   }
 
   private func liveChip(_ menu: Menu, stage: AXCatalogueStage, read: AXRead) throws -> AXUIElement {
@@ -1147,7 +1256,7 @@ final class Gemini: FolderProbeUI {
   }
 
   private func openRows(_ menu: Menu, chip: AXUIElement, read: AXRead,
-    record: ([String: Any]) -> Void
+    observe: (FolderAXRowObservation<AXUIElement>) -> Void, record: ([String: Any]) -> Void
   ) throws -> [FolderRow<AXUIElement>] {
     guard let node = try shownMenu(chip, read: read), node == menu.node else {
       throw Failure("Folders menu instance changed.")
@@ -1185,8 +1294,9 @@ final class Gemini: FolderProbeUI {
         let children: [AXUIElement] = try read.attr(node, kAXChildrenAttribute) ?? []
         if !children.isEmpty { continue }
       }
-      rows.append(try decodeFolderRow(node, role: role, title: title, label: label, mark: mark,
-        generation: menu.generation, ordinal: rows.count, source: "open_menu", read: read, record: record))
+      let row = FolderAXRowObservation(control: node, enclosingRow: node, role: role, title: title, label: label,
+        mark: mark, generation: menu.generation, ordinal: rows.count, stage: .openMenu)
+      rows.append(try decodeFolderRow(row, read: read, observe: observe, record: record))
     }
     guard try shownMenu(chip, read: read) == node else {
       throw Failure("Folders menu instance changed during readback.")
@@ -1201,7 +1311,7 @@ final class Gemini: FolderProbeUI {
   }
 
   private func closedRows(_ menu: Menu, chip: AXUIElement, read: AXRead,
-    record: ([String: Any]) -> Void
+    observe: (FolderAXRowObservation<AXUIElement>) -> Void, record: ([String: Any]) -> Void
   ) throws -> [FolderRow<AXUIElement>] {
     guard try shownMenu(chip, read: read) == nil else {
       throw Failure("The pinned Folders control is not present and closed.")
@@ -1246,10 +1356,9 @@ final class Gemini: FolderProbeUI {
       }
       let title: String? = try read.attr(checkbox, kAXTitleAttribute)
       let label: String? = try read.attr(checkbox, kAXDescriptionAttribute)
-      let mark: String? = rows.count < 10 ? try read.attr(checkbox, kAXMenuItemMarkCharAttribute) : nil
-      rows.append(try decodeFolderRow(checkbox, role: kAXCheckBoxRole, title: title, label: label,
-        mark: mark, generation: menu.generation, ordinal: rows.count, source: "closed_control", read: read,
-        record: record))
+      let row = FolderAXRowObservation.closed(entry: entry, checkbox: checkbox, title: title, label: label,
+        generation: menu.generation, ordinal: rows.count)
+      rows.append(try decodeFolderRow(row, read: read, observe: observe, record: record))
     }
     guard checkboxes == allCheckboxes, try shownMenu(chip, read: read) == nil else {
       throw Failure("Closed Folders control or its checked inventory changed during readback.")
@@ -1257,30 +1366,11 @@ final class Gemini: FolderProbeUI {
     return rows
   }
 
-  private func decodeFolderRow(_ node: AXUIElement, role: String?, title: String?,
-    label: String?, mark: String?, generation: Int, ordinal: Int, source: String, read: AXRead,
-    record: ([String: Any]) -> Void
+  private func decodeFolderRow(_ row: FolderAXRowObservation<AXUIElement>, read: AXRead,
+    observe: (FolderAXRowObservation<AXUIElement>) -> Void, record: ([String: Any]) -> Void
   ) throws -> FolderRow<AXUIElement> {
-    let value: Any? = ordinal < 10 || role == kAXCheckBoxRole ? try read.attr(node, kAXValueAttribute) : nil
-    let row = try FolderAXRow(role: role, title: title, label: label, help: read.attr(node, kAXHelpAttribute),
-      value: value, mark: mark, identifier: read.attr(node, kAXIdentifierAttribute))
-    var subrole: String?
-    var childRoles: [String?] = []
-    var childText: [[Any?]] = []
-    if ordinal < 10 {
-      subrole = try read.attr(node, kAXSubroleAttribute)
-      let children: [AXUIElement] = try read.attr(node, kAXChildrenAttribute) ?? []
-      for child in children.prefix(16) {
-        let role: String? = try read.attr(child, kAXRoleAttribute)
-        childRoles.append(role)
-        if role == kAXStaticTextRole {
-          childText.append(try [read.attr(child, kAXTitleAttribute, as: String.self),
-            read.attr(child, kAXDescriptionAttribute, as: String.self), read.attr(child, kAXValueAttribute, as: Any.self)])
-        }
-      }
-    }
-    return try row.read(id: node, generation: generation, ordinal: ordinal, source: source,
-      subrole: subrole, childRoles: childRoles, childText: childText,
+    if row.ordinal < 10 { observe(row) }
+    return try row.prove(attribute: { try read.attr($0, $1, as: Any.self) },
       resolve: { resolveFolder($0, home: NSHomeDirectory()) }, record: record)
   }
 

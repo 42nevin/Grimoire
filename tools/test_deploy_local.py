@@ -37,8 +37,8 @@ class TestDeployLocal(unittest.TestCase):
         )
         self._write(
             repo,
-            "specialists/verifier.md",
-            '---\nname: "Verifier"\ndescription: "Runner"\n---\n\n## Verifier\nRun gates.\n',
+            "specialists/test-runner.md",
+            '---\nname: "Test Runner"\ndescription: "Runner"\n---\n\n## Test Runner\nRun gates.\n',
         )
         # Copy real benchmark.py so audit gate runs cleanly without mocking it away
         real_bench = Path(__file__).resolve().parent / "skill-benchmark" / "benchmark.py"
@@ -168,7 +168,7 @@ class TestDeployLocal(unittest.TestCase):
             repo, spec_target, _, _ = self._make_fake_repo(root)
             updated = '---\nname: "Scout"\ndescription: "Updated mapper"\n---\n\n## Scout\nUpdated rule.\n'
             self._write(spec_target, "scout.md", updated)
-            self._write(spec_target, "verifier.md", (repo / "specialists" / "verifier.md").read_text(encoding="utf-8"))
+            self._write(spec_target, "test-runner.md", (repo / "specialists" / "test-runner.md").read_text(encoding="utf-8"))
 
             proc = run_cli(
                 "pull-specialists",

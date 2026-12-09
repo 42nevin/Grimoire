@@ -66,7 +66,11 @@ def load_skill_bundle(skill_key, arm):
     mode = arm["mode"]
     if mode == "no_skill":
         return None
-    rels = SUITE["skills"][skill_key]["files"]
+    cfg = SUITE["skills"][skill_key]
+    if mode.startswith("git_") and cfg.get("baseline_files"):
+        rels = cfg["baseline_files"]
+    else:
+        rels = cfg["files"]
     if mode in ("git_skill_only", "worktree_skill_only"):
         rels = [rels[0]]
     parts = []
@@ -185,6 +189,27 @@ if "B" in EXPERIMENTS and scenarios:
 
     def build_scenario_prompt(sk, arm):
         sc_prompt = scenarios[sk]["prompt"]
+        is_specialist = SUITE.get("target_kind") == "specialist"
+        if is_specialist:
+            header = (
+                "IMPORTANT: Do NOT call any tools, do NOT read any files, and do NOT browse anything. "
+                "Respond directly in concise structured English as the active specialist(s) with your exact "
+                "routing, actions, tool-call plan, or review verdict, then pass your complete markdown answer to `finish`.\n\n"
+            )
+            bundle = load_skill_bundle(sk, arm)
+            if bundle is None:
+                return header + sc_prompt
+            return (
+                header
+                + "You are operating under the following specialist profile(s) (follow their boundaries, "
+                + "authority split, rules, and routing faithfully):\n\n"
+                + "<SPECIALIST_PROFILES>\n"
+                + bundle
+                + "\n</SPECIALIST_PROFILES>\n\n"
+                + "Now respond to this workspace scenario:\n\n"
+                + sc_prompt
+            )
+
         header = (
             "IMPORTANT: Do NOT call any tools, do NOT read any files, and do NOT browse anything. "
             "Respond directly in concise structured English with all your audit findings, remedies, "

@@ -32,6 +32,7 @@ SPECIALIST_PROSE_PORTABILITY_PATTERNS = [
     (r"(?:\./)?scripts/[A-Za-z0-9_.-]+\.(?:sh|py)", "repo-specific helper script path in specialist prompt"),
     (r"[\u4e00-\u9fff]+", "non-portable CJK text in English specialist prompt"),
 ]
+ALLOWED_MODEL_OPTION_KEYS = {"provider", "model", "reasoningEffort", "hint"}
 
 
 class Tokenizer:
@@ -94,6 +95,147 @@ def parse_frontmatter_fields(fm: str) -> dict[str, str]:
         elif cur_key and (line.startswith(" ") or line.startswith("\t")):
             fields[cur_key] = (fields[cur_key] + " " + line.strip()).strip()
     return fields
+
+
+def validate_model_options_yaml(fm: str) -> list[str]:
+    """Validate YAML `modelOptions` block list matching Intent's `{ provider?, model, reasoningEffort?, hint }` schema."""
+    lines = fm.splitlines()
+    start_idx: int | None = None
+    inline_val = ""
+    for idx, line in enumerate(lines):
+        m = re.match(r"^modelOptions:\s*(.*)$", line)
+        if m:
+            start_idx = idx
+            inline_val = m.group(1).strip()
+            break
+    if start_idx is None:
+        return []
+    if inline_val == "[]":
+        return []
+    if inline_val and not inline_val.startswith("#"):
+        return ["modelOptions must be [] or a YAML block list of { provider?, model, reasoningEffort?, hint } objects"]
+
+    entries: list[dict[str, str]] = []
+    cur: dict[str, str] | None = None
+    errors: list[str] = []
+
+    for offset, raw in enumerate(lines[start_idx + 1 :], start=start_idx + 2):
+        if raw and not raw[0].isspace():
+            break
+        stripped = raw.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        item_m = re.match(r"^\s+-\s*(.*)$", raw)
+        if item_m:
+            if cur is not None:
+                entries.append(cur)
+            cur = {}
+            rest = item_m.group(1).strip()
+            if rest and not rest.startswith("#"):
+                kv_m = re.match(r"^([A-Za-z0-9_-]+):\s*(.*)$", rest)
+                if not kv_m:
+                    errors.append(f"modelOptions line {offset}: expected 'key: value' inside list item")
+                else:
+                    cur[kv_m.group(1)] = strip_yaml_quotes(kv_m.group(2))
+            continue
+
+        kv_m = re.match(r"^\s+([A-Za-z0-9_-]+):\s*(.*)$", raw)
+        if kv_m and cur is not None:
+            key = kv_m.group(1)
+            if key in cur:
+                errors.append(f"modelOptions line {offset}: duplicate key '{key}'")
+            cur[key] = strip_yaml_quotes(kv_m.group(2))
+        else:
+            errors.append(f"modelOptions line {offset}: invalid YAML list entry syntax ({stripped!r})")
+
+    if cur is not None:
+        entries.append(cur)
+
+    if not entries and not errors:
+        errors.append("modelOptions must be [] or a non-empty list of { provider?, model, reasoningEffort?, hint } objects")
+
+    for idx, entry in enumerate(entries):
+        unknown = sorted(set(entry) - ALLOWED_MODEL_OPTION_KEYS)
+        if unknown:
+            errors.append(f"modelOptions[{idx}] has unknown key(s): {', '.join(unknown)}")
+        if not entry.get("model"):
+            errors.append(f"modelOptions[{idx}] entry model must be a non-empty string")
+        if not entry.get("hint"):
+            errors.append(f"modelOptions[{idx}] entry hint must be a non-empty string")
+        if "provider" in entry and not entry["provider"]:
+            errors.append(f"modelOptions[{idx}] entry provider must be a non-empty string")
+        if "reasoningEffort" in entry and not entry["reasoningEffort"]:
+            errors.append(f"modelOptions[{idx}] entry reasoningEffort must be a non-empty string")
+
+    return errors
+
+
+def git_list_dir_md(repo: Path, ref: str, rel_dir: str) -> list[str]:
+    clean_dir = rel_dir.strip("/")
+    proc = subprocess.run(
+        ["git", "-C", str(repo), "ls-tree", "--name-only", ref, "--", f"{clean_dir}/"],
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        return []
+    out: list[str] = []
+    for raw in proc.stdout.splitlines():
+        p = raw.strip()
+        if p.endswith(".md") and Path(p).parent.as_posix() == clean_dir:
+            out.append(p)
+    return sorted(out)
+
+
+def audit_specialist_text(
+    rel: str,
+    text: str,
+    forbid: list[tuple[re.Pattern[str], str]],
+    prose_forbid: list[tuple[re.Pattern[str], str]],
+    known_ids: set[str] | None = None,
+) -> list[str]:
+    """Validate YAML frontmatter, modelOptions, teamAgents, and portability rules for one specialist file."""
+    errors: list[str] = []
+    fm, body = split_frontmatter(text)
+    fm_fields = parse_frontmatter_fields(fm)
+    rr = strip_yaml_quotes(fm_fields.get("roleReminder", ""))
+
+    if not fm:
+        errors.append(f"{rel}: missing YAML frontmatter")
+    else:
+        if not strip_yaml_quotes(fm_fields.get("name", "")):
+            errors.append(f"{rel}: missing frontmatter name")
+        if not strip_yaml_quotes(fm_fields.get("description", "")):
+            errors.append(f"{rel}: missing frontmatter description")
+        if "modelOptions" in fm_fields:
+            for err in validate_model_options_yaml(fm):
+                errors.append(f"{rel}: {err}")
+        if known_ids is not None and "teamAgents" in fm_fields:
+            for member in parse_yaml_string_list(fm_fields["teamAgents"]):
+                if member not in known_ids:
+                    errors.append(f"{rel}: teamAgents references unknown specialist `{member}`")
+
+    for line_no, line in enumerate(text.splitlines(), 1):
+        for pat, desc in forbid:
+            m = pat.search(line)
+            if m:
+                errors.append(f"{rel}:{line_no}: matched {desc} ({m.group(0)!r})")
+
+    if rr:
+        for pat, desc in prose_forbid:
+            m = pat.search(rr)
+            if m:
+                errors.append(f"{rel}:roleReminder: matched {desc} ({m.group(0)!r})")
+
+    body_start_line = (fm.count("\n") + 3) if fm else 1
+    for offset, line in enumerate(body.splitlines()):
+        line_no = body_start_line + offset
+        for pat, desc in prose_forbid:
+            m = pat.search(line)
+            if m:
+                errors.append(f"{rel}:{line_no}: matched {desc} ({m.group(0)!r})")
+
+    return errors
 
 
 def git_read(repo: Path, ref: str, rel_path: str) -> str | None:
@@ -197,16 +339,28 @@ def cmd_validate_suite(args: argparse.Namespace) -> int:
     if suite.get("schema_version") != SCHEMA_VERSION:
         errors.append(f"Expected schema_version={SCHEMA_VERSION}, got {suite.get('schema_version')!r}")
 
+    target_kind = suite.get("target_kind", "skill")
+    if target_kind not in ("skill", "specialist"):
+        errors.append(f"Unsupported target_kind={target_kind!r} (expected 'skill' or 'specialist')")
+
     skills = suite.get("skills", {})
     if not isinstance(skills, dict) or not skills:
         errors.append("'skills' must be a non-empty object")
     for key, cfg in skills.items():
         files = cfg.get("files", [])
-        if not files or not files[0].endswith("SKILL.md"):
+        if not files:
+            errors.append(f"skill '{key}': missing 'files'")
+        elif target_kind == "skill" and not files[0].endswith("SKILL.md"):
             errors.append(f"skill '{key}': first file must be SKILL.md")
+        elif target_kind == "specialist" and any(not f.endswith(".md") for f in files):
+            errors.append(f"skill '{key}': specialist files must end with .md")
         for rel in files:
             if not (repo / rel).is_file():
                 errors.append(f"skill '{key}': missing file {rel}")
+        if "baseline_files" in cfg:
+            bfiles = cfg.get("baseline_files")
+            if not isinstance(bfiles, list) or not bfiles or any(not isinstance(f, str) or not f.endswith(".md") for f in bfiles):
+                errors.append(f"skill '{key}': baseline_files must be a non-empty list of .md paths")
 
     seen_shorthands: set[str] = set()
     for item in suite.get("shorthands", []):
@@ -252,29 +406,41 @@ def cmd_audit(args: argparse.Namespace) -> int:
     suite = load_suite(Path(args.suite).resolve())
     tok = Tokenizer()
     forbid = load_forbid_patterns(args.forbid_regex or [], args.forbid_file)
+    prose_forbid = [(re.compile(pat), desc) for pat, desc in SPECIALIST_PROSE_PORTABILITY_PATTERNS]
+    target_kind = suite.get("target_kind", "skill")
+    spec_dir = repo / "specialists"
+    known_spec_ids = {p.stem for p in spec_dir.glob("*.md")} if (target_kind == "specialist" and spec_dir.is_dir()) else None
 
     metrics: list[FileMetric] = []
     hygiene_errors: list[str] = []
     cross_link_errors: list[str] = []
+    seen_specialist_rels: set[str] = set()
 
     for sk, cfg in suite["skills"].items():
         skill_name = cfg["name"]
         companions = cfg.get("companion_skills", [])
+        bfiles = cfg.get("baseline_files", [])
         for idx, rel in enumerate(cfg["files"]):
+            if target_kind == "specialist" and rel in seen_specialist_rels:
+                continue
+            if target_kind == "specialist":
+                seen_specialist_rels.add(rel)
+
             abs_p = repo / rel
             if not abs_p.is_file():
                 hygiene_errors.append(f"Missing file: {rel}")
                 continue
             new_text = abs_p.read_text(encoding="utf-8")
-            is_entry = rel.endswith("SKILL.md")
+            is_entry = rel.endswith("SKILL.md") or target_kind == "specialist"
             n_o2, n_cl = tok.count(new_text)
             fm_new, _ = split_frontmatter(new_text) if is_entry else ("", new_text)
             fm_n_o2 = tok.count(fm_new)[0] if is_entry else 0
 
+            baseline_rel = bfiles[idx] if (target_kind == "specialist" and idx < len(bfiles)) else rel
             fm_old_o2: int | None = None
             o_o2 = o_cl = o_b = o_l = None
             if args.baseline:
-                old_text = git_read(repo, args.baseline, rel)
+                old_text = git_read(repo, args.baseline, baseline_rel)
                 if old_text is not None:
                     o_o2, o_cl = tok.count(old_text)
                     o_b = len(old_text.encode("utf-8"))
@@ -300,6 +466,12 @@ def cmd_audit(args: argparse.Namespace) -> int:
                     fm_old_o2=fm_old_o2,
                 )
             )
+
+            if target_kind == "specialist":
+                hygiene_errors.extend(
+                    audit_specialist_text(rel, new_text, forbid, prose_forbid, known_ids=known_spec_ids)
+                )
+                continue
 
             # Frontmatter, relative reference links, and companion cross-links on SKILL.md
             if is_entry:
@@ -441,6 +613,7 @@ def cmd_audit_specialists(args: argparse.Namespace) -> int:
     prose_forbid = [(re.compile(pat), desc) for pat, desc in SPECIALIST_PROSE_PORTABILITY_PATTERNS]
 
     files = sorted(spec_dir.glob("*.md"))
+    active_rels = {str(p.relative_to(repo)) for p in files}
     known_ids = {p.stem for p in files}
     metrics: list[SpecialistMetric] = []
     hygiene_errors: list[str] = []
@@ -491,18 +664,9 @@ def cmd_audit_specialists(args: argparse.Namespace) -> int:
             )
         )
 
-        # Frontmatter & teamAgents checks
-        if not fm_new:
-            hygiene_errors.append(f"{rel}: missing YAML frontmatter")
-        else:
-            if not strip_yaml_quotes(fm_fields.get("name", "")):
-                hygiene_errors.append(f"{rel}: missing frontmatter name")
-            if not strip_yaml_quotes(fm_fields.get("description", "")):
-                hygiene_errors.append(f"{rel}: missing frontmatter description")
-            if "teamAgents" in fm_fields:
-                for member in parse_yaml_string_list(fm_fields["teamAgents"]):
-                    if member not in known_ids:
-                        hygiene_errors.append(f"{rel}: teamAgents references unknown specialist `{member}`")
+        hygiene_errors.extend(
+            audit_specialist_text(rel, new_text, forbid, prose_forbid, known_ids=known_ids)
+        )
 
         # Token budgets
         if args.max_role_reminder_tokens is not None and rr_n_o2 > args.max_role_reminder_tokens:
@@ -514,26 +678,33 @@ def cmd_audit_specialists(args: argparse.Namespace) -> int:
                 f"{rel}: total ({n_o2} tok) exceeds max total tokens ({args.max_total_tokens})"
             )
 
-        # Universal portability scan over full file
-        for line_no, line in enumerate(new_text.splitlines(), 1):
-            for pat, desc in forbid:
-                m = pat.search(line)
-                if m:
-                    hygiene_errors.append(f"{rel}:{line_no}: matched {desc} ({m.group(0)!r})")
-
-        # Specialist-prose portability scan on roleReminder + body (leaves YAML model:/codingAgent: bindings intact)
-        if rr_new:
-            for pat, desc in prose_forbid:
-                m = pat.search(rr_new)
-                if m:
-                    hygiene_errors.append(f"{rel}:roleReminder: matched {desc} ({m.group(0)!r})")
-        body_start_line = (fm_new.count("\n") + 3) if fm_new else 1
-        for offset, line in enumerate(body_new.splitlines()):
-            line_no = body_start_line + offset
-            for pat, desc in prose_forbid:
-                m = pat.search(line)
-                if m:
-                    hygiene_errors.append(f"{rel}:{line_no}: matched {desc} ({m.group(0)!r})")
+    if args.baseline:
+        for old_rel in git_list_dir_md(repo, args.baseline, args.dir):
+            if old_rel in active_rels:
+                continue
+            old_text = git_read(repo, args.baseline, old_rel)
+            if old_text is None:
+                continue
+            fm_old, body_old = split_frontmatter(old_text)
+            rr_old = strip_yaml_quotes(parse_frontmatter_fields(fm_old).get("roleReminder", ""))
+            metrics.append(
+                SpecialistMetric(
+                    rel_path=f"{old_rel} (REMOVED)",
+                    specialist_id=Path(old_rel).stem,
+                    new_o2=0,
+                    new_cl=0,
+                    new_bytes=0,
+                    new_lines=0,
+                    fm_new_o2=0,
+                    rr_new_o2=0,
+                    body_new_o2=0,
+                    old_o2=tok.count(old_text)[0],
+                    old_bytes=len(old_text.encode("utf-8")),
+                    fm_old_o2=tok.count(fm_old)[0] if fm_old else 0,
+                    rr_old_o2=tok.count(rr_old)[0] if rr_old else 0,
+                    body_old_o2=tok.count(body_old)[0] if body_old else 0,
+                )
+            )
 
     has_base = bool(args.baseline) and any(m.old_o2 is not None for m in metrics)
     print(f"Tokenizer: {tok.mode}" + (f" | Baseline: {args.baseline}" if has_base else ""))
@@ -545,7 +716,7 @@ def cmd_audit_specialists(args: argparse.Namespace) -> int:
         print("-" * 89)
 
     tot_n = tot_cl = tot_b = tot_l = fm_n = rr_n = body_n = 0
-    tot_o = fm_o_tot = rr_o_tot = body_o_tot = 0
+    tot_o = tot_o_b = fm_o_tot = rr_o_tot = body_o_tot = 0
     for m in metrics:
         tot_n += m.new_o2
         tot_cl += m.new_cl
@@ -557,6 +728,7 @@ def cmd_audit_specialists(args: argparse.Namespace) -> int:
         if has_base:
             if m.old_o2 is not None:
                 tot_o += m.old_o2
+                tot_o_b += m.old_bytes or 0
                 fm_o_tot += m.fm_old_o2 or 0
                 rr_o_tot += m.rr_old_o2 or 0
                 body_o_tot += m.body_old_o2 or 0
@@ -582,16 +754,17 @@ def cmd_audit_specialists(args: argparse.Namespace) -> int:
     if has_base:
         print("-" * 97)
         print(
-            f"{f'TOTAL ({len(metrics)} files)':<42} {tot_o:>6} {tot_n:>6} {fmt_pct(tot_n, tot_o):>7} "
+            f"{f'TOTAL ({len(files)} active)':<42} {tot_o:>6} {tot_n:>6} {fmt_pct(tot_n, tot_o):>7} "
             f"{fm_n:>5} {rr_n:>5} {body_n:>6} {tot_b:>7} {tot_l:>5}"
         )
         print(f"{'  - Frontmatter':<42} {fm_o_tot:>6} {fm_n:>6} {fmt_pct(fm_n, fm_o_tot):>7}")
         print(f"{'  - roleReminder (per-turn)':<42} {rr_o_tot:>6} {rr_n:>6} {fmt_pct(rr_n, rr_o_tot):>7}")
         print(f"{'  - Prompt body':<42} {body_o_tot:>6} {body_n:>6} {fmt_pct(body_n, body_o_tot):>7}")
+        print(f"{'  - Bytes':<42} {tot_o_b:>6} {tot_b:>6} {fmt_pct(tot_b, tot_o_b):>7}")
     else:
         print("-" * 89)
         print(
-            f"{f'TOTAL ({len(metrics)} files)':<42} {tot_n:>6} {tot_cl:>6} "
+            f"{f'TOTAL ({len(files)} files)':<42} {tot_n:>6} {tot_cl:>6} "
             f"{fm_n:>5} {rr_n:>5} {body_n:>6} {tot_b:>7} {tot_l:>5}"
         )
 
@@ -609,15 +782,19 @@ def cmd_audit_specialists(args: argparse.Namespace) -> int:
             "tokenizer": tok.mode,
             "baseline": args.baseline,
             "totals": {
-                "files": len(metrics),
+                "files": len(files),
                 "o200k_new": tot_n,
                 "o200k_old": tot_o if has_base else None,
                 "cl100k_new": tot_cl,
                 "bytes_new": tot_b,
+                "bytes_old": tot_o_b if has_base else None,
                 "lines_new": tot_l,
                 "frontmatter_o200k_new": fm_n,
+                "frontmatter_o200k_old": fm_o_tot if has_base else None,
                 "role_reminder_o200k_new": rr_n,
+                "role_reminder_o200k_old": rr_o_tot if has_base else None,
                 "body_o200k_new": body_n,
+                "body_o200k_old": body_o_tot if has_base else None,
             },
             "files": [m.__dict__ for m in metrics],
             "hygiene_errors": hygiene_errors,

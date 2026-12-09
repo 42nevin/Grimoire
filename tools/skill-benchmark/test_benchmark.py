@@ -107,6 +107,169 @@ class TestSpecialistsAudit(unittest.TestCase):
             self.assertIn("missing frontmatter description", proc.stdout)
             self.assertIn("exceeds max total tokens", proc.stdout)
 
+    def test_validates_model_options_frontmatter(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            self._write(
+                repo,
+                "specialists/spec-writer.md",
+                (
+                    '---\n'
+                    'name: "Spec Writer"\n'
+                    'description: "Architect."\n'
+                    'codingAgent: "antigravity"\n'
+                    'model: "gemini-pro-orchestrator"\n'
+                    'reasoningEffort: "high"\n'
+                    'modelOptions:\n'
+                    '  - provider: "codex"\n'
+                    '    model: "gpt-6.2-astra"\n'
+                    '    reasoningEffort: "xhigh"\n'
+                    '    hint: "Peer architect"\n'
+                    '  - model: "magpie/group/hob"\n'
+                    '    hint: "Third model"\n'
+                    'roleReminder: "Notes only."\n'
+                    '---\n\n'
+                    '## Spec Writer\nDesign cleanly.\n'
+                ),
+            )
+            self._write(
+                repo,
+                "specialists/empty-opts.md",
+                '---\nname: "Empty Opts"\ndescription: "Empty list ok."\nmodelOptions: []\n---\n\nBody.\n',
+            )
+            ok_proc = run_cli("audit-specialists", "--repo", str(repo))
+            self.assertEqual(ok_proc.returncode, 0, msg=ok_proc.stdout + ok_proc.stderr)
+
+            self._write(
+                repo,
+                "specialists/bad-opts.md",
+                (
+                    '---\n'
+                    'name: "Bad Opts"\n'
+                    'description: "Invalid modelOptions."\n'
+                    'modelOptions:\n'
+                    '  - provider: ""\n'
+                    '    model: "gpt-6.2-astra"\n'
+                    '    extraKey: "nope"\n'
+                    '  - hint: "Missing model"\n'
+                    '---\n\n'
+                    'Body.\n'
+                ),
+            )
+            bad_proc = run_cli("audit-specialists", "--repo", str(repo))
+            self.assertNotEqual(bad_proc.returncode, 0)
+            out = bad_proc.stdout
+            self.assertIn("SPECIALISTS_HYGIENE_AUDIT: FAIL", out)
+            self.assertIn("modelOptions", out)
+            self.assertIn("extraKey", out)
+            self.assertIn("hint", out)
+            self.assertIn("model", out)
+
+    def test_audit_specialists_baseline_accounts_for_removed_or_renamed_files(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            old_content = (
+                '---\n'
+                'name: "Verifier"\n'
+                'description: "Old runner."\n'
+                'roleReminder: "Legacy verifier reminder."\n'
+                '---\n\n'
+                '## Verifier\nRun legacy checks.\n'
+            )
+            self._write(repo, "specialists/verifier.md", old_content)
+            subprocess.run(["git", "-C", str(repo), "init"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.email", "test@example.com"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.name", "Test User"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(repo), "add", "specialists/verifier.md"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(repo), "commit", "-m", "baseline"], check=True, capture_output=True)
+
+            (repo / "specialists" / "verifier.md").unlink()
+            self._write(
+                repo,
+                "specialists/test-runner.md",
+                '---\nname: "Test Runner"\ndescription: "New runner."\nroleReminder: "New runner."\n---\n\n## Test Runner\nRun checks.\n',
+            )
+            json_out = repo / "specialists.json"
+            proc = run_cli(
+                "audit-specialists",
+                "--repo",
+                str(repo),
+                "--baseline",
+                "HEAD",
+                "--json",
+                str(json_out),
+            )
+            self.assertEqual(proc.returncode, 0, msg=proc.stdout + proc.stderr)
+            self.assertIn("specialists/verifier.md (REMOVED)", proc.stdout)
+            payload = json.loads(json_out.read_text(encoding="utf-8"))
+            self.assertEqual(payload["totals"]["files"], 1)
+            self.assertEqual(payload["totals"]["bytes_old"], len(old_content.encode("utf-8")))
+            self.assertGreater(payload["totals"]["o200k_old"], 0)
+            self.assertGreater(payload["totals"]["role_reminder_o200k_old"], 0)
+
+    def test_specialist_suite_validate_and_audit(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            self._write(
+                repo,
+                "specialists/product-manager.md",
+                '---\nname: "Product Manager"\ndescription: "PM."\nroleReminder: "Process only."\n---\n\n## Product Manager\nDrive delivery.\n',
+            )
+            self._write(
+                repo,
+                "specialists/test-runner.md",
+                '---\nname: "Test Runner"\ndescription: "Runner."\nroleReminder: "Run gates."\n---\n\n## Test Runner\nVerify locally.\n',
+            )
+            suite = {
+                "schema_version": 1,
+                "name": "spec-v2-demo",
+                "target_kind": "specialist",
+                "skills": {
+                    "s1": {
+                        "name": "Product Manager",
+                        "files": ["specialists/product-manager.md"],
+                    },
+                    "s5": {
+                        "name": "Trust Gate",
+                        "files": ["specialists/product-manager.md", "specialists/test-runner.md"],
+                        "baseline_files": ["specialists/product-manager.md", "specialists/verifier.md"],
+                    },
+                },
+                "scenarios": {
+                    "s1": {
+                        "prompt": "Route bugfix.",
+                        "rubric": [{"id": "c1", "description": "Routes cleanly."}],
+                    },
+                    "s5": {
+                        "prompt": "Verify outsourced patch.",
+                        "rubric": [{"id": "c1", "description": "Runs Test Runner first."}],
+                    },
+                },
+            }
+            suite_p = self._write(repo, "suite.json", json.dumps(suite))
+            val = run_cli("validate-suite", "--repo", str(repo), "--suite", str(suite_p))
+            self.assertEqual(val.returncode, 0, msg=val.stdout + val.stderr)
+            self.assertIn("SUITE VALID", val.stdout)
+
+            aud_json = repo / "aud.json"
+            aud = run_cli("audit", "--repo", str(repo), "--suite", str(suite_p), "--json", str(aud_json))
+            self.assertEqual(aud.returncode, 0, msg=aud.stdout + aud.stderr)
+            self.assertIn("HYGIENE_AUDIT: PASS (0 issues)", aud.stdout)
+            aud_payload = json.loads(aud_json.read_text(encoding="utf-8"))
+            self.assertEqual(aud_payload["totals"]["files"], 2)
+
+            # Inject portability leak into specialist suite target -> fail closed
+            self._write(
+                repo,
+                "specialists/test-runner.md",
+                '---\nname: "Test Runner"\ndescription: "Runner."\nroleReminder: "Run ./scripts/foo.sh."\n---\n\nCheck /Users/alice/repo.\n',
+            )
+            aud_bad = run_cli("audit", "--repo", str(repo), "--suite", str(suite_p))
+            self.assertNotEqual(aud_bad.returncode, 0)
+            self.assertIn("HYGIENE_AUDIT: FAIL", aud_bad.stdout)
+            self.assertIn("foo.sh", aud_bad.stdout)
+            self.assertIn("/Users/alice/", aud_bad.stdout)
+
 
 class TestSkillLinkAndQuoteHygiene(unittest.TestCase):
     def _write(self, root: Path, rel: str, content: str) -> Path:

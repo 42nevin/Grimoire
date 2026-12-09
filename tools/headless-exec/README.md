@@ -39,7 +39,7 @@ Exit codes: child exit code (`completed`), `124` (`idle_timeout`), `125` (`wall_
 
 Optional fail-open `PreToolUse` adapter (`rewrite`, `antigravity`, `codex`, `auto` modes) that wraps allowed batch build/test commands (e.g., `cargo test`, `pytest`, `python3 -m unittest`, `swift test`, `npm test`, `go test`) in `headless-run` while skipping already-wrapped calls, fast non-batch commands, help/version probes, and compound shell expressions (`|`, redirects, `;`, arbitrary `&&`). When an `rtk` compressor rewriter is also installed, `headless_hook.py` keeps `rtk` *inside* `headless-run` idempotently and raises `--idle-timeout` to match `--wall-timeout` (`900`) so `rtk` stdout buffering does not trigger premature idle kills. Opt out per invocation via `HEADLESS_DISABLED=1 <cmd>`.
 
-Portable plugin manifests for centralized agent distribution are provided in `magpie-plugin/` (`.claude-plugin/plugin.json` + `hooks/hooks.json` targeting `Bash|run_command|Execute` via `headless-hook auto`) and `pi-package/` (`package.json` + `z-headless-exec.ts`).
+A portable Pi extension package is provided in `pi-package/` (`package.json` + `z-headless-exec.ts`); Antigravity and Codex wire directly to `headless-hook antigravity` / `headless-hook codex` (or `headless-hook auto`).
 
 ## Tests
 

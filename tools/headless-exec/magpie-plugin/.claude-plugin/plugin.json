@@ -1,5 +1,0 @@
-{
-  "name": "z-headless-exec",
-  "version": "1.0.0",
-  "description": "Wraps batch build/test commands in headless-run while preserving rtk compression."
-}

@@ -35,6 +35,10 @@ python3 tools/headless-exec/headless_exec.py \
 
 Exit codes: child exit code (`completed`), `124` (`idle_timeout`), `125` (`wall_timeout`), `129` (`parent_died`), `128+sig` (`signal_terminated`), `126`/`127` (`spawn_error`).
 
+## Agent Hook Integration (`headless_hook.py`)
+
+Optional fail-open `PreToolUse` adapter (`rewrite`, `antigravity`, `codex` modes) that wraps allowed batch build/test commands (e.g., `cargo test`, `pytest`, `python3 -m unittest`, `swift test`, `npm test`, `go test`) in `headless-run` while skipping already-wrapped calls, fast non-batch commands, help/version probes, and compound shell expressions (`|`, redirects, `;`, arbitrary `&&`). When an `rtk` compressor rewriter is also installed, `headless_hook.py` keeps `rtk` *inside* `headless-run` idempotently and raises `--idle-timeout` to match `--wall-timeout` (`900`) so `rtk` stdout buffering does not trigger premature idle kills. Opt out per invocation via `HEADLESS_DISABLED=1 <cmd>`.
+
 ## Tests
 
 ```sh

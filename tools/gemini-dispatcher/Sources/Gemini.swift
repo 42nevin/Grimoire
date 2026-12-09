@@ -6,6 +6,25 @@ struct ChatHandle<Element: Equatable>: Equatable {
   let composer: Element
 }
 
+struct FoldersChipCache<Element: Equatable> {
+  private var prior: (ChatHandle<Element>, Element)?
+
+  mutating func finishFreshChat(window: Element, composer: Element) -> ChatHandle<Element> {
+    // SwiftUI can reuse both handles across chats; equality does not establish chip continuity.
+    prior = nil
+    return ChatHandle(window: window, composer: composer)
+  }
+
+  func resolve(in chat: ChatHandle<Element>, reachable: (Element) throws -> Bool,
+    unique: () throws -> Element
+  ) throws -> Element {
+    if let (cachedChat, chip) = prior, cachedChat == chat, try reachable(chip) { return chip }
+    return try unique()
+  }
+
+  mutating func remember(_ chip: Element, in chat: ChatHandle<Element>) { prior = (chat, chip) }
+}
+
 private enum FreshProbeOutcome: String, CaseIterable {
   case noMatch, sameElement, replacementValueMissing, replacementNonempty, accepted, walkDeadline
 }
@@ -91,9 +110,7 @@ struct FreshComposerProbe {
     let candidate: Element?
     do { candidate = try find() }
     catch let deadline as AXReadDeadline {
-      if samples > 0 && deadline.cutoff == outerDeadline { throw timeout() }
-      record(.walkDeadline)
-      throw failure(deadline.description)
+      throw deadlineFailure(deadline, outerDeadline: outerDeadline)
     }
     guard let composer = candidate else { record(.noMatch); return nil }
     let reused = composer == previous
@@ -101,10 +118,11 @@ struct FreshComposerProbe {
 
     let text: String?
     do { text = try value(composer) }
+    catch let deadline as AXReadDeadline {
+      throw deadlineFailure(deadline, outerDeadline: outerDeadline)
+    }
     catch {
-      if let deadline = error as? AXReadDeadline, samples > 0 && deadline.cutoff == outerDeadline { throw timeout() }
       record(.replacementValueMissing)
-      if let deadline = error as? AXReadDeadline { throw failure(deadline.description) }
       throw error
     }
     guard let text else { record(reused ? .sameElement : .replacementValueMissing); return nil }
@@ -126,8 +144,15 @@ struct FreshComposerProbe {
       guard start < outer else { break }
       let sampleCutoff = start + 1.5
       let read = AXRead(stage: "fresh_empty_composer", deadline: min(outer, sampleCutoff), now: now)
-      if let result = try sample(replacing: previous, find: { try find(read) },
-        value: { try value($0, read) }, outerDeadline: outer < sampleCutoff ? outer : nil) { return result }
+      if let result = try sample(replacing: previous, find: {
+        let candidate = try find(read)
+        try read.atStage("window_walk").check()
+        return candidate
+      }, value: { composer in
+        let text = try value(composer, read)
+        try read.check()
+        return text
+      }, outerDeadline: outer < sampleCutoff ? outer : nil) { return result }
       pause()
     }
     throw timeout()
@@ -147,6 +172,13 @@ struct FreshComposerProbe {
 
   private func timeout() -> FreshComposerTimeout {
     FreshComposerTimeout(description: failure("Gemini did not expose fresh_empty_composer.").description)
+  }
+
+  private mutating func deadlineFailure(_ deadline: AXReadDeadline, outerDeadline: TimeInterval?) -> Error {
+    // An outer cutoff shortened this sample; keep the last completed observation.
+    if samples > 0 && deadline.cutoff == outerDeadline { return timeout() }
+    record(.walkDeadline)
+    return failure(deadline.description)
   }
 
   private mutating func record(_ outcome: FreshProbeOutcome) {
@@ -460,10 +492,13 @@ struct AXRead {
   func unique(_ root: AXUIElement, tolerateInvalidDescendants: Bool = false,
     matching: (AXUIElement) throws -> Bool
   ) throws -> AXUIElement? {
-    let found = try nodes(root, tolerateInvalidDescendants: tolerateInvalidDescendants, matching: matching)
-    guard found.count <= 1 else { throw Failure("Gemini exposed ambiguous controls.") }
-    return found.first
+    try uniqueAXControl(nodes(root, tolerateInvalidDescendants: tolerateInvalidDescendants, matching: matching))
   }
+}
+
+func uniqueAXControl<Element>(_ matches: [Element]) throws -> Element? {
+  guard matches.count <= 1 else { throw Failure("Gemini exposed ambiguous controls.") }
+  return matches.first
 }
 
 private final class ForegroundWitness: @unchecked Sendable {
@@ -509,7 +544,7 @@ final class Gemini: FolderProbeUI {
   private let initial: Chat
   private let foreground: ForegroundWitness?
   private let emit: ([String: Any]) -> Void
-  private var priorChip: (Chat, AXUIElement)?
+  private var foldersChip = FoldersChipCache<AXUIElement>()
   private var menusOpened = 0
 
   init(probing: Bool = false, emit: @escaping ([String: Any]) -> Void = { _ in }) throws {
@@ -685,8 +720,9 @@ final class Gemini: FolderProbeUI {
         find: { try self.pinnedComposer(in: old.window, read: read) },
         description: { try read.attr($0, kAXDescriptionAttribute) }, value: { try read.attr($0, kAXValueAttribute) })
     }
+    let freshTask = foldersChip.finishFreshChat(window: old.window, composer: task)
     probe.emitWitness(result.witness)
-    return Chat(window: old.window, composer: task)
+    return freshTask
   }
 
   func require(_ chat: Chat, text: String, writable: Bool) throws {
@@ -717,14 +753,11 @@ final class Gemini: FolderProbeUI {
   }
 
   func openFolders(_ chat: Chat) throws -> Menu {
-    let chip: AXUIElement
-    if let (prior, candidate) = priorChip, prior == chat,
+    let chip = try foldersChip.resolve(in: chat, reachable: { candidate in
       try AXRead().nodes(chat.window, tolerateInvalidDescendants: true).contains(candidate)
-    {
-      chip = candidate
-    } else {
-      chip = try control(chat) { node, read in try read.attr(node, kAXDescriptionAttribute) == "Folders" }
-    }
+    }, unique: {
+      try control(chat) { node, read in try read.attr(node, kAXDescriptionAttribute) == "Folders" }
+    })
     let read = AXRead(stage: "before_open_folders")
     try check(chat, read: read)
     guard try shownMenu(chip, read: read) == nil else {
@@ -734,7 +767,7 @@ final class Gemini: FolderProbeUI {
     let node: AXUIElement = try wait("menu_bound_to_folders_chip") { read in
       try self.shownMenu(chip, read: read)
     }
-    priorChip = (chat, chip)
+    foldersChip.remember(chip, in: chat)
     menusOpened += 1
     emit(["event": "menu_opened", "generation": menusOpened])
     return Menu(chat: chat, chip: chip, node: node, generation: menusOpened)

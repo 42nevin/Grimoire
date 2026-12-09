@@ -534,7 +534,85 @@ private func freshChatSafetyWitness() {
   expect(focus == "Foreground changed", "fresh polling still fails closed on focus change")
 }
 
+private func freshChatFoldersChipCacheWitness() throws {
+  let old = ChatHandle(window: 0, composer: 1)
+  let oldChip = 10, newChip = 11
+  func resolve(_ cache: FoldersChipCache<Int>, in chat: ChatHandle<Int>, chips: [Int: Bool]) throws -> Int {
+    try cache.resolve(in: chat, reachable: { chips[$0] != nil }, unique: {
+      guard let chip = try uniqueAXControl(chips.keys.sorted()) else { throw Failure("Folders missing") }
+      return chip
+    })
+  }
+
+  var cache = FoldersChipCache<Int>()
+  cache.remember(oldChip, in: old)
+  let next = cache.finishFreshChat(window: old.window, composer: old.composer)
+  expect(next == old, "fixture must reuse the actual chat handle")
+  let ambiguous = freshProbeFailure {
+    _ = try resolve(cache, in: next, chips: [oldChip: false, newChip: true])
+  }
+  expect(ambiguous == "Gemini exposed ambiguous controls.", "reused chat must not certify the stale unchecked chip")
+
+  let cleared = try resolve(cache, in: next, chips: [oldChip: false])
+  expect(cleared == oldChip, "a single reused cleared chip must still resolve")
+}
+
+private func freshChatLateReadWitnesses() {
+  func poll(firstSame: Bool = false, walkReturnsAt: Double? = nil, valueReturnsAt: Double? = nil,
+    checkInValue: Bool = false
+  ) -> (result: FreshComposer<Int>?, reason: String, outcomes: [String], valuesRead: Int) {
+    var now = 0.0
+    var walks = 0, values = 0
+    var events: [[String: Any]] = []
+    var probe = FreshComposerProbe { events.append($0) }
+    let result: FreshComposer<Int>?
+    let reason: String
+    do {
+      result = try probe.wait(replacing: 1, now: { now }, pause: { now += 2.8 }, focus: {}, find: { _ in
+        walks += 1
+        if firstSame && walks == 1 { return 1 }
+        if let walkReturnsAt { now = walkReturnsAt }
+        return 2
+      }, value: { _, read in
+        values += 1
+        if let valueReturnsAt { now = valueReturnsAt }
+        if checkInValue { try read.check() }
+        return ""
+      })
+      reason = ""
+    } catch {
+      result = nil
+      reason = String(describing: error)
+    }
+    return (result, reason, events.compactMap { $0["outcome"] as? String }, values)
+  }
+
+  let lateValue = poll(valueReturnsAt: 1.55)
+  expect(lateValue.result == nil && lateValue.reason.contains("lastOutcome=walkDeadline")
+    && lateValue.outcomes == ["walkDeadline"], "value returned after the sample cap must not certify an empty composer")
+
+  let lateWalk = poll(firstSame: true, walkReturnsAt: 3.05)
+  expect(lateWalk.result == nil && lateWalk.reason.contains("lastOutcome=sameElement, samples=1")
+    && lateWalk.outcomes == ["sameElement"] && lateWalk.valuesRead == 0,
+    "late walk at the outer cutoff must preserve sameElement without reading AXValue")
+
+  let outerValue = poll(firstSame: true, valueReturnsAt: 3.05)
+  expect(outerValue.result == nil && outerValue.reason.contains("lastOutcome=sameElement, samples=1")
+    && outerValue.outcomes == ["sameElement"], "late value at the outer cutoff must also preserve sameElement")
+
+  let expiredValue = poll(valueReturnsAt: 1.5, checkInValue: true)
+  expect(expiredValue.result == nil && expiredValue.reason.contains("lastOutcome=walkDeadline")
+    && expiredValue.outcomes == ["walkDeadline"], "value read deadline is walkDeadline, not replacementValueMissing")
+
+  let inBudget = poll(walkReturnsAt: 1.0, valueReturnsAt: 1.49, checkInValue: true)
+  expect(inBudget.result == FreshComposer(composer: 2, witness: .replacedEmpty)
+    && inBudget.outcomes == ["accepted"], "an in-budget walk and empty replacement must still be accepted")
+}
+
 func runFolderProbeTests() throws {
+  try freshChatFoldersChipCacheWitness()
+  freshChatLateReadWitnesses()
+  print("Fresh-chat safety regressions passed: chip cache reset and post-read deadlines.")
   try reusedDraftClearedWitness()
   try reusedDraftNotClearedWitness()
   try replacedNonemptyDraftWitness()

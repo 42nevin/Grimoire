@@ -28,7 +28,9 @@ final class Model: FolderProbeUI {
   enum Fault { case initialChecked, unapplied, extraOnReopen, loseAfterStage, clearOnDismiss, losePreStageOnClose, losePostStageOnClose, inheritOnFinalClose,
     noClosedRead, changedCatalogue, clearDraft,
     focusStolen, swappedComposer, inherit, ambiguousRow, noCollision, readError, closeError, uncheckDuringClosedShape }
-  enum PressDrift: CaseIterable { case secondWindow, secondWindowDuringLookup, sendRebind, differentButtonLabel, unreadableDraft }
+  enum PressDrift: CaseIterable {
+    case secondWindow, secondWindowDuringLookup, sendRebind, differentButtonLabel, unreadableDraft, draftDuringLookup
+  }
   let fault: Fault?
   let finalFirstChatClose: Int
   let reuseAt: Int?
@@ -80,6 +82,7 @@ final class Model: FolderProbeUI {
       var live = startInventory
       var windows = [startInventory.window]
       var label = "New Chat", identifier = "fixture_new_chat"
+      var draftRestored = false
       try pressExistingChat(entry.chat, button: button, windows: {
         if let draft = self.finalSearchDraft, !self.driftAfterInventory {
           live = existingInventory(startInventory.inputs.map { input in
@@ -91,6 +94,7 @@ final class Model: FolderProbeUI {
       }, inventory: { _ in live }, inputValue: { node in
         self.prepressValueReads.append(node)
         guard node == 1 else { return "" }
+        if draftRestored { return "PRIVATE_DRAFT_DURING_LOOKUP" }
         switch self.pressDrift {
         case .secondWindow: windows.append(99)
         case .sendRebind: identifier = "send_button"
@@ -100,6 +104,7 @@ final class Model: FolderProbeUI {
         }
         return self.driftAfterInventory ? self.finalSearchDraft : ""
       }, newChatButtons: { window in
+        if self.pressDrift == .draftDuringLookup { draftRestored = true }
         if self.pressDrift == .secondWindowDuringLookup { windows.append(99) }
         return window == startInventory.window ? [button] : []
       }, buttonAttribute: { node, key in
@@ -946,16 +951,32 @@ private func existingChatTrailingActionGateWitness() throws {
     let reason = freshProbeFailure { try probeFolders(model, target: target) { _ in } }
     expect(reason == expected && model.pressTargets.isEmpty && model.generations.isEmpty,
       "prepress drift \(drift) must not reach the AX action boundary")
-    expect(model.prepressValueReads == [0, 1], "even a noneditable reply is part of the protected AXValue sweep")
+    let stoppedBeforeLookup = drift == .secondWindow || drift == .unreadableDraft
+    expect(model.prepressValueReads == (stoppedBeforeLookup ? [0, 1] : [0, 1, 0, 1]),
+      "both sweeps protect the reply even when noneditable, unless an earlier guard already stopped the press")
   }
 
   let label = ComposerInput(element: 1, isTextArea: false, editable: false, value: "READ_ONLY_TEXT", label: "Search")
   let stable = Model(reuseAt: 1, startInventory: existingInventory([reply, label]),
     finalSearchDraft: "READ_ONLY_TEXT", driftAfterInventory: true)
   try probeFolders(stable, target: target) { _ in }
-  expect(stable.pressTargets == ["fixture_new_chat"] && stable.prepressValueReads == [0]
+  expect(stable.pressTargets == ["fixture_new_chat"] && stable.prepressValueReads == [0, 0]
     && stable.staged == 1 && stable.closed == [1, 2, 3, 4],
     "stable read-only text must not block the full probe or be queried in the protected-value sweep")
+}
+
+private func draftRestoredDuringNewChatLookupWitness() {
+  let reply = ComposerInput(element: 0, isTextArea: true, editable: true, value: "", label: "Ask a follow-up")
+  let search = ComposerInput(element: 1, isTextArea: false, editable: true, value: "", label: "Search")
+  let model = Model(reuseAt: 1, startInventory: existingInventory([reply, search]), pressDrift: .draftDuringLookup)
+  do {
+    try probeFolders(model, target: folder("/approved/parent/child")) { _ in }
+    expect(false, "a draft restored during the trailing lookup reached AXPress: \(model.newChatPresses) presses")
+  } catch {
+    expect(String(describing: error) == "An input became non-empty or unreadable just before New Chat."
+      && model.prepressValueReads == [0, 1, 0, 1] && model.pressTargets.isEmpty && model.generations.isEmpty,
+      "a draft restored during the trailing lookup must be rechecked after the walk and refused before any press")
+  }
 }
 
 private func closedShapeDriftBeforeStageWitness() {
@@ -972,6 +993,7 @@ private func closedShapeDriftBeforeStageWitness() {
 }
 
 func runFolderProbeTests() throws {
+  draftRestoredDuringNewChatLookupWitness()
   try existingChatTrailingActionGateWitness()
   closedShapeDriftBeforeStageWitness()
   print("Action and staging boundary witnesses passed: late window/button drift, protected inputs, and fresh folder attestation.")

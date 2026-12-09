@@ -241,14 +241,19 @@ func pressExistingChat<Element: Equatable>(_ old: ChatHandle<Element>, button: E
     }
     try requireSingleton()
     let protectedInputs = live.inputs.filter { $0.editable || $0.element == old.composer }
-    guard protectedInputs.allSatisfy({ $0.state == .empty }),
-      try protectedInputs.allSatisfy({ try inputValue($0.element) == "" }) else {
-      throw Failure("An input became non-empty or unreadable just before New Chat.")
+    func requireEmptyProtectedInputs() throws {
+      guard protectedInputs.allSatisfy({ $0.state == .empty }),
+        try protectedInputs.allSatisfy({ try inputValue($0.element) == "" }) else {
+        throw Failure("An input became non-empty or unreadable just before New Chat.")
+      }
     }
+    try requireEmptyProtectedInputs()
     try requireSingleton()
     guard try newChatButtons(old.window) == [button] else {
       throw Failure("The bound New Chat control is no longer unique in the pinned window.")
     }
+    // The lookup walks the tree; only compact guards may follow the final draft recheck.
+    try requireEmptyProtectedInputs()
     try requireSingleton()
     try requireNewChatTarget()
     try finalGuard()

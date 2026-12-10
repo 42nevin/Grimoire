@@ -1851,7 +1851,30 @@ private final class ResearchFocus {
   }
 }
 
+func isSupportedRound1GeminiVersion(_ version: String?) -> Bool {
+  guard let version else { return false }
+  let release = "1.153.4"
+  if version == release { return true }
+  let prefix = (release + ".").utf8
+  guard version.utf8.starts(with: prefix) else { return false }
+  let build = version.utf8.dropFirst(prefix.count)
+  return !build.isEmpty && build.allSatisfy { (0x30...0x39).contains($0) }
+}
+
 final class ForegroundFoldersResearch {
+  struct EntryApplication {
+    let pid: pid_t
+    let version: () -> String?
+    let isAlive: () -> Bool
+  }
+
+  private enum EntryPhase: String {
+    case trust = "entry_trust", appCount = "entry_app_count", version = "entry_version"
+    case timeout = "entry_timeout", focus = "entry_focus", windowCount = "entry_window_count"
+    case composer = "entry_composer", draft = "entry_draft", foldersChip = "entry_folders_chip"
+    case deadline = "entry_deadline"
+  }
+
   private let appIsAlive: () -> Bool
   private let samePID: (AXUIElement) -> Bool
   private let ax: AXUIElement
@@ -1862,31 +1885,52 @@ final class ForegroundFoldersResearch {
   private let target: CanonicalFolder
   private let emit: ([String: Any]) -> Void
 
-  convenience init(target: CanonicalFolder, emit: @escaping ([String: Any]) -> Void) throws {
-    let apps = NSRunningApplication.runningApplications(withBundleIdentifier: "com.google.GeminiMacOS")
-    guard AXIsProcessTrusted(), apps.count == 1, let app = apps.first,
-      let bundle = app.bundleURL.flatMap(Bundle.init(url:)),
-      bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String == "1.153.4",
-      AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 0.6) == .success
-    else { throw Round1Failure.entry }
-    let ax = AXUIElementCreateApplication(app.processIdentifier)
-    let focus = try ResearchFocus(pid: app.processIdentifier)
-    try focus.check()
+  convenience init(target: CanonicalFolder, emit: @escaping ([String: Any]) -> Void,
+    applications: () -> [EntryApplication] = {
+      NSRunningApplication.runningApplications(withBundleIdentifier: "com.google.GeminiMacOS").map { app in
+        EntryApplication(pid: app.processIdentifier, version: {
+          app.bundleURL.flatMap(Bundle.init(url:))?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        }, isAlive: { !app.isTerminated })
+      }
+    }, isAXTrusted: () -> Bool = AXIsProcessTrusted, setAXTimeout: () -> AXError = {
+      AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 0.6)
+    }
+  ) throws {
+    func refuse(_ phase: EntryPhase) -> Round1Failure {
+      emit(["event": "research_failure", "phase": phase.rawValue, "reason": Round1Failure.entry.rawValue])
+      return .entry
+    }
+    func observe<T>(_ phase: EntryPhase, _ read: () throws -> T) throws -> T {
+      do { return try read() }
+      catch { throw refuse(phase) }
+    }
+
+    let apps = applications()
+    guard apps.count == 1, let app = apps.first else { throw refuse(.appCount) }
+    // Refuse a different release before touching Accessibility, including the trust probe.
+    guard isSupportedRound1GeminiVersion(app.version()) else { throw refuse(.version) }
+    guard isAXTrusted() else { throw refuse(.trust) }
+    guard setAXTimeout() == .success else { throw refuse(.timeout) }
+    let ax = AXUIElementCreateApplication(app.pid)
+    let focus = try observe(.focus) {
+      let focus = try ResearchFocus(pid: app.pid)
+      try focus.check()
+      return focus
+    }
     let read = AXRead(stage: "research_entry")
-    let windows: [AXUIElement]? = try read.attr(ax, kAXWindowsAttribute)
-    guard let windows, windows.count == 1, let window = windows.first else { throw Round1Failure.entry }
-    let inventory = try Gemini.composerInventory(window, read: read)
+    let windows: [AXUIElement]? = try observe(.windowCount) { try read.attr(ax, kAXWindowsAttribute) }
+    guard let windows, windows.count == 1, let window = windows.first else { throw refuse(.windowCount) }
+    let inventory = try observe(.composer) { try Gemini.composerInventory(window, read: read) }
     let composers = inventory.inputs.filter { $0.isTextArea && $0.descriptionClass.isFreshMode }
     guard composers.count == 1, let composer = composers.first, composer.descriptionClass == .task,
-      composer.editable, composer.state == .empty,
-      inventory.inputs.allSatisfy({ !$0.editable || $0.state == .empty }),
-      let chip = try Self.findChip(window, read)
-    else { throw Round1Failure.entry }
-    try read.check()
+      composer.editable else { throw refuse(.composer) }
+    guard inventory.inputs.allSatisfy({ !$0.editable || $0.state == .empty }) else { throw refuse(.draft) }
+    guard let chip = try observe(.foldersChip, { try Self.findChip(window, read) }) else { throw refuse(.foldersChip) }
+    try observe(.deadline) { try read.check() }
     self.init(ax: ax, chat: ChatHandle(window: window, composer: composer.element), chip: chip,
-      target: target, emit: emit, appIsAlive: { !app.isTerminated }, samePID: { node in
+      target: target, emit: emit, appIsAlive: app.isAlive, samePID: { node in
         var pid: pid_t = 0
-        return AXUIElementGetPid(node, &pid) == .success && pid == app.processIdentifier
+        return AXUIElementGetPid(node, &pid) == .success && pid == app.pid
       }, checkFocus: focus.check, makeRead: { AXRead(stage: $0, deadline: $1, budget: $2) })
   }
 

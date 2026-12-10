@@ -2,11 +2,13 @@
 """Fail-closed local development & deployment CLI for Grimoire (Option A).
 
 Keeps a local Grimoire checkout (typically `main`) as the Single Source of Truth:
-  - Runs offline benchmark hygiene & specialists portability audits before deploying.
+  - Runs offline benchmark hygiene & specialists audits before deploying.
+    Exact counts require both the tiktoken package and local encoding data.
   - Verifies `meta_skill` (`ms`) indexes `<repo>/skills` directly and detects stale
     duplicate Grimoire copies in sibling `ms` global skill paths.
   - Syncs `<repo>/specialists/*.md` <-> `~/.intent/specialists/` (with drift checks
     and pull-back support).
+  - Reports optional Pi extensions and installed drift without syncing or installing them.
   - Refreshes the local `ms` index via `ms index --force`.
 
 Usage:
@@ -19,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+from importlib.util import find_spec
 import re
 import shutil
 import subprocess
@@ -107,6 +110,30 @@ def find_stale_duplicates(repo: Path, ms_global_paths: list[Path]) -> list[Path]
     return dupes
 
 
+def run_specialist_audit(repo: Path) -> str | None:
+    bench = repo / "tools" / "skill-benchmark" / "benchmark.py"
+    if not bench.is_file():
+        return f"Missing benchmark CLI: {bench}"
+    hint = ""
+    if find_spec("tiktoken") is not None:
+        python = [sys.executable]
+    elif (uv := shutil.which("uv")) is not None:
+        python = [uv, "run", "--offline", "--no-project", "--with", "tiktoken", "python"]
+        hint = "\nIf the tiktoken package is not cached, prepare it via uv run --with tiktoken before deploying offline."
+    else:
+        return "audit-specialists requires exact tiktoken counts; install tiktoken or use uv run --with tiktoken."
+    proc = subprocess.run(
+        [*python, str(bench), "audit-specialists", "--repo", str(repo)],
+        capture_output=True, text=True,
+    )
+    if proc.returncode != 0:
+        diagnostic = "\n".join(s.strip() for s in (proc.stdout, proc.stderr) if s.strip())
+        if "SPECIALISTS_HYGIENE_AUDIT:" in proc.stdout:
+            hint = ""
+        return f"audit-specialists failed (exit {proc.returncode}):\n{diagnostic}{hint}"
+    return None
+
+
 def run_repo_audits(repo: Path) -> tuple[bool, list[str]]:
     bench = repo / "tools" / "skill-benchmark" / "benchmark.py"
     if not bench.is_file():
@@ -125,13 +152,9 @@ def run_repo_audits(repo: Path) -> tuple[bool, list[str]]:
             if proc.returncode != 0:
                 errors.append(f"{subcmd} failed for {suite.name}:\n{proc.stdout.strip() or proc.stderr.strip()}")
 
-    proc_sp = subprocess.run(
-        [sys.executable, str(bench), "audit-specialists", "--repo", str(repo)],
-        capture_output=True,
-        text=True,
-    )
-    if proc_sp.returncode != 0:
-        errors.append(f"audit-specialists failed:\n{proc_sp.stdout.strip() or proc_sp.stderr.strip()}")
+    specialist_error = run_specialist_audit(repo)
+    if specialist_error:
+        errors.append(specialist_error)
 
     return not errors, errors
 
@@ -163,11 +186,33 @@ def compare_specialists(repo: Path, target_dir: Path) -> dict[str, list[str]]:
     }
 
 
+def report_pi_extensions(repo: Path, configured_dir: str) -> list[str]:
+    """Report the opt-in extension inventory; return drift in installed copies only."""
+    pi_dir = Path(configured_dir).expanduser().resolve()
+    sources = sorted((repo / "pi-extensions").glob("*.ts"))
+    uninstalled, drift = [], []
+    for source in sources:
+        installed = pi_dir / source.name
+        if not installed.is_file():
+            uninstalled.append(source.name)
+        elif source.read_bytes() != installed.read_bytes():
+            drift.append(f"Pi extensions: DRIFTED vs {pi_dir}: {source.name}")
+
+    print(f"Pi extensions:   {pi_dir} ({len(sources) - len(uninstalled)} installed file(s) compared)")
+    for name in uninstalled:
+        print(f"  Pi extensions: NOT INSTALLED (optional): {name}")
+    return drift
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     repo = discover_repo_root(args.repo)
     target_dir = Path(args.specialists_dir).expanduser().resolve()
     ms_cfg = Path(args.ms_config).expanduser().resolve()
     issues: list[str] = []
+
+    specialist_error = run_specialist_audit(repo)
+    if specialist_error:
+        issues.append(specialist_error)
 
     diff = compare_specialists(repo, target_dir)
     for name in diff["missing"]:
@@ -185,6 +230,8 @@ def cmd_check(args: argparse.Namespace) -> int:
 
     print(f"Repo:            {repo}")
     print(f"Specialists dir: {target_dir} (synced={len(diff['unchanged'])}, missing={len(diff['missing'])}, drifted={len(diff['modified'])}, extra={len(diff['extra'])})")
+    print(f"Specialist audit (budgets, hygiene, Pi guard sentinel parity): {'FAIL' if specialist_error else 'PASS'}")
+    issues.extend(report_pi_extensions(repo, args.pi_extensions_dir))
     print(f"ms config:       {ms_cfg} (global_paths={len(ms_globals)})")
     if issues:
         print(f"DEPLOY_CHECK: FAIL ({len(issues)} issue(s))")
@@ -210,6 +257,10 @@ def cmd_deploy(args: argparse.Namespace) -> int:
                 print(f"  - {err}")
             return 1
         print("AUDIT GATE: PASS")
+
+    if dry:
+        for issue in report_pi_extensions(repo, args.pi_extensions_dir):
+            print(f"WARNING: {issue}")
 
     # 2. Sync specialists/*.md -> target_dir
     src_dir = repo / "specialists"
@@ -292,15 +343,11 @@ def cmd_pull_specialists(args: argparse.Namespace) -> int:
     print(f"Pulled {pulled} specialist file(s) from {target_dir} -> {src_dir}")
 
     if not dry and not args.skip_audit:
-        bench = repo / "tools" / "skill-benchmark" / "benchmark.py"
-        proc = subprocess.run(
-            [sys.executable, str(bench), "audit-specialists", "--repo", str(repo)],
-            capture_output=True,
-            text=True,
-        )
-        print(proc.stdout.strip())
-        if proc.returncode != 0:
+        specialist_error = run_specialist_audit(repo)
+        if specialist_error:
+            print(specialist_error)
             return 1
+        print("Specialist audit: PASS")
     return 0
 
 
@@ -321,8 +368,16 @@ def build_parser() -> argparse.ArgumentParser:
             help="Path to meta_skill (`ms`) config.toml.",
         )
 
+    def add_pi_extensions_dir(sp: argparse.ArgumentParser) -> None:
+        sp.add_argument(
+            "--pi-extensions-dir",
+            default=str(Path.home() / ".pi" / "agent" / "extensions"),
+            help="Compare installed Pi extensions here (default: ~/.pi/agent/extensions); never write there.",
+        )
+
     pd = sub.add_parser("deploy", help="Run audits, sync specialists, optionally deduplicate stale copies, and refresh ms index.")
     add_common(pd)
+    add_pi_extensions_dir(pd)
     pd.add_argument("--skip-audit", action="store_true", help="Skip offline benchmark/specialists audit gate.")
     pd.add_argument("--prune", action="store_true", help="Remove extra .md files in target specialists dir not in repo.")
     pd.add_argument("--dedup-stale", action="store_true", help="Remove stale duplicate Grimoire skill dirs in sibling ms global paths.")
@@ -330,8 +385,9 @@ def build_parser() -> argparse.ArgumentParser:
     pd.add_argument("--dry-run", action="store_true", help="Print planned actions without writing or deleting files.")
     pd.set_defaults(func=cmd_deploy)
 
-    pc = sub.add_parser("check", help="Check specialists sync, ms config registration, and stale duplicate copies.")
+    pc = sub.add_parser("check", help="Check specialist audits, specialists sync, Pi extension drift, and ms config.")
     add_common(pc)
+    add_pi_extensions_dir(pc)
     pc.set_defaults(func=cmd_check)
 
     pp = sub.add_parser("pull-specialists", help="Pull edited specialists from ~/.intent/specialists back into repo and audit.")

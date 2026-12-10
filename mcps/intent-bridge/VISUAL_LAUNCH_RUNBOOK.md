@@ -1,9 +1,9 @@
 # Visual Gemini handoff launch
 
-Use this runbook for **one explicitly approved Send** in a disposable Gemini Task chat. It does not authorize unattended Send or change the [background dispatcher's](README.md) no-Send boundary.
+Use this runbook for **one explicitly approved Send** in a disposable Gemini Task chat. It does not authorize unattended Send.
 
 - **Launch:** The [desktop operator](../../specialists/desktop-operator.md) uses Local Computer Use (LCU) through `mcp__cua_repl.js` to focus Gemini, create a Task, attach the approved folder, stage the instruction, and click Send once. The operator stops immediately after reading back the launch. Rendered full paths and checkmarks replace the fragile pure-AX folder-selection path; an AX element or click result alone does not prove attachment.
-- **Work and settlement:** Gemini uses [intent-bridge v2](../../mcps/intent-bridge/README.md) for the exact-note `claim_handoff` (Lease v2), `pause_handoff`/`resume_handoff` when needed, SHA-256-deduplicated `post_report`, and `settle_handoff` with a wake notification to the coordinator. The operator does not claim, update task state, or stay to watch.
+- **Work and settlement:** Gemini uses [intent-bridge v2](README.md) for the exact-note `claim_handoff` (Lease v2), `pause_handoff`/`resume_handoff` when needed, SHA-256-deduplicated `post_report`, and `settle_handoff` with a wake notification to the coordinator. The operator does not claim, update task state, or stay to watch.
 
 ## Parameters
 
@@ -18,7 +18,7 @@ Use this runbook for **one explicitly approved Send** in a disposable Gemini Tas
 ## Coordinator preflight
 
 1. On macOS, confirm LCU is installed and `lcu doctor` passes. In **Privacy & Security**, the owner enables **Accessibility** for **ChatGPT Computer Use** and **Screen & System Audio Recording** for **ChatGPT**. Do not grant these permissions to Intent. The operator uses LCU `js` through `mcp__cua_repl.js`; `js_reset` resets session state only, not permissions. Never use `ws.desktop.*`, `mcp__computer_use__*`, or shell-spawned computer-use wrappers.
-2. Confirm Gemini has one working bridge v2 route (Hub or direct stdio) under the [shared bridge policy](../../mcps/intent-bridge/README.md). Check that the exact note has the actual `gemini-handoff` tag, is eligible and unclaimed, and has no prior dispatch or unresolved Send. Set and read back `owner_agent_id` as `<OWNER_AGENT_ID>`; verify the coordinator is active, not retired.
+2. Confirm Gemini has one working bridge v2 route (Hub or direct stdio) under the [shared bridge policy](README.md#build-and-register). Check that the exact note has the actual `gemini-handoff` tag, is eligible and unclaimed, and has no prior dispatch or unresolved Send. Set and read back `owner_agent_id` as `<OWNER_AGENT_ID>`; verify the coordinator is active, not retired.
 3. Reserve the handoff for one launcher; no parallel dispatcher or manual Send. Verify the assigned desktop operator's configured model and effort. Record the **Principal Gate** approval for one live Send and an owner-granted, time-limited Desktop Control window on an unlocked Mac. Confirm the designated disposable Gemini window and parameters. This runbook is not approval.
 
 ## Six-step visual launch
@@ -50,4 +50,4 @@ Use this runbook for **one explicitly approved Send** in a disposable Gemini Tas
 | `errAEEventNotPermitted` or confirmed host TCC denial | Stop after one probe; no reset/retry. Native CLI checks can verify non-GUI state only: mark host GUI unexercised. If live GUI is required, call `ws.agent.reportBlocker` with `[HOST_CU_TCC_BLOCKED]`. |
 | Exact folder missing, ambiguous, or not fully readable | Stop before Send. Use only a fully readable, pre-approved parent that contains the exact worktree and that the user confirms directly in the desktop operator's thread at action time. Do not grant new access or substitute `All files`. |
 | Ambiguity, takeover, or expired grant before Send | Stop, release control, and report the last verified step and any staged draft or selection. Do not clear it as cleanup. |
-| Send may have happened | Release control. Coordinator checks the same handoff's claim and settlement state without claiming it, e.g. with `read_handoff` and `list_handoffs` on the existing route. No claim yet is **not** proof of no Send. Never blindly resend, switch routes, or repost; follow the [bridge recovery procedure](../../mcps/intent-bridge/README.md#operator-recovery-and-rollback) for unresolved effects. |
+| Send may have happened | Release control. Coordinator checks the same handoff's claim and settlement state without claiming it, e.g. with `read_handoff` and `list_handoffs` on the existing route. No claim yet is **not** proof of no Send. Never blindly resend, switch routes, or repost; follow the [bridge recovery procedure](README.md#operator-recovery-and-rollback) for unresolved effects. |

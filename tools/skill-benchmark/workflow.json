@@ -7,60 +7,142 @@
     "properties": {
       "suite": {
         "type": "string",
-        "description": "Path to declarative suite JSON relative to repo root (default: tools/skill-benchmark/suites/engineering-four-skills.json)."
+        "description": "Suite JSON path relative to repo, or absolute.",
+        "minLength": 1
       },
       "repo": {
         "type": "string",
-        "description": "Optional explicit repository root path."
+        "description": "Explicit repository root relative to the caller, or absolute.",
+        "minLength": 1
       },
       "experiments": {
         "type": "array",
-        "items": { "type": "string", "enum": ["A", "B"] },
-        "description": "Which experiments to execute (default: ['A', 'B'])."
+        "items": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ]
+        },
+        "description": "Which experiments to execute (default: ['A', 'B']).",
+        "default": [
+          "A",
+          "B"
+        ],
+        "minItems": 1,
+        "uniqueItems": true
       },
       "skills": {
         "type": "array",
-        "items": { "type": "string" },
-        "description": "Optional subset of skill keys from the suite to run in Experiment B."
+        "items": {
+          "type": "string"
+        },
+        "description": "Optional subset of skill keys from the suite to run in Experiment B.",
+        "minItems": 1,
+        "uniqueItems": true
       },
       "shorthand_models": {
         "type": "array",
-        "items": { "type": "string" },
-        "description": "Model tiers to probe cold in Experiment A (default: ['flash', 'inherit'])."
+        "items": {
+          "type": "string"
+        },
+        "description": "Model specs or aliases for Experiment A (required if selected).",
+        "minItems": 1,
+        "uniqueItems": true
       },
       "baseline_ref": {
         "type": "string",
-        "description": "Default git ref for git_* arms in Experiment B (default: HEAD)."
+        "description": "Default ref for git arms.",
+        "default": "HEAD",
+        "minLength": 1
       },
       "arms": {
         "type": "array",
         "items": {
           "type": "object",
           "properties": {
-            "name": { "type": "string" },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
             "mode": {
               "type": "string",
-              "enum": ["no_skill", "git_full", "git_skill_only", "worktree_full", "worktree_skill_only"]
+              "enum": [
+                "no_skill",
+                "git_full",
+                "git_skill_only",
+                "git_reminder",
+                "worktree_full",
+                "worktree_skill_only",
+                "worktree_reminder"
+              ],
+              "minLength": 1
             },
-            "model": { "type": "string" },
-            "git_ref": { "type": "string" }
+            "model": {
+              "type": "string",
+              "minLength": 1
+            },
+            "git_ref": {
+              "type": "string",
+              "minLength": 1
+            }
           },
-          "required": ["name", "mode"]
+          "required": [
+            "name",
+            "mode",
+            "model"
+          ],
+          "additionalProperties": false
         },
-        "description": "Controlled comparison arms for Experiment B."
+        "description": "Controlled comparison arms (required for Experiment B); arm names must be unique.",
+        "minItems": 1
       },
       "grader_model": {
         "type": "string",
-        "description": "Model tier for blinded graders (default: 'inherit')."
+        "description": "Qualified backend:id or an explicitly declared model alias.",
+        "minLength": 1
       },
       "seed": {
         "type": "integer",
-        "description": "Deterministic shuffle seed for blinding (default: 20261207)."
+        "description": "Deterministic blinding seed.",
+        "default": 20261207
       },
       "output": {
         "type": "string",
-        "description": "Output JSON path (default: tools/skill-benchmark/results/eval_<suite>_<ts>.json)."
+        "description": "Result JSON path relative to repo, or absolute.",
+        "minLength": 1
+      },
+      "max_concurrency": {
+        "type": "integer",
+        "minimum": 1,
+        "default": 4,
+        "description": "Worker cap shared by candidate and grader calls."
+      },
+      "timeout_s": {
+        "type": "integer",
+        "minimum": 1,
+        "default": 180,
+        "description": "Wall deadline in seconds per call, including retries."
+      },
+      "base_url": {
+        "type": "string",
+        "description": "Versioned HTTP API root; otherwise OPENAI_BASE_URL.",
+        "minLength": 1
+      },
+      "model_alias": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "Aliases mapping labels to qualified backend:id specs."
       }
-    }
+    },
+    "additionalProperties": false,
+    "required": [
+      "repo",
+      "suite",
+      "output",
+      "grader_model"
+    ]
   }
 }

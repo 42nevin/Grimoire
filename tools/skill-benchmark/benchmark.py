@@ -4,7 +4,7 @@
 Usage:
   python3 tools/skill-benchmark/benchmark.py audit --suite tools/skill-benchmark/suites/engineering-four-skills.json [--baseline HEAD]
   uv run --with tiktoken python3 tools/skill-benchmark/benchmark.py audit --suite tools/skill-benchmark/suites/engineering-four-skills.json --baseline HEAD~1
-  python3 tools/skill-benchmark/benchmark.py audit-specialists [--baseline HEAD] [--max-role-reminder-tokens 300]
+  python3 tools/skill-benchmark/benchmark.py audit-specialists [--baseline HEAD] [--max-role-reminder-tokens 80]
   python3 tools/skill-benchmark/benchmark.py validate-suite --suite tools/skill-benchmark/suites/engineering-four-skills.json
   python3 tools/skill-benchmark/benchmark.py report --input tools/skill-benchmark/results/latest.json
 """
@@ -12,14 +12,17 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 SCHEMA_VERSION = 1
 DEFAULT_PORTABILITY_PATTERNS = [
@@ -33,21 +36,80 @@ SPECIALIST_PROSE_PORTABILITY_PATTERNS = [
     (r"[\u4e00-\u9fff]+", "non-portable CJK text in English specialist prompt"),
 ]
 ALLOWED_MODEL_OPTION_KEYS = {"provider", "model", "reasoningEffort", "hint"}
+CORE_SPECIALIST_IDS = {
+    "product-manager", "spec-writer", "implementor", "qa-reviewer",
+    "test-runner", "desktop-operator", "sherlock", "scout",
+}
+INTENT_GUARD_SENTINEL = re.compile(r"<!--\s*intent-guard:[^<>]*?-->")
+TIKTOKEN_CACHE_SETUP = (
+    "Set TIKTOKEN_CACHE_DIR to a populated cache or, on a connected machine, prefetch both "
+    "encodings with: uv run --with tiktoken python -c "
+    """'import tiktoken; tiktoken.get_encoding("o200k_base"); tiktoken.get_encoding("cl100k_base")'"""
+)
+
+
+def probe_pi_guard_sentinels(repo: Path, declared: set[str]) -> set[str]:
+    if not declared:
+        return set()
+    extensions = repo / "pi-extensions"
+    if not any(extensions.glob("*.ts")):
+        return set()
+    harness = Path(__file__).resolve().with_name("probe-pi-guards.mjs")
+    proc = subprocess.run(
+        ["node", "--experimental-strip-types", str(harness), str(extensions)],
+        input=json.dumps(sorted(declared)), capture_output=True, text=True, timeout=10,
+    )
+    if proc.returncode != 0:
+        raise ValueError(proc.stderr.strip() or f"Node exited {proc.returncode}")
+    handled = json.loads(proc.stdout)
+    if not isinstance(handled, list) or any(not isinstance(marker, str) or marker not in declared for marker in handled):
+        raise ValueError("invalid Pi guard probe result")
+    return set(handled)
+
+
+class LocalEncodingCacheError(ValueError):
+    pass
+
+
+def read_local_tiktoken_data(blobpath: str, expected_hash: str | None = None) -> bytes:
+    configured = os.environ.get("TIKTOKEN_CACHE_DIR", os.environ.get("DATA_GYM_CACHE_DIR"))
+    if configured == "":
+        raise LocalEncodingCacheError("tiktoken encoding cache is disabled by an empty cache setting.")
+    directory = Path(configured) if configured is not None else Path(tempfile.gettempdir()) / "data-gym-cache"
+    key = hashlib.sha1(blobpath.encode(), usedforsecurity=False).hexdigest()
+    cached = directory / key
+    name = blobpath.rsplit("/", 1)[-1]
+    try:
+        data = cached.read_bytes()
+    except OSError as exc:
+        raise LocalEncodingCacheError(f"tiktoken encoding cache is missing or cannot read {name}: {exc}") from exc
+    if expected_hash is not None and hashlib.sha256(data).hexdigest() != expected_hash:
+        raise LocalEncodingCacheError(f"tiktoken encoding cache has invalid data for {name}: {cached}")
+    return data
 
 
 class Tokenizer:
     def __init__(self) -> None:
         self.mode = "regex_fallback"
+        self.init_error: str | None = None
         self._o2 = None
         self._cl = None
         try:
-            import tiktoken  # type: ignore
+            import tiktoken.load  # type: ignore
 
-            self._o2 = tiktoken.get_encoding("o200k_base")
-            self._cl = tiktoken.get_encoding("cl100k_base")
+            # Replace the cache read itself: tiktoken normally downloads on a miss
+            # and may delete corrupt cache entries before retrying.
+            with patch.object(tiktoken.load, "read_file_cached", read_local_tiktoken_data):
+                self._o2 = tiktoken.get_encoding("o200k_base")
+                self._cl = tiktoken.get_encoding("cl100k_base")
             self.mode = "tiktoken"
-        except Exception:
-            pass
+        except LocalEncodingCacheError as exc:
+            self.init_error = f"{exc}\n  - {TIKTOKEN_CACHE_SETUP}"
+        except Exception as exc:
+            self.init_error = (
+                f"{type(exc).__name__}: {exc}\n"
+                "  - Install tiktoken or run this command via uv run --with tiktoken."
+            )
 
     def count(self, text: str) -> tuple[int, int]:
         if self._o2 is not None and self._cl is not None:
@@ -605,6 +667,10 @@ def cmd_audit_specialists(args: argparse.Namespace) -> int:
         return 1
 
     tok = Tokenizer()
+    if tok.mode != "tiktoken":
+        print("SPECIALISTS_HYGIENE_AUDIT: FAIL (token cap requires exact tiktoken counts)")
+        print(f"  - {tok.init_error}")
+        return 1
     forbid = load_forbid_patterns(args.forbid_regex or [], args.forbid_file)
     prose_forbid = [(re.compile(pat), desc) for pat, desc in SPECIALIST_PROSE_PORTABILITY_PATTERNS]
 
@@ -613,13 +679,26 @@ def cmd_audit_specialists(args: argparse.Namespace) -> int:
     known_ids = {p.stem for p in files}
     metrics: list[SpecialistMetric] = []
     hygiene_errors: list[str] = []
+    sentinel_locations: list[tuple[str, int, str]] = []
+    core_bytes = 0
 
     if not files:
         hygiene_errors.append(f"{args.dir}: no specialist markdown files found")
 
     for abs_p in files:
         rel = str(abs_p.relative_to(repo))
-        new_text = abs_p.read_text(encoding="utf-8")
+        raw = abs_p.read_bytes()
+        new_text = raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+        if abs_p.stem in CORE_SPECIALIST_IDS:
+            core_bytes += len(raw)
+            if len(raw) > args.max_core_specialist_bytes:
+                hygiene_errors.append(
+                    f"{rel}: {len(raw)} B exceeds core specialist file cap ({args.max_core_specialist_bytes} B)"
+                )
+        for marker in INTENT_GUARD_SENTINEL.finditer(new_text):
+            line = new_text.count("\n", 0, marker.start()) + 1
+            sentinel_locations.append((rel, line, marker.group()))
+
         fm_new, body_new = split_frontmatter(new_text)
         fm_fields = parse_frontmatter_fields(fm_new)
         rr_new = strip_yaml_quotes(fm_fields.get("roleReminder", ""))
@@ -647,7 +726,7 @@ def cmd_audit_specialists(args: argparse.Namespace) -> int:
                 specialist_id=abs_p.stem,
                 new_o2=n_o2,
                 new_cl=n_cl,
-                new_bytes=len(new_text.encode("utf-8")),
+                new_bytes=len(raw),
                 new_lines=new_text.count("\n"),
                 fm_new_o2=fm_n_o2,
                 rr_new_o2=rr_n_o2,
@@ -673,6 +752,23 @@ def cmd_audit_specialists(args: argparse.Namespace) -> int:
             hygiene_errors.append(
                 f"{rel}: total ({n_o2} tok) exceeds max total tokens ({args.max_total_tokens})"
             )
+
+    declared_sentinels = {sentinel for _, _, sentinel in sentinel_locations}
+    try:
+        handled_sentinels = probe_pi_guard_sentinels(repo, declared_sentinels)
+    except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
+        hygiene_errors.append(f"Pi guard runtime probe failed (requires Node.js with TypeScript stripping): {exc}")
+        handled_sentinels = set()
+    for rel, line, sentinel in sentinel_locations:
+        if sentinel not in handled_sentinels:
+            hygiene_errors.append(
+                f"{rel}:{line}: unhandled Pi guard sentinel {sentinel} (no active tool_call handler blocked a source edit)"
+            )
+
+    if core_bytes > args.max_core_specialists_total_bytes:
+        hygiene_errors.append(
+            f"core specialist total: {core_bytes} B exceeds combined cap ({args.max_core_specialists_total_bytes} B)"
+        )
 
     if args.baseline:
         for old_rel in git_list_dir_md(repo, args.baseline, args.dir):
@@ -764,6 +860,9 @@ def cmd_audit_specialists(args: argparse.Namespace) -> int:
             f"{fm_n:>5} {rr_n:>5} {body_n:>6} {tot_b:>7} {tot_l:>5}"
         )
 
+    print(f"Core specialist bytes: {core_bytes}/{args.max_core_specialists_total_bytes} B "
+          f"({args.max_core_specialist_bytes} B per file cap)")
+    print(f"Pi guard sentinel parity: {len(declared_sentinels & handled_sentinels)}/{len(declared_sentinels)} handled")
     print(
         "\nSPECIALISTS_HYGIENE_AUDIT:",
         "PASS (0 issues)" if not hygiene_errors else f"FAIL ({len(hygiene_errors)} issues)",
@@ -894,7 +993,9 @@ def build_parser() -> argparse.ArgumentParser:
     ps.add_argument("--baseline", default=None, help="Git ref to diff token counts against (e.g. HEAD or a commit SHA).")
     ps.add_argument("--forbid-regex", action="append", default=[], help="Additional forbidden regex pattern (repeatable).")
     ps.add_argument("--forbid-file", default=None, help="Optional newline-delimited file of forbidden regex patterns.")
-    ps.add_argument("--max-role-reminder-tokens", type=int, default=None, help="Optional o200k token cap per specialist roleReminder.")
+    ps.add_argument("--max-role-reminder-tokens", type=int, default=80, help="o200k token cap per specialist roleReminder (default: %(default)s).")
+    ps.add_argument("--max-core-specialist-bytes", type=int, default=4200, help="Byte cap per core specialist file (default: %(default)s).")
+    ps.add_argument("--max-core-specialists-total-bytes", type=int, default=23000, help="Combined byte cap for core specialist files (default: %(default)s).")
     ps.add_argument("--max-total-tokens", type=int, default=None, help="Optional o200k token cap per specialist file.")
     ps.add_argument("--json", default=None, help="Optional path to emit structured JSON audit output.")
     ps.set_defaults(func=cmd_audit_specialists)

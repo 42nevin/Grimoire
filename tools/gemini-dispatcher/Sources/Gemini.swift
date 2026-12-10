@@ -1511,6 +1511,19 @@ func verifyRound1DraftBoundary<Node: Equatable>(_ chat: ChatHandle<Node>, invent
   guard try windows() == [chat.window] else { throw Round1Failure.entry }
 }
 
+func prepareRound1Selection<Node: Equatable>(_ row: FolderRow<Node>, identities: Set<FolderIdentity>,
+  target: CanonicalFolder, discover: () throws -> ComposerInventory<Node>,
+  readBaseline: () throws -> [FolderRow<Node>], verifyDraft: (ComposerInventory<Node>) throws -> Void
+) throws -> Node {
+  let inventory = try discover()
+  let baseline = try FolderMatcher(readBaseline())
+  guard baseline.identities == identities, baseline.checked.isEmpty else { throw Round1Failure.readback }
+  let actual = try baseline.match(target)
+  guard actual.id == row.id, actual.identity == row.identity else { throw Round1Failure.readback }
+  try verifyDraft(inventory)
+  return actual.id
+}
+
 final class Round1Ticket {
   private let lock = NSLock()
   private var cancelled = false
@@ -1564,6 +1577,7 @@ func runRound1<Node: Equatable>(_ access: Round1Access<Node>, target: CanonicalF
     let menu: Node?
     do { menu = try access.visible(deadline) }
     catch Round1Failure.ownership {
+      pending?.fence()
       ownershipUncertain = true
       throw Round1Failure.ownership
     }
@@ -1587,7 +1601,11 @@ func runRound1<Node: Equatable>(_ access: Round1Access<Node>, target: CanonicalF
     while true {
       try check(deadline)
       if observeOpen, let menu = try visible(deadline) {
-        guard ticket.didStart, owned == nil || owned == menu else { throw Round1Failure.ownership }
+        guard ticket.didStart, owned == nil || owned == menu else {
+          ticket.fence()
+          ownershipUncertain = true
+          throw Round1Failure.ownership
+        }
         owned = menu
       }
       if let reply = ticket.result {
@@ -1610,12 +1628,12 @@ func runRound1<Node: Equatable>(_ access: Round1Access<Node>, target: CanonicalF
     guard let menu = owned, try visible(deadline) == menu else { throw Round1Failure.ownership }
     return menu
   }
-  func confirmAbsent(_ deadline: TimeInterval, allowCancel: Bool) throws {
-    // Allow one full AX messaging interval for late visibility after all issued actions return.
+  func confirmAbsent(_ deadline: TimeInterval, requireObservedOpen: Bool = false) throws {
+    // A quiet interval only settles a witnessed open. Unobserved remote effects can arrive later.
     var quietSince: TimeInterval?
     while true {
       if let live = try visible(deadline) {
-        guard allowCancel, openTicket?.didStart == true, owned == nil || owned == live,
+        guard openTicket?.didStart == true, owned == nil || owned == live,
           !cancelAttempted else { throw Round1Failure.cleanup }
         owned = live
         cancelAttempted = true
@@ -1638,7 +1656,7 @@ func runRound1<Node: Equatable>(_ access: Round1Access<Node>, target: CanonicalF
         }
         quietSince = nil
       } else if let start = quietSince {
-        if now() - start >= 0.65 { return }
+        if now() - start >= 0.65 && (!requireObservedOpen || owned != nil) { return }
       } else { quietSince = now() }
       tick()
     }
@@ -1674,7 +1692,7 @@ func runRound1<Node: Equatable>(_ access: Round1Access<Node>, target: CanonicalF
     phase = "selection"
     let selection = try start(.select(menu: menu, row: current, identities: baseline.identities), deadline: deadline)
     try awaitReply(selection, deadline: deadline)
-    try confirmAbsent(now() + 3, allowCancel: true)
+    try confirmAbsent(now() + 3)
 
     func requireSelected(_ catalogue: FolderMatcher<Node>) throws {
       guard catalogue.identities == baseline.identities, catalogue.checked == [current.identity],
@@ -1685,12 +1703,10 @@ func runRound1<Node: Equatable>(_ access: Round1Access<Node>, target: CanonicalF
     phase = "open_2"
     let second = try open()
     try requireSelected(read(second, .secondOpen))
-    try confirmAbsent(now() + 3, allowCancel: true)
+    try confirmAbsent(now() + 3)
   }
-  if case .failure(let original) = proof {
-    let reason = original as? Round1Failure ?? (original is FocusSessionFailure ? .entry : .inventory)
-    emit(["event": "research_failure", "phase": phase, "reason": reason.rawValue])
-  }
+  // Fence before draining or reporting. Reporting may yield control to an executor.
+  pending?.fence()
   let cleanupDeadline = now() + 4
   func drainWorker() throws {
     pending?.fence()
@@ -1703,19 +1719,21 @@ func runRound1<Node: Equatable>(_ access: Round1Access<Node>, target: CanonicalF
     try check(cleanupDeadline)
     guard try marker.result?.get() == .success else { throw Round1Failure.cleanup }
   }
-  do {
+  let cleanup = Result<Void, Error> {
     try drainWorker()
     guard !cancelUncertain else { throw Round1Failure.cleanup }
-    try confirmAbsent(cleanupDeadline, allowCancel: true)
+    let unwitnessedOpen = openTicket?.didStart == true && owned == nil
+    try confirmAbsent(cleanupDeadline, requireObservedOpen: unwitnessedOpen)
     try drainWorker()
     guard !ownershipUncertain else { throw Round1Failure.cleanup }
-  } catch {
-    pending?.fence()
-    throw Round1Failure.cleanup
   }
+  pending?.fence()
   if case .failure(let error) = proof {
-    throw error as? Round1Failure ?? (error is FocusSessionFailure ? .entry : .inventory)
+    let reason = error as? Round1Failure ?? (error is FocusSessionFailure ? .entry : .inventory)
+    emit(["event": "research_failure", "phase": phase, "reason": reason.rawValue])
+    if case .success = cleanup { throw reason }
   }
+  if case .failure = cleanup { throw Round1Failure.cleanup }
 }
 
 private final class ResearchFocus {
@@ -1899,29 +1917,35 @@ final class ForegroundFoldersResearch {
       try finishAction(menu, discovery)
       return menu
     }
+    let read = AXRead(stage: "research_action", deadline: deadline)
+    func discover() throws -> ComposerInventory<AXUIElement> {
+      let inventory = try Gemini.composerInventory(chat.window, read: read)
+      guard try Self.findChip(chat.window, read) == chip else { throw Round1Failure.entry }
+      return inventory
+    }
+    func verifyDraft(_ inventory: ComposerInventory<AXUIElement>) throws {
+      // No further tree walk between the protected-value sweep and the exact target's action.
+      try verifyRound1DraftBoundary(chat, inventory: inventory, inputValue: { try read.attr($0, kAXValueAttribute) },
+        windows: { try read.attr(ax, kAXWindowsAttribute) ?? [] })
+    }
     let node: AXUIElement
     switch action {
     case .open:
       guard visible == nil else { throw Round1Failure.ownership }
+      try verifyDraft(discover())
       node = chip
     case .select(let menu, let row, let identities):
       guard visible == menu else { throw Round1Failure.ownership }
-      let rowRead = AXRead(stage: "research_action_rows", deadline: deadline)
-      let live = try FolderMatcher(readRows(menu, stage: .beforeSelection, generation: 1, read: rowRead, record: false))
-      let actual = try live.match(target)
-      guard live.identities == identities, live.checked.isEmpty, actual.id == row.id,
-        actual.identity == row.identity, try bound(menu, rowRead)
-      else { throw Round1Failure.readback }
-      node = actual.id
+      node = try prepareRound1Selection(row, identities: identities, target: target,
+        discover: discover, readBaseline: {
+          let rowRead = AXRead(stage: "research_action_rows", deadline: deadline)
+          let rows = try self.readRows(menu, stage: .beforeSelection, generation: 1, read: rowRead, record: false)
+          guard try self.bound(menu, rowRead) else { throw Round1Failure.ownership }
+          return rows
+        }, verifyDraft: verifyDraft)
     case .cancel: throw Round1Failure.action
     }
 
-    let read = AXRead(stage: "research_action", deadline: deadline)
-    let inventory = try Gemini.composerInventory(chat.window, read: read)
-    guard try Self.findChip(chat.window, read) == chip else { throw Round1Failure.entry }
-    // No further tree walk between the protected-value sweep and the exact target's action.
-    try verifyRound1DraftBoundary(chat, inventory: inventory, inputValue: { try read.attr($0, kAXValueAttribute) },
-      windows: { try read.attr(ax, kAXWindowsAttribute) ?? [] })
     guard !app.isTerminated, try read.attr(chat.composer, kAXRoleAttribute) == kAXTextAreaRole,
       try read.attr(chat.composer, kAXDescriptionAttribute) == "Assign a task",
       try read.attr(chip, kAXRoleAttribute) == kAXButtonRole,
@@ -2008,14 +2032,14 @@ final class ForegroundFoldersResearch {
       resolve: (String) -> CanonicalFolder? = { resolveFolder($0, home: NSHomeDirectory()) }
     ) -> FolderRow<Node>? {
       guard classification == "folder", let checked else { return nil }
+      let sources = ["title", "description", "help", "value", "identifier", "url"].compactMap { fields[$0] }
+        + children.flatMap { $0.1 }
+      // An absent/unsupported attribute is not an AX read failure that might conceal a competing path.
+      guard sources.allSatisfy(\.readable) else { return nil }
       if fields["title"]?.string == "All files" || fields["description"]?.string == "All files" {
         return FolderRow(id: id, identity: .allFiles, checked: checked)
       }
-      let sources = ["title", "description", "help", "identifier", "url"].compactMap { fields[$0] }
-        + children.flatMap { $0.1 }
-      guard sources.allSatisfy(\.readable) else { return nil }
-      var paths = sources.compactMap(\.path)
-      if let valuePath = fields["value"]?.path { paths.append(valuePath) }
+      let paths = sources.compactMap(\.path)
       let roots = paths.compactMap(resolve)
       guard paths.count == roots.count, Set(roots).count == 1, let root = roots.first else { return nil }
       return FolderRow(id: id, identity: .approved(root), checked: checked)
@@ -2052,7 +2076,8 @@ final class ForegroundFoldersResearch {
     for child in children {
       let role = field(child, kAXRoleAttribute)
       let paths = role.string == kAXStaticTextRole
-        ? [kAXTitleAttribute, kAXDescriptionAttribute, kAXValueAttribute, kAXURLAttribute].map { field(child, $0) }
+        ? [kAXTitleAttribute, kAXDescriptionAttribute, kAXHelpAttribute, kAXValueAttribute,
+          kAXIdentifierAttribute, kAXURLAttribute].map { field(child, $0) }
         : role.string == nil ? [Field(value: nil, readable: false)] : []
       childFields.append((role.string, paths))
     }

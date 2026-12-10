@@ -1130,6 +1130,7 @@ private final class ResearchFixture {
   enum Fault {
     case none, wrongMenu, lateUnbound, lateWorker, unreadableMark, unreadablePath, collision, alreadyChecked
     case draft, secondWindow, staleClosed, staleReopen, changedRows, lateRead, cancelFailure, lateReappearance, takeover
+    case refusalWhileQueued, lateBound, neverAppears, siblingCheckedDuringDiscovery, unreadableValue, conflictingValue
   }
 
   let fault: Fault
@@ -1147,6 +1148,9 @@ private final class ResearchFixture {
   var observed = DispatchSemaphore(value: 0)
   var firstReturned = DispatchSemaphore(value: 0)
   var observerSawBlockedPress = false
+  var refusedQueuedWorker = false
+  var reportedBeforeDrain = false
+  var siblingChecked = false
   private let queue = DispatchQueue(label: "round1-fixture")
 
   init(_ fault: Fault = .none) { self.fault = fault }
@@ -1156,9 +1160,19 @@ private final class ResearchFixture {
     do {
       try runRound1(Round1Access(visible: visible, inventory: inventory, prepare: prepare, perform: perform),
         target: folder("/fixture/scope/root/subdirectory"), now: { self.time }, tick: tick, enqueue: enqueue,
-        emit: { self.events.append($0) })
+        emit: record)
     } catch { failure = error as? Round1Failure ?? .inventory }
     return foregroundResearchResult(failure)
+  }
+
+  private func record(_ event: [String: Any]) {
+    if fault == .refusalWhileQueued && event["event"] as? String == "research_failure" && !queued.isEmpty {
+      reportedBeforeDrain = true
+      // Model a reporting callback yielding to the first queued worker.
+      let job = queued.removeFirst()
+      queue.sync(execute: job)
+    }
+    events.append(event)
   }
 
   private func enqueue(_ job: @escaping () -> Void) {
@@ -1169,7 +1183,7 @@ private final class ResearchFixture {
         self.firstReturned.signal()
       })
       expect(ready.wait(timeout: .now() + 2) == .success, "open worker never entered test barrier")
-    } else if fault == .lateWorker && (fenceCount == 1 || !queued.isEmpty) {
+    } else if (fault == .lateWorker || fault == .refusalWhileQueued) && (fenceCount == 1 || !queued.isEmpty) {
       queued.append(job)
     } else {
       queue.sync(execute: job)
@@ -1178,15 +1192,20 @@ private final class ResearchFixture {
 
   private func tick() {
     time += 0.05
-    if time >= 4.15 && !queued.isEmpty {
+    if (time >= 4.15 || fault == .refusalWhileQueued) && !queued.isEmpty {
       let job = queued.removeFirst()
       queue.sync(execute: job)
     }
     if fault == .lateUnbound && time >= 4.15 && actions == ["open"] { menu = 999 }
+    if fault == .lateBound && time >= 5.20 && actions == ["open"] { menu = 1 }
     if fault == .lateReappearance && isDelayed && time >= 0.25 { menu = 1 }
   }
 
   private func visible(_ deadline: TimeInterval) throws -> Int? {
+    if fault == .refusalWhileQueued && !refusedQueuedWorker && fenceCount == 1 && queued.count == 1 {
+      refusedQueuedWorker = true
+      throw Round1Failure.ownership
+    }
     if fault == .takeover && !actions.isEmpty { throw FocusSessionFailure() }
     if fault == .none && actions == ["open"], menu == 1, !observerSawBlockedPress {
       observerSawBlockedPress = true
@@ -1214,20 +1233,42 @@ private final class ResearchFixture {
         "an unreadable required mark or path must not produce a proof")
       throw Failure("PRIVATE_FREE_TEXT")
     }
+    return try catalogue(menu, stage: stage)
+  }
+
+  private func catalogue(_ menu: Int?, stage: Round1Stage) throws -> [FolderRow<Int>] {
     let marked = fault == .alreadyChecked || (checked && !(stage == .closed && fault == .staleClosed)
       && !(stage == .secondOpen && fault == .staleReopen))
     let path = fault == .changedRows && stage == .closed ? "/fixture/different" : root.path
     var rows = [row((menu ?? 8) * 10 + 3, path, checked: marked)]
     if fault == .collision { rows.append(row(9, "/else/root")) }
+    if fault == .siblingCheckedDuringDiscovery {
+      rows.append(row(9, "/else/sibling", checked: siblingChecked))
+    }
+    if fault == .unreadableValue || fault == .conflictingValue {
+      typealias Field = ForegroundFoldersResearch.Field
+      let value = fault == .unreadableValue
+        ? Field(value: nil, readable: false) : Field(value: "/fixture/conflicting", readable: true)
+      let evidence = ForegroundFoldersResearch.Evidence(role: "AXMenuItem", subrole: nil,
+        fields: ["title": Field(value: root.path, readable: true), "value": value], children: [],
+        checked: marked, classification: "folder")
+      guard let proved = evidence.proof(id: rows[0].id, resolve: CanonicalFolder.init(resolvedPath:)) else {
+        throw Round1Failure.inventory
+      }
+      rows[0] = proved
+    }
     return rows
   }
 
   private func prepare(_ action: Round1Action<Int>, _ deadline: TimeInterval) throws -> Int {
-    func draftBoundary(selection: Bool) throws {
+    func discover(selection: Bool) -> ComposerInventory<Int> {
       let input = ComposerInput(element: 1, isTextArea: true, editable: true, value: "", label: "Assign a task")
       let search = ComposerInput(element: 2, isTextArea: false, editable: true, value: "", label: "Search")
       let label = ComposerInput(element: 3, isTextArea: false, editable: false, value: "not a draft", label: nil)
-      let inventory = existingInventory([input, search, label])
+      if selection && fault == .siblingCheckedDuringDiscovery { siblingChecked = true }
+      return existingInventory([input, search, label])
+    }
+    func draftBoundary(_ inventory: ComposerInventory<Int>, selection: Bool) throws {
       var windows = [10]
       try verifyRound1DraftBoundary(ChatHandle(window: 10, composer: 1), inventory: inventory, inputValue: { node in
         if selection && node == 2 {
@@ -1238,11 +1279,12 @@ private final class ResearchFixture {
       }, windows: { windows })
     }
     switch action {
-    case .open: try draftBoundary(selection: false); return 42
-    case .select(let menu, let row, _):
-      try draftBoundary(selection: true)
+    case .open: try draftBoundary(discover(selection: false), selection: false); return 42
+    case .select(let menu, let row, let identities):
       guard self.menu == menu else { throw Round1Failure.ownership }
-      return row.id
+      return try prepareRound1Selection(row, identities: identities, target: folder(root.path + "/subdirectory"),
+        discover: { discover(selection: true) }, readBaseline: { try catalogue(menu, stage: .beforeSelection) },
+        verifyDraft: { try draftBoundary($0, selection: true) })
     case .cancel(let menu):
       guard self.menu == menu else { throw Round1Failure.ownership }
       return menu
@@ -1254,7 +1296,7 @@ private final class ResearchFixture {
     case .open:
       expect(target == 42, "opened a control other than the pinned Folders chip")
       actions.append("open")
-      if fault == .lateUnbound { return .cannotComplete }
+      if fault == .lateUnbound || fault == .lateBound || fault == .neverAppears { return .cannotComplete }
       menu = fault == .wrongMenu ? 999 : checked ? 2 : 1
       if fault == .none && actions == ["open"] {
         ready.signal()
@@ -1284,6 +1326,7 @@ private func foregroundResearchWitnesses() throws {
     && good.observerSawBlockedPress && good.actions == ["open", "select", "open", "cancel"] && good.menu == nil
     && good.reads == [.firstOpen, .beforeSelection, .closed, .secondOpen],
     "blocked uncertain press requires independent observation and both independent catalogue reads")
+  try foregroundResearchQAReplays()
 
   for fault: ResearchFixture.Fault in [.wrongMenu, .lateUnbound, .lateWorker, .unreadableMark, .unreadablePath,
     .collision, .alreadyChecked, .draft, .secondWindow, .lateRead, .takeover] {
@@ -1314,6 +1357,45 @@ private func foregroundResearchWitnesses() throws {
         "failed cancel or late menu appearance needs explicit cleanup disposition")
     }
   }
+}
+
+private func foregroundResearchQAReplays() throws {
+  let refused = ResearchFixture(.refusalWhileQueued)
+  let refusedResult = refused.run()
+  expect(refused.refusedQueuedWorker && !refused.reportedBeforeDrain && refused.queued.isEmpty
+    && refused.actions.isEmpty && refusedResult["reason"] as? String == "CLEANUP_UNCONFIRMED",
+    "a transient ownership refusal must fence and drain the queued AXPress before reporting")
+
+  let delayed = ResearchFixture(.lateBound)
+  let delayedResult = delayed.run()
+  expect(delayed.time >= 5.20 && delayed.actions == ["open", "cancel"] && delayed.menu == nil
+    && delayedResult["status"] as? String == "UNSUPPORTED",
+    "cleanup must observe and cancel a bound menu first appearing at 5.20s without retrying AXPress")
+  let unresolved = ResearchFixture(.neverAppears)
+  let unresolvedResult = unresolved.run()
+  expect(unresolved.time >= 8 && unresolved.actions == ["open"]
+    && unresolvedResult["reason"] as? String == "CLEANUP_UNCONFIRMED"
+    && unresolvedResult["cleanup"] as? String == "unconfirmed",
+    "a full cleanup observation with an unwitnessed remote effect must not claim a clean exit")
+
+  let sibling = ResearchFixture(.siblingCheckedDuringDiscovery)
+  let siblingResult = sibling.run()
+  expect(sibling.siblingChecked && siblingResult["reason"] as? String == "READBACK_MISMATCH"
+    && sibling.actions == ["open", "cancel"],
+    "a sibling checked during discovery must be found before any row selection")
+
+  for fault: ResearchFixture.Fault in [.unreadableValue, .conflictingValue] {
+    let model = ResearchFixture(fault)
+    let result = model.run()
+    expect(result["status"] as? String == "UNSUPPORTED" && model.actions == ["open", "cancel"],
+      "both a conflicting AXValue path and an unreadable AXValue must refuse selection")
+  }
+  typealias Field = ForegroundFoldersResearch.Field
+  let absent = ForegroundFoldersResearch.Evidence(role: "AXMenuItem", subrole: nil,
+    fields: ["title": Field(value: "/fixture/approved", readable: true), "value": Field(value: nil, readable: true)],
+    children: [], checked: false, classification: "folder")
+  expect(absent.proof(id: 1, resolve: CanonicalFolder.init(resolvedPath:))?.identity == .approved(folder("/fixture/approved")),
+    "absent or unsupported AXValue must not be confused with an unreadable possible path")
 }
 
 private func foregroundResearchFenceWitness() {

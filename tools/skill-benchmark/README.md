@@ -4,10 +4,10 @@ Empirical, evidence-based benchmarking toolkit for Grimoire skills. Measures **t
 
 ## Architecture (Data vs. Runner Decoupled)
 
-- `benchmark.py`: Zero-LLM offline CLI (`audit`, `audit-specialists`, `validate-suite`, `report`) with exact BPE token counting (`tiktoken` `o200k_base` + `cl100k_base`, regex fallback if absent), frontmatter/reference/cross-link/`teamAgents` validation, and portability leakage checks.
-- `eval_workflow.py` + `workflow.json`: Parameterized `run_workflow` script executing:
+- `benchmark.py`: Zero-LLM offline CLI (`audit`, `audit-specialists`, `validate-suite`, `report`) with BPE token counting (`tiktoken` `o200k_base` + `cl100k_base`), frontmatter/reference/cross-link/`teamAgents` validation, and portability checks. Uncapped suite audits can use a labeled regex estimate; specialist token caps require exact counts.
+- `eval_workflow.py` + `workflow.json`: Portable Python 3.9+ CLI and argument manifest for:
   - **Experiment A (Zero-Skill Shorthand Recall)**: Probes which technical shorthands models already recall cold from weights (safe to compress) vs. which require inline glosses.
-  - **Experiment B (Blinded Multi-Arm Compliance)**: Runs isolated tool-disabled agents across configurable arms (`no_skill`, `git_full`, `git_skill_only`, `worktree_full`, `worktree_skill_only`), anonymizes/shuffles outputs, and grades them via independent blinded evaluators.
+  - **Experiment B (Blinded Multi-Arm Compliance)**: Runs isolated tool-disabled agents across configurable arms (`no_skill`; `git_*` and `worktree_*` in `full`, `skill_only`, and `reminder` modes), anonymizes/shuffles outputs, and grades them via independent blinded evaluators.
 - `suites/*.json`: Declarative benchmark suites (`schema_version: 1`). Add new skills by adding a suite JSON—no runner code edits required.
 
 ## Quickstart
@@ -31,6 +31,16 @@ uv run --with tiktoken python3 tools/skill-benchmark/benchmark.py audit-speciali
 
 Optional flags: `--forbid-regex <pattern>` (repeatable), `--forbid-file <path>` (custom denylist kept outside git), `--json <out.json>`, and for `audit-specialists`, `--max-role-reminder-tokens <N>` / `--max-total-tokens <N>`. Exits non-zero if any hygiene, `teamAgents`, or cross-link check fails.
 
+Specialist audits with Pi sentinels also require Node.js with native TypeScript
+stripping. The audit loads the checkout's [Pi extensions](../../pi-extensions/)
+to exercise their hooks; only audit trusted checkouts. Local deploy/check uses exact
+`tiktoken` from the current Python or an offline `uv` environment with
+`tiktoken` cached. To run the benchmark unit tests in that environment:
+
+```bash
+uv run --offline --no-project --with tiktoken python -m unittest discover -s tools/skill-benchmark
+```
+
 ### Available Declarative Suites (`tools/skill-benchmark/suites/`)
 
 - `engineering-four-skills.json`: `first-principles-axiomatic-design`, `proof-guided-implementation`, `xunit-test-patterns`, `verification-harness-design`
@@ -39,34 +49,86 @@ Optional flags: `--forbid-regex <pattern>` (repeatable), `--forbid-file <path>` 
 - `workgraph-skills.json`: `workgraph-plan`, `workgraph-execute`
 - `platform-domain-skills.json`: `apple-workflow`, `boltffi`, `loro`
 
-### 2. Run Empirical Recall & Blinded A/B Evaluation (`run_workflow`)
+### 2. Run Empirical Recall & Blinded A/B Evaluation
 
-Invoke `run_workflow` with `ScriptPath` pointing to `tools/skill-benchmark/eval_workflow.py` and `Args`:
+The runner is stdlib-only. Pass arguments directly, or put the same settings in
+`--config FILE` or `--args-json OBJECT`. Explicit flags replace whole config
+keys, including lists and aliases. The repository is relative to the caller;
+suite and output paths are relative to the repository unless absolute. Both
+experiments run by default. Select `--experiment B` for a compliance-only run,
+and repeat `--skill` to limit it to suite scenario IDs.
+
+```bash
+: "${OPENAI_BASE_URL:?Set an approved versioned API root}"
+: "${CANDIDATE_MODEL:?Set the exact candidate model ID}"
+: "${GRADER_MODEL:?Set the exact grader model ID}"
+python3 tools/skill-benchmark/eval_workflow.py --repo . \
+  --suite tools/skill-benchmark/suites/engineering-four-skills.json \
+  --output tools/skill-benchmark/results/example.json --baseline-ref HEAD~1 \
+  --model-alias "candidate=openai_http:$CANDIDATE_MODEL" \
+  --grader-model "openai_http:$GRADER_MODEL" --shorthand-model candidate \
+  --arm '{"name":"cold","mode":"no_skill","model":"candidate"}' \
+  --arm '{"name":"baseline","mode":"git_full","model":"candidate"}' \
+  --arm '{"name":"worktree","mode":"worktree_full","model":"candidate"}'
+```
+
+Equivalent config structure (replace the example model IDs with your approved IDs):
 
 ```json
 {
+  "repo": ".",
   "suite": "tools/skill-benchmark/suites/engineering-four-skills.json",
-  "experiments": ["A", "B"],
+  "output": "tools/skill-benchmark/results/example.json",
   "baseline_ref": "HEAD~1",
-  "shorthand_models": ["flash", "inherit"],
+  "model_alias": {"candidate": "openai_http:example-candidate"},
+  "grader_model": "openai_http:example-grader",
+  "shorthand_models": ["candidate"],
   "arms": [
-    { "name": "no_skill_flash", "mode": "no_skill", "model": "flash" },
-    { "name": "baseline_full_flash", "mode": "git_full", "git_ref": "HEAD~1", "model": "flash" },
-    { "name": "candidate_full_flash", "mode": "worktree_full", "model": "flash" },
-    { "name": "candidate_skill_only_flash", "mode": "worktree_skill_only", "model": "flash" }
-  ],
-  "grader_model": "inherit",
-  "seed": 20261207
+    {"name": "cold", "mode": "no_skill", "model": "candidate"},
+    {"name": "baseline", "mode": "git_full", "model": "candidate"},
+    {"name": "worktree", "mode": "worktree_full", "model": "candidate"}
+  ]
 }
 ```
 
-Results default to `tools/skill-benchmark/results/` (gitignored) with `schema_version: 1`.
+Run with `python3 tools/skill-benchmark/eval_workflow.py --config FILE`.
+See `--help` and [workflow.json](workflow.json) for options.
+
+**Backends.** Select explicitly with `backend:id` or a configured alias.
+
+- `openai_http` uses Chat Completions with no tools, redirects, or ambient proxy.
+  Supply the versioned API root via `--base-url` or `OPENAI_BASE_URL` and, if
+  required, set `OPENAI_API_KEY`. The endpoint must support strict JSON Schema
+  for structured replies. There is no fallback to JSON mode or prose grading.
+- `pi` uses a POSIX Pi executable and a clean, explicit OpenAI-compatible
+  streaming provider profile at the same versioned API root. It passes no-tools,
+  no-context-files, no-skills, no-extensions, no-MCP, no-template and no-session
+  flags. Before any live requests, a loopback dummy provider must observe the
+  exact model, zero tools, and just the expected system and user messages.
+  Pi receives structured output schemas in the prompt; the same strict local
+  validator applies. Endpoints requiring real credentials need `OPENAI_API_KEY`;
+  use `openai_http` for endpoints that reject Pi's placeholder bearer.
+- `codex` is refused before live requests: read-only sandboxing and ignored
+  user configuration do not prove a zero-tool launch. The runner never silently
+  substitutes another backend.
+
+**Isolation and failure semantics.** The runner freezes prompts and resolves Git
+refs to commits before dispatch. Git source files come from the explicit repo
+and from `baseline_files` when present; worktree arms use `files`. Full arms
+use all files, skill-only arms use the first, and specialist reminder arms use
+only the ordered single-line `roleReminder` fields. Each attempt uses an empty
+working directory outside the repository. Graders receive anonymous answers and
+just the relevant rubric or gold definitions, not arm/model labels. A single
+worker cap covers all roles. Per-call wall deadlines include retries (at most
+two, for explicit transient statuses only). Invalid inputs exit 2; failed runs
+exit 1 and leave prior output unchanged; a fully validated v1 artifact exits 0.
 
 ### 3. Render a Markdown Report from Saved Results
 
 ```bash
 python3 tools/skill-benchmark/benchmark.py report \
-  --input tools/skill-benchmark/results/<eval_file>.json
+  --input tools/skill-benchmark/results/example.json \
+  --output tools/skill-benchmark/results/example.md
 ```
 
 ## Adding a New Skill Suite

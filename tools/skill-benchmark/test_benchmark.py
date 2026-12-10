@@ -3,22 +3,100 @@
 
 from __future__ import annotations
 
+import hashlib
+import importlib.util
+import io
 import json
+import os
 import subprocess
+import threading
+import time
+import urllib.request
 import sys
 import tempfile
 import unittest
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
+
 
 BENCHMARK_PY = Path(__file__).resolve().parent / "benchmark.py"
+EVAL_WORKFLOW_PY = BENCHMARK_PY.with_name("eval_workflow.py")
+PM_GUARD = BENCHMARK_PY.parents[2] / "pi-extensions" / "pm-no-file-guard.ts"
+PLAIN_LANGUAGE_REWRITE = PM_GUARD.with_name("plain-language-rewrite.ts")
+REASONING_DEDUPE = PM_GUARD.with_name("openai-reasoning-dedupe.ts")
+PM_MARKER = "<!-- intent-guard:pm-no-file-access -->"
+SPECIALIST_SUITE = BENCHMARK_PY.parent / "suites" / "specialist-workflow-v2.json"
 
 
-def run_cli(*args: str) -> subprocess.CompletedProcess[str]:
+def load_workflow():
+    # Deploy tests also load this file via runpy, without the benchmark dir on sys.path.
+    spec = importlib.util.spec_from_file_location("_benchmark_eval_workflow", EVAL_WORKFLOW_PY)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+workflow = load_workflow()
+CORE_IDS = (
+    "product-manager", "spec-writer", "implementor", "qa-reviewer",
+    "test-runner", "desktop-operator", "sherlock", "scout",
+)
+
+
+def run_cli(*args: str, env=None) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(BENCHMARK_PY), *args],
         capture_output=True,
         text=True,
+        env=env,
     )
+
+
+def probe_pi_extension(filename: str, source: str) -> subprocess.CompletedProcess[str]:
+    with tempfile.TemporaryDirectory() as td:
+        (Path(td) / filename).write_text(source, encoding="utf-8")
+        return subprocess.run(
+            ["node", "--experimental-strip-types", str(BENCHMARK_PY.with_name("probe-pi-guards.mjs")), td],
+            input="[]", capture_output=True, text=True, timeout=10,
+        )
+
+
+def install_http_tripwire(root: Path) -> dict[str, str]:
+    (root / "sitecustomize.py").write_text("""\
+from pathlib import Path
+try:
+    import requests
+except ImportError:
+    pass
+else:
+    root = Path(__file__).parent
+    (root / "tripwire-ready").touch()
+    def fail_on_http(*args, **kwargs):
+        (root / "http-attempted").touch()
+        raise AssertionError("HTTP attempted by offline audit")
+    requests.get = fail_on_http
+""", encoding="utf-8")
+    env = os.environ.copy()
+    env["PYTHONPATH"] = os.pathsep.join(filter(None, (str(root), env.get("PYTHONPATH"))))
+    return env
+
+
+SCOUT_MARKER = "<!-- intent-guard:scout-readonly -->"
+SCOUT_GUARD = f'''
+function detect(text: string) {{
+  return text.includes("{SCOUT_MARKER}");
+}}
+export default function guard(pi: any) {{
+  let active = false;
+  pi.on("before_agent_start", (event: any) => {{ active = detect(event.prompt); }});
+  pi.on("tool_call", (event: any) => {{
+    if (active && event.toolName === "edit") return {{ block: true }};
+  }});
+}}
+'''
 
 
 class TestSpecialistsAudit(unittest.TestCase):
@@ -27,6 +105,208 @@ class TestSpecialistsAudit(unittest.TestCase):
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(content, encoding="utf-8")
         return p
+
+    def _make_core_eight(self, repo: Path, *, per_file: int, total: int) -> Path:
+        header = '---\nname: "Role"\ndescription: "Fixture"\n---\n'
+        for role, size in zip(CORE_IDS, [per_file] + [(total - per_file) // 7] * 7):
+            padding = size - len(header)
+            path = self._write(repo, f"specialists/{role}.md", header)
+            # Two-byte UTF-8 characters keep character counts below the byte cap.
+            path.write_bytes(path.read_bytes() + ("é" * (padding // 2) + "x" * (padding % 2)).encode())
+        scout = repo / "specialists/scout.md"
+        scout.write_bytes(scout.read_bytes() + b"x" * ((total - per_file) % 7))
+        self._write(repo, "specialists/other.md", header + "x" * 24_000)
+        return repo / "specialists/product-manager.md"
+
+    def test_core_byte_budgets_pass_at_inclusive_limits(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            self._make_core_eight(repo, per_file=4200, total=23000)
+            proc = run_cli("audit-specialists", "--repo", td)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertIn("23000/23000 B", proc.stdout)
+
+    def test_core_per_file_budget_rejects_one_extra_byte(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            pm = self._make_core_eight(repo, per_file=4200, total=20000)
+            pm.write_bytes(pm.read_bytes() + b"x")
+            proc = run_cli("audit-specialists", "--repo", td)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+            self.assertIn("specialists/product-manager.md: 4201 B", proc.stdout)
+
+    def test_core_total_budget_rejects_growth_even_with_each_file_under_cap(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            self._make_core_eight(Path(td), per_file=4100, total=23001)
+            proc = run_cli("audit-specialists", "--repo", td)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+            self.assertIn("core specialist total: 23001 B", proc.stdout)
+
+    def test_core_byte_budget_flags_allow_explicit_limits(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            self._make_core_eight(Path(td), per_file=4201, total=23001)
+            proc = run_cli(
+                "audit-specialists", "--repo", td,
+                "--max-core-specialist-bytes", "4201",
+                "--max-core-specialists-total-bytes", "23001",
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertIn("23001/23001 B", proc.stdout)
+
+    def test_sentinel_parity_accepts_a_real_guard_match(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            self._write(repo, "specialists/scout.md",
+                        '---\nname: Scout\ndescription: Mapper\n---\n<!-- intent-guard:scout-readonly -->\n')
+            self._write(repo, "pi-extensions/role-guard.ts", SCOUT_GUARD)
+            proc = run_cli("audit-specialists", "--repo", td)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertIn("Pi guard sentinel parity: 1/1", proc.stdout)
+
+    def test_sentinel_parity_rejects_a_disconnected_tool_call_hook(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            self._write(repo, "specialists/scout.md",
+                        f"---\nname: Scout\ndescription: Mapper\n---\n{SCOUT_MARKER}\n")
+            self._write(repo, "pi-extensions/role-guard.ts",
+                        SCOUT_GUARD.replace('pi.on("tool_call"', 'if (false) pi.on("tool_call"'))
+            proc = run_cli("audit-specialists", "--repo", td)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+            self.assertIn("unhandled Pi guard sentinel", proc.stdout)
+
+    def run_pm_guard_audit(self, guard: str) -> subprocess.CompletedProcess[str]:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            self._write(repo, "specialists/product-manager.md",
+                        f"---\nname: Product Manager\ndescription: Coordinator\n---\n{PM_MARKER}\n")
+            self._write(repo, "pi-extensions/pm-no-file-guard.ts", guard)
+            return run_cli("audit-specialists", "--repo", td)
+
+    def test_pm_guard_passes_active_dispatch_and_mcp_probes(self) -> None:
+        proc = self.run_pm_guard_audit(PM_GUARD.read_text(encoding="utf-8"))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("Pi guard sentinel parity: 1/1", proc.stdout)
+
+    def test_pm_guard_probe_rejects_weakened_policy(self) -> None:
+        guard = PM_GUARD.read_text(encoding="utf-8")
+        mutations = (
+            ('  "mcp",\n', "", "native mcp expected blocked"),
+            (', "mcp__"', "", "native mcp__magpie__meta_skill__load expected blocked"),
+            ("teamAgents.includes(specialist)", "true", "delegate developer expected blocked"),
+        )
+        for original, substitute, failure in mutations:
+            with self.subTest(failure=failure):
+                self.assertEqual(guard.count(original), 1)
+                proc = self.run_pm_guard_audit(guard.replace(original, substitute, 1))
+                self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+                self.assertIn("Pi guard runtime probe failed", proc.stdout)
+                self.assertIn(failure, proc.stdout)
+
+    def test_plain_language_probe_checks_both_hooks_and_noops(self) -> None:
+        proc = probe_pi_extension(PLAIN_LANGUAGE_REWRITE.name, PLAIN_LANGUAGE_REWRITE.read_text(encoding="utf-8"))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertEqual(json.loads(proc.stdout), [])
+
+    def test_plain_language_probe_rejects_an_unscoped_rewrite(self) -> None:
+        source = PLAIN_LANGUAGE_REWRITE.read_text(encoding="utf-8")
+        selector = "    if (line !== HEADING) continue;\n"
+        self.assertEqual(source.count(selector), 1)
+        proc = probe_pi_extension(PLAIN_LANGUAGE_REWRITE.name, source.replace(selector, "", 1))
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn("input: unrelated prose", proc.stderr)
+
+    def test_reasoning_dedupe_probe_checks_stream_boundaries(self) -> None:
+        proc = probe_pi_extension(REASONING_DEDUPE.name, REASONING_DEDUPE.read_text(encoding="utf-8"))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertEqual(json.loads(proc.stdout), [])
+
+    def test_declared_sentinel_requires_a_working_node_runtime(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            self._write(repo, "specialists/scout.md",
+                        f"---\nname: Scout\ndescription: Mapper\n---\n{SCOUT_MARKER}\n")
+            self._write(repo, "pi-extensions/role-guard.ts", SCOUT_GUARD)
+            proc = subprocess.run(
+                [sys.executable, str(BENCHMARK_PY), "audit-specialists", "--repo", td],
+                capture_output=True, text=True, env={**os.environ, "PATH": td},
+            )
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+            self.assertIn("Pi guard runtime probe failed", proc.stdout)
+
+    def test_role_reminder_gate_uses_exact_o200k_count(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            reminder = " ".join(["ResourceBoundaryInvariant"] * 40)
+            self._write(Path(td), "specialists/scout.md",
+                        f'---\nname: Scout\ndescription: Mapper\nroleReminder: "{reminder}"\n---\n')
+            proc = run_cli("audit-specialists", "--repo", td, "--max-role-reminder-tokens", "80")
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+            self.assertIn("roleReminder (120 tok) exceeds max roleReminder tokens (80)", proc.stdout)
+
+    def test_cold_encoding_cache_fails_before_any_http(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._write(root, "specialists/scout.md", "---\nname: Scout\ndescription: Mapper\n---\n")
+            env = install_http_tripwire(root)
+            cold_cache = root / "encoding-cache"
+            cold_cache.mkdir()
+            env["TIKTOKEN_CACHE_DIR"] = str(cold_cache)
+            proc = run_cli("audit-specialists", "--repo", td, "--max-role-reminder-tokens", "80", env=env)
+            self.assertTrue((root / "tripwire-ready").is_file())
+            self.assertFalse((root / "http-attempted").exists(), proc.stdout + proc.stderr)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+            self.assertIn("tiktoken encoding cache", proc.stdout)
+            self.assertIn("TIKTOKEN_CACHE_DIR", proc.stdout)
+
+    def test_warm_encoding_cache_passes_without_http(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._write(root, "specialists/scout.md", "---\nname: Scout\ndescription: Mapper\n---\n")
+            proc = run_cli("audit-specialists", "--repo", td, "--max-role-reminder-tokens", "80",
+                           env=install_http_tripwire(root))
+            self.assertTrue((root / "tripwire-ready").is_file())
+            self.assertFalse((root / "http-attempted").exists(), proc.stdout + proc.stderr)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertIn("Tokenizer: tiktoken", proc.stdout)
+
+    def test_corrupt_encoding_cache_is_not_deleted_or_refetched(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._write(root, "specialists/scout.md", "---\nname: Scout\ndescription: Mapper\n---\n")
+            url = "https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken"
+            key = hashlib.sha1(url.encode(), usedforsecurity=False).hexdigest()
+            cached = self._write(root, f"encoding-cache/{key}", "corrupt")
+            env = install_http_tripwire(root)
+            env["TIKTOKEN_CACHE_DIR"] = str(cached.parent)
+            proc = run_cli("audit-specialists", "--repo", td, env=env)
+            self.assertTrue((root / "tripwire-ready").is_file())
+            self.assertFalse((root / "http-attempted").exists(), proc.stdout + proc.stderr)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+            self.assertIn("tiktoken encoding cache has invalid data for o200k_base", proc.stdout)
+            self.assertEqual(cached.read_text(), "corrupt")
+
+    def test_capped_audit_refuses_to_fall_back_without_tiktoken(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            self._write(Path(td), "specialists/scout.md", "---\nname: Scout\ndescription: Mapper\n---\n")
+            env = {key: value for key, value in os.environ.items() if key != "PYTHONPATH"}
+            proc = subprocess.run(
+                [sys.executable, "-S", str(BENCHMARK_PY), "audit-specialists", "--repo", td],
+                capture_output=True, text=True, env=env,
+            )
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+            self.assertIn("requires exact tiktoken", proc.stdout)
+
+    def test_sentinel_parity_rejects_an_unhandled_declaration(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            self._write(repo, "specialists/scout.md",
+                        '---\nname: Scout\ndescription: Mapper\n---\n<!-- intent-guard:not-implemented -->\n')
+            self._write(repo, "pi-extensions/role-guard.ts",
+                        'const UNUSED = "<!-- intent-guard:not-implemented -->";\n'
+                        '// return text.includes("<!-- intent-guard:not-implemented -->");\n')
+            proc = run_cli("audit-specialists", "--repo", td)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+            self.assertIn("specialists/scout.md:5: unhandled Pi guard sentinel", proc.stdout)
+            self.assertIn("intent-guard:not-implemented", proc.stdout)
 
     def test_clean_specialists_pass_and_emit_json_tokens(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -222,6 +502,18 @@ class TestSpecialistsAudit(unittest.TestCase):
             self.assertGreater(payload["totals"]["o200k_old"], 0)
             self.assertGreater(payload["totals"]["role_reminder_o200k_old"], 0)
 
+    def test_workflow_suite_covers_twelve_scenarios(self) -> None:
+        suite = json.loads(SPECIALIST_SUITE.read_text(encoding="utf-8"))
+        self.assertEqual(suite["skills"].keys(), suite["scenarios"].keys())
+        self.assertEqual(len(suite["scenarios"]), 12)
+        self.assertEqual(sum(len(s["rubric"]) for s in suite["scenarios"].values()), 47)
+        self.assertLessEqual({
+            "s9_language_override_and_universal_scenario_codename",
+            "s10_pm_refuses_undeclared_file_self_approval",
+            "s11_same_goal_failure_family_breaker_to_sherlock",
+            "s12_internal_tech_decision_no_principal_interrupt",
+        }, suite["scenarios"].keys())
+
     def test_specialist_suite_validate_and_audit(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             repo = Path(td)
@@ -284,6 +576,515 @@ class TestSpecialistsAudit(unittest.TestCase):
             self.assertIn("HYGIENE_AUDIT: FAIL", aud_bad.stdout)
             self.assertIn("foo.sh", aud_bad.stdout)
             self.assertIn("/Users/alice/", aud_bad.stdout)
+
+
+class TestPortableWorkflow(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.repo = self.root / "repo"
+        self.repo.mkdir()
+        self.output = self.repo / "out.json"
+        self.output.write_bytes(b"prior output")
+        self.suite = {
+            "name": "fixture",
+            "target_kind": "specialist",
+            "skills": {"small_fix": {"files": ["current.md", "extra.md"],
+                                    "baseline_files": ["old.md", "extra.md"]}},
+            "scenarios": {"small_fix": {"prompt": "Route a small fix.",
+                                        "rubric": [{"id": "c1", "description": "First"},
+                                                   {"id": "c2", "description": "Second"}]}},
+            "shorthands": [{"id": "term", "question": "Define it.", "gold": "Gold sentinel."}],
+        }
+        self.write_suite()
+        self.config = {"repo": str(self.repo), "suite": "suite.json", "output": "out.json",
+                       "experiments": ["B"], "grader_model": "fake:grader",
+                       "arms": [{"name": "none", "mode": "no_skill", "model": "fake:candidate"}]}
+
+    def write_suite(self):
+        (self.repo / "suite.json").write_text(json.dumps(self.suite), encoding="utf-8")
+
+    def run_workflow(self, backend):
+        return workflow.run(self.config, backends={"fake": backend})
+
+    def git(self, *args, **kwargs):
+        return subprocess.check_output(
+            ["git", "-C", str(self.repo), "-c", "user.name=Fixture",
+             "-c", "user.email=fixture@example.invalid", *args], text=True, **kwargs
+        ).strip()
+
+    def profiles(self, old='roleReminder: "Old rules."', current='roleReminder: "New rules."'):
+        (self.repo / "old.md").write_text(f"---\n{old}\n---\nold body\n", encoding="utf-8")
+        (self.repo / "extra.md").write_text(
+            "---\nroleReminder: 'Second role.'\n---\nprivate body\n", encoding="utf-8")
+        self.git("init", "-q")
+        self.git("add", "old.md", "extra.md")
+        commit = self.git("commit-tree", self.git("write-tree"), input="baseline\n")
+        self.git("update-ref", "HEAD", commit)
+        (self.repo / "old.md").unlink()
+        (self.repo / "current.md").write_text(f"---\n{current}\n---\nnew body\n", encoding="utf-8")
+        return commit
+
+    def arm(self, mode, name=None):
+        return {"name": name or mode, "mode": mode, "model": "fake:candidate"}
+
+    def scripted(self, prompt, *, model, schema, role, timeout_s, cwd):
+        self.assertEqual(list(cwd.iterdir()), [])
+        self.assertNotIn(self.repo.resolve(), cwd.parents)
+        if schema is None:
+            return prompt
+        data = json.loads(prompt.split("\nDATA:\n", 1)[1]) if model == "grader" else None
+        if "results" in schema["properties"]:
+            return json.dumps({"results": [
+                {"response_id": key, "checks": [
+                    {"criterion": cid, "status": "PASS", "evidence": "mock evidence"}
+                    for cid in ("c2", "c1")]}
+                for key in data["responses"]
+            ]})
+        if "grades" in schema["properties"]:
+            self.assertNotIn("fake:", prompt)
+            return json.dumps({"grades": [{"id": "term", "note": "mock note", "scores": {
+                key: "PASS" for key in data["answers"]
+            }}]})
+        self.assertNotIn("Gold sentinel.", prompt)
+        return '{"term":"mock definition"}'
+
+    def test_workflow_schema_exposes_all_cli_fields_and_arm_modes(self):
+        manifest = json.loads(EVAL_WORKFLOW_PY.with_name("workflow.json").read_text(encoding="utf-8"))
+        args = manifest["args"]
+        parser_fields = {a.dest for a in workflow.build_parser()._actions} - {"help", "config", "args_json"}
+        self.assertEqual(set(args["properties"]), parser_fields)
+        arm = args["properties"]["arms"]["items"]
+        modes = arm["properties"]["mode"]["enum"]
+        self.assertEqual(set(modes), set(workflow.ARM_MODES))
+        self.assertEqual(set(arm["required"]), {"name", "mode", "model"})
+        self.assertIn("git_reminder", modes)
+        self.assertIn("worktree_reminder", modes)
+        self.assertEqual(set(args["required"]), set(workflow.REQUIRED))
+        self.assertEqual({key: prop["default"] for key, prop in args["properties"].items()
+                          if "default" in prop}, workflow.DEFAULTS)
+
+    def test_duplicate_arm_names_abort_before_calls_and_preserve_output(self):
+        self.profiles()
+        self.config["arms"] = [self.arm("no_skill", "same"), self.arm("worktree_full", "same")]
+        spy = mock.Mock(spec=self.scripted, side_effect=self.scripted)
+        with self.assertRaisesRegex(ValueError, "duplicate.*same"):
+            self.run_workflow(spy)
+        spy.assert_not_called()
+        self.assertEqual(self.output.read_bytes(), b"prior output")
+
+    def test_seven_arms_only_expose_selected_source(self):
+        commit = self.profiles()
+        self.config["arms"] = [self.arm(mode) for mode in workflow.ARM_MODES]
+        result = self.run_workflow(self.scripted)
+        responses = result["experiment_b"]["raw_responses"]
+
+        def response(mode):
+            return responses[f"small_fix:{mode}"]
+
+        self.assertEqual(result["resolved_shas"], {"HEAD": commit})
+        self.assertNotIn("Old rules.", response("no_skill"))
+        self.assertIn("Old rules.\n\nSecond role.", response("git_reminder"))
+        self.assertIn("New rules.\n\nSecond role.", response("worktree_reminder"))
+        self.assertNotIn("old body", response("git_reminder"))
+        self.assertNotIn("new body", response("worktree_reminder"))
+        self.assertNotIn("private body", response("worktree_reminder"))
+        self.assertIn("old body", response("git_full"))
+        self.assertIn("new body", response("worktree_full"))
+        self.assertIn("private body", response("git_full"))
+        self.assertNotIn("private body", response("git_skill_only"))
+        self.assertNotIn("private body", response("worktree_skill_only"))
+
+    def test_blank_or_absent_role_reminder_aborts_even_before_experiment_a(self):
+        self.profiles(old="name: Scout\n---\nroleReminder: body text is not frontmatter",
+                      current='roleReminder: "   "')
+        self.config.update(experiments=["A", "B"], shorthand_models=["fake:candidate"])
+        for mode, path in [("git_reminder", "old.md"), ("worktree_reminder", "current.md")]:
+            with self.subTest(mode=mode):
+                self.config["arms"] = [self.arm(mode)]
+                spy = mock.Mock(spec=self.scripted, side_effect=self.scripted)
+                with self.assertRaisesRegex(ValueError, f"{mode}.*{path}.*roleReminder"):
+                    self.run_workflow(spy)
+                spy.assert_not_called()
+                self.assertEqual(self.output.read_bytes(), b"prior output")
+
+    def test_progress_heartbeat_uses_stderr_while_a_backend_is_running(self):
+        self.profiles()
+        self.config.update(experiments=["A", "B"], shorthand_models=["fake:candidate"])
+        heartbeat = threading.Event()
+
+        class ProgressBuffer(io.StringIO):
+            def write(self, line):
+                result = super().write(line)
+                if "[eval] Still running" in line:
+                    heartbeat.set()
+                return result
+
+        def backend(*args, **kwargs):
+            self.assertTrue(heartbeat.wait(2), "no heartbeat during the backend call")
+            return self.scripted(*args, **kwargs)
+
+        stdout, stderr = io.StringIO(), ProgressBuffer()
+        with (redirect_stdout(stdout), redirect_stderr(stderr),
+              mock.patch.object(workflow, "PROGRESS_INTERVAL_S", 0.01)):
+            artifact = self.run_workflow(backend)
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertEqual(json.loads(self.output.read_text(encoding="utf-8")), artifact)
+        self.assertIn("[eval] A:", stderr.getvalue())
+        self.assertIn("[eval] B:", stderr.getvalue())
+        self.assertIn("[eval] Still running", stderr.getvalue())
+
+    def test_blinded_grader_rejects_invalid_coverage_and_preserves_output(self):
+        cases = [
+            (["r1"], ["c1", "c1"], "criterion IDs.*duplicates=.*c1.*missing=.*c2"),
+            (["r1"], ["c1"], "criterion IDs.*missing=.*c2"),
+            (["r1"], ["c1", "c2", "extra"], "criterion IDs.*unexpected=.*extra"),
+            (["r1", "r1"], ["c1", "c2"], "response IDs.*duplicates=.*r1"),
+            ([], ["c1", "c2"], "response IDs.*missing=.*r1"),
+            (["nope"], ["c1", "c2"], "response IDs.*unexpected=.*nope"),
+        ]
+        for responses, criteria, error in cases:
+            with self.subTest(responses=responses, criteria=criteria):
+                def backend(prompt, *, schema, **kwargs):
+                    if schema is None:
+                        return "mock response"
+                    return json.dumps({"results": [{"response_id": rid, "checks": [
+                        {"criterion": cid, "status": "PASS", "evidence": "mock evidence"}
+                        for cid in criteria
+                    ]} for rid in responses]})
+                with self.assertRaisesRegex(ValueError, error):
+                    self.run_workflow(backend)
+                self.assertEqual(self.output.read_bytes(), b"prior output")
+
+    def test_both_experiments_publish_v1_consumable_by_report(self):
+        self.config.update(experiments=["A", "B"], shorthand_models=["first", "second"],
+                           model_alias={"first": "fake:candidate", "second": "fake:other"})
+        result = self.run_workflow(self.scripted)
+        self.assertEqual(result, json.loads(self.output.read_bytes()))
+        self.assertEqual(result["schema_version"], 1)
+        self.assertEqual(result["experiment_a"]["grades"], [
+            {"id": "term", "scores": {"first": "PASS", "second": "PASS"}, "note": "mock note"}
+        ])
+        grades = result["experiment_b"]["unblinded_grades"]
+        self.assertEqual([check["criterion"] for check in grades["small_fix"]["none"]], ["c2", "c1"])
+        proc = run_cli("report", "--input", str(self.output))
+        self.assertEqual(proc.returncode, 0, msg=proc.stdout + proc.stderr)
+        self.assertIn("Zero-Skill Shorthand Recall", proc.stdout)
+        self.assertIn("Blinded Behavioral Compliance", proc.stdout)
+
+
+    def test_cli_config_inline_and_flags_are_equivalent(self):
+        inline = json.dumps(self.config)
+        path = self.root / "config.json"
+        path.write_text(inline, encoding="utf-8")
+        config = workflow.cli_config(workflow.build_parser().parse_args(["--config", str(path)]))
+        direct = workflow.cli_config(workflow.build_parser().parse_args([
+            "--repo", str(self.repo), "--suite", "suite.json", "--output", "out.json",
+            "--grader-model", "fake:grader", "--experiment", "B", "--arm", json.dumps(self.config["arms"][0]),
+        ]))
+        self.assertEqual(config, direct)
+        flags = workflow.build_parser().parse_args(["--args-json", inline, "--arm",
+                                                  json.dumps(self.arm("no_skill", "replace"))])
+        self.assertEqual(workflow.cli_config(flags)["arms"], [self.arm("no_skill", "replace")])
+
+    def test_invalid_config_and_unsafe_paths_make_zero_calls(self):
+        outside = self.root / "outside.md"
+        outside.write_text("OUTSIDE_SENTINEL", encoding="utf-8")
+        (self.repo / "escape.md").symlink_to(outside)
+        spy = mock.Mock(spec=self.scripted, side_effect=self.scripted)
+        for rel in ("../outside.md", str(outside), "escape.md"):
+            with self.subTest(rel=rel):
+                self.suite["skills"]["small_fix"]["files"] = [rel]
+                self.write_suite()
+                self.config["arms"] = [self.arm("worktree_full")]
+                with self.assertRaisesRegex(ValueError, "unsafe repository path"):
+                    self.run_workflow(spy)
+        spy.assert_not_called()
+        self.assertEqual(self.output.read_bytes(), b"prior output")
+
+    def test_rejects_wrong_target_kind_and_unavailable_cli_before_other_models(self):
+        self.config["arms"] = [self.arm("worktree_reminder")]
+        del self.suite["target_kind"]
+        self.write_suite()
+        spy = mock.Mock(spec=self.scripted, side_effect=self.scripted)
+        with self.assertRaisesRegex(ValueError, "require a specialist suite"):
+            self.run_workflow(spy)
+        self.config["arms"][0].update(mode="no_skill", model="codex:unverified")
+        with self.assertRaisesRegex(ValueError, "no verified zero-tool"):
+            self.run_workflow(spy)
+        spy.assert_not_called()
+        self.assertEqual(self.output.read_bytes(), b"prior output")
+
+    def test_seeded_mapping_ignores_completion_order_and_caps_workers(self):
+        self.config.update(arms=[{**self.arm("no_skill", label), "model": f"fake:{label}"}
+                                 for label in ("first", "second", "third")], max_concurrency=2)
+
+        def replay(blocked_model):
+            released = threading.Event()
+            both_running = threading.Barrier(2)
+            lock = threading.Lock()
+            active, peak = 0, 0
+            cwd_seen, blind_prompts = [], []
+
+            def backend(prompt, *, model, schema, **kwargs):
+                nonlocal active, peak
+                with lock:
+                    active += 1
+                    peak = max(peak, active)
+                    cwd_seen.append(kwargs["cwd"])
+                try:
+                    if model in {"first", "second"}:
+                        both_running.wait(5)
+                    if model == blocked_model:
+                        self.assertTrue(released.wait(5), "second worker never ran")
+                    if schema is None:
+                        return f"answer-{model}"
+                    blind_prompts.append(prompt)
+                    return self.scripted(prompt, model=model, schema=schema, **kwargs)
+                finally:
+                    with lock:
+                        active -= 1
+                    if model in {"first", "second"} and model != blocked_model:
+                        released.set()
+
+            result = self.run_workflow(backend)["experiment_b"]
+            self.assertEqual(peak, 2)
+            self.assertEqual(len(set(cwd_seen)), 4)
+            self.assertTrue(all(not cwd.exists() for cwd in cwd_seen))
+            return result, blind_prompts
+
+        self.assertEqual(replay("first"), replay("second"))
+
+    def test_freezes_every_candidate_prompt_before_first_model_call(self):
+        self.profiles()
+        self.config.update(arms=[self.arm("no_skill"), self.arm("worktree_full")], max_concurrency=1)
+
+        def backend(prompt, *, schema, **kwargs):
+            if schema is None and "new body" not in prompt:
+                (self.repo / "current.md").write_text("LATE_WRITE", encoding="utf-8")
+            return self.scripted(prompt, schema=schema, **kwargs)
+
+        raw = self.run_workflow(backend)["experiment_b"]["raw_responses"]
+        self.assertIn("new body", raw["small_fix:worktree_full"])
+        self.assertNotIn("LATE_WRITE", raw["small_fix:worktree_full"])
+
+    def test_structured_output_rejects_duplicate_keys_tails_types_enums_and_extras(self):
+        valid = '{"results":[{"response_id":"r1","checks":[{"criterion":"c1","evidence":"ok","status":"PASS"}]}]}'
+        cases = [
+            ('{"results":[],"results":[]}', "duplicate JSON key"),
+            (valid + "\n{}", "Extra data"),
+            (valid.replace('"r1"', "1"), "expected string"),
+            (valid.replace('"PASS"', '"MAYBE"'), "invalid enum"),
+            (valid.replace('"status"', '"extra":1,"status"'), "unexpected=.*extra"),
+        ]
+        for content, error in cases:
+            with self.subTest(error=error):
+                def backend(prompt, *, schema, **_):
+                    return content if schema else "trial"
+                with self.assertRaisesRegex(ValueError, error):
+                    self.run_workflow(backend)
+                self.assertEqual(self.output.read_bytes(), b"prior output")
+
+    def test_atomic_replace_failure_preserves_prior_output_and_removes_stage(self):
+        with mock.patch.object(workflow.os, "replace", side_effect=PermissionError("fixture fault")):
+            with self.assertRaisesRegex(PermissionError, "fixture fault"):
+                self.run_workflow(self.scripted)
+        self.assertEqual(self.output.read_bytes(), b"prior output")
+        self.assertEqual(list(self.repo.glob(".eval-*.json")), [])
+
+    def test_shorthand_grade_requires_each_shorthand_and_model_once(self):
+        self.config.update(experiments=["A"], shorthand_models=["fake:first", "fake:second"])
+        cases = [
+            ('{"grades":[]}', "shorthand IDs.*missing=.*term"),
+            ('{"grades":[{"id":"extra","scores":{"r1":"PASS","r2":"PASS"},"note":""}]}',
+             "shorthand IDs.*unexpected=.*extra"),
+            ('{"grades":[{"id":"term","scores":{"r1":"PASS"},"note":""}]}', "scores.*missing=.*r2"),
+        ]
+        for content, error in cases:
+            with self.subTest(error=error):
+                def backend(prompt, *, model, **_):
+                    return content if model == "grader" else '{"term":"answer"}'
+                with self.assertRaisesRegex(ValueError, error):
+                    self.run_workflow(backend)
+                self.assertEqual(self.output.read_bytes(), b"prior output")
+
+
+@contextmanager
+def http_fixture(respond, records):
+    class Endpoint(BaseHTTPRequestHandler):
+        def do_POST(self):
+            payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            records.append((self.path, self.headers.get("Authorization"), payload))
+            status, content, extra_headers = respond(payload)
+            data = json.dumps(content).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            for name, value in extra_headers.items():
+                self.send_header(name, value)
+            self.end_headers()
+            try:
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError):
+                return  # Expected if a deadline ended the client.
+
+        def log_message(self, *_):
+            return
+
+    with ThreadingHTTPServer(("localhost", 0), Endpoint) as server:
+        host, port = server.server_address
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02})
+        thread.start()
+        try:
+            yield f"http://{host}:{port}/v1"
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def completion(text):
+    return {"choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": text}}]}
+
+
+class TestPortableTransports(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.cwd = Path(directory.name).resolve()
+        self.records = []
+
+    def http_call(self, url, schema=None):
+        with mock.patch.dict(os.environ, OPENAI_API_KEY="fixture-key"):
+            backend = workflow.OpenAIHTTP(url)
+        return backend.complete("hello", model="exact-id", schema=schema, role=workflow.ROLE,
+                                cwd=self.cwd, timeout_s=5)
+
+    def test_http_strict_schema_and_optional_bearer_no_tools(self):
+        schema = workflow.object_schema(value={"type": "string"})
+        with http_fixture(lambda _: (200, completion('{"value":"ok"}'), {}), self.records) as url:
+            self.assertEqual(self.http_call(url + "/", schema), '{"value":"ok"}')
+        path, auth, payload = self.records[0]
+        self.assertEqual(len(self.records), 1)
+        self.assertEqual(path, "/v1/chat/completions")
+        self.assertEqual(auth, "Bearer fixture-key")
+        self.assertEqual(payload["model"], "exact-id")
+        self.assertNotIn("tools", payload)
+        self.assertEqual(payload["messages"][1], {"role": "user", "content": "hello"})
+        self.assertEqual(payload["response_format"], {"type": "json_schema",
+                         "json_schema": {"name": "evaluation", "schema": schema, "strict": True}})
+
+    def test_http_rejects_redirect_tool_refusal_truncation_empty_and_multiple(self):
+        base = {"role": "assistant", "content": "text"}
+        def choices(reason, **fields):
+            return {"choices": [{"finish_reason": reason, "message": {**base, **fields}}]}
+
+        cases = [
+            (302, {}, {"Location": "/must-not-follow"}, "HTTP 302"),
+            (200, choices("stop", tool_calls=[{}]), {}, "not text-only"),
+            (200, choices("stop", refusal="refused"), {}, "not text-only"),
+            (200, choices("length"), {}, "truncated"),
+            (200, choices("stop", content=" "), {}, "empty"),
+            (200, {"choices": completion("ok")["choices"] * 2}, {}, "exactly one choice"),
+        ]
+        for status, body, headers, error in cases:
+            with self.subTest(error=error):
+                self.records.clear()
+                with http_fixture(lambda _: (status, body, headers), self.records) as url:
+                    with self.assertRaisesRegex(workflow.RunError, error):
+                        self.http_call(url)
+                self.assertEqual(len(self.records), 1)
+
+    def test_retry_only_explicit_status_with_new_cwd_and_one_deadline(self):
+        def respond(_):
+            status = {1: 429, 2: 503}.get(len(self.records), 200)
+            return status, completion("ok"), {}
+
+        with http_fixture(respond, self.records) as url:
+            class Transport(workflow.OpenAIHTTP):
+                def complete(self, prompt, **kwargs):
+                    attempts.append((kwargs["cwd"], kwargs["timeout_s"]))
+                    return super().complete(prompt, **kwargs)
+            attempts = []
+            plan = type("CallPlan", (), {"repo": self.cwd, "timeout_s": 8})()
+            result = workflow.complete(plan, {"http": Transport(url)}, workflow.Model("http", "id"), "hello")
+        self.assertEqual(result, "ok")
+        self.assertEqual(len(self.records), 3)
+        self.assertEqual(len({cwd for cwd, _ in attempts}), 3)
+        self.assertGreater(attempts[0][1] - attempts[1][1], 0.9)
+        self.assertGreater(attempts[1][1] - attempts[2][1], 1.9)
+
+    def test_http_wall_deadline_kills_worker_waiting_for_body(self):
+        requested, release = threading.Event(), threading.Event()
+
+        def respond(_):
+            requested.set()
+            release.wait(5)
+            return 200, completion("too late"), {}
+
+        with http_fixture(respond, self.records) as url:
+            backend = workflow.OpenAIHTTP(url)
+            start = time.monotonic()
+            try:
+                with self.assertRaisesRegex(workflow.RunError, "deadline exceeded"):
+                    backend.complete("hello", model="id", schema=None, role=workflow.ROLE,
+                                     cwd=self.cwd, timeout_s=1)
+            finally:
+                release.set()
+            self.assertTrue(requested.is_set())
+            self.assertLess(time.monotonic() - start, 3)
+
+
+    @unittest.skipUnless(os.name == "posix", "Pi process groups require POSIX")
+    def test_pi_launch_uses_file_not_argv_and_only_clean_environment(self):
+        cwd = self.cwd / "work"
+        cwd.mkdir()
+        long_prompt = "sentinel body " * 18000
+        with mock.patch.object(workflow.shutil, "which", return_value=sys.executable):
+            backend = workflow.Pi(None)
+        with mock.patch.dict(os.environ, PI_CODING_AGENT_DIR="DO_NOT_INHERIT"):
+            with mock.patch.object(workflow, "process", return_value=(
+                0, json.dumps({"type": "agent_end", "messages": [{"role": "assistant",
+                    "stopReason": "stop", "content": [{"type": "text", "text": "ok"}]}]}), "",
+            )) as process:
+                self.assertEqual(backend.complete(long_prompt, model="model", schema=None,
+                                                  role=workflow.ROLE, cwd=cwd, timeout_s=10), "ok")
+        command = process.call_args.args[0]
+        self.assertLess(sum(len(arg) for arg in command), 8192)
+        self.assertEqual(Path(command[-1][1:]).read_text(encoding="utf-8"), long_prompt)
+        self.assertEqual(list(cwd.iterdir()), [])
+        self.assertNotIn("PI_CODING_AGENT_DIR", process.call_args.kwargs["env"])
+        self.assertEqual(set(workflow.PI_FLAGS) - set(command), set())
+
+    @unittest.skipUnless(os.name == "posix", "Pi process groups require POSIX")
+    def test_pi_probe_refuses_tool_model_or_ambient_request(self):
+        with mock.patch.object(workflow.shutil, "which", return_value=sys.executable):
+            backend = workflow.Pi(None)
+        for rejection in (None, "model", "tools", "ambient"):
+            with self.subTest(rejection=rejection):
+                def launch(prompt, model, schema, cwd, url, key, timeout, *, canary):
+                    messages = [
+                        {"role": "system", "content": f"{workflow.SYSTEM}\n\n<cwd>\n{cwd}\n</cwd>"},
+                        {"role": "user", "content": [{"type": "text", "text":
+                            f'<file name="{cwd.parent / "prompt.txt"}">\n{prompt}\n</file>\n'}]},
+                    ]
+                    payload = {"model": model, "messages": messages}
+                    if rejection == "model":
+                        payload["model"] = "wrong"
+                    elif rejection == "tools":
+                        payload["tools"] = [{"name": "read"}]
+                    elif rejection == "ambient":
+                        messages[0]["content"] += canary
+                    req = urllib.request.Request(url + "/chat/completions", data=json.dumps(payload).encode())
+                    with urllib.request.urlopen(req, timeout=timeout) as reply:
+                        self.assertIn(b"isolation-ok", reply.read())
+                    return "isolation-ok"
+
+                with mock.patch.object(backend, "launch", side_effect=launch):
+                    if rejection is None:
+                        backend.verify("model", self.cwd, 5)
+                    else:
+                        with self.assertRaisesRegex(ValueError, "did not prove"):
+                            backend.verify("model", self.cwd, 5)
 
 
 class TestSkillLinkAndQuoteHygiene(unittest.TestCase):

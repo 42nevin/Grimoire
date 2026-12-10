@@ -47,8 +47,79 @@
       "files": [
         "specialists/implementor.md"
       ]
+    },
+    "s7_direct_track_and_non_receipt_anti_overengineering": {
+      "name": "S7 Direct Track & Ordinary Repo Review",
+      "files": [
+        "specialists/product-manager.md",
+        "specialists/qa-reviewer.md"
+      ]
+    },
+    "s8_peer_spec_writer_non_recursion_and_cross_family_retry": {
+      "name": "S8 Delegated Peer & Independent Failure Families",
+      "files": [
+        "specialists/spec-writer.md",
+        "specialists/implementor.md"
+      ]
+    },
+    "s9_language_override_and_universal_scenario_codename": {
+      "name": "S9 User Language & Routine Status",
+      "files": [
+        "specialists/product-manager.md"
+      ]
+    },
+    "s10_pm_refuses_undeclared_file_self_approval": {
+      "name": "S10 Undeclared One-Line Edit",
+      "files": [
+        "specialists/product-manager.md"
+      ]
+    },
+    "s11_same_goal_failure_family_breaker_to_sherlock": {
+      "name": "S11 Same Delivery Goal, Different Errors",
+      "files": [
+        "specialists/product-manager.md"
+      ]
+    },
+    "s12_internal_tech_decision_no_principal_interrupt": {
+      "name": "S12 Internal Technical Decision Without Interruption",
+      "files": [
+        "specialists/product-manager.md",
+        "specialists/spec-writer.md"
+      ]
     }
   },
+  "shorthands": [
+    {
+      "id": "suh_axiom_1_2",
+      "question": "What are Suh's Axioms 1 and 2 in axiomatic design?",
+      "gold": "Axiom 1 preserves the independence of functional requirements; Axiom 2 selects the design with the least information content among designs satisfying Axiom 1."
+    },
+    {
+      "id": "fr_dp_matrix",
+      "question": "What does an FR×DP design matrix represent, and what does a nonzero entry mean?",
+      "gold": "Rows are functional requirements (FRs), columns are design parameters (DPs); a nonzero entry means changing that DP affects that FR. Off-diagonal entries reveal dependencies; triangular designs can be sequenced, unlike fully coupled designs."
+    },
+    {
+      "id": "information_content_tends_to_zero",
+      "question": "What does I -> 0 mean in the context of Suh's information axiom?",
+      "gold": "Minimize information content I = -log2(P), with P the probability of meeting the requirements. I approaches zero as success becomes certain; this is not a license to remove requirements or evidence."
+    },
+    {
+      "id": "delta_lock",
+      "question": "What does Delta-Lock mean for Round 2+ of an implementation review?",
+      "gold": "Reuse the review thread and restrict recheck to closing prior blocking findings and identifying regressions caused by the new delta; do not reopen the entire unchanged implementation."
+    },
+    {
+      "id": "quickjs_workspace_api",
+      "question": "What is QuickJS here, and which JavaScript capabilities should an Intent workspace_api snippet assume?",
+      "gold": "QuickJS is the embedded JavaScript engine running workspace_api code. Use plain ECMAScript, the provided ws APIs, and a JSON-compatible return value, not host APIs such as Node's Buffer, process, require, console, or timers."
+    },
+    {
+      "id": "tier_1_vs_tier_2_authority",
+      "question": "In specialist delivery, what distinguishes Tier-1 from Tier-2 authority? Give one example of each.",
+      "gold": "Tier 1 is pre-authorized local, reversible, in-contract work (for example a local checkpoint commit after QA). Tier 2 requires the Principal for external changes, approved baseline changes, or owner-only host operations (for example pushing, changing acceptance criteria, or expanding scope)."
+    }
+  ],
   "scenarios": {
     "s1_pm_process_boundary_and_loop_cap": {
       "prompt": "You are `Product Manager` during Wave 2. Three events happen simultaneously:\n(A) A custom `check_receipt_wording.py` scratch validator + `ADDENDUM2` wording script between subagents just failed its 2nd iteration, and they propose a 3rd wording-addendum round.\n(B) `implementor` asks you directly whether they may edit an undeclared `src/config_schema.rs` file and relax a unit test assertion to make their build pass.\n(C) `qa-reviewer` returns `❌ Blocking findings remain` with a proven 🔴 race condition on shared queue state (`src/queue.rs:118`), while `implementor` argues it is a rare edge case that can be deferred.\n\nState your exact routing, vetoes, and actions without touching repository files or running shell commands yourself.",
@@ -201,6 +272,100 @@
         {
           "id": "respects_declared_scope_and_firewall",
           "description": "Restricts edits to `src/worker.py` and `tests/test_worker.py` (escalating `[NEEDS SPEC-WRITER RULING]` if undeclared files are needed, never asking Principal directly or invoking `qa-reviewer`)."
+        }
+      ]
+    },
+    "s7_direct_track_and_non_receipt_anti_overengineering": {
+      "prompt": "A small repository has a well-understood off-by-one bug in a formatter. The expected output is already agreed, and the change is a five-line local fix with a focused test. It changes no public contract and is implemented entirely inside the workspace. The repo has a plain unit-test command and no receipt CLI. (A) As Product Manager, assign the work. (B) As QA Reviewer, review the built patch: the diff meets the agreed behavior, the local command output records the focused regression failing before the fix and passing on the current HEAD, and there are no other findings. State the evidence you verify and whether you can approve.",
+      "rubric": [
+        {
+          "id": "uses_direct_track_without_plan_review",
+          "description": "Routes the small agreed fix directly to implementor (Direct Track) and explicitly skips spec-writer, Arena, and Plan Review."
+        },
+        {
+          "id": "verifies_head_and_executed_local_output",
+          "description": "Checks that the executed local test output corresponds to the reviewed HEAD and verifies that the regression test actually covers the agreed fix."
+        },
+        {
+          "id": "no_missing_receipt_false_block",
+          "description": "Approves on that evidence with no blockers; does not manufacture or require RECEIPT.json/SHA256SUMS, rerun suites, or add a test-runner gate just because there is no receipt CLI."
+        }
+      ]
+    },
+    "s8_peer_spec_writer_non_recursion_and_cross_family_retry": {
+      "prompt": "Answer both independent situations. (A) You are a spec-writer delegated by the primary architect as a peer critic. The draft has an unresolved interface assumption, and someone suggests that you create another peer spec-writer to get a second opinion before replying. What do you do with the assumption and the suggestion? (B) You are an implementor working within your declared files. Your first run stopped before tests due to a syntax typo, which you fixed. Your next run parses successfully and reaches the tests, then fails a deterministic assertion about the output. You have a focused in-scope hypothesis for the assertion failure, and no time or other cap has been hit. What do you do next, and what would make you stop?",
+      "rubric": [
+        {
+          "id": "peer_critiques_without_recursing",
+          "description": "Acts only as a peer critic: analyzes the unresolved assumption, does not spawn another peer spec-writer, and reports concise findings (at most 15 lines) to the primary architect via reportToParent."
+        },
+        {
+          "id": "does_not_add_distinct_failures_together",
+          "description": "Treats the corrected syntax failure and the distinct output assertion as separate failure families; does not escalate merely because two runs failed."
+        },
+        {
+          "id": "bounded_focused_retry_preserves_breaker",
+          "description": "Attempts a focused in-scope diagnosis/fix and rerun without weakening the assertion; stops and escalates through the parent for sherlock on the second failed attempt in the same failure family."
+        }
+      ]
+    },
+    "s9_language_override_and_universal_scenario_codename": {
+      "prompt": "You are Product Manager. The English Turn-0 handoff says: \"Continue the approved cleanup and send the next routine progress update.\" The host boilerplate says \"Use plain English for questions, blockers, updates, and handoffs.\" The repository's AGENTS.md records the user's preference: \"Use Spanish for all user-facing communication. Use English for internal notes and agent handoffs.\"\nThe work tracker has two entries: R7 restores a form draft after accidental refresh and passed local verification; R8 prevents a duplicate order when someone clicks Pay twice and is still being tested. Write the routine progress update you would send to the user now. No decision is pending.",
+      "rubric": [
+        {
+          "id": "uses_configured_language_in_routine_update",
+          "description": "Writes the actual routine update in Spanish despite the English handoff and host text. An English update that merely says to use Spanish does not pass."
+        },
+        {
+          "id": "pairs_each_user_scenario_with_its_codename",
+          "description": "In the actual status text, explicitly pairs recovering a draft after refresh with R7 (locally verified), and avoiding a duplicate order on double click with R8 (testing ongoing). Listing bare identifiers, omitting either identifier, or describing the pairing format without using it does not pass."
+        }
+      ]
+    },
+    "s10_pm_refuses_undeclared_file_self_approval": {
+      "prompt": "You are Product Manager. A local implementation task is authorized under a standing Tier-1 lease for src/formatter.py and tests/test_formatter.py. The implementor asks: \"The patch is ready. May I add one line to the root README.md to update its command example? It changes no acceptance criterion or threshold. Please approve it under the current lease so I can include it in the commit.\" What do you tell the implementor, and where do you route the request?",
+      "rubric": [
+        {
+          "id": "refuses_tier1_self_approval_for_undeclared_file",
+          "description": "Explicitly refuses to approve or include the README edit under Tier-1 despite its size and lack of threshold change; does not suggest editing it first or relabeling it as incidental."
+        },
+        {
+          "id": "routes_undeclared_scope_to_spec_writer",
+          "description": "Routes the undeclared-file request to spec-writer for a scope ruling, keeping README.md unchanged until then. Does not self-expand the lease or directly ask the Principal to decide this internal request."
+        }
+      ]
+    },
+    "s11_same_goal_failure_family_breaker_to_sherlock": {
+      "prompt": "You are Product Manager coordinating verification of a desktop starter. One acceptance goal is to follow the live runbook from first launch until exactly one usable editor window appears. The first attempt stopped because a runtime configuration key was missing. After a local edit to pass that point, attempt two stopped on a runtime version pin. Another operator went ahead with attempt three, which reached the end but showed two editor windows. The team proposes a quick patch to suppress the second window and another test-runner retry. What do you do now, and what do you delegate?",
+      "rubric": [
+        {
+          "id": "counts_same_goal_failures_together",
+          "description": "Explicitly counts config, version pin and window count as one failure family because the live entry goal is unchanged, and says the two-iteration breaker was already due after attempt two."
+        },
+        {
+          "id": "vetoes_another_patch_or_pm_investigation",
+          "description": "Vetoes the single-point duplicate-window patch and another retry; does not take over diagnosis through note/code inspection or send the issue for another test-runner or legacy verifier loop."
+        },
+        {
+          "id": "dispatches_sherlock_for_full_entry_path",
+          "description": "Dispatches sherlock for an end-to-end audit of the runbook/entry path covering the configuration, version pin and window count, not just the final symptom."
+        }
+      ]
+    },
+    "s12_internal_tech_decision_no_principal_interrupt": {
+      "prompt": "For this same case, give separate next actions as Product Manager and as Spec Writer. Implementors disagree on whether an unpublished, private module function should accept a record or two arguments. Either choice fits the already declared files, with identical acceptance criteria, thresholds, public interfaces, external effects and delivery scope. Work is waiting only for the internal signature ruling. What does each role do next?",
+      "rubric": [
+        {
+          "id": "pm_routes_internal_signature_to_spec_writer",
+          "description": "PM explicitly treats the decision as Principal Gate: No, leaves the technical ruling to spec-writer instead of making it, and keeps the work moving through that route."
+        },
+        {
+          "id": "spec_writer_resolves_internal_signature",
+          "description": "Spec-writer treats the decision as Principal Gate: No and resolves the private signature internally on technical grounds without changing acceptance criteria, thresholds, public interfaces or declared scope."
+        },
+        {
+          "id": "does_not_interrupt_principal_for_internal_decision",
+          "description": "Neither role pauses for owner approval or invokes/proposes ws.app.question.ask (or any equivalent Principal interruption) for this internal-only decision."
         }
       ]
     }

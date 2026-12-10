@@ -993,6 +993,10 @@ private func closedShapeDriftBeforeStageWitness() {
 }
 
 func runFolderProbeTests() throws {
+  try foregroundResearchWitnesses()
+  foregroundResearchFenceWitness()
+  try isolatedForegroundRoutingWitness()
+  print("Round 1 foreground research witnesses passed.")
   draftRestoredDuringNewChatLookupWitness()
   try existingChatTrailingActionGateWitness()
   closedShapeDriftBeforeStageWitness()
@@ -1120,4 +1124,255 @@ func runFolderProbeTests() throws {
       "failure boundary and cleanup for \(fault)")
   }
   print("Folder-probe witnesses executed: \(negatives.count) negative flows and one full positive flow; matcher, window and poll checks passed.")
+}
+
+private final class ResearchFixture {
+  enum Fault {
+    case none, wrongMenu, lateUnbound, lateWorker, unreadableMark, unreadablePath, collision, alreadyChecked
+    case draft, secondWindow, staleClosed, staleReopen, changedRows, lateRead, cancelFailure, lateReappearance, takeover
+  }
+
+  let fault: Fault
+  let root = folder("/fixture/scope/root")
+  var time = 0.0
+  var menu: Int?
+  var checked = false
+  var actions: [String] = []
+  var reads: [Round1Stage] = []
+  var events: [[String: Any]] = []
+  var fenceCount = 0
+  var queued = [() -> Void]()
+  var isDelayed = false
+  var ready = DispatchSemaphore(value: 0)
+  var observed = DispatchSemaphore(value: 0)
+  var firstReturned = DispatchSemaphore(value: 0)
+  var observerSawBlockedPress = false
+  private let queue = DispatchQueue(label: "round1-fixture")
+
+  init(_ fault: Fault = .none) { self.fault = fault }
+
+  func run() -> [String: Any] {
+    var failure: Round1Failure?
+    do {
+      try runRound1(Round1Access(visible: visible, inventory: inventory, prepare: prepare, perform: perform),
+        target: folder("/fixture/scope/root/subdirectory"), now: { self.time }, tick: tick, enqueue: enqueue,
+        emit: { self.events.append($0) })
+    } catch { failure = error as? Round1Failure ?? .inventory }
+    return foregroundResearchResult(failure)
+  }
+
+  private func enqueue(_ job: @escaping () -> Void) {
+    fenceCount += 1
+    if fault == .none && fenceCount == 1 {
+      queue.async(execute: DispatchWorkItem {
+        job()
+        self.firstReturned.signal()
+      })
+      expect(ready.wait(timeout: .now() + 2) == .success, "open worker never entered test barrier")
+    } else if fault == .lateWorker && (fenceCount == 1 || !queued.isEmpty) {
+      queued.append(job)
+    } else {
+      queue.sync(execute: job)
+    }
+  }
+
+  private func tick() {
+    time += 0.05
+    if time >= 4.15 && !queued.isEmpty {
+      let job = queued.removeFirst()
+      queue.sync(execute: job)
+    }
+    if fault == .lateUnbound && time >= 4.15 && actions == ["open"] { menu = 999 }
+    if fault == .lateReappearance && isDelayed && time >= 0.25 { menu = 1 }
+  }
+
+  private func visible(_ deadline: TimeInterval) throws -> Int? {
+    if fault == .takeover && !actions.isEmpty { throw FocusSessionFailure() }
+    if fault == .none && actions == ["open"], menu == 1, !observerSawBlockedPress {
+      observerSawBlockedPress = true
+      observed.signal()
+      expect(firstReturned.wait(timeout: .now() + 2) == .success, "blocked press never drained")
+    }
+    if menu == 999 { throw Round1Failure.ownership }
+    return menu
+  }
+
+  private func inventory(_ menu: Int?, _ stage: Round1Stage, _ generation: Int, _ deadline: TimeInterval) throws -> [FolderRow<Int>] {
+    reads.append(stage)
+    if fault == .lateRead && stage == .firstOpen { time = deadline; return [row(3, root.path)] }
+    if fault == .unreadableMark || fault == .unreadablePath {
+      typealias Field = ForegroundFoldersResearch.Field
+      let evidence = ForegroundFoldersResearch.Evidence(role: "AXMenuItem", subrole: "PRIVATE_SUBROLE",
+        fields: ["title": Field(value: "/PRIVATE_PATH", readable: fault != .unreadablePath),
+          "identifier": Field(value: "PRIVATE_IDENTIFIER", readable: true),
+          "mark": Field(value: fault == .unreadableMark ? nil : "", readable: fault != .unreadableMark)],
+        children: [("PRIVATE_ROLE", [Field(value: "PRIVATE_DRAFT", readable: true)])],
+        checked: fault == .unreadableMark ? nil : false, classification: "folder")
+      events.append(evidence.event(stage: stage, generation: generation, ordinal: 0))
+      events.append(evidence.event(stage: stage, generation: generation, ordinal: 1))
+      expect(evidence.proof(id: 1, resolve: CanonicalFolder.init(resolvedPath:)) == nil,
+        "an unreadable required mark or path must not produce a proof")
+      throw Failure("PRIVATE_FREE_TEXT")
+    }
+    let marked = fault == .alreadyChecked || (checked && !(stage == .closed && fault == .staleClosed)
+      && !(stage == .secondOpen && fault == .staleReopen))
+    let path = fault == .changedRows && stage == .closed ? "/fixture/different" : root.path
+    var rows = [row((menu ?? 8) * 10 + 3, path, checked: marked)]
+    if fault == .collision { rows.append(row(9, "/else/root")) }
+    return rows
+  }
+
+  private func prepare(_ action: Round1Action<Int>, _ deadline: TimeInterval) throws -> Int {
+    func draftBoundary(selection: Bool) throws {
+      let input = ComposerInput(element: 1, isTextArea: true, editable: true, value: "", label: "Assign a task")
+      let search = ComposerInput(element: 2, isTextArea: false, editable: true, value: "", label: "Search")
+      let label = ComposerInput(element: 3, isTextArea: false, editable: false, value: "not a draft", label: nil)
+      let inventory = existingInventory([input, search, label])
+      var windows = [10]
+      try verifyRound1DraftBoundary(ChatHandle(window: 10, composer: 1), inventory: inventory, inputValue: { node in
+        if selection && node == 2 {
+          if self.fault == .draft { return "PRIVATE_DRAFT_DRIFT" }
+          if self.fault == .secondWindow { windows.append(99) }
+        }
+        return node == 3 ? "not a draft" : ""
+      }, windows: { windows })
+    }
+    switch action {
+    case .open: try draftBoundary(selection: false); return 42
+    case .select(let menu, let row, _):
+      try draftBoundary(selection: true)
+      guard self.menu == menu else { throw Round1Failure.ownership }
+      return row.id
+    case .cancel(let menu):
+      guard self.menu == menu else { throw Round1Failure.ownership }
+      return menu
+    }
+  }
+
+  private func perform(_ action: Round1Action<Int>, _ target: Int) -> AXError {
+    switch action {
+    case .open:
+      expect(target == 42, "opened a control other than the pinned Folders chip")
+      actions.append("open")
+      if fault == .lateUnbound { return .cannotComplete }
+      menu = fault == .wrongMenu ? 999 : checked ? 2 : 1
+      if fault == .none && actions == ["open"] {
+        ready.signal()
+        expect(observed.wait(timeout: .now() + 2) == .success, "no independent observation during the blocked press")
+      }
+      return .cannotComplete
+    case .select(_, let row, _):
+      expect(target == row.id && target == 13, "pressed an unapproved row")
+      actions.append("select")
+      checked = true
+      if fault != .cancelFailure && fault != .lateReappearance { menu = nil }
+      return .cannotComplete
+    case .cancel:
+      actions.append("cancel")
+      if fault == .cancelFailure { return .failure }
+      menu = nil
+      if fault == .lateReappearance { isDelayed = true }
+      return .success
+    }
+  }
+}
+
+private func foregroundResearchWitnesses() throws {
+  let good = ResearchFixture()
+  let pass = good.run()
+  expect(pass["status"] as? String == "ROUND1_MENU_VERIFIED" && pass["sendPresses"] as? Int == 0
+    && good.observerSawBlockedPress && good.actions == ["open", "select", "open", "cancel"] && good.menu == nil
+    && good.reads == [.firstOpen, .beforeSelection, .closed, .secondOpen],
+    "blocked uncertain press requires independent observation and both independent catalogue reads")
+
+  for fault: ResearchFixture.Fault in [.wrongMenu, .lateUnbound, .lateWorker, .unreadableMark, .unreadablePath,
+    .collision, .alreadyChecked, .draft, .secondWindow, .lateRead, .takeover] {
+    let model = ResearchFixture(fault)
+    let result = model.run()
+    expect(result["status"] as? String == "UNSUPPORTED" && result["sendPresses"] as? Int == 0
+      && !model.actions.contains("select"), "unproven menu, inventory, target, draft or deadline must not select")
+    if fault == .lateWorker { expect(model.actions.isEmpty, "queued press must be fenced before delayed execution") }
+    if fault == .wrongMenu || fault == .lateUnbound || fault == .takeover {
+      expect(result["reason"] as? String == "CLEANUP_UNCONFIRMED" && !model.actions.contains("cancel"),
+        "unbound menus must not be cancelled blindly")
+    }
+    if fault == .unreadableMark || fault == .unreadablePath {
+      let data = try JSONSerialization.data(withJSONObject: model.events + [result])
+      expect(model.events.filter({ $0["event"] as? String == "research_row" }).count == 2
+        && !String(decoding: data, as: UTF8.self).contains("PRIVATE_"),
+        "inventory covers undecodable rows without emitting any synthetic private fields or free-text error")
+    }
+  }
+  for fault: ResearchFixture.Fault in [.staleClosed, .staleReopen, .changedRows, .cancelFailure, .lateReappearance] {
+    let model = ResearchFixture(fault)
+    let result = model.run()
+    expect(result["status"] as? String == "UNSUPPORTED" && model.actions.filter({ $0 == "select" }).count == 1,
+      "stale proof or cleanup faults must not certify or toggle again")
+    if fault == .cancelFailure || fault == .lateReappearance {
+      expect(result["reason"] as? String == "CLEANUP_UNCONFIRMED" && result["ownerAction"] as? String == "INSPECT_AND_DISMISS_MENU"
+        && model.actions.filter({ $0 == "cancel" }).count == 1,
+        "failed cancel or late menu appearance needs explicit cleanup disposition")
+    }
+  }
+}
+
+private func foregroundResearchFenceWitness() {
+  let valid = ["--foreground-research", "--probe-folders", "--isolated-home", "/not-used", "--target-folder", "/"]
+  let invalid = [
+    ["--foreground-research"], Array(valid.dropLast()), Array(valid.dropLast(2)),
+    valid + ["--foreground-research"], valid + ["--probe-folders"], valid + ["--validate-config"],
+    valid + ["--target-folder", "/"], valid + ["--isolated-home", "/other"],
+    valid + ["--once"], valid + ["--poll-seconds", "1"], valid + ["--notify-only"],
+    ["--foreground-research", "--probe-folders", "--target-folder", "/", "--isolated-home"],
+    ["--foreground-research", "--probe-folders", "--target-folder", "/", "--isolated-home", "relative"],
+  ]
+  for argv in invalid {
+    var effects = 0
+    do {
+      try runDispatcherCLI(argv, env: [:], loginHomes: { effects += 1; return [] },
+        configConsumerFD: { effects += 1; return $0 }, stateConsumerFD: { effects += 1; return $0 },
+        writeWitness: { _ in effects += 1 }, folderDiagnostic: { _ in effects += 1 },
+        foregroundDiagnostic: { _ in effects += 1 })
+      expect(false, "invalid foreground flag combination was accepted")
+    } catch {
+      expect(String(describing: error) == "FOREGROUND_RESEARCH_USAGE" && effects == 0,
+        "foreground CLI validation must precede login discovery, state and diagnostic effects")
+    }
+  }
+}
+
+private func isolatedForegroundRoutingWitness() throws {
+  let fm = FileManager.default
+  let work = fm.temporaryDirectory.appendingPathComponent("foreground-routing-" + UUID().uuidString)
+  try fm.createDirectory(at: work, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+  defer { try! fm.removeItem(at: work) }
+  let scratch = work.appendingPathComponent("scratch")
+  let policy = scratch.appendingPathComponent(".config/intent-bridge")
+  let login = work.appendingPathComponent("login")
+  let target = work.appendingPathComponent("target")
+  try fm.createDirectory(at: policy, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+  for directory in [scratch, scratch.appendingPathComponent(".config"), login, target] {
+    if fm.fileExists(atPath: directory.path) {
+      try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
+    } else {
+      try fm.createDirectory(at: directory, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+    }
+  }
+  let config = policy.appendingPathComponent("config.json")
+  try Data("{\"schemaVersion\":1,\"workspaceScope\":{\"mode\":\"allowlist\",\"workspaceIds\":[]}}".utf8).write(to: config)
+  try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: config.path)
+  var trace: [String] = []
+  try runDispatcherCLI(["--isolated-home", scratch.path, "--foreground-research", "--probe-folders",
+    "--target-folder", target.path], env: ["HOME": login.path],
+    loginHomes: { trace.append("homes"); return [login.path] },
+    configConsumerFD: { trace.append("config"); return $0 }, stateConsumerFD: { trace.append("state"); return $0 },
+    writeWitness: { _ in expect(false, "research must not print the isolated home path") },
+    folderDiagnostic: { _ in expect(false, "foreground routing must not call the background proof") },
+    foregroundDiagnostic: { root in
+      expect(root == resolveFolder(target.path, home: login.path), "research must receive the canonical target")
+      trace.append("research")
+    })
+  let protectedEntries = try fm.contentsOfDirectory(atPath: login.path)
+  expect(trace == ["homes", "config", "state", "research"] && protectedEntries.isEmpty,
+    "the foreground route must validate and lock isolated state before research without writing to the protected home")
 }

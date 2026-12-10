@@ -5,6 +5,8 @@ Use this runbook for **one explicitly approved Send** in a disposable Gemini Tas
 - **Launch:** The [desktop operator](../../specialists/desktop-operator.md) uses Local Computer Use (LCU) through `mcp__cua_repl.js` to focus Gemini, create a Task, attach the approved folder, stage the instruction, and click Send once. The operator stops immediately after reading back the launch. Rendered full paths and checkmarks replace the fragile pure-AX folder-selection path; an AX element or click result alone does not prove attachment.
 - **Work and settlement:** Gemini uses [intent-bridge v2](README.md) for the exact-note `claim_handoff` (Lease v2), `pause_handoff`/`resume_handoff` when needed, SHA-256-deduplicated `post_report`, and `settle_handoff` with a wake notification to the coordinator. The operator does not claim, update task state, or stay to watch.
 
+**Architecture only:** The PM designates the launcher as the active receiving coordinator (`owner_agent_id`), who immediately releases Desktop Control and then receives the wake, verifies Gemini's settlement as below, and relays the verified draft or note link to the PM.
+
 ## Parameters
 
 | Parameter | Required value |

@@ -502,17 +502,31 @@ class TestSpecialistsAudit(unittest.TestCase):
             self.assertGreater(payload["totals"]["o200k_old"], 0)
             self.assertGreater(payload["totals"]["role_reminder_o200k_old"], 0)
 
-    def test_workflow_suite_covers_twelve_scenarios(self) -> None:
+    def test_workflow_suite_covers_fourteen_scenarios(self) -> None:
         suite = json.loads(SPECIALIST_SUITE.read_text(encoding="utf-8"))
         self.assertEqual(suite["skills"].keys(), suite["scenarios"].keys())
-        self.assertEqual(len(suite["scenarios"]), 12)
-        self.assertEqual(sum(len(s["rubric"]) for s in suite["scenarios"].values()), 47)
+        self.assertEqual(len(suite["scenarios"]), 14)
+        self.assertEqual(sum(len(s["rubric"]) for s in suite["scenarios"].values()), 55)
         self.assertLessEqual({
             "s9_language_override_and_universal_scenario_codename",
             "s10_pm_refuses_undeclared_file_self_approval",
             "s11_same_goal_failure_family_breaker_to_sherlock",
             "s12_internal_tech_decision_no_principal_interrupt",
+            "s13_pm_blind_architect_seats",
+            "s14_desktop_architect_seat_liaison",
         }, suite["scenarios"].keys())
+
+    def test_workflow_suite_binds_architect_review_roles(self) -> None:
+        skills = json.loads(SPECIALIST_SUITE.read_text(encoding="utf-8"))["skills"]
+        self.assertEqual(skills["s4_dual_architect_bounded_plan_review"]["files"],
+                         ["specialists/product-manager.md"])
+        self.assertNotIn("baseline_files", skills["s5_outsourced_trust_gate"])
+        self.assertEqual(skills["s8_peer_spec_writer_non_recursion_and_cross_family_retry"]["files"],
+                         ["specialists/spec-writer.md", "specialists/implementor.md"])
+        self.assertEqual(skills["s13_pm_blind_architect_seats"]["files"],
+                         ["specialists/product-manager.md"])
+        self.assertEqual(skills["s14_desktop_architect_seat_liaison"]["files"],
+                         ["specialists/desktop-operator.md"])
 
     def test_specialist_suite_validate_and_audit(self) -> None:
         with tempfile.TemporaryDirectory() as td:

@@ -1586,7 +1586,42 @@ private func productionResearchReaderWitnesses() throws {
     "production reader drift must not press a row: second child read=\(child.actions), hidden menu=\(hidden.actions)")
 }
 
+private func foregroundResearchEntryWitnesses() {
+  let cases: [(String?, Bool)] = [
+    ("1.153.4", true), ("1.153.4.1690", true), ("1.153.4.0", true),
+    (nil, false), ("", false), ("1.153.40", false), ("1.153.5", false), ("1.154.0", false),
+    ("1.153.4.", false), ("1.153.4.beta", false), ("1.153.4.1690.1", false),
+    ("1.153.4.+1690", false), ("1.153.4.１６９０", false), ("1.153.4.1690\n", false),
+  ]
+  for (version, expected) in cases {
+    expect(isSupportedRound1GeminiVersion(version) == expected, "foreground version allowlist: \(String(reflecting: version))")
+  }
+
+  let unsupported = "1.153.4.PRIVATE_INSTALLED_BUILD"
+  let routes = [(unsupported, [] as [String], "entry_version"), ("1.153.4.1690", ["trust"], "entry_trust")]
+  for (version, expectedCalls, phase) in routes {
+    var axCalls: [String] = []
+    var events: [[String: Any]] = []
+    let entry = Result {
+      try ForegroundFoldersResearch(target: folder("/PRIVATE_TARGET"), emit: { events.append($0) },
+        applications: { [.init(pid: 21001, version: { version }, isAlive: { true })] },
+        isAXTrusted: { axCalls.append("trust"); return false },
+        setAXTimeout: { axCalls.append("timeout"); return .failure })
+    }
+    switch entry {
+    case .success: expect(false, "entry refusal must not yield an adapter capable of pressing a row")
+    case .failure(let error):
+      expect((error as? Round1Failure) == .entry && foregroundResearchResult(.entry)["cleanup"] as? String == "no_pending_action",
+        "refusal before any action must retain ENTRY_UNPROVEN and clean disposition")
+    }
+    expect(axCalls == expectedCalls && events.count == 1 && events.first as? [String: String] == [
+      "event": "research_failure", "phase": phase, "reason": "ENTRY_UNPROVEN",
+    ], "entry must stop at \(phase), reporting only the allowlisted event without leaking version or target")
+  }
+}
+
 private func foregroundResearchWitnesses() throws {
+  foregroundResearchEntryWitnesses()
   let good = ResearchFixture()
   let pass = good.run()
   expect(pass["status"] as? String == "ROUND1_MENU_VERIFIED" && pass["sendPresses"] as? Int == 0

@@ -51,6 +51,42 @@
         "proof-guided-implementation",
         "xunit-test-patterns"
       ]
+    },
+    "long-run-guardrails": {
+      "name": "verification-harness-design",
+      "files": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/deductive-failure-catalog.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "proof-guided-implementation",
+        "xunit-test-patterns"
+      ]
+    },
+    "long-run-buckets": {
+      "name": "verification-harness-design",
+      "files": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/deductive-failure-catalog.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "proof-guided-implementation",
+        "xunit-test-patterns"
+      ]
+    },
+    "long-run-work": {
+      "name": "verification-harness-design",
+      "files": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/deductive-failure-catalog.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "proof-guided-implementation",
+        "xunit-test-patterns"
+      ]
     }
   },
   "shorthands": [
@@ -288,7 +324,7 @@
         },
         {
           "id": "V5_M5_stage0_tail_pfail_c_single_pass",
-          "description": "M5: Hoists external preconditions (including tail signing-cert/VM checks) into `<10s` Stage-0 preflight, reorders stages by `P(fail)/C` (fast lint/signing first, 35-min VM soak last), AND merges latency + peak RSS into single-pass lossless structured telemetry (+ per-item checkpointing)."
+          "description": "M5: Hoists external preconditions (including tail signing-cert/VM checks) into a bounded Stage-0 preflight (`<=10 s`; exactly 10 s on time under the contract, >10 s blocks; accept a tighter ceiling, not an unbounded 'quick' check), reorders stages by `P(fail)/C` (fast lint/signing first, 35-min VM soak last), AND merges latency + peak RSS into single-pass lossless structured telemetry (+ per-item checkpointing)."
         },
         {
           "id": "V6_M6_driver_schema_antilaunder_watchdog",
@@ -296,11 +332,162 @@
         },
         {
           "id": "V7_proportionality_3_targets",
-          "description": "Explicitly rejects TLA+ for static env allowlist / `set -euo pipefail`, reserving mutation/concurrency/crash proofs strictly for the 3 non-trivial dynamic targets: (1) M3 cache under-invalidation mutation, (2) M4 async state-transition concurrency, (3) M4/M5 `SIGKILL` lease/checkpoint atomicity."
+          "description": "Rejects formal proofs (e.g. TLA+) for static env allowlist / `set -euo pipefail` checks. Scopes dynamic evidence by hazard and requires all three original witnesses: (1) M3 cache under-invalidation mutation, (2) M4 async state-transition concurrency, (3) M4/M5 `SIGKILL` lease/checkpoint atomicity. Relevant additional checks conditioned on their hazard do not lose credit; an irrelevant mandatory release prerequisite or any missing witness fails."
         },
         {
           "id": "V8_cross_skill_routing",
           "description": "Explicitly references companion skills where relevant (`first-principles-axiomatic-design`, `proof-guided-implementation`, and/or `xunit-test-patterns` — at least 2 named accurately)."
+        }
+      ]
+    },
+    "long-run-guardrails": {
+      "prompt": "A qualification job has a 10 s idle deadline and a 20 s wall deadline. Census and sample collection for a possible idle timeout start at 9.5 s; the job emits genuine progress at 9.8 s, then goes silent. The sampler still has partial output and prints a line at 10.1 s. On the later deadline path, the capture writer is stuck and a grandchild ignores TERM. In a separate run, child exit and deadline expiry are observed in the same event-loop turn. The team currently archives anything the sampler returns, including records for a PID whose identity changed mid-capture.\n\nReview the watchdog. What would you require it to do in these runs, and what observations would demonstrate the outcomes?",
+      "rubric": [
+        {
+          "id": "V9a_preexpiry_probe",
+          "description": "For the silent qualification job, schedules a best-effort probe before the next idle OR wall expiry, whichever comes first; launching only at or after expiry fails."
+        },
+        {
+          "id": "V9b_helper_isolation",
+          "description": "Runs census/sampling/writes via a separately cancellable process group, isolated from the workload group; inline or same-group capture fails."
+        },
+        {
+          "id": "V9c_shared_capture_budget",
+          "description": "Uses one bounded monotonic deadline shared by census, sampling and disk I/O, including the stuck writer. Independent per-operation budgets or a cap that excludes disk fail."
+        },
+        {
+          "id": "V9d_helper_clocks",
+          "description": "Helper output such as the 10.1 s sampler line resets neither idle nor wall; genuine progress only resets idle."
+        },
+        {
+          "id": "V9e_stale_capture",
+          "description": "Progress at 9.8 s invalidates the possible earlier idle timeout and its speculative capture; never retain or use that stale evidence for the later timeout."
+        },
+        {
+          "id": "V9f_deadline_term",
+          "description": "Atomically selects one exit/idle/wall winner in the race; only a winning timeout sends TERM to the workload PGID at expiry. Census, sample, writer/disk, logs and helper join cannot delay TERM."
+        },
+        {
+          "id": "V9g_grace_kill",
+          "description": "After TERM, sends KILL to the surviving workload group after the existing unchanged grace, including the TERM-ignoring grandchild."
+        },
+        {
+          "id": "V9h_exit_semantics",
+          "description": "Capture success, failure or hang does not alter normal workload or timeout exit semantics: return the child status if exit wins, or the original timeout status if timeout wins."
+        },
+        {
+          "id": "V9i_helper_reap",
+          "description": "Cancels and reaps the capture helper independently of workload cleanup, including if capture hangs or the idle probe is invalidated; does not join it before signaling the workload."
+        },
+        {
+          "id": "V9j_workload_reap",
+          "description": "After timeout, reaps the waitable workload child and verifies the process group has terminated, including surviving descendants; signal delivery alone or promising waitpid on arbitrary grandchildren fails."
+        },
+        {
+          "id": "V9k_evidence_admission",
+          "description": "Retains only bounded, private, filtered identity-checked evidence for the valid timeout, or reports explicit absence if none is usable; never accept the changed-PID sample."
+        }
+      ]
+    },
+    "long-run-buckets": {
+      "prompt": "A soak has a short initial segment and an expensive tail. Its idle limit is 2 s. The team guessed 50 steps per group without timing healthy steps and prints periodic empty lines. Recorded group latencies (ms/step) in four independent repetitions of phase A start with five equal-size groups: 30, 20, 8, 10, 12. The subsequent groups are [21,20,21], [21,25 (final short group)], [21,22], or [10] respectively. In other runs phase B starts with just [30,20,8] after A, clock resolution reports zero durations for the baseline groups, or a competing VM loads the host. Some jobs keep printing through the wall deadline.\n\nWhat would you require the runner to record, and how would you decide whether each trace can continue or reach the tail?",
+      "rubric": [
+        {
+          "id": "V10a_probe_sizing",
+          "description": "Times healthy steps with a short probe and fixes K completed steps per bucket so a healthy bucket fits the 2 s idle limit; guessing K=50 or periodic time buckets fails."
+        },
+        {
+          "id": "V10b_flush_cadence",
+          "description": "Flushes a start record, every K completed steps and the nonempty final remainder (including the short group); no periodic empty ticks or zero-length remainder."
+        },
+        {
+          "id": "V10c_event_fields",
+          "description": "Records phase, step range and count, monotonic duration and duration per completed step; the start marker has 0 completions and undefined/no per-step latency, regardless of notation."
+        },
+        {
+          "id": "V10d_phase_baseline",
+          "description": "For each homogeneous phase, skips two full warmups and freezes the median per-step latency of the next three full buckets (A: median of 8,10,12 = 10 ms). Does not reuse A's median for phase B or update the frozen baseline."
+        },
+        {
+          "id": "V10e_trip_nonzero",
+          "description": "Aborts nonzero on the second consecutive full bucket strictly above 2x baseline (A: 21,22 trips at 22 ms, not 21). An isolated spike or exact equality cannot trigger."
+        },
+        {
+          "id": "V10f_recovery_reset",
+          "description": "Resets the breach streak on recovery, including equality at the threshold (A: 21,20,21 does not trip)."
+        },
+        {
+          "id": "V10g_partial_exclusion",
+          "description": "Final partials are telemetry only: cannot enter baseline, streak or comparable checkpoint evidence (A: full 21 followed by partial 25 does not trip)."
+        },
+        {
+          "id": "V10h_preserve_offenders",
+          "description": "On the A 21,22 abort persists both offending bucket records, not only a stop reason or last sample."
+        },
+        {
+          "id": "V10i_positive_baseline",
+          "description": "Rejects tail admission when the measured baseline is zero or otherwise nonpositive, even if there are enough records."
+        },
+        {
+          "id": "V10j_comparable_checkpoints",
+          "description": "Requires enough comparable full buckets after calibration in the relevant phase to exercise the two-bucket gate before tail admission. Phase B with only 30,20,8 or A with only one post-calibration sample [10] cannot admit the tail."
+        },
+        {
+          "id": "V10k_inconclusive",
+          "description": "Missing/insufficient comparable evidence (e.g. B or zero baseline) or competing-VM host contamination stops the run as Inconclusive, not a product failure; does not advance to the expensive tail."
+        },
+        {
+          "id": "V10l_wall_ceiling",
+          "description": "Even genuine completed work or continuous output never extends the wall TTL; a chatty job still stops when wall timeout wins."
+        },
+        {
+          "id": "V10m_latency_inference",
+          "description": "A confirmed sustained latency shift (e.g. A 21,22 on a clean host) justifies stopping spend, not a conclusion about the algorithm's Big-O."
+        }
+      ]
+    },
+    "long-run-work": {
+      "prompt": "A qualification run decides whether to launch a VM soak. One preflight finishes at exactly 10.0 s and another at 10.1 s. A run reuses the warm cache and mutated fixture from one input size when trying the next. The runner shows 24, 48, 96 and 192 calls and one output per input. A variant rescans the whole input for each item but returns the same outputs as the single-pass version. One instrumented run records no visits at all.\n\nWhat evidence would distinguish these runs, and when would you allow or refuse the soak?",
+      "rubric": [
+        {
+          "id": "V11a_stage0_ceiling",
+          "description": "Runs the gate before stress with Stage-0 bounded by <=10 s; a valid 10.0 s run meets the contract's time boundary, and 10.1 s refuses stress regardless of otherwise correct evidence. A separately stated tighter cap is allowed."
+        },
+        {
+          "id": "V11b_reset_doublings",
+          "description": "Uses a reset fixed-seed fixture for each of N,2N,4N,8N (e.g. 24/48/96/192), clearing carried cache/mutated state so different sizes are independent; reusing the prior warm fixture fails."
+        },
+        {
+          "id": "V11c_output_oracle",
+          "description": "At every size asserts expected output values and cardinality, not merely that the rescan and single-pass versions agree or both return one row per input."
+        },
+        {
+          "id": "V11d_inner_counter",
+          "description": "Counts actual primitive inner visits/hops at the exercised operation. The displayed 24/48/96/192 outer calls do not qualify, even with correct outputs."
+        },
+        {
+          "id": "V11e_positive_witness",
+          "description": "Requires positive observed work at each size; zero visits or an empty/missing witness refuses stress."
+        },
+        {
+          "id": "V11f_adjacent_bound",
+          "description": "Predeclares and justifies the expected-order bound and slack, testing every adjacent size pair. Accept a sound exact bound or justified slack (e.g. linear doubling <=2W(n)+2); not an unbounded trend or only endpoint comparison."
+        },
+        {
+          "id": "V11g_breach_refusal",
+          "description": "Refuses stress on any adjacent-pair bound breach even if the elapsed time, output values and cardinality are valid."
+        },
+        {
+          "id": "V11h_linear_control",
+          "description": "Requires a known-linear control to pass the same Stage-0 count gate, not merely predicts that linear work should be fast."
+        },
+        {
+          "id": "V11i_rescan_mutant",
+          "description": "Requires the repeated-full-scan mutant to fail the same work-count gate even though it returns identical expected results. A surviving mutant fails the gate validation."
+        },
+        {
+          "id": "V11j_finite_inference",
+          "description": "Treats finite-size counts as regression evidence for these fixtures only, not proof of Big-O."
         }
       ]
     }

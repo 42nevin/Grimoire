@@ -1410,6 +1410,182 @@ private final class ResearchFixture {
   }
 }
 
+// Use the production reader and ticket protocol; only the AX transport and action endpoint are fake.
+private final class ResearchReaderFixture {
+  enum Scenario { case shown, focusOnly, addedChildDuringAttestation, hiddenDuringBaseline }
+  private enum Node: Int32 {
+    case app = 21001, window, composer, chip, firstMenu, secondMenu, target, group, extra, table, closedRow, checkbox
+    // These opaque handles are created locally; the fake transport never calls the AX server.
+    var ax: AXUIElement { AXUIElementCreateApplication(rawValue) }
+  }
+
+  let scenario: Scenario
+  private let root: CanonicalFolder
+  private let extraRoot: CanonicalFolder
+  private var time = 0.0
+  private var menu: Node?
+  private var opens = 0
+  private var checked = false
+  private var attestationGroupReads = 0
+  private(set) var nestedChecked = false
+  private(set) var hidden = false
+  private(set) var actions: [String] = []
+  private(set) var events: [[String: Any]] = []
+  var menuClosed: Bool { menu == nil }
+
+  init(_ scenario: Scenario, root: CanonicalFolder, extraRoot: CanonicalFolder) {
+    self.scenario = scenario
+    self.root = root
+    self.extraRoot = extraRoot
+  }
+
+  func run() -> String? {
+    let adapter = ForegroundFoldersResearch(ax: Node.app.ax, chat: ChatHandle(window: Node.window.ax,
+      composer: Node.composer.ax), chip: Node.chip.ax, target: root, emit: { _ in },
+      appIsAlive: { true }, samePID: { self.node($0) != nil }, checkFocus: {}, makeRead: makeRead)
+    do {
+      try runRound1(adapter.access(perform: perform), target: root, now: { self.time },
+        tick: { self.time += 0.05 }, enqueue: { $0() }, emit: { self.events.append($0) })
+      return nil
+    } catch { return String(describing: error) }
+  }
+
+  private func node(_ ax: AXUIElement) -> Node? {
+    var id: pid_t = 0
+    guard AXUIElementGetPid(ax, &id) == .success else { return nil }
+    return Node(rawValue: id)
+  }
+
+  private func makeRead(_ stage: String, _ deadline: TimeInterval, _ budget: TimeInterval) -> AXRead {
+    AXRead(stage: stage, deadline: deadline, now: { self.time }, budget: budget, transport: .init(
+      attribute: { handle, key, result in
+        guard let node = self.node(handle) else { return .invalidUIElement }
+        guard let value = self.attribute(node, key as String, stage) else { return .noValue }
+        result.pointee = value as CFTypeRef
+        return .success
+      }, actionNames: { _, result in result.pointee = [] as CFArray; return .success },
+      isSettable: { handle, _, result in result.pointee = DarwinBoolean(self.node(handle) == .composer); return .success }))
+  }
+
+  private func attribute(_ node: Node, _ key: String, _ stage: String) -> Any? {
+    switch key {
+    case kAXWindowsAttribute: return [Node.window.ax]
+    case kAXShownMenuUIElementAttribute: return hidden || scenario == .focusOnly ? nil : menu?.ax
+    case kAXFocusedUIElementAttribute: return !hidden && menu != nil ? Node.target.ax : Node.composer.ax
+    case kAXChildrenAttribute: return children(node, stage).map(\.ax)
+    case kAXParentAttribute:
+      switch node {
+      case .firstMenu, .secondMenu, .table: return Node.chip.ax
+      case .target, .group: return menu?.ax
+      case .extra: return Node.group.ax
+      case .composer, .chip: return Node.window.ax
+      default: return nil
+      }
+    case kAXRoleAttribute:
+      switch node {
+      case .app: return kAXApplicationRole
+      case .window: return kAXWindowRole
+      case .composer: return kAXTextAreaRole
+      case .chip: return kAXButtonRole
+      case .firstMenu, .secondMenu: return kAXMenuRole
+      case .target, .extra: return kAXMenuItemRole
+      case .group: return kAXGroupRole
+      case .table: return kAXTableRole
+      case .closedRow: return kAXRowRole
+      case .checkbox: return kAXCheckBoxRole
+      }
+    case kAXDescriptionAttribute:
+      if node == .chip { return "Folders" }
+      if node == .composer { return "Assign a task" }
+      return nil
+    case kAXTitleAttribute:
+      if node == .target || node == .checkbox { return root.path }
+      if node == .extra { return extraRoot.path }
+      return nil
+    case kAXMenuItemMarkCharAttribute:
+      if node == .target { return checked ? "✓" : "" }
+      if node == .extra { return "✓" }
+      return nil
+    case kAXValueAttribute:
+      if node == .composer { return "" }
+      if node == .checkbox { return checked ? 1 : 0 }
+      return nil
+    case kAXRowsAttribute: return node == .table ? [Node.closedRow.ax] : nil
+    case kAXRowCountAttribute: return node == .table ? 1 : nil
+    default: return nil
+    }
+  }
+
+  private func children(_ node: Node, _ stage: String) -> [Node] {
+    switch node {
+    case .window: return [.composer, .chip]
+    case .chip: return [menu ?? .table]
+    case .firstMenu, .secondMenu: return [.target, .group]
+    case .table: return [.closedRow]
+    case .closedRow: return [.checkbox]
+    case .group:
+      if scenario == .hiddenDuringBaseline && stage == "research_inventory" && opens == 1 { hidden = true }
+      if scenario == .addedChildDuringAttestation && stage == "research_selection" {
+        attestationGroupReads += 1
+        if attestationGroupReads == 2 { nestedChecked = true }
+      }
+      return nestedChecked ? [.extra] : []
+    default: return []
+    }
+  }
+
+  private func perform(_ action: Round1Action<AXUIElement>, _ target: AXUIElement) -> AXError {
+    switch action {
+    case .open:
+      expect(node(target) == .chip, "open must use the pinned Folders chip")
+      actions.append("open")
+      opens += 1
+      menu = opens == 1 ? .firstMenu : .secondMenu
+    case .select:
+      expect(node(target) == .target, "selection must use the matched row")
+      actions.append("select")
+      if hidden { return .invalidUIElement }
+      checked = true
+      menu = nil
+    case .cancel:
+      expect(node(target) == menu, "cancel must use the observed menu")
+      actions.append("cancel")
+      menu = nil
+    }
+    return .success
+  }
+}
+
+private func productionResearchReaderWitnesses() throws {
+  let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("round1-reader-" + UUID().uuidString)
+  let extra = scratch.appendingPathComponent("extra")
+  let approved = scratch.appendingPathComponent("approved")
+  try FileManager.default.createDirectory(at: extra, withIntermediateDirectories: true)
+  defer { try! FileManager.default.removeItem(at: scratch) }
+  try FileManager.default.createDirectory(at: approved, withIntermediateDirectories: false)
+  let root = resolveFolder(approved.path, home: scratch.path)!
+  let extraRoot = resolveFolder(extra.path, home: scratch.path)!
+  for scenario: ResearchReaderFixture.Scenario in [.shown, .focusOnly] {
+    let fixture = ResearchReaderFixture(scenario, root: root, extraRoot: extraRoot)
+    let failure = fixture.run()
+    let checkedStages = fixture.events.filter { $0["checked"] as? String == "checked" }
+      .compactMap { $0["stage"] as? String }
+    expect(failure == nil && fixture.actions == ["open", "select", "open", "cancel"]
+      && checkedStages == ["closed", "open_2"] && fixture.menuClosed,
+      "shown and focus-only production readers must independently prove both readbacks: \(scenario), \(failure ?? "pass")")
+  }
+
+  let child = ResearchReaderFixture(.addedChildDuringAttestation, root: root, extraRoot: extraRoot)
+  let childFailure = child.run()
+  let hidden = ResearchReaderFixture(.hiddenDuringBaseline, root: root, extraRoot: extraRoot)
+  let hiddenFailure = hidden.run()
+  expect(child.nestedChecked && childFailure == "INVENTORY_UNPROVEN" && child.actions == ["open", "cancel"]
+    && child.events.last?["phase"] as? String == "selection"
+    && hidden.hidden && hiddenFailure == "CLEANUP_UNCONFIRMED" && hidden.actions == ["open"]
+    && hidden.events.last?["phase"] as? String == "baseline",
+    "production reader drift must not press a row: second child read=\(child.actions), hidden menu=\(hidden.actions)")
+}
+
 private func foregroundResearchWitnesses() throws {
   let good = ResearchFixture()
   let pass = good.run()
@@ -1420,6 +1596,7 @@ private func foregroundResearchWitnesses() throws {
     && Set(good.selectionDeadlines).count == 1 && !good.emittedBeforeSelection,
     "blocked uncertain press requires independent observation and both independent catalogue reads")
   try foregroundResearchQAReplays()
+  try productionResearchReaderWitnesses()
 
   for fault: ResearchFixture.Fault in [.wrongMenu, .lateUnbound, .lateWorker, .unreadableMark, .unreadablePath,
     .collision, .alreadyChecked, .draft, .secondWindow, .lateRead, .takeover] {

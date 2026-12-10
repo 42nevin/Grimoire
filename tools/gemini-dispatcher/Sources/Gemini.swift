@@ -808,24 +808,33 @@ func readAXCatalogue<Chip, Snapshot>(
 }
 
 struct AXRead {
+  struct Transport {
+    var attribute: (AXUIElement, CFString, UnsafeMutablePointer<CFTypeRef?>) -> AXError = AXUIElementCopyAttributeValue
+    var actionNames: (AXUIElement, UnsafeMutablePointer<CFArray?>) -> AXError = AXUIElementCopyActionNames
+    var isSettable: (AXUIElement, CFString, UnsafeMutablePointer<DarwinBoolean>) -> AXError = AXUIElementIsAttributeSettable
+  }
+
   let deadline: TimeInterval
   let stage: String
   private let now: () -> TimeInterval
+  private let transport: Transport
 
   init(stage: String = "window_walk", deadline: TimeInterval = .infinity,
-    now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }, budget: TimeInterval = 2
+    now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }, budget: TimeInterval = 2,
+    transport: Transport = Transport()
   ) {
     self.stage = stage
     self.now = now
+    self.transport = transport
     self.deadline = min(deadline, now() + budget)
   }
 
-  func atStage(_ stage: String) -> AXRead { AXRead(stage: stage, deadline: deadline, now: now) }
+  func atStage(_ stage: String) -> AXRead { AXRead(stage: stage, deadline: deadline, now: now, transport: transport) }
 
   func actions(_ node: AXUIElement) throws -> [String] {
     try check()
     var names: CFArray?
-    let result = AXUIElementCopyActionNames(node, &names)
+    let result = transport.actionNames(node, &names)
     switch result {
     case .noValue, .actionUnsupported: return []
     case .success:
@@ -844,7 +853,7 @@ struct AXRead {
   func attr<T>(_ node: AXUIElement, _ key: String, as: T.Type = T.self) throws -> T? {
     try check()
     var raw: CFTypeRef?
-    let result = AXUIElementCopyAttributeValue(node, key as CFString, &raw)
+    let result = transport.attribute(node, key as CFString, &raw)
     switch result {
     case .noValue, .attributeUnsupported: return nil
     case .success:
@@ -857,7 +866,7 @@ struct AXRead {
   func editableValue(_ node: AXUIElement) throws -> Bool {
     try check()
     var settable = DarwinBoolean(false)
-    let result = AXUIElementIsAttributeSettable(node, kAXValueAttribute as CFString, &settable)
+    let result = transport.isSettable(node, kAXValueAttribute as CFString, &settable)
     try check()
     guard result == .success else {
       throw AXReadError(stage: stage, operation: "Could not check AXValue editability", code: result)
@@ -1843,15 +1852,17 @@ private final class ResearchFocus {
 }
 
 final class ForegroundFoldersResearch {
-  private let app: NSRunningApplication
+  private let appIsAlive: () -> Bool
+  private let samePID: (AXUIElement) -> Bool
   private let ax: AXUIElement
   private let chat: ChatHandle<AXUIElement>
   private let chip: AXUIElement
-  private let focus: ResearchFocus
+  private let checkFocus: () throws -> Void
+  private let makeRead: (String, TimeInterval, TimeInterval) -> AXRead
   private let target: CanonicalFolder
   private let emit: ([String: Any]) -> Void
 
-  init(target: CanonicalFolder, emit: @escaping ([String: Any]) -> Void) throws {
+  convenience init(target: CanonicalFolder, emit: @escaping ([String: Any]) -> Void) throws {
     let apps = NSRunningApplication.runningApplications(withBundleIdentifier: "com.google.GeminiMacOS")
     guard AXIsProcessTrusted(), apps.count == 1, let app = apps.first,
       let bundle = app.bundleURL.flatMap(Bundle.init(url:)),
@@ -1872,25 +1883,42 @@ final class ForegroundFoldersResearch {
       let chip = try Self.findChip(window, read)
     else { throw Round1Failure.entry }
     try read.check()
-    self.app = app
+    self.init(ax: ax, chat: ChatHandle(window: window, composer: composer.element), chip: chip,
+      target: target, emit: emit, appIsAlive: { !app.isTerminated }, samePID: { node in
+        var pid: pid_t = 0
+        return AXUIElementGetPid(node, &pid) == .success && pid == app.processIdentifier
+      }, checkFocus: focus.check, makeRead: { AXRead(stage: $0, deadline: $1, budget: $2) })
+  }
+
+  init(ax: AXUIElement, chat: ChatHandle<AXUIElement>, chip: AXUIElement, target: CanonicalFolder,
+    emit: @escaping ([String: Any]) -> Void, appIsAlive: @escaping () -> Bool,
+    samePID: @escaping (AXUIElement) -> Bool, checkFocus: @escaping () throws -> Void,
+    makeRead: @escaping (String, TimeInterval, TimeInterval) -> AXRead
+  ) {
     self.ax = ax
-    self.chat = ChatHandle(window: window, composer: composer.element)
+    self.chat = chat
     self.chip = chip
-    self.focus = focus
     self.target = target
     self.emit = emit
+    self.appIsAlive = appIsAlive
+    self.samePID = samePID
+    self.checkFocus = checkFocus
+    self.makeRead = makeRead
+  }
+
+  func access(perform: @escaping (Round1Action<AXUIElement>, AXUIElement) -> AXError) -> Round1Access<AXUIElement> {
+    Round1Access(visible: visible, inventory: inventory, prepare: prepare, perform: perform)
   }
 
   func run() throws {
     let queue = DispatchQueue(label: "gemini.foreground-research.actions")
-    try runRound1(Round1Access(visible: visible, inventory: inventory, prepare: prepare,
-      perform: { action, node in
-        let name = switch action {
-        case .cancel: kAXCancelAction
-        default: kAXPressAction
-        }
-        return AXUIElementPerformAction(node, name as CFString)
-      }), target: target, now: { ProcessInfo.processInfo.systemUptime },
+    try runRound1(access(perform: { action, node in
+      let name = switch action {
+      case .cancel: kAXCancelAction
+      default: kAXPressAction
+      }
+      return AXUIElementPerformAction(node, name as CFString)
+    }), target: target, now: { ProcessInfo.processInfo.systemUptime },
       tick: { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.025)) },
       enqueue: { queue.async(execute: DispatchWorkItem(block: $0)) }, emit: emit)
   }
@@ -1904,14 +1932,9 @@ final class ForegroundFoldersResearch {
   }
 
   private func singleton(_ read: AXRead) throws {
-    guard !app.isTerminated else { throw Round1Failure.entry }
+    guard appIsAlive() else { throw Round1Failure.entry }
     let windows: [AXUIElement]? = try read.attr(ax, kAXWindowsAttribute)
     guard windows == [chat.window] else { throw Round1Failure.entry }
-  }
-
-  private func samePID(_ node: AXUIElement) -> Bool {
-    var pid: pid_t = 0
-    return AXUIElementGetPid(node, &pid) == .success && pid == app.processIdentifier
   }
 
   private func bound(_ menu: AXUIElement, _ read: AXRead) throws -> Bool {
@@ -1920,6 +1943,8 @@ final class ForegroundFoldersResearch {
     }
     let shown: AXUIElement? = try read.attr(chip, kAXShownMenuUIElementAttribute)
     if let shown { return shown == menu }
+    // A retained AXParent chain does not prove that the menu is still open.
+    guard try focusedMenu(read) == menu else { return false }
     var node = menu
     for _ in 0..<8 {
       guard let parent: AXUIElement = try read.attr(node, kAXParentAttribute), parent != node else { return false }
@@ -1930,6 +1955,18 @@ final class ForegroundFoldersResearch {
     return false
   }
 
+  private func focusedMenu(_ read: AXRead) throws -> AXUIElement? {
+    // A focused descendant can expose a menu outside AXWindows.
+    var focused: AXUIElement? = try read.attr(ax, kAXFocusedUIElementAttribute)
+    for _ in 0..<8 {
+      guard let node = focused, node != chat.window, node != ax else { return nil }
+      if try read.attr(node, kAXRoleAttribute) == kAXMenuRole { return node }
+      focused = try read.attr(node, kAXParentAttribute)
+    }
+    guard focused == nil else { throw Round1Failure.ownership }
+    return nil
+  }
+
   private func observedMenu(_ read: AXRead) throws -> AXUIElement? {
     try singleton(read)
     let nodes = try read.nodes(chat.window)
@@ -1937,40 +1974,29 @@ final class ForegroundFoldersResearch {
     var menus = Set(try nodes.filter { try read.attr($0, kAXRoleAttribute) == kAXMenuRole })
     let shown: AXUIElement? = try read.attr(chip, kAXShownMenuUIElementAttribute)
     if let shown { menus.insert(shown) }
-    // Menus outside AXWindows may still be exposed by the application's focused element.
-    var focused: AXUIElement? = try read.attr(ax, kAXFocusedUIElementAttribute)
-    var focusedMenu: AXUIElement?
-    for _ in 0..<8 {
-      guard let node = focused, node != chat.window, node != ax else { focused = nil; break }
-      if try read.attr(node, kAXRoleAttribute) == kAXMenuRole {
-        focusedMenu = node
-        menus.insert(node)
-        focused = nil
-        break
-      }
-      focused = try read.attr(node, kAXParentAttribute)
-    }
-    guard focused == nil, menus.count <= 1 else { throw Round1Failure.ownership }
+    let focused = try focusedMenu(read)
+    if let focused { menus.insert(focused) }
+    guard menus.count <= 1 else { throw Round1Failure.ownership }
     if let menu = menus.first {
-      guard (menu == shown || menu == focusedMenu), try bound(menu, read) else { throw Round1Failure.ownership }
+      guard (menu == shown || menu == focused), try bound(menu, read) else { throw Round1Failure.ownership }
     }
     try read.check()
     return menus.first
   }
 
   private func visible(_ deadline: TimeInterval) throws -> AXUIElement? {
-    try focus.check()
-    let menu = try observedMenu(AXRead(stage: "research_visibility", deadline: deadline))
-    try focus.check()
+    try checkFocus()
+    let menu = try observedMenu(makeRead("research_visibility", deadline, 2))
+    try checkFocus()
     return menu
   }
 
   private func prepare(_ action: Round1Action<AXUIElement>, _ deadline: TimeInterval,
     _ log: Round1RowLog
   ) throws -> AXUIElement {
-    try focus.check()
+    try checkFocus()
     if case .select(let menu, let row, let baseline) = action {
-      let read = AXRead(stage: "research_selection", deadline: deadline, budget: 4)
+      let read = makeRead("research_selection", deadline, 4)
       return try prepareRound1Selection(row, baseline: baseline, target: target, discover: {
         try self.singleton(read)
         var children: [(AXUIElement, [AXUIElement])] = []
@@ -1997,7 +2023,7 @@ final class ForegroundFoldersResearch {
       })
     }
 
-    let discovery = AXRead(stage: "research_action_discovery", deadline: deadline)
+    let discovery = makeRead("research_action_discovery", deadline, 2)
     let visible = try observedMenu(discovery)
     if case .cancel(let menu) = action {
       guard visible == menu, try bound(menu, discovery) else { throw Round1Failure.ownership }
@@ -2005,12 +2031,12 @@ final class ForegroundFoldersResearch {
       return menu
     }
     guard visible == nil else { throw Round1Failure.ownership }
-    let scan = AXRead(stage: "research_action_discovery", deadline: deadline)
+    let scan = makeRead("research_action_discovery", deadline, 2)
     let windowChildren: [AXUIElement]? = try scan.attr(chat.window, kAXChildrenAttribute)
     var chips: [AXUIElement] = []
     let inventory = try Gemini.composerInventory(chat.window, read: scan, observeFolders: { chips.append($0) })
     guard chips == [chip] else { throw Round1Failure.entry }
-    let read = AXRead(stage: "research_action", deadline: deadline)
+    let read = makeRead("research_action", deadline, 2)
     try verifyDraft(inventory, read: read)
     try singleton(read)
     guard let windowChildren, try read.attr(chat.window, kAXChildrenAttribute) == windowChildren,
@@ -2033,7 +2059,7 @@ final class ForegroundFoldersResearch {
   }
 
   private func verifyPinnedControls(_ read: AXRead) throws {
-    guard !app.isTerminated, samePID(chat.window), samePID(chat.composer), samePID(chip),
+    guard appIsAlive(), samePID(chat.window), samePID(chat.composer), samePID(chip),
       try read.attr(chat.composer, kAXRoleAttribute) == kAXTextAreaRole,
       try read.attr(chat.composer, kAXDescriptionAttribute) == "Assign a task",
       try read.attr(chip, kAXRoleAttribute) == kAXButtonRole,
@@ -2068,16 +2094,16 @@ final class ForegroundFoldersResearch {
     let identifier: String? = try read.attr(node, kAXIdentifierAttribute)
     guard samePID(node), identifier != "send_button" else { throw Round1Failure.action }
     try read.check()
-    try focus.check()
+    try checkFocus()
   }
 
   private func inventory(_ menu: AXUIElement?, _ stage: Round1Stage, _ generation: Int,
     _ deadline: TimeInterval, _ log: Round1RowLog
   ) throws -> [FolderRow<AXUIElement>] {
-    try focus.check()
+    try checkFocus()
     let rows = try readRows(menu, stage: stage, generation: generation,
-      read: AXRead(stage: "research_inventory", deadline: deadline, budget: stage == .firstOpen ? 4 : 2), log: log)
-    try focus.check()
+      read: makeRead("research_inventory", deadline, stage == .firstOpen ? 4 : 2), log: log)
+    try checkFocus()
     return rows
   }
 
@@ -2142,7 +2168,7 @@ final class ForegroundFoldersResearch {
   }
 
   private func rowEvidence(_ node: AXUIElement, enclosure: AXUIElement, read: AXRead,
-    childLimit: Int = 1200
+    childLimit: Int = 1200, expectedChildren: [AXUIElement]? = nil
   ) throws -> Evidence {
     func field(_ node: AXUIElement, _ key: String) -> Field {
       do { return Field(value: try read.attr(node, key, as: Any.self), readable: true) }
@@ -2157,6 +2183,10 @@ final class ForegroundFoldersResearch {
     let names = [fields["title"]?.string, fields["description"]?.string]
     let children: [AXUIElement] = try read.attr(enclosure, kAXChildrenAttribute) ?? []
     guard children.count <= childLimit else { throw Round1Failure.inventory }
+    if let expectedChildren {
+      guard children.count == expectedChildren.count && Set(children) == Set(expectedChildren)
+      else { throw Round1Failure.readback }
+    }
     var childFields: [(String?, [Field])] = []
     for child in children {
       let role = field(child, kAXRoleAttribute)
@@ -2193,9 +2223,11 @@ final class ForegroundFoldersResearch {
     var rows: [FolderRow<AXUIElement>] = []
     var complete = true
     var ordinal = 0
-    func inspect(_ node: AXUIElement, _ enclosure: AXUIElement, requireFolder: Bool) throws {
+    func inspect(_ node: AXUIElement, _ enclosure: AXUIElement, requireFolder: Bool,
+      expectedChildren: [AXUIElement]? = nil
+    ) throws {
       do {
-        let row = try rowEvidence(node, enclosure: enclosure, read: read)
+        let row = try rowEvidence(node, enclosure: enclosure, read: read, expectedChildren: expectedChildren)
         log.append(row.event(stage: stage, generation: generation, ordinal: ordinal))
         if row.classification == "folder" {
           if let proof = row.proof(id: node) { rows.append(proof) }
@@ -2211,11 +2243,15 @@ final class ForegroundFoldersResearch {
 
     if let menu {
       guard try bound(menu, read) else { throw Round1Failure.ownership }
-      let nodes = try read.nodes(menu, observeChildren: { _, children in
+      var walkedChildren: [AXUIElement: [AXUIElement]] = [:]
+      let nodes = try read.nodes(menu, observeChildren: { node, children in
         if Set(children).count != children.count { complete = false }
+        walkedChildren[node] = children
       })
       for node in nodes.dropFirst() {
-        try inspect(node, node, requireFolder: false)
+        // Row evidence reads these children again; a changed list invalidates the walk.
+        guard let children = walkedChildren[node] else { throw Round1Failure.inventory }
+        try inspect(node, node, requireFolder: false, expectedChildren: children)
         do {
           let role: String? = try read.attr(node, kAXRoleAttribute)
           if [kAXTableRole, kAXOutlineRole, kAXScrollAreaRole].contains(role ?? "") {

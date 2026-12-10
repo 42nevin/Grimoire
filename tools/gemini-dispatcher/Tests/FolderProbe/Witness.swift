@@ -1131,6 +1131,8 @@ private final class ResearchFixture {
     case none, wrongMenu, lateUnbound, lateWorker, unreadableMark, unreadablePath, collision, alreadyChecked
     case draft, secondWindow, staleClosed, staleReopen, changedRows, lateRead, cancelFailure, lateReappearance, takeover
     case refusalWhileQueued, lateBound, neverAppears, siblingCheckedDuringDiscovery, unreadableValue, conflictingValue
+    case fieldDuringRowWalk, chipDetachedDuringRowWalk
+    case fieldDuringWindowWalk, chipDetachedDuringWindowWalk, menuChangedDuringWindowWalk
   }
 
   let fault: Fault
@@ -1151,6 +1153,9 @@ private final class ResearchFixture {
   var refusedQueuedWorker = false
   var reportedBeforeDrain = false
   var siblingChecked = false
+  var newField = false
+  var chipAttached = true
+  var menuChildAdded = false
   private let queue = DispatchQueue(label: "round1-fixture")
 
   init(_ fault: Fault = .none) { self.fault = fault }
@@ -1261,12 +1266,21 @@ private final class ResearchFixture {
   }
 
   private func prepare(_ action: Round1Action<Int>, _ deadline: TimeInterval) throws -> Int {
-    func discover(selection: Bool) -> ComposerInventory<Int> {
+    func discover(selection: Bool) throws -> ComposerInventory<Int> {
+      guard chipAttached else { throw Round1Failure.entry }
       let input = ComposerInput(element: 1, isTextArea: true, editable: true, value: "", label: "Assign a task")
       let search = ComposerInput(element: 2, isTextArea: false, editable: true, value: "", label: "Search")
       let label = ComposerInput(element: 3, isTextArea: false, editable: false, value: "not a draft", label: nil)
       if selection && fault == .siblingCheckedDuringDiscovery { siblingChecked = true }
-      return existingInventory([input, search, label])
+      if selection && fault == .fieldDuringWindowWalk { newField = true }
+      if selection && fault == .chipDetachedDuringWindowWalk { chipAttached = false }
+      if selection && fault == .menuChangedDuringWindowWalk { menuChildAdded = true }
+      var inputs = [input, search, label]
+      if newField {
+        inputs.append(ComposerInput(element: 4, isTextArea: false, editable: true,
+          value: "PRIVATE_NEW_DRAFT", label: "Search"))
+      }
+      return existingInventory(inputs)
     }
     func draftBoundary(_ inventory: ComposerInventory<Int>, selection: Bool) throws {
       var windows = [10]
@@ -1283,8 +1297,16 @@ private final class ResearchFixture {
     case .select(let menu, let row, let identities):
       guard self.menu == menu else { throw Round1Failure.ownership }
       return try prepareRound1Selection(row, identities: identities, target: folder(root.path + "/subdirectory"),
-        discover: { discover(selection: true) }, readBaseline: { try catalogue(menu, stage: .beforeSelection) },
-        verifyDraft: { try draftBoundary($0, selection: true) })
+        discover: { try discover(selection: true) }, readBaseline: {
+          if fault == .fieldDuringRowWalk { newField = true }
+          if fault == .chipDetachedDuringRowWalk { chipAttached = false }
+          return try catalogue(menu, stage: .beforeSelection)
+        }, menuChildren: {
+          [row.id] + (fault == .siblingCheckedDuringDiscovery ? [9] : []) + (menuChildAdded ? [99] : [])
+        }, rowIsUnchecked: { $0 != 9 || !self.siblingChecked }, verifyDraft: {
+          guard chipAttached else { throw Round1Failure.entry }
+          try draftBoundary($0, selection: true)
+        })
     case .cancel(let menu):
       guard self.menu == menu else { throw Round1Failure.ownership }
       return menu
@@ -1360,6 +1382,14 @@ private func foregroundResearchWitnesses() throws {
 }
 
 private func foregroundResearchQAReplays() throws {
+  for fault: ResearchFixture.Fault in [.fieldDuringRowWalk, .chipDetachedDuringRowWalk,
+    .fieldDuringWindowWalk, .chipDetachedDuringWindowWalk, .menuChangedDuringWindowWalk] {
+    let model = ResearchFixture(fault)
+    let result = model.run()
+    expect((model.newField || !model.chipAttached || model.menuChildAdded) && !model.actions.contains("select")
+      && result["status"] as? String == "UNSUPPORTED",
+      "joint-boundary drift must not press Select: \(fault), actions=\(model.actions)")
+  }
   let refused = ResearchFixture(.refusalWhileQueued)
   let refusedResult = refused.run()
   expect(refused.refusedQueuedWorker && !refused.reportedBeforeDrain && refused.queued.isEmpty

@@ -977,7 +977,7 @@ final class Gemini: FolderProbeUI {
   }
 
   fileprivate static func composerInventory(_ window: AXUIElement,
-    read: AXRead = AXRead(stage: "window_composer_inventory")
+    read: AXRead = AXRead(stage: "window_composer_inventory"), observeFolders: (AXUIElement) -> Void = { _ in }
   ) throws -> ComposerInventory<AXUIElement> {
     var inputs: [ComposerInput<AXUIElement>] = []
     var roles: [String: Int] = [:]
@@ -1011,7 +1011,7 @@ final class Gemini: FolderProbeUI {
           guard id != "send_button" else { throw Failure("Send is forbidden in the folder diagnostic.") }
           newChat.append(node)
         }
-        if label == "Folders" { folders = true }
+        if label == "Folders" { folders = true; observeFolders(node) }
         if id == "chat-input-mode-assign" { task = true }
       }
       return false
@@ -1499,28 +1499,39 @@ struct Round1Access<Node: Equatable> {
 }
 
 func verifyRound1DraftBoundary<Node: Equatable>(_ chat: ChatHandle<Node>, inventory: ComposerInventory<Node>,
-  inputValue: (Node) throws -> String?, windows: () throws -> [Node]
+  inputValue: (Node) throws -> String?, editable: ((Node) throws -> Bool)? = nil, windows: () throws -> [Node]
 ) throws {
   let composers = inventory.inputs.filter { $0.isTextArea && $0.descriptionClass.isFreshMode }
   guard inventory.window == chat.window, composers.count == 1, let reply = composers.first,
     reply.element == chat.composer, reply.editable, reply.descriptionClass == .task
   else { throw Round1Failure.entry }
-  for input in inventory.inputs where input.editable || input.element == chat.composer {
+  for input in inventory.inputs {
+    let currentlyEditable = try editable?(input.element) ?? input.editable
+    guard input.editable || currentlyEditable || input.element == chat.composer else { continue }
     guard input.state == .empty, try inputValue(input.element) == "" else { throw Round1Failure.entry }
   }
   guard try windows() == [chat.window] else { throw Round1Failure.entry }
 }
 
-func prepareRound1Selection<Node: Equatable>(_ row: FolderRow<Node>, identities: Set<FolderIdentity>,
+func prepareRound1Selection<Node: Hashable>(_ row: FolderRow<Node>, identities: Set<FolderIdentity>,
   target: CanonicalFolder, discover: () throws -> ComposerInventory<Node>,
-  readBaseline: () throws -> [FolderRow<Node>], verifyDraft: (ComposerInventory<Node>) throws -> Void
+  readBaseline: () throws -> [FolderRow<Node>], menuChildren: () throws -> [Node],
+  rowIsUnchecked: (Node) throws -> Bool, verifyDraft: (ComposerInventory<Node>) throws -> Void
 ) throws -> Node {
-  let inventory = try discover()
+  let direct = try menuChildren()
   let baseline = try FolderMatcher(readBaseline())
-  guard baseline.identities == identities, baseline.checked.isEmpty else { throw Round1Failure.readback }
+  let handles = baseline.rows.map(\.id)
+  guard baseline.identities == identities, baseline.checked.isEmpty,
+    Set(direct).count == direct.count, Set(handles).isSubset(of: Set(direct))
+  else { throw Round1Failure.readback }
   let actual = try baseline.match(target)
   guard actual.id == row.id, actual.identity == row.identity else { throw Round1Failure.readback }
+  // Refresh window membership after decoding rows, then check only direct menu evidence.
+  let inventory = try discover()
   try verifyDraft(inventory)
+  guard try menuChildren() == direct,
+    try handles.allSatisfy(rowIsUnchecked), try menuChildren() == direct
+  else { throw Round1Failure.readback }
   return actual.id
 }
 
@@ -1917,15 +1928,27 @@ final class ForegroundFoldersResearch {
       try finishAction(menu, discovery)
       return menu
     }
-    let read = AXRead(stage: "research_action", deadline: deadline)
+    var read = AXRead(stage: "research_action", deadline: deadline)
+    var windowChildren: [AXUIElement]?
+    func children(of node: AXUIElement, _ reader: AXRead) throws -> [AXUIElement] {
+      guard let children: [AXUIElement] = try reader.attr(node, kAXChildrenAttribute) else {
+        throw Round1Failure.ownership
+      }
+      return children
+    }
     func discover() throws -> ComposerInventory<AXUIElement> {
-      let inventory = try Gemini.composerInventory(chat.window, read: read)
-      guard try Self.findChip(chat.window, read) == chip else { throw Round1Failure.entry }
+      let scan = AXRead(stage: "research_action_discovery", deadline: deadline)
+      windowChildren = try children(of: chat.window, scan)
+      var chips: [AXUIElement] = []
+      let inventory = try Gemini.composerInventory(chat.window, read: scan, observeFolders: { chips.append($0) })
+      guard chips == [chip] else { throw Round1Failure.entry }
+      read = AXRead(stage: "research_action", deadline: deadline)
       return inventory
     }
     func verifyDraft(_ inventory: ComposerInventory<AXUIElement>) throws {
       // No further tree walk between the protected-value sweep and the exact target's action.
       try verifyRound1DraftBoundary(chat, inventory: inventory, inputValue: { try read.attr($0, kAXValueAttribute) },
+        editable: { try read.editableValue($0) },
         windows: { try read.attr(ax, kAXWindowsAttribute) ?? [] })
     }
     let node: AXUIElement
@@ -1942,11 +1965,23 @@ final class ForegroundFoldersResearch {
           let rows = try self.readRows(menu, stage: .beforeSelection, generation: 1, read: rowRead, record: false)
           guard try self.bound(menu, rowRead) else { throw Round1Failure.ownership }
           return rows
-        }, verifyDraft: verifyDraft)
+        }, menuChildren: { try children(of: menu, read) }, rowIsUnchecked: { node in
+          let role: String? = try read.attr(node, kAXRoleAttribute)
+          let value: Any? = role == kAXCheckBoxRole ? try read.attr(node, kAXValueAttribute) : nil
+          let mark: String? = role == kAXMenuItemRole ? try read.attr(node, kAXMenuItemMarkCharAttribute) : nil
+          return try !FolderAXRow.checked(role: role, value: value, mark: mark)
+        }, verifyDraft: { inventory in
+          try verifyDraft(inventory)
+          let fresh = try self.rowEvidence(row.id, enclosure: row.id, read: read, childLimit: 16).proof(id: row.id)
+          guard fresh?.identity == row.identity, fresh?.checked == false else { throw Round1Failure.readback }
+        })
     case .cancel: throw Round1Failure.action
     }
 
-    guard !app.isTerminated, try read.attr(chat.composer, kAXRoleAttribute) == kAXTextAreaRole,
+    try singleton(read)
+    guard let windowChildren, try children(of: chat.window, read) == windowChildren,
+      try isWindowMember(chat.composer, read: read), try isWindowMember(chip, read: read),
+      try read.attr(chat.composer, kAXRoleAttribute) == kAXTextAreaRole,
       try read.attr(chat.composer, kAXDescriptionAttribute) == "Assign a task",
       try read.attr(chip, kAXRoleAttribute) == kAXButtonRole,
       try read.attr(chip, kAXDescriptionAttribute) == "Folders"
@@ -1959,14 +1994,23 @@ final class ForegroundFoldersResearch {
       for child in children where try read.attr(child, kAXRoleAttribute) == kAXMenuRole {
         throw Round1Failure.ownership
       }
-    case .select(let menu, let row, _):
+    case .select(let menu, _, _):
       guard try bound(menu, read), try isDescendant(node, of: menu, read: read) else { throw Round1Failure.ownership }
-      let fresh = try rowEvidence(node, enclosure: node, read: read, childLimit: 16).proof(id: node)
-      guard fresh?.identity == row.identity, fresh?.checked == false else { throw Round1Failure.readback }
     case .cancel: throw Round1Failure.action
     }
     try finishAction(node, read)
     return node
+  }
+
+  private func isWindowMember(_ handle: AXUIElement, read: AXRead) throws -> Bool {
+    var node = handle
+    for _ in 0..<8 {
+      guard let parent: AXUIElement = try read.attr(node, kAXParentAttribute), parent != node,
+        let siblings: [AXUIElement] = try read.attr(parent, kAXChildrenAttribute), siblings.contains(node) else { return false }
+      if parent == chat.window { return true }
+      node = parent
+    }
+    return false
   }
 
   private func isDescendant(_ child: AXUIElement, of root: AXUIElement, read: AXRead) throws -> Bool {

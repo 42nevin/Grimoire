@@ -2,6 +2,8 @@
 
 When an Intent agent leaves a tagged task, this helper finds it and prepares a worker instruction. It names the note and workspace folder, not the note contents or credentials. The [stdio bridge](../../mcps/intent-bridge/README.md) owns the claim, writes, and review notification. The helper only polls `workspace.list` and `note.list`. **Send remains manual.** Use it only for workspaces whose handoff authors and connected folders you trust.
 
+For a separately approved one-time Send with rendered folder checks, use the [visual Gemini launch runbook](VISUAL_LAUNCH_RUNBOOK.md).
+
 ## Build and check without touching Gemini
 
 From the repository root, in **iTerm**, not an Intent terminal:

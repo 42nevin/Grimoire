@@ -12,8 +12,8 @@ Keeps a local Grimoire checkout (typically `main`) as the Single Source of Truth
   - Refreshes the local `ms` index via `ms index --force`.
 
 Usage:
-  python3 tools/deploy_local.py deploy [--dry-run] [--dedup-stale] [--prune]
-  python3 tools/deploy_local.py check
+  python3 tools/deploy_local.py deploy [--dry-run] [--dedup-stale] [--prune] [--intent-bridge]
+  python3 tools/deploy_local.py check [--intent-bridge]
   python3 tools/deploy_local.py pull-specialists [--dry-run]
 """
 
@@ -21,21 +21,30 @@ from __future__ import annotations
 
 import argparse
 import ast
+import hashlib
+import json
+import os
+import platform
 from importlib.util import find_spec
 import re
 import shutil
+import stat
 import subprocess
 import sys
+import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 
-def discover_repo_root(explicit: str | None) -> Path:
+def discover_repo_root(explicit: str | None, *, allow_cwd: bool = True) -> Path:
     if explicit:
         return Path(explicit).expanduser().resolve()
     here = Path(__file__).resolve()
     for p in [here.parent, *here.parents]:
         if (p / "skills").is_dir() and (p / "specialists").is_dir():
             return p
+    if not allow_cwd:
+        raise BridgeError("locate this script in a Grimoire checkout or pass --repo")
     return Path.cwd().resolve()
 
 
@@ -110,13 +119,16 @@ def find_stale_duplicates(repo: Path, ms_global_paths: list[Path]) -> list[Path]
     return dupes
 
 
-def run_specialist_audit(repo: Path) -> str | None:
+def run_specialist_audit(repo: Path, *, env: dict[str, str] | None = None,
+                         read_only: bool = False) -> str | None:
     bench = repo / "tools" / "skill-benchmark" / "benchmark.py"
     if not bench.is_file():
         return f"Missing benchmark CLI: {bench}"
     hint = ""
     if find_spec("tiktoken") is not None:
         python = [sys.executable]
+    elif read_only:
+        return "Read-only audit requires an interpreter with tiktoken already installed."
     elif (uv := shutil.which("uv")) is not None:
         python = [uv, "run", "--offline", "--no-project", "--with", "tiktoken", "python"]
         hint = "\nIf the tiktoken package is not cached, prepare it via uv run --with tiktoken before deploying offline."
@@ -124,7 +136,7 @@ def run_specialist_audit(repo: Path) -> str | None:
         return "audit-specialists requires exact tiktoken counts; install tiktoken or use uv run --with tiktoken."
     proc = subprocess.run(
         [*python, str(bench), "audit-specialists", "--repo", str(repo)],
-        capture_output=True, text=True,
+        capture_output=True, text=True, env=env,
     )
     if proc.returncode != 0:
         diagnostic = "\n".join(s.strip() for s in (proc.stdout, proc.stderr) if s.strip())
@@ -134,7 +146,8 @@ def run_specialist_audit(repo: Path) -> str | None:
     return None
 
 
-def run_repo_audits(repo: Path) -> tuple[bool, list[str]]:
+def run_repo_audits(repo: Path, *, env: dict[str, str] | None = None,
+                    read_only: bool = False) -> tuple[bool, list[str]]:
     bench = repo / "tools" / "skill-benchmark" / "benchmark.py"
     if not bench.is_file():
         return False, [f"Missing benchmark CLI: {bench}"]
@@ -148,11 +161,12 @@ def run_repo_audits(repo: Path) -> tuple[bool, list[str]]:
                 [sys.executable, str(bench), subcmd, "--repo", str(repo), "--suite", str(suite)],
                 capture_output=True,
                 text=True,
+                env=env,
             )
             if proc.returncode != 0:
                 errors.append(f"{subcmd} failed for {suite.name}:\n{proc.stdout.strip() or proc.stderr.strip()}")
 
-    specialist_error = run_specialist_audit(repo)
+    specialist_error = run_specialist_audit(repo, env=env, read_only=read_only)
     if specialist_error:
         errors.append(specialist_error)
 
@@ -204,13 +218,321 @@ def report_pi_extensions(repo: Path, configured_dir: str) -> list[str]:
     return drift
 
 
+BRIDGE_NAME = "intent-bridge"
+BRIDGE_RECEIPT = ".deploy-receipt.json"
+BRIDGE_MANIFESTS = ("package.json", "package-lock.json", "tsconfig.json")
+DEFAULT_INTENTD = "/Applications/Intent.app/Contents/Resources/intentd/intentd"
+IO_CHUNK_BYTES = 1024 * 1024
+
+
+class BridgeError(Exception):
+    """A fixed, safe diagnostic, never a value read from the host."""
+
+
+def absolute_path(value: object) -> bool:
+    return isinstance(value, str) and "\0" not in value and Path(value).is_absolute()
+
+
+def executable(path: Path) -> bool:
+    return path.is_file() and os.access(path, os.X_OK)
+
+
+@contextmanager
+def open_regular(path: Path):
+    # O_NOFOLLOW closes the lstat/open race at the final component.
+    if not hasattr(os, "O_NOFOLLOW"):
+        raise BridgeError("this platform does not support safe no-follow file access")
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    with os.fdopen(os.open(path, flags), "rb") as source:
+        if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
+            raise BridgeError("expected a regular file")
+        yield source
+
+
+def reject_json_constant(_value: str):
+    raise ValueError("non-JSON numeric constant")
+
+
+def unique_json_object(pairs: list[tuple[str, object]]) -> dict:
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("duplicate JSON property")
+    return obj
+
+
+def bridge_policy(home: Path) -> str:
+    try:
+        if "INTENT_BRIDGE_WORKSPACE_ALLOWLIST" in os.environ:
+            raise ValueError
+        with open_regular(home / ".config" / BRIDGE_NAME / "config.json") as source:
+            if stat.S_IMODE(os.fstat(source.fileno()).st_mode) != 0o600:
+                raise ValueError
+            config = json.loads(source.read().decode("utf-8"), parse_constant=reject_json_constant,
+                                object_pairs_hook=unique_json_object)
+        keys = {"schemaVersion", "workspaceScope", "intentdBin", "intentdDataDir", "leaseDir"}
+        if (not isinstance(config, dict) or config.keys() - keys
+                or isinstance(config.get("schemaVersion"), bool) or config.get("schemaVersion") != 1
+                or any(not absolute_path(config[key]) for key in
+                       ("intentdBin", "intentdDataDir", "leaseDir") if key in config)):
+            raise ValueError
+        scope = config.get("workspaceScope")
+        if not isinstance(scope, dict):
+            raise ValueError
+        if scope.get("mode") == "allowlist":
+            ids = scope.get("workspaceIds")
+            # Match JavaScript String.trim() in the bridge's strict schema.
+            whitespace = " \t\v\f\r\n\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
+            if scope.keys() != {"mode", "workspaceIds"} or not isinstance(ids, list) or any(
+                not isinstance(item, str) or not item or "\0" in item or item.strip(whitespace) != item
+                for item in ids
+            ):
+                raise ValueError
+        elif scope != {"mode": "unrestricted"}:
+            raise ValueError
+    except (BridgeError, OSError, ValueError, RecursionError):
+        raise BridgeError("invalid or missing v1 policy (expected a regular 0600 config.json)") from None
+    intentd = config.get("intentdBin", DEFAULT_INTENTD if sys.platform == "darwin" else None)
+    if not intentd or not executable(Path(intentd)):
+        raise BridgeError("policy requires an executable absolute intentdBin")
+    return scope["mode"]
+
+
+def file_digest(source, copy=None) -> str:
+    digest = hashlib.sha256()
+    for data in iter(lambda: source.read(IO_CHUNK_BYTES), b""):
+        digest.update(data)
+        if copy is not None:
+            copy.write(data)
+    return digest.hexdigest()
+
+
+def hash_file(path: Path) -> str:
+    with open_regular(path) as source:
+        return file_digest(source)
+
+
+def tree_inventory(root: Path, *, exclude: str = "", npm_links: bool = False) -> dict[str, str]:
+    """Inventory names, content and mode, following no directories through links."""
+    if not stat.S_ISDIR(root.lstat().st_mode):
+        raise BridgeError("expected a regular directory")
+    files = {}
+
+    def visit(folder: Path):
+        for path in sorted(folder.iterdir()):
+            name = path.relative_to(root).as_posix()
+            mode = path.lstat().st_mode
+            if name == exclude:
+                continue
+            if stat.S_ISDIR(mode):
+                visit(path)
+            elif stat.S_ISREG(mode):
+                files[name] = f"{stat.S_IMODE(mode):o}:{hash_file(path)}"
+            elif npm_links and stat.S_ISLNK(mode) and path.parent == root / ".bin":
+                target = path.resolve(strict=True)
+                if not target.is_relative_to(root) or not executable(target):
+                    raise BridgeError("invalid npm executable link")
+                files[name] = "link:" + os.readlink(path)
+            else:
+                raise BridgeError("unexpected non-regular build input or artifact")
+
+    visit(root)
+    return files
+
+
+def bridge_inputs(package: Path) -> dict:
+    manifests = {name: hash_file(package / name) for name in BRIDGE_MANIFESTS}
+    npm_config = package / ".npmrc"
+    if npm_config.exists() or npm_config.is_symlink():
+        manifests[npm_config.name] = hash_file(npm_config)
+    return {"manifests": manifests, "src": tree_inventory(package / "src")}
+
+
+def bridge_scratch_root(*excluded: Path) -> Path:
+    # tempfile's default-directory discovery can probe with a write before
+    # returning a path. Select a safe parent before asking it to create anything.
+    forbidden = tuple(path.resolve() for path in excluded)
+    candidates = [os.environ.get(name) for name in ("TMPDIR", "TEMP", "TMP")]
+    for value in (*candidates, "/tmp", "/var/tmp"):
+        if absolute_path(value):
+            root = Path(value).resolve()
+            if (root.is_dir() and os.access(root, os.W_OK | os.X_OK)
+                    and not any(root.is_relative_to(path) for path in forbidden)):
+                return root
+    raise BridgeError("no writable private scratch parent outside the checkout")
+
+
+def bridge_read_environment() -> dict[str, str]:
+    # Audits validate warm encoding data by hash. No inherited temp discovery,
+    # bootstrap, package-manager logging, user cache, or preload environment.
+    cache = os.environ.get("TIKTOKEN_CACHE_DIR", os.environ.get("DATA_GYM_CACHE_DIR", "/tmp/data-gym-cache"))
+    disabled = f"{os.devnull}/grimoire-read-only"
+    return {
+        "PATH": os.environ.get("PATH", os.defpath),
+        "HOME": disabled, "TMPDIR": disabled, "TEMP": disabled, "TMP": disabled,
+        "XDG_CACHE_HOME": disabled, "XDG_CONFIG_HOME": disabled, "XDG_DATA_HOME": disabled,
+        "PYTHONDONTWRITEBYTECODE": "1", "PYTHONNOUSERSITE": "1", "PYTHONIOENCODING": "utf-8",
+        "TIKTOKEN_CACHE_DIR": str(Path(cache).resolve()) if cache else "",
+        "NODE_DISABLE_COMPILE_CACHE": "1",
+        "NPM_CONFIG_CACHE": disabled, "NPM_CONFIG_USERCONFIG": os.devnull,
+        "NPM_CONFIG_GLOBALCONFIG": f"{disabled}/npmrc",
+        "NPM_CONFIG_LOGS_MAX": "0", "NPM_CONFIG_UPDATE_NOTIFIER": "false",
+    }
+
+
+def installed_dependencies(package: Path) -> dict:
+    lock = json.loads((package / "package-lock.json").read_text(encoding="utf-8"))
+    if (not isinstance(lock, dict) or lock.get("lockfileVersion") != 3
+            or not isinstance(lock.get("packages"), dict)):
+        raise BridgeError("unsupported npm lock format")
+    deps = tree_inventory(package / "node_modules", npm_links=True)
+    for name, record in lock["packages"].items():
+        if name == "":
+            continue
+        parts = name.split("/")
+        if (parts[0] != "node_modules" or any(p in ("", ".", "..") for p in parts)
+                or not isinstance(record, dict) or not isinstance(record.get("version"), str)):
+            raise BridgeError("unsupported npm lock dependency")
+        if name[len("node_modules/"):] + "/package.json" not in deps:
+            raise BridgeError("missing locked npm dependency")
+        manifest = json.loads((package / name / "package.json").read_text(encoding="utf-8"))
+        if not isinstance(manifest, dict) or manifest.get("version") != record["version"]:
+            raise BridgeError("incorrect locked npm dependency version")
+    return deps
+
+
+def bridge_artifacts(package: Path) -> dict:
+    entry = package / "dist/index.js"
+    if not stat.S_ISREG(entry.lstat().st_mode) or not executable(entry):
+        raise BridgeError("dist/index.js must be a regular executable")
+    return {"dist": tree_inventory(package / "dist", exclude=BRIDGE_RECEIPT),
+            "dependencies": installed_dependencies(package)}
+
+
+def bridge_toolchain(package: Path, node: str, npm: str, read_env: dict[str, str]) -> dict:
+    def version(command: list[str]) -> str:
+        result = subprocess.run(command, cwd=package, env=read_env, capture_output=True, text=True,
+                                check=True, timeout=10)
+        return result.stdout.strip()
+
+    node_version = version([node, "--version"]).removeprefix("v")
+    if not re.fullmatch(r"\d+\.\d+\.\d+(?:[-+][\w.+-]+)?", node_version) or int(node_version.split(".")[0]) < 20:
+        raise BridgeError("Node 20 or later is required")
+    npm_version = version([npm, "--version", "--logs-max=0", "--update-notifier=false"])
+    if not re.fullmatch(r"\d+\.\d+\.\d+(?:[-+][\w.+-]+)?", npm_version):
+        raise BridgeError("npm version could not be verified")
+    return {"node": node_version, "npm": npm_version,
+            "platform": sys.platform, "machine": platform.machine()}
+
+
+def bridge_build_gate(package: Path, *, deploy: bool, dry: bool, read_env: dict[str, str]) -> str:
+    if package.resolve(strict=True) != package or not package.is_dir():
+        raise BridgeError("expected a package directory inside this checkout")
+    inputs = bridge_inputs(package)
+    node, npm = shutil.which("node", path=read_env["PATH"]), shutil.which("npm", path=read_env["PATH"])
+    if not node or not npm:
+        raise BridgeError("Node 20 or later and npm are required on PATH")
+    node, npm = str(Path(node).absolute()), str(Path(npm).absolute())
+    launch = connector_command(node, package / "dist/index.js")
+    if dry:
+        print("INTENT_BRIDGE: plan only — reuse verified build or run npm ci --include=dev and npm run build")
+        return launch
+
+    receipt_path = package / "dist" / BRIDGE_RECEIPT
+    toolchain = bridge_toolchain(package, node, npm, read_env)
+    expected = {"schema": 1, "toolchain": toolchain, "inputs": inputs}
+    try:
+        if not stat.S_ISDIR(receipt_path.parent.lstat().st_mode):
+            raise BridgeError("expected a regular dist directory")
+        with open_regular(receipt_path) as receipt:
+            saved = json.load(receipt)
+        current = {**expected, **bridge_artifacts(package)}
+        if saved == current:
+            print("INTENT_BRIDGE: build verified (reused)")
+            return launch
+    except (BridgeError, OSError, ValueError, RecursionError) as error:
+        if not deploy:
+            raise BridgeError("missing, damaged or stale build receipt, outputs or dependencies") from error
+        print("INTENT_BRIDGE: rebuilding because artifacts could not be verified")
+    else:
+        if not deploy:
+            raise BridgeError("stale build receipt, outputs or dependencies")
+        print("INTENT_BRIDGE: rebuilding because inputs or artifacts changed")
+
+    dist = package / "dist"
+    for location in (dist, package / "node_modules"):
+        if location.is_symlink():
+            raise BridgeError("build directories must not be symlinks")
+    # Start with no old receipt or stray output. Publish only after both commands
+    # and post-build verification succeed.
+    mode = dist.lstat().st_mode if dist.exists() else None
+    if mode is not None and stat.S_ISREG(mode):
+        dist.unlink()
+    elif mode is not None and stat.S_ISDIR(mode):
+        shutil.rmtree(dist)
+    elif mode is not None:
+        raise BridgeError("dist must be a regular directory or stale regular file")
+    scratch_root = bridge_scratch_root(package.parents[1])
+    env = {key: value for key, value in os.environ.items() if key.upper() not in {
+        "NODE_OPTIONS", "NODE_PATH", "NPM_CONFIG_NODE_OPTIONS",
+    }}
+    with tempfile.TemporaryDirectory(prefix="grimoire-bridge-npm-", dir=scratch_root) as cache:
+        options = ["--prefix", str(package), "--cache", cache,
+                   "--logs-max=0", "--update-notifier=false"]
+        for command in (["ci", "--include=dev"], ["run", "build"]):
+            try:
+                subprocess.run([npm, *command, *options], cwd=package, env=env, check=True,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except subprocess.CalledProcessError as error:
+                raise BridgeError(f"npm {' '.join(command)} failed (exit {error.returncode})") from None
+    if bridge_inputs(package) != inputs:
+        raise BridgeError("build inputs changed during npm execution")
+    current = {**expected, **bridge_artifacts(package)}
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=dist, delete=False) as receipt:
+        temporary = Path(receipt.name)
+        try:
+            json.dump(current, receipt, sort_keys=True)
+            receipt.flush()
+            os.fsync(receipt.fileno())
+            receipt.close()
+            temporary.replace(receipt_path)
+        finally:
+            temporary.unlink(missing_ok=True)
+    print("INTENT_BRIDGE: build verified (rebuilt)")
+    return launch
+
+
+def connector_command(node: str, entry: Path) -> str:
+    def quote(value: str) -> str:
+        if any(ord(char) < 32 or ord(char) == 127 for char in value):
+            raise BridgeError("connector command paths must fit on one line")
+        return '"' + "".join(("\\" if char in '\\"$`' else "") + char for char in value) + '"'
+
+    return f"{quote(node)} {quote(str(entry))}"
+
+
+def run_bridge_gates(repo: Path, read_env: dict[str, str], *, deploy: bool = False,
+                     dry: bool = False) -> list[str]:
+    package = repo / "mcps" / BRIDGE_NAME
+    try:
+        bridge_policy(Path.home())
+        launch = bridge_build_gate(package, deploy=deploy, dry=dry, read_env=read_env)
+    except BridgeError as error:
+        return [f"intent-bridge: {error}"]
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
+        return ["intent-bridge: package inputs, toolchain or npm build could not be verified"]
+    print("Gemini.app → Connectors → Local MCP → Command (registration not verified):")
+    print(launch)
+    return []
+
+
 def cmd_check(args: argparse.Namespace) -> int:
-    repo = discover_repo_root(args.repo)
+    repo = discover_repo_root(args.repo, allow_cwd=not args.intent_bridge)
     target_dir = Path(args.specialists_dir).expanduser().resolve()
     ms_cfg = Path(args.ms_config).expanduser().resolve()
     issues: list[str] = []
 
-    specialist_error = run_specialist_audit(repo)
+    audit_env = bridge_read_environment() if args.intent_bridge else None
+    specialist_error = run_specialist_audit(repo, env=audit_env, read_only=args.intent_bridge)
     if specialist_error:
         issues.append(specialist_error)
 
@@ -233,6 +555,8 @@ def cmd_check(args: argparse.Namespace) -> int:
     print(f"Specialist audit (budgets, hygiene, Pi guard sentinel parity): {'FAIL' if specialist_error else 'PASS'}")
     issues.extend(report_pi_extensions(repo, args.pi_extensions_dir))
     print(f"ms config:       {ms_cfg} (global_paths={len(ms_globals)})")
+    if audit_env is not None:
+        issues.extend(run_bridge_gates(repo, audit_env))
     if issues:
         print(f"DEPLOY_CHECK: FAIL ({len(issues)} issue(s))")
         for item in issues:
@@ -243,20 +567,28 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def cmd_deploy(args: argparse.Namespace) -> int:
-    repo = discover_repo_root(args.repo)
+    repo = discover_repo_root(args.repo, allow_cwd=not args.intent_bridge)
     target_dir = Path(args.specialists_dir).expanduser().resolve()
     ms_cfg = Path(args.ms_config).expanduser().resolve()
     dry = bool(args.dry_run)
+    audit_env = bridge_read_environment() if args.intent_bridge else None
 
     # 1. Fail-closed offline audit gate
-    if not args.skip_audit:
-        ok, errs = run_repo_audits(repo)
+    if not args.skip_audit or args.intent_bridge:
+        ok, errs = run_repo_audits(repo, env=audit_env, read_only=args.intent_bridge)
         if not ok:
             print("AUDIT FAILED — aborting local deploy (0 target files modified):")
             for err in errs:
                 print(f"  - {err}")
             return 1
         print("AUDIT GATE: PASS")
+
+    if audit_env is not None:
+        issues = run_bridge_gates(repo, audit_env, deploy=True, dry=dry)
+        if issues:
+            for issue in issues:
+                print(f"  - {issue}")
+            return 1
 
     if dry:
         for issue in report_pi_extensions(repo, args.pi_extensions_dir):
@@ -383,11 +715,13 @@ def build_parser() -> argparse.ArgumentParser:
     pd.add_argument("--dedup-stale", action="store_true", help="Remove stale duplicate Grimoire skill dirs in sibling ms global paths.")
     pd.add_argument("--skip-ms-index", action="store_true", help="Skip running `ms index --force`.")
     pd.add_argument("--dry-run", action="store_true", help="Print planned actions without writing or deleting files.")
+    pd.add_argument("--intent-bridge", action="store_true", help="Validate policy and prepare the checkout's intent-bridge package.")
     pd.set_defaults(func=cmd_deploy)
 
     pc = sub.add_parser("check", help="Check specialist audits, specialists sync, Pi extension drift, and ms config.")
     add_common(pc)
     add_pi_extensions_dir(pc)
+    pc.add_argument("--intent-bridge", action="store_true", help="Verify policy and the checkout's intent-bridge build.")
     pc.set_defaults(func=cmd_check)
 
     pp = sub.add_parser("pull-specialists", help="Pull edited specialists from ~/.intent/specialists back into repo and audit.")
@@ -402,7 +736,11 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
-    return args.func(args)
+    try:
+        return args.func(args)
+    except BridgeError as error:
+        print(f"intent-bridge: {error}")
+        return 1
 
 
 if __name__ == "__main__":

@@ -50,6 +50,27 @@ The target folder defaults to the Intent worktree (or repository folder for a pl
 4. For read-only inspection, **list_handoffs** defaults to `filter:"claimable"` (open/not_started). Use `in_progress` for running work, `open` for all nonterminal work including blocked, or `all` for history. Explicit `filter` overrides legacy `includeCompleted`. **read_handoff** does not claim and redacts old and new report markers.
 5. For a separately approved one-time Send requesting an exact handoff, follow the [visual Gemini launch runbook](VISUAL_LAUNCH_RUNBOOK.md). An extra chat is not a second claim.
 
+### Optional owner-approved workspace notes
+
+An owner who needs an independent source or destination can add exact, case-sensitive note IDs to the **leading, closed handoff header**, using separate comma-separated lists:
+
+```markdown
+---
+owner_agent_id: agent-<uuid>
+approved_read_notes: spec,facts
+approved_append_notes: findings
+---
+```
+
+Absent or empty lists grant nothing. No wildcards, links, body declarations, quoted values, or duplicate fields. The bridge derives the workspace from the handoff and rechecks the policy, live grants, and winning active claim on every call. In a blind round the owner grants common inputs only; Gemini must not seek peer drafts. These tools check IDs, not the meaning of the note text.
+
+| Tool | Arguments and behavior |
+| --- | --- |
+| `read_note` | `handoffId`, `noteId`, `claimToken`. Reads one explicitly approved, nonarchived note; returns `{noteId,content,truncated}` with bounded content and bridge claim/report markers redacted. Reading `spec` needs an explicit grant. |
+| `append_note` | Same arguments plus bounded `markdown`. Appends only to an explicitly approved, nonarchived ordinary note and returns `{noteId,appended:true}`. Never writes to `spec` or handoff-tagged notes. Bridge markers and task-creation directives are rejected. |
+
+There is no note discovery, create, delete, or overwrite through these tools. Paused, expired, superseded, or settled claims do not authorize them. Append uses one target metadata precheck followed by one end-position append. **This is not atomic:** the live daemon does not enforce a conditional append here, so a concurrent retag or other metadata change can race the precheck. Keep the target stable while it is in use. On `APPEND_UNCERTAIN`, inspect the target in Intent and never automatically retry; the first append may already have landed. Errors do not echo raw daemon responses.
+
 ### What a retry can and cannot do
 
 - Use one private local lease directory per daemon across every route (shared policy `leaseDir`, default `~/Library/Application Support/intent-bridge/claims/`). A per-note lock serializes bridge writers, not humans in Intent. An expired claim cannot write; a stale running task requires explicit `takeoverStale:true` and a prior eligible lease. An expired lease still owns a running task: tokenless status changes do not bypass it. A manual status change after a verified Intent reopen removes the superseded lease *before* writing, even if Intent refuses or the reply is lost. Active uncertainty is not cleared by expiry or reopening.
@@ -69,4 +90,4 @@ All routes share the same allowlisted daemon RPCs. The bridge exposes no shell, 
 ## Verify
 
 - `npm test`: mocked daemon, SDK workflow, an independent-process stdio claim race, and reopen/expiry/replay checks. No running GUI required.
-- `BRIDGE_TEST_WORKSPACE=<id> BRIDGE_TEST_OWNER=<agent-id> npm run test:e2e`: opt-in **live** test, from this package directory in the target checkout. It checks the workspace folder first, creates one uniquely titled note, exercises all five tools through a child stdio server, checks the appended text and task state, verifies a notification receipt, then deletes the fixture and confirms it is gone. The real notification remains in the owner's conversation. Only the test harness can create/delete the fixture; the connector cannot.
+- `BRIDGE_TEST_WORKSPACE=<id> BRIDGE_TEST_OWNER=<agent-id> npm run test:e2e`: opt-in **live** test, from this package directory in the target checkout. It matches the workspace folder first, creates a disposable handoff and ordinary target, then tests scoped read and append, denial, handoff settlement, and a real notification receipt through a child stdio server. Only the native harness creates and cleans up fixtures; it does not edit or delete `spec`. The notification remains in the owner's conversation.

@@ -1,8 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
-import { truncateText } from "./handoff.js";
-import type { HandoffBridgeService } from "./service.js";
+import { noteAccessSchema, noteAppendSchema, truncateText } from "./handoff.js";
+import { ScopedNoteError, type HandoffBridgeService } from "./service.js";
 
 function jsonResult(payload: unknown, maxChars: number): CallToolResult {
   const text = JSON.stringify(payload);
@@ -207,6 +207,38 @@ export function createBridgeServer(
     },
   );
 
+  const safeNoteError = (err: unknown) =>
+    errorResult(err instanceof ScopedNoteError ? err : new ScopedNoteError("RPC_ERROR"), maxOutputChars);
+  server.registerTool(
+    "read_note",
+    {
+      description: "Read one exact note listed in the live handoff's approved_read_notes using the active winning claim token.",
+      inputSchema: noteAccessSchema,
+      annotations: { ...localMutation, readOnlyHint: true, idempotentHint: true },
+    },
+    async (input) => {
+      try {
+        return jsonResult(await service.readNote(input, assertPolicyCurrent), maxOutputChars);
+      } catch (err) {
+        return safeNoteError(err);
+      }
+    },
+  );
+  server.registerTool(
+    "append_note",
+    {
+      description: "Append once to an exact ordinary note in approved_append_notes using the active winning claim token. Never retry an uncertain append.",
+      inputSchema: noteAppendSchema(maxReportChars),
+      annotations: localMutation,
+    },
+    async (input) => {
+      try {
+        return jsonResult(await service.appendNote(input, assertPolicyCurrent), maxOutputChars);
+      } catch (err) {
+        return safeNoteError(err);
+      }
+    },
+  );
   server.registerTool(
     "post_report",
     {

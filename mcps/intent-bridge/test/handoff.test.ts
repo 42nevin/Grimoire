@@ -6,6 +6,7 @@ import {
   formatReportAppend,
   mergeAcceptanceCriteria,
   parseHandoffContent,
+  parseApprovedNotes,
   peelClaimReport,
   resolveOwnerAgent,
   resolveWorkspaceFolder,
@@ -13,6 +14,28 @@ import {
   validateAgentId,
   validateNoteId,
 } from "../src/handoff.js";
+
+test("note grants are exact, disjoint, and only taken from the closed leading header", () => {
+  const parsed = parseApprovedNotes("---\r\nowner_agent_id: owner\r\napproved_read_notes: spec, Facts\r\n" +
+    "approved_append_notes: findings\r\n---\r\napproved_read_notes: peer");
+  assert.deepEqual(parsed, { read: new Set(["spec", "Facts"]), append: new Set(["findings"]) });
+  assert.equal(parsed?.read.has("facts"), false);
+  assert.deepEqual(parseApprovedNotes("---\napproved_read_notes:\n---"), { read: new Set(), append: new Set() });
+  assert.deepEqual(parseApprovedNotes("---\nowner_agent_id: owner\n---\napproved_read_notes: peer"),
+    { read: new Set(), append: new Set() });
+  for (const malformed of [
+    "approved_read_notes: facts",
+    "---\napproved_read_notes: facts",
+    "---\napproved_read_notes: facts\n---not-closed",
+    "---\n## Gemini Handoff Report (draft)\napproved_read_notes: facts\n---",
+    ...["approved_read_notes: *", "approved_read_notes: [facts]",
+      "approved_read_notes: [Facts](intent://local/note/facts)", "approved_read_notes: facts,",
+      "approved_read_notes: facts,facts", "approved_read_notes: facts\napproved_read_notes:",
+      "approved_read_notes: facts\napproved_append_notes missing-colon",
+      "  approved_read_notes: facts", "APPROVED_READ_NOTES: facts", '"approved_read_notes": facts',
+    ].map((line) => `---\n${line}\n---`),
+  ]) assert.equal(parseApprovedNotes(malformed), null, malformed);
+});
 
 test("constants match specification", () => {
   assert.equal(HANDOFF_TAG, "gemini-handoff");

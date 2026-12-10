@@ -49,20 +49,27 @@ test("a real local owner receives a handoff review request", async (t) => {
     rpc("agent.get", { agentId: owner }).agent.workspaceId,
     workspaceId,
   );
-  const title = "Disposable bridge test " + randomUUID();
-  const content = `---\nowner_agent_id: ${owner}\n---\n## Acceptance Criteria\n- Preserve this paragraph.`;
-  const fixture = rpc("note.create", {
-    title,
-    content,
-    tags: ["gemini-handoff"],
-  });
-  const noteId = fixture.note?.id || fixture.noteId || fixture.id;
-  assert.ok(noteId && noteId !== "spec");
-  t.after(() => {
-    assert.equal(rpc("note.get", { noteId }).note.title, title);
-    rpc("note.delete", { noteId });
-    assert.throws(() => rpc("note.get", { noteId }), /not found/i);
-  });
+  function createFixture(title, content, tags) {
+    const fixture = rpc("note.create", { title, content, tags });
+    const id = fixture.note?.id || fixture.noteId || fixture.id;
+    assert.ok(typeof id === "string" && id && id.toLowerCase() !== "spec");
+    t.after(() => {
+      assert.equal(rpc("note.get", { noteId: id }).note.title, title);
+      rpc("note.delete", { noteId: id });
+      assert.throws(() => rpc("note.get", { noteId: id }), /not found/i);
+    });
+    const note = rpc("note.get", { noteId: id }).note;
+    assert.equal(note.id, id);
+    assert.equal(note.title, title);
+    assert.equal(note.content, content);
+    return id;
+  }
+  const unique = randomUUID();
+  const prefix = `Original disposable note ${unique}.`;
+  const suffix = `One approved append ${unique}.`;
+  const targetId = createFixture(`Disposable bridge target ${unique}`, prefix, []);
+  const content = `---\nowner_agent_id: ${owner}\napproved_read_notes: spec\napproved_append_notes: ${targetId}\n---\n## Acceptance Criteria\n- Preserve this paragraph.`;
+  const noteId = createFixture(`Disposable bridge handoff ${unique}`, content, ["gemini-handoff"]);
   const client = new Client({ name: "bridge-live-test", version: "1" });
   const stateDir = mkdtempSync(join(tmpdir(), "bridge-live-"));
   t.after(() => rmSync(stateDir, { recursive: true, force: true }));
@@ -90,6 +97,11 @@ test("a real local owner receives a handoff review request", async (t) => {
     assert.ok(!result.isError, text);
     return JSON.parse(text);
   };
+  const denied = async (name, args) => {
+    const result = await client.callTool({ name, arguments: args });
+    assert.equal(result.isError, true);
+    assert.match(result.content[0].text, /^DENIED:/);
+  };
   const list = async () => (await call("list_handoffs", {})).handoffs;
   assert.ok(
     (await list()).some(
@@ -103,6 +115,17 @@ test("a real local owner receives a handoff review request", async (t) => {
   const { claimed, claimToken } = await call("claim_handoff", { noteId });
   assert.equal(claimed, true);
   assert.equal((await read()).status, "in_progress");
+  const access = { handoffId: noteId, claimToken };
+  const spec = await call("read_note", { ...access, noteId: "spec" });
+  assert.equal(spec.noteId, "spec");
+  assert.equal(typeof spec.content, "string");
+  assert.equal(typeof spec.truncated, "boolean");
+  await denied("read_note", { ...access, noteId: targetId });
+  assert.deepEqual(await call("append_note", { ...access, noteId: targetId, markdown: suffix }),
+    { noteId: targetId, appended: true });
+  const appended = rpc("note.get", { noteId: targetId }).note.content;
+  assert.ok(appended.startsWith(prefix));
+  assert.equal(appended.slice(prefix.length).trim(), suffix);
   await call("post_report", {
     noteId,
     claimToken,
@@ -115,6 +138,8 @@ test("a real local owner receives a handoff review request", async (t) => {
   );
   await call("set_status", { noteId, claimToken, status: "complete" });
   assert.equal((await read()).status, "complete");
+  await denied("append_note", { ...access, noteId: targetId, markdown: "This must not be written." });
+  assert.equal(rpc("note.get", { noteId: targetId }).note.content, appended);
   assert.ok(!(await list()).some((n) => n.noteId === noteId));
   const receipt = await call("notify_agent", {
     noteId,

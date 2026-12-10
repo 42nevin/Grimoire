@@ -14,6 +14,11 @@ import {
   redactClaimMarkers,
   mergeAcceptanceCriteria,
   parseHandoffContent,
+  parseApprovedNotes,
+  noteAccessSchema,
+  noteAppendSchema,
+  isNoteAppendMarkdown,
+  type NoteAccessInput,
   resolveOwnerAgent,
   resolveWorkspaceFolder,
   validateNoteId,
@@ -238,6 +243,29 @@ function leaseState(note: NoteRecord, lease: Lease | null, now: number): LeaseSt
 }
 
 class DefiniteStatusRefusal extends Error {}
+class HandoffLookupError extends Error {}
+const noteErrors = {
+  BAD_INPUT: "Invalid scoped note request.",
+  DENIED: "The active claim does not authorize this note operation.",
+  RPC_ERROR: "The scoped note operation could not be completed.",
+  APPEND_UNCERTAIN: "The append may have landed. Inspect the target in Intent; do not retry automatically.",
+} as const;
+export class ScopedNoteError extends Error {
+  constructor(code: keyof typeof noteErrors, policyCode?: string) {
+    super(`${code}: ${policyCode ? policyCode + ": " : ""}${noteErrors[code]}`);
+  }
+}
+function checkScopedPolicy(assertPolicyCurrent: () => void) {
+  try {
+    assertPolicyCurrent();
+  } catch (err) {
+    const code = err instanceof Error
+      ? /^(CONFIG_RESTART_REQUIRED|CONFIG_INVALID_OR_MISSING|CONFIG_LEGACY_ENV_FORBIDDEN):/.exec(err.message)?.[1]
+      : undefined;
+    throw new ScopedNoteError("DENIED", code);
+  }
+}
+
 class OwnerRetired extends Error {}
 class NotificationUncertain extends Error {}
 class ClaimRevisionConflict extends Error {
@@ -366,6 +394,119 @@ export class HandoffBridgeService {
   async readHandoff(input: { noteId: string }): Promise<ReadHandoffResult> {
     return this.describe(await this.resolveHandoffNote(input.noteId));
   }
+
+  async readNote(input: NoteAccessInput, assertPolicyCurrent: () => void) {
+    if (!noteAccessSchema.safeParse(input).success) throw new ScopedNoteError("BAD_INPUT");
+    return this.withApprovedNote(input, "read", assertPolicyCurrent, async (workspaceId) => {
+      const note = await this.getApprovedTarget(workspaceId, input.noteId);
+      if (typeof note.content !== "string") throw new ScopedNoteError("RPC_ERROR");
+      const bytes = Buffer.from(redactClaimMarkers(note.content));
+      let end = Math.min(bytes.length, this.config.maxNoteBytes);
+      while (end < bytes.length && (bytes[end]! & 0xc0) === 0x80) end--;
+      const content = bytes.toString("utf8", 0, end);
+      const result = { noteId: input.noteId, content, truncated: note.contentTruncated === true || end < bytes.length };
+      if (JSON.stringify(result).length <= this.config.maxOutputChars) return result;
+      const truncated = { noteId: input.noteId, content: "", truncated: true };
+      let remaining = this.config.maxOutputChars - JSON.stringify(truncated).length;
+      if (remaining < 0) throw new ScopedNoteError("RPC_ERROR");
+      let chars = 0;
+      for (const point of content) {
+        remaining -= JSON.stringify(point).length - 2;
+        if (remaining < 0) break;
+        chars += point.length;
+      }
+      return { ...truncated, content: content.slice(0, chars) };
+    });
+  }
+
+  async appendNote(input: NoteAccessInput & { markdown: string }, assertPolicyCurrent: () => void) {
+    if (!noteAppendSchema(this.config.maxReportChars).safeParse(input).success ||
+        !isNoteAppendMarkdown(input.markdown)) throw new ScopedNoteError("BAD_INPUT");
+    if (input.noteId.toLowerCase() === "spec") throw new ScopedNoteError("DENIED");
+    let mayHaveAppended = false;
+    try {
+      return await this.withApprovedNote(input, "append", assertPolicyCurrent, async (workspaceId, recheck) => {
+        const target = await this.getApprovedTarget(workspaceId, input.noteId);
+        if (!Array.isArray(target.tags) || target.tags.some((tag: unknown) =>
+          typeof tag !== "string" || tag.toLowerCase() === HANDOFF_TAG)) {
+          throw new ScopedNoteError("DENIED");
+        }
+        recheck();
+        mayHaveAppended = true;
+        try {
+          const reply = await this.client.call<{ ok: boolean; noteId: string }>("note.add", {
+            workspaceId, noteId: input.noteId, content: input.markdown, position: "end",
+          });
+          if (reply?.ok !== true || reply.noteId !== input.noteId)
+            throw new ScopedNoteError("APPEND_UNCERTAIN");
+        } catch (err) {
+          if (definiteRefusal(err, input.noteId)) {
+            mayHaveAppended = false;
+            throw new ScopedNoteError("RPC_ERROR");
+          }
+          throw err;
+        }
+        return { noteId: input.noteId, appended: true as const };
+      });
+    } catch (err) {
+      // Even lock cleanup can fail after the daemon has accepted the append.
+      if (mayHaveAppended) throw new ScopedNoteError("APPEND_UNCERTAIN");
+      throw err;
+    }
+  }
+
+  private async withApprovedNote<T>(
+    input: NoteAccessInput, operation: "read" | "append", assertPolicyCurrent: () => void,
+    action: (workspaceId: string, recheck: () => void) => Promise<T>,
+  ) {
+    if (input.handoffId.toLowerCase() === "spec") throw new ScopedNoteError("DENIED");
+    checkScopedPolicy(assertPolicyCurrent);
+    try {
+      const workspace = await this.resolveWorkspaceForNote(input.handoffId);
+      const file = new LeaseFile(this.config.leaseDir, workspace.id, input.handoffId);
+      return await file.locked(async () => {
+        checkScopedPolicy(assertPolicyCurrent);
+        const active = await this.listAllowedWorkspaces(workspace.id);
+        if (active.length !== 1 || active[0]?.status !== "Active") throw new ScopedNoteError("DENIED");
+        const lease = await file.read();
+        const recheck = () => {
+          checkScopedPolicy(assertPolicyCurrent);
+          if (lease?.phase !== "active" || lease.claimToken !== input.claimToken ||
+              unresolvedMutation(lease) || this.nowFn().getTime() >= Date.parse(lease.leaseExpiresAt))
+            throw new ScopedNoteError("DENIED");
+        };
+        const live = await this.tryGetActiveHandoffNote(workspace, input.handoffId);
+        recheck();
+        if (!live || live.note.workspaceId !== workspace.id || live.note.isArchived !== false ||
+            getEffectiveStatus(live.note) !== "in_progress") throw new ScopedNoteError("DENIED");
+        const body = fullBody(live.note);
+        if (body === undefined || !parseApprovedNotes(body)?.[operation].has(input.noteId))
+          throw new ScopedNoteError("DENIED");
+        const result = await action(workspace.id, recheck);
+        if (operation === "read") recheck();
+        return result;
+      });
+    } catch (err) {
+      if (err instanceof ScopedNoteError) throw err;
+      throw new ScopedNoteError(err instanceof LockBusy || err instanceof HandoffLookupError ? "DENIED" : "RPC_ERROR");
+    }
+  }
+
+  private async getApprovedTarget(workspaceId: string, noteId: string): Promise<NoteRecord> {
+    let res: { note?: NoteRecord };
+    try {
+      res = await this.client.call("note.get", { workspaceId, noteId, maxContentBytes: this.config.maxNoteBytes });
+    } catch (err) {
+      if (err instanceof IntentdRpcError && err.code !== -32601 && definiteRefusal(err, noteId))
+        throw new ScopedNoteError("DENIED");
+      throw err;
+    }
+    const note = res?.note;
+    if (note?.id !== noteId || note.workspaceId !== workspaceId || note.isArchived !== false)
+      throw new ScopedNoteError("DENIED");
+    return note;
+  }
+
   private async describe({
     workspace,
     workspaceFolder,
@@ -1189,12 +1330,12 @@ export class HandoffBridgeService {
     }
 
     if (matches.length === 0) {
-      throw new Error(
+      throw new HandoffLookupError(
         `Handoff note '${noteId}' not found (must exist in an active allowed workspace, not be archived, and carry tag '${HANDOFF_TAG}').`,
       );
     }
     if (matches.length > 1) {
-      throw new Error(
+      throw new HandoffLookupError(
         `Ambiguous handoff noteId '${noteId}' matched multiple active workspaces.`,
       );
     }

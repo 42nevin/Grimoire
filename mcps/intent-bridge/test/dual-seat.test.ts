@@ -14,6 +14,8 @@ const LIAISON = "agent-11111111-1111-4111-8111-111111111111";
 const PM = "agent-22222222-2222-4222-8222-222222222222";
 const R1 = "blind-draft";
 const R2 = "cross-critique";
+const FACTS_NOTE = "common-facts";
+const PEER_NOTE = "native-peer-draft";
 const common = "Problem: review a background export design.\nFact: downloads may be retried.";
 const nativeDraft = "Persist export progress independently of the download.";
 const geminiDraft = "Keep downloads available after an interrupted connection.";
@@ -28,15 +30,21 @@ type Trace = [actor: string, action: string, input: string];
 function note(id: string, content: string, tags: string[] = []) {
   return {
     id, title: id, content, tags, workspaceId: WORKSPACE, rev: 1,
+    isArchived: false,
     metadata: { task: { status: "not_started" } },
   };
 }
 
 function fakeIntent() {
-  const notes = new Map([["spec", note("spec", "Original Spec")]]);
+  const notes = new Map([
+    ["spec", note("spec", "Original Spec")],
+    [FACTS_NOTE, note(FACTS_NOTE, common)],
+    [PEER_NOTE, note(PEER_NOTE, nativeDraft)],
+  ]);
   const inboxes = new Map<string, Wake[]>([[LIAISON, []], [PM, []]]);
   const held: { owner: string; wake: Wake }[] = [];
   const writes: [method: string, target: string, value: string][] = [];
+  const noteGets: unknown[] = [];
   function getNote(id: unknown) {
     const found = notes.get(String(id));
     assert.ok(found, `unexpected note: ${id}`);
@@ -58,7 +66,8 @@ function fakeIntent() {
         case "note.list":
           return { notes: [...notes.values()].map(({ content, ...slim }) => slim), nextToken: null } as T;
         case "note.get":
-          return { note: structuredClone(handoff(params.noteId)) } as T;
+          noteGets.push(params.noteId);
+          return { note: structuredClone(getNote(params.noteId)) } as T;
         case "note.add": {
           const target = handoff(params.noteId);
           assert.equal(params.position, "end");
@@ -99,7 +108,7 @@ function fakeIntent() {
     },
   };
   return {
-    rpc, getNote, writes, inboxes,
+    rpc, getNote, writes, inboxes, noteGets,
     open(id: HandoffId, content: string) {
       assert.ok(!notes.has(id), "never reopen a settled handoff");
       notes.set(id, note(id, content, ["gemini-handoff"]));
@@ -140,7 +149,7 @@ async function reviewFixture(t: TestContext) {
     assert.ok(first?.type === "text" && typeof first.text === "string");
     return JSON.parse(first.text) as T;
   }
-  const envelope = (input: string) => `---\nowner_agent_id: ${LIAISON}\n---\nNo repo writes\n\n${input}`;
+  const envelope = (input: string) => `---\nowner_agent_id: ${LIAISON}\napproved_read_notes: ${FACTS_NOTE}\n---\nNo repo writes\n\n${input}`;
 
   return {
     intent, trace, call, gemini, author,
@@ -167,7 +176,7 @@ async function reviewFixture(t: TestContext) {
       assert.equal(read.noteId, noteId);
       assert.equal(read.ownerAgentId, LIAISON);
       // Check the received policy independently of the launcher that built the note.
-      const header = /^---\nowner_agent_id: [^\n]+\n---\nNo repo writes\n\n/.exec(read.content);
+      const header = /^---\nowner_agent_id: [^\n]+\napproved_read_notes: common-facts\n---\nNo repo writes\n\n/.exec(read.content);
       assert.ok(header, "handoff must forbid repo writes");
       const input = read.content.slice(header[0].length);
       assert.equal(input, expectedInput);
@@ -179,6 +188,16 @@ async function reviewFixture(t: TestContext) {
       assert.equal(claim.handoff.status, "in_progress");
       assert.equal(typeof claim.claimToken, "string");
       trace.push(["Gemini", "claim", noteId]);
+      if (noteId === R1) {
+        const scoped = { handoffId: noteId, claimToken: claim.claimToken };
+        const facts = await gemini<{ content: string }>("read_note", { ...scoped, noteId: FACTS_NOTE });
+        assert.equal(facts.content, common);
+        const peer = await call("read_note", { ...scoped, noteId: PEER_NOTE });
+        assert.equal(peer.isError, true);
+        const error = (peer.content as { text: string }[])[0]!.text;
+        assert.match(error, /^DENIED:/);
+        assert.ok(!error.includes(nativeDraft) && !intent.noteGets.includes(PEER_NOTE));
+      }
       const payload = { noteId, claimToken: claim.claimToken, markdown, status: "complete", message: "Review ready." };
       const settled = await gemini<Settlement>("settle_handoff", payload);
       assert.equal(settled.noteId, noteId);

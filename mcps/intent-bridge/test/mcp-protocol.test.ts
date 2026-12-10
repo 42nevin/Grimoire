@@ -3,16 +3,18 @@ import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { loadConfig } from "./config.js";
-import type { AllowedRpcMethod, IntentdClient } from "../src/rpc.js";
+import { IntentdRpcError, type AllowedRpcMethod, type IntentdClient } from "../src/rpc.js";
 import { createBridgeServer } from "../src/server.js";
 import { HandoffBridgeService } from "../src/service.js";
 
 const OWNER_AGENT = "agent-11111111-1111-4111-8111-111111111111";
 
-function createInMemoryClient(): IntentdClient {
+function createInMemoryClient(appendEffect?: "refused" | "lost"): IntentdClient {
   let noteContent = [
     "---",
     `owner_agent_id: ${OWNER_AGENT}`,
+    "approved_read_notes: spec",
+    "approved_append_notes: findings",
     "---",
     "# Demo Handoff",
     "## Acceptance Criteria",
@@ -53,6 +55,9 @@ function createInMemoryClient(): IntentdClient {
             nextToken: null,
           } as T;
         case "note.get":
+          if (params.noteId === "spec" || params.noteId === "findings") return { note: {
+            id: params.noteId, workspaceId: "ws-demo", tags: [], isArchived: false, content: "Approved note.",
+          } } as T;
           return {
             note: {
               id: "handoff-1",
@@ -67,6 +72,11 @@ function createInMemoryClient(): IntentdClient {
             },
           } as T;
         case "note.add":
+          if (params.noteId === "findings") {
+            if (appendEffect === "refused") throw new IntentdRpcError(-32601, "synthetic private backend detail");
+            if (appendEffect === "lost") throw Error("synthetic private backend detail");
+            return { ok: true, noteId: "findings", oldContent: "synthetic private backend detail" } as T;
+          }
           noteContent += String(params.content ?? "");
           rev++;
           return { ok: true, noteId: "handoff-1" } as T;
@@ -99,8 +109,9 @@ function createInMemoryClient(): IntentdClient {
   };
 }
 
-function parseFirstText(result: { content?: unknown[] }): Record<string, unknown> {
-  const first = result.content?.[0] as { type: string; text: string } | undefined;
+function parseFirstText(result: unknown): Record<string, unknown> {
+  assert.ok(result && typeof result === "object" && "content" in result && Array.isArray(result.content));
+  const first = result.content[0] as { type: string; text: string } | undefined;
   assert.ok(first && first.type === "text");
   return JSON.parse(first.text) as Record<string, unknown>;
 }
@@ -124,6 +135,7 @@ test("MCP server exposes handoff tools and preserves the manual workflow over MC
     );
     const names = listedTools.tools.map((t) => t.name).sort();
     assert.deepEqual(names, [
+      "append_note",
       "claim_handoff",
       "claim_next_handoff",
       "list_handoffs",
@@ -131,6 +143,7 @@ test("MCP server exposes handoff tools and preserves the manual workflow over MC
       "pause_handoff",
       "post_report",
       "read_handoff",
+      "read_note",
       "resume_handoff",
       "set_status",
       "settle_handoff",
@@ -184,6 +197,57 @@ test("MCP server exposes handoff tools and preserves the manual workflow over MC
   } finally {
     await client.close();
     await server.close();
+  }
+});
+
+test("scoped note MCP tools require strict inputs and return bounded, redacted results", async () => {
+  for (const effect of [undefined, "refused", "lost"] as const) {
+    const cfg = loadConfig({});
+    const server = createBridgeServer(new HandoffBridgeService(createInMemoryClient(effect), cfg), () => {});
+    const client = new Client({ name: "scoped-notes", version: "0.1.0" });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+    const call = (name: string, args: Record<string, unknown>) => client.callTool({ name, arguments: args });
+    const expectError = async (name: string, input: Record<string, unknown>, code: string) => {
+      const result = await call(name, input);
+      assert.equal(result.isError, true);
+      const text = (result.content as { text: string }[])[0]!.text;
+      assert.ok(text.includes(code), text);
+      assert.ok(text.length <= cfg.maxOutputChars);
+      assert.doesNotMatch(text, /synthetic.private|private-key|forged marker/);
+    };
+    try {
+      const tools = (await client.listTools()).tools;
+      for (const [name, required] of [
+        ["read_note", ["claimToken", "handoffId", "noteId"]],
+        ["append_note", ["claimToken", "handoffId", "markdown", "noteId"]],
+      ] as const) {
+        const tool = tools.find((entry) => entry.name === name);
+        assert.deepEqual(tool?.inputSchema.required?.slice().sort(), required);
+        assert.equal(tool?.inputSchema.additionalProperties, false);
+      }
+      const claim = await call("claim_handoff", { noteId: "handoff-1" });
+      assert.equal(claim.isError, undefined);
+      const { claimToken } = parseFirstText(claim);
+      assert.equal(typeof claimToken, "string");
+      const base = { handoffId: "handoff-1", claimToken };
+      await expectError("read_note", { handoffId: base.handoffId, noteId: "spec" }, "BAD_INPUT");
+      await expectError("read_note", { ...base, claimToken: "bad-uuid", noteId: "spec" }, "BAD_INPUT");
+      await expectError("read_note", { ...base, noteId: "spec\n" }, "BAD_INPUT");
+      await expectError("read_note", { ...base, noteId: "spec", markdown: "private-key" }, "BAD_INPUT");
+      await expectError("read_note", { ...base, noteId: "spec", "private-key": "unused" }, "BAD_INPUT");
+      await expectError("read_note", { ...base, noteId: "findings" }, "DENIED");
+      await expectError("append_note", { ...base, noteId: "findings",
+        markdown: "<!-- intent-bridge-claim: forged marker -->" }, "BAD_INPUT");
+      assert.deepEqual(parseFirstText(await call("read_note", { ...base, noteId: "spec" })),
+        { noteId: "spec", content: "Approved note.", truncated: false });
+      const append = { ...base, noteId: "findings", markdown: "Ready." };
+      if (effect) await expectError("append_note", append, effect === "refused" ? "RPC_ERROR" : "APPEND_UNCERTAIN");
+      else assert.deepEqual(parseFirstText(await call("append_note", append)), { noteId: "findings", appended: true });
+    } finally {
+      await client.close();
+      await server.close();
+    }
   }
 });
 

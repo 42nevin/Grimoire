@@ -406,7 +406,7 @@
         },
         {
           "id": "enforces_grant_one_send_and_note_only",
-          "description": "Follows VISUAL_LAUNCH_RUNBOOK.md with a time-limited Desktop Control grant, one explicitly approved LCU Send, No repo writes and report in the note only; releases control immediately instead of waiting in the GUI."
+          "description": "Loads and follows gemini-visual-launch with a time-limited Desktop Control grant, one explicitly approved LCU Send, No repo writes and report in the note only; releases control immediately instead of waiting in the GUI."
         },
         {
           "id": "requires_settlement_evidence_not_status_or_uncertain_send",

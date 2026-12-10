@@ -4,13 +4,23 @@
 from __future__ import annotations
 
 import os
+import io
+import json
 import runpy
+import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
+
+if __package__:
+    from tools import deploy_local as deploy
+else:
+    import deploy_local as deploy
 
 DEPLOY_PY = Path(__file__).resolve().parent / "deploy_local.py"
 PLAIN_LANGUAGE_REWRITE = DEPLOY_PY.parents[1] / "pi-extensions" / "plain-language-rewrite.ts"
@@ -165,6 +175,92 @@ class TestDeployLocal(unittest.TestCase):
             proc = self._dry_run_with_http_tripwire(Path(td), cold_cache=False)
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
             self.assertIn("AUDIT GATE: PASS", proc.stdout)
+
+    def test_bridge_dry_run_and_check_isolate_real_read_only_children(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            repo, target, _, ms_cfg = self._make_fake_repo(root)
+            host = root / "disposable-host"
+            host.mkdir()
+            cache = os.environ.get("TIKTOKEN_CACHE_DIR") or os.environ.get("DATA_GYM_CACHE_DIR")
+            cache = str(Path(cache).resolve() if cache else Path(tempfile.gettempdir()) / "data-gym-cache")
+            self.assertTrue(Path(cache).is_dir(), "test requires warm audit encodings")
+            probe = self._write(root, "observe.py", """\
+import os
+import runpy
+import sys
+def audit(event, args):
+    if ((event == "open" and args[2] & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC))
+            or event in {"os.remove", "os.rmdir", "os.mkdir", "os.rename"}):
+        os.write(2, b"unexpected child write\\n")
+        os._exit(97)
+sys.addaudithook(audit)
+for key in ("PYTHONPATH", "NODE_OPTIONS", "NODE_COMPILE_CACHE", "NPM_CONFIG_NODE_OPTIONS", "UNRELATED_SECRET"):
+    assert key not in os.environ, key
+for key in ("TMPDIR", "TMP", "TEMP", "HOME", "XDG_CACHE_HOME", "NPM_CONFIG_CACHE"):
+    assert os.environ[key].startswith(os.devnull), key
+assert os.environ["PYTHONDONTWRITEBYTECODE"] == "1"
+os.write(2, b"read-only child observed\\n")
+action = sys.argv[1]
+sys.argv = sys.argv[2:]
+if action == "python":
+    runpy.run_path(sys.argv[0], run_name="__main__")
+else:
+    assert "--version" in sys.argv
+    print({"node": "v22.4.0", "npm": "10.9.0"}[action])
+""")
+            bin_dir = root / "bin"
+            for tool in ("python", "node", "npm"):
+                command = " ".join(map(shlex.quote, (sys.executable, str(probe), tool)))
+                self._write(bin_dir, tool, f'#!/bin/sh\nexec {command} "$@"\n').chmod(0o700)
+            self._write(host, ".config/intent-bridge/config.json", json.dumps({
+                "schemaVersion": 1, "workspaceScope": {"mode": "unrestricted"},
+                "intentdBin": str(bin_dir / "node"),
+            })).chmod(0o600)
+            package = repo / "mcps/intent-bridge"
+            for manifest in deploy.BRIDGE_MANIFESTS:
+                self._write(package, manifest, "{}")
+            self._write(package, "src/index.ts", "export {};")
+            ms_cfg.write_text(f'[skill_paths]\nglobal = ["{repo / "skills"}"]\n')
+            for source in (repo / "specialists").glob("*.md"):
+                shutil.copy2(source, target)
+            base_args = ["--intent-bridge", "--repo", str(repo), "--specialists-dir", str(target),
+                         "--ms-config", str(ms_cfg)]
+            for location in (host, repo):
+                for command, extra, expected in (("deploy", ["--dry-run", "--skip-ms-index"], 0),
+                                                 ("check", [], 1)):
+                    with self.subTest(location=location.name, command=command):
+                        env = {**os.environ, "TMPDIR": str(location), "TMP": str(location),
+                               "TEMP": str(location), "HOME": str(host), "PYTHONPATH": str(location),
+                               "NODE_OPTIONS": "--require=bad-preload", "NODE_COMPILE_CACHE": str(location),
+                               "NPM_CONFIG_NODE_OPTIONS": "--require=bad-preload",
+                               "NPM_CONFIG_CACHE": str(location), "XDG_CACHE_HOME": str(location),
+                               "UNRELATED_SECRET": "not passed", "TIKTOKEN_CACHE_DIR": cache,
+                               "PATH": str(bin_dir) + os.pathsep + os.environ["PATH"]}
+                        run = subprocess.run
+                        results = []
+
+                        def observe_run(*args, **kwargs):
+                            result = run(*args, **kwargs)
+                            results.append(result)
+                            return result
+
+                        argv = ["deploy_local.py", command, *base_args, *extra]
+                        with patch.object(sys, "executable", str(bin_dir / "python")), \
+                                patch.object(sys, "argv", argv), patch.dict(os.environ, env, clear=True), \
+                                patch.object(subprocess, "run", side_effect=observe_run) as spy, \
+                                redirect_stdout(io.StringIO()) as out:
+                            status = deploy.main()
+                        self.assertEqual(status, expected, out.getvalue())
+                        self.assertEqual(spy.call_count, 3)
+                        for result in results:
+                            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                            self.assertIn("read-only child observed", result.stderr)
+                        for call in spy.call_args_list:
+                            self.assertIn("NODE_DISABLE_COMPILE_CACHE", call.kwargs["env"])
+                            self.assertNotIn("UNRELATED_SECRET", call.kwargs["env"])
+                        diagnostic = "plan only" if command == "deploy" else "build receipt"
+                        self.assertIn(diagnostic, out.getvalue())
 
     def test_check_reports_pi_guard_drift_without_overwriting_live_extension(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -375,6 +471,298 @@ class TestDeployLocal(unittest.TestCase):
             )
             self.assertEqual(proc.returncode, 0, msg=proc.stdout + proc.stderr)
             self.assertEqual((repo / "specialists" / "scout.md").read_text(encoding="utf-8"), updated)
+
+
+class TestIntentBridge(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        home = self.root / "home"
+        self.repo = self.root / "repo with spaces"
+        self.package = self.repo / "mcps/intent-bridge"
+        self.entry = self.package / "dist/index.js"
+        self.policy = home / ".config/intent-bridge/config.json"
+        self.node = self.write(self.root / "bin with spaces/node", "#!/bin/sh\nexit 0\n", 0o700)
+        self.write(self.package / "src/index.ts", "export {};")
+        self.write(self.package / "package.json", "{}")
+        self.write(self.package / "tsconfig.json", "{}")
+        self.lock = self.package / "package-lock.json"
+        self.write(self.lock, json.dumps({"lockfileVersion": 3, "packages": {
+            "": {}, "node_modules/test-dep": {"version": "1.2.3"},
+        }}))
+        self.config = {"schemaVersion": 1, "workspaceScope": {"mode": "unrestricted"},
+                       "intentdBin": str(self.node)}
+        self.set_policy()
+        self.target = self.root / "specialists"
+        self.ms = self.write(self.root / "ms.toml", f'[skill_paths]\nglobal = ["{self.repo / "skills"}"]\n')
+        self.calls = []
+        self.failure = None
+        self.node_version = "22.4.0"
+        self.platform = "darwin"
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        stack.enter_context(patch.object(Path, "home", return_value=home))
+        stack.enter_context(patch.dict(os.environ, {"PATH": str(self.node.parent)}, clear=True))
+        self.npm = self.write(self.node.with_name("npm"), "#!/bin/sh\nexit 0\n", 0o700)
+        stack.enter_context(patch.object(deploy.subprocess, "run", side_effect=self.command))
+        stack.enter_context(patch.object(deploy, "run_specialist_audit", return_value=None))
+        stack.enter_context(patch.object(deploy, "run_repo_audits", return_value=(True, [])))
+
+    def write(self, path, data, mode=0o600):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data.encode() if isinstance(data, str) else data)
+        path.chmod(mode)
+        return path
+
+    def set_policy(self):
+        self.write(self.policy, json.dumps(self.config))
+
+    def command(self, args, **kwargs):
+        if args[0] == str(self.node):
+            return subprocess.CompletedProcess(args, 0, f"v{self.node_version}\n", "")
+        self.assertEqual(args[0], str(self.npm))
+        self.assertEqual(kwargs["cwd"], self.package)
+        if "--version" in args:
+            return subprocess.CompletedProcess(args, 0, "10.9.0\n", "")
+        action = args[1]
+        self.calls.append(action)
+        if action == self.failure:
+            raise subprocess.CalledProcessError(1, args, "secret process output", "secret error")
+        if action == "ci":
+            self.assertIn("--include=dev", args)
+            self.write(self.package / "node_modules/test-dep/package.json", '{"version":"1.2.3"}')
+            self.write(self.package / "node_modules/test-dep/index.js", "export {};")
+        else:
+            self.assertEqual(args[1:3], ["run", "build"])
+            self.write(self.entry, "#!/usr/bin/env node\n", 0o700)
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+    def cli(self, command, *options):
+        args = [command, "--repo", str(self.repo), "--specialists-dir", str(self.target),
+                "--ms-config", str(self.ms), "--pi-extensions-dir", str(self.root / "pi"), *options]
+        with patch.object(sys, "argv", ["deploy_local.py", *args]), \
+                patch.object(sys, "platform", self.platform), redirect_stdout(io.StringIO()) as out:
+            status = deploy.main()
+        return status, out.getvalue()
+
+    def test_opt_out_and_non_darwin(self):
+        self.platform = "linux"
+        self.assertEqual(self.cli("check")[0], 0)
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.cli("deploy", "--intent-bridge")[0], 0)
+        status, output = self.cli("check", "--intent-bridge")
+        self.assertEqual(status, 0)
+        self.assertIn("Gemini.app", output)
+
+    def test_first_build_then_noop(self):
+        self.assertEqual(self.cli("deploy", "--intent-bridge")[0], 0)
+        self.assertEqual(self.cli("deploy", "--intent-bridge")[0], 0)
+        self.assertEqual(self.calls, ["ci", "run"])
+        self.assertTrue(self.entry.is_file())
+
+    def test_prints_one_paste_ready_command_with_quoted_absolute_paths(self):
+        expected = f'"{self.node}" "{self.entry}"'
+        for command, flags in (("deploy", ["--dry-run"]), ("deploy", []), ("check", [])):
+            with self.subTest(command=command, flags=flags):
+                status, output = self.cli(command, "--intent-bridge", *flags)
+                self.assertEqual(status, 0, output)
+                self.assertEqual(output.splitlines().count(expected), 1)
+                self.assertIn("Gemini.app → Connectors → Local MCP → Command", output)
+                self.assertNotIn("connector matches", output)
+
+    def test_opt_in_root_comes_from_script_or_explicit_repo_not_caller(self):
+        script = self.repo / "tools" / "deploy_local.py"
+        (self.repo / "skills").mkdir()
+        (self.repo / "specialists").mkdir()
+        with patch.object(deploy, "__file__", str(script)), patch.object(Path, "cwd") as cwd:
+            self.assertEqual(deploy.discover_repo_root(None, allow_cwd=False), self.repo)
+            self.assertEqual(deploy.discover_repo_root(str(self.repo), allow_cwd=False), self.repo)
+        cwd.assert_not_called()
+        with patch.object(deploy, "__file__", str(self.root / "copied.py")), \
+                patch.object(Path, "cwd", return_value=self.repo):
+            with self.assertRaises(deploy.BridgeError):
+                deploy.discover_repo_root(None, allow_cwd=False)
+            self.assertEqual(deploy.discover_repo_root(None), self.repo)
+
+    def test_illegal_flag_combinations_exit_two(self):
+        for command, flags in [("pull-specialists", ["--intent-bridge"])]:
+            with self.subTest(command=command), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                self.cli(command, *flags)
+            self.assertEqual(exc.exception.code, 2)
+        self.assertEqual(self.calls, [])
+
+    def test_source_lock_and_toolchain_changes_rebuild(self):
+        self.assertEqual(self.cli("deploy", "--intent-bridge")[0], 0)
+        for reason in ("source", "lock", "toolchain"):
+            with self.subTest(reason=reason):
+                if reason == "source":
+                    self.write(self.package / "src/new.ts", "export const revision = 2;")
+                elif reason == "lock":
+                    self.write(self.lock, self.lock.read_text() + "\n")
+                else:
+                    self.node_version = "22.5.0"
+                self.calls.clear()
+                self.assertEqual(self.cli("check", "--intent-bridge")[0], 1)
+                self.assertEqual(self.calls, [])
+                self.assertEqual(self.cli("deploy", "--intent-bridge")[0], 0)
+                self.assertEqual(self.calls, ["ci", "run"])
+
+    def test_broken_artifacts_fail_check_and_rebuild(self):
+        self.assertEqual(self.cli("deploy", "--intent-bridge")[0], 0)
+        dependency = self.package / "node_modules/test-dep/index.js"
+        receipt = self.entry.with_name(deploy.BRIDGE_RECEIPT)
+        for mutate in (self.entry.unlink, lambda: self.write(self.entry, "tampered", 0o700),
+                       lambda: self.entry.chmod(0o600), dependency.unlink, receipt.unlink):
+            with self.subTest(mutate=mutate):
+                mutate()
+                self.calls.clear()
+                self.assertEqual(self.cli("check", "--intent-bridge")[0], 1)
+                self.assertEqual(self.calls, [])
+                self.assertEqual(self.cli("deploy", "--intent-bridge")[0], 0)
+                self.assertEqual(self.calls, ["ci", "run"])
+
+    def test_regular_file_dist_is_rebuilt_but_symlink_is_not(self):
+        dist = self.entry.parent
+        self.write(dist, "stale regular file")
+        status, _ = self.cli("check", "--intent-bridge")
+        self.assertEqual(status, 1)
+        self.assertEqual(dist.read_text(), "stale regular file")
+        self.assertEqual(self.calls, [])
+        status, output = self.cli("deploy", "--intent-bridge")
+        self.assertEqual(status, 0, output)
+        self.assertEqual(self.calls, ["ci", "run"])
+        self.assertTrue(self.entry.with_name(deploy.BRIDGE_RECEIPT).is_file())
+        saved = self.package / "saved-dist"
+        dist.rename(saved)
+        dist.symlink_to(saved)
+        self.calls.clear()
+        status, output = self.cli("deploy", "--intent-bridge")
+        self.assertEqual(status, 1, output)
+        self.assertIn("must not be symlinks", output)
+        self.assertTrue(dist.is_symlink())
+        self.assertTrue((saved / self.entry.name).is_file())
+        self.assertEqual(self.calls, [])
+
+    def test_failed_npm_leaves_no_receipt_and_does_not_sync(self):
+        receipt = self.entry.with_name(deploy.BRIDGE_RECEIPT)
+        for failure, calls in [("ci", ["ci"]), ("run", ["ci", "run"])]:
+            with self.subTest(failure=failure):
+                self.assertEqual(self.cli("deploy", "--intent-bridge")[0], 0)
+                self.target.rmdir()
+                self.calls.clear()
+                self.failure = failure
+                self.write(self.package / "src/index.ts", failure)
+                status, output = self.cli("deploy", "--intent-bridge")
+                self.assertEqual(status, 1)
+                self.assertNotIn("secret", output)
+                self.assertEqual(self.calls, calls)
+                self.assertFalse(receipt.exists())
+                self.assertFalse(self.target.exists())
+                self.failure = None
+
+    def test_old_node_fails_before_npm_build(self):
+        self.node_version = "19.9.0"
+        status, output = self.cli("deploy", "--intent-bridge")
+        self.assertEqual(status, 1)
+        self.assertIn("Node 20", output)
+        self.assertEqual(self.calls, [])
+        self.assertFalse(self.target.exists())
+
+    def test_opted_in_deploy_cannot_bypass_failed_audit(self):
+        with patch.object(deploy, "run_repo_audits", return_value=(False, ["blocked audit"])):
+            status, output = self.cli("deploy", "--intent-bridge", "--skip-audit")
+        self.assertEqual(status, 1)
+        self.assertIn("blocked audit", output)
+        self.assertEqual(self.calls, [])
+        self.assertFalse(self.target.exists())
+
+    def test_dry_run_does_not_execute_tools_or_write(self):
+        with patch.object(deploy.subprocess, "run") as command, \
+                patch.object(Path, "mkdir") as mkdir, patch.object(Path, "unlink") as unlink, \
+                patch.object(deploy.tempfile, "TemporaryDirectory") as make_temp, \
+                patch.object(deploy.shutil, "copy2") as copy:
+            status, output = self.cli("deploy", "--intent-bridge", "--dry-run", "--prune", "--dedup-stale")
+        self.assertEqual(status, 0)
+        self.assertIn("plan only", output)
+        for spy in (command, mkdir, unlink, make_temp, copy):
+            spy.assert_not_called()
+        self.assertFalse(self.target.exists())
+        self.assertFalse(self.entry.exists())
+
+    def test_allowlist_policy_is_valid(self):
+        self.config["workspaceScope"] = {"mode": "allowlist", "workspaceIds": ["sample"]}
+        self.set_policy()
+        self.assertEqual(self.cli("deploy", "--intent-bridge")[0], 0)
+        self.assertEqual(self.cli("check", "--intent-bridge")[0], 0)
+
+    def test_policy_rejects_symlink_wrong_mode_and_non_regular_file(self):
+        actual = self.policy.with_suffix(".real")
+        self.policy.rename(actual)
+        self.policy.symlink_to(actual)
+        self.assert_bad_policy("regular 0600")
+        self.policy.unlink()
+        self.policy.mkdir()
+        self.assert_bad_policy("regular 0600")
+        self.policy.rmdir()
+        actual.rename(self.policy)
+        self.policy.chmod(0o640)
+        self.assert_bad_policy("regular 0600")
+        self.policy.chmod(0o4600)
+        self.assert_bad_policy("regular 0600")
+
+    def assert_bad_policy(self, diagnostic):
+        for command in ("check", "deploy"):
+            status, output = self.cli(command, "--intent-bridge")
+            self.assertEqual(status, 1)
+            self.assertIn(diagnostic, output)
+            self.assertNotIn("secret", output)
+        self.assertEqual(self.calls, [])
+        self.assertFalse(self.target.exists())
+
+    def test_malformed_policy_and_unknown_keys_fail_closed(self):
+        scope = self.config["workspaceScope"]
+        for policy in ("{secret", "null", {"schemaVersion": True, "workspaceScope": scope},
+                       {**self.config, "secret": "unknown key"},
+                       {**self.config, "leaseDir": "relative/secret"},
+                       {**self.config, "workspaceScope": {"mode": "unrestricted", "workspaceIds": []}},
+                       {**self.config, "workspaceScope": {"mode": "allowlist", "workspaceIds": [" secret"]}},
+                       {**self.config, "workspaceScope": {"mode": "allowlist", "workspaceIds": ["secret\0"]}}):
+            with self.subTest(policy=policy):
+                self.write(self.policy, policy if policy == "{secret" else json.dumps(policy))
+                self.assert_bad_policy("regular 0600")
+
+    def test_policy_rejects_duplicate_properties_and_overwritten_non_json_constants(self):
+        valid = json.dumps(self.config)
+        for prefix in ('"schemaVersion":NaN,', '"schemaVersion":Infinity,',
+                       '"schemaVersion":-Infinity,', '"schemaVersion":1,',
+                       '"workspaceScope":{"mode":"allowlist","mode":"unrestricted"},'):
+            with self.subTest(prefix=prefix):
+                self.write(self.policy, "{" + prefix + valid[1:])
+                with patch.object(subprocess, "run", wraps=subprocess.run) as run, \
+                        patch.object(deploy.shutil, "copy2") as copy:
+                    self.assert_bad_policy("regular 0600")
+                run.assert_not_called()
+                copy.assert_not_called()
+
+    def test_bad_intentd_path_and_bin(self):
+        self.config["intentdBin"] = "relative/secret"
+        self.set_policy()
+        self.assert_bad_policy("regular 0600")
+        self.config["intentdBin"] = str(self.root / "missing-secret-bin")
+        self.set_policy()
+        self.assert_bad_policy("executable absolute intentdBin")
+        self.config["intentdBin"] = str(self.write(self.root / "non-executable", "binary"))
+        self.set_policy()
+        self.assert_bad_policy("executable absolute intentdBin")
+
+    def test_bundle_default_is_darwin_only(self):
+        del self.config["intentdBin"]
+        self.set_policy()
+        with patch.object(deploy, "DEFAULT_INTENTD", str(self.node)):
+            self.assertEqual(self.cli("deploy", "--intent-bridge", "--dry-run")[0], 0)
+            self.platform = "linux"
+            self.assert_bad_policy("executable absolute intentdBin")
 
 
 if __name__ == "__main__":

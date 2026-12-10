@@ -813,11 +813,11 @@ struct AXRead {
   private let now: () -> TimeInterval
 
   init(stage: String = "window_walk", deadline: TimeInterval = .infinity,
-    now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }, budget: TimeInterval = 2
   ) {
     self.stage = stage
     self.now = now
-    self.deadline = min(deadline, now() + 2)
+    self.deadline = min(deadline, now() + budget)
   }
 
   func atStage(_ stage: String) -> AXRead { AXRead(stage: stage, deadline: deadline, now: now) }
@@ -866,12 +866,15 @@ struct AXRead {
   }
 
   func nodes(_ root: AXUIElement, tolerateInvalidDescendants: Bool = false,
-    pruningAt stop: AXUIElement? = nil, matching: (AXUIElement) throws -> Bool = { _ in true }
+    pruningAt stop: AXUIElement? = nil, observeChildren: (AXUIElement, [AXUIElement]) -> Void = { _, _ in },
+    matching: (AXUIElement) throws -> Bool = { _ in true }
   ) throws -> [AXUIElement] {
     try walkAXTree(root, tolerateInvalidDescendants: tolerateInvalidDescendants, check: check,
       children: { node in
         if node != root && node == stop { return [] }
-        return try attr(node, kAXChildrenAttribute) ?? []
+        let children: [AXUIElement] = try attr(node, kAXChildrenAttribute) ?? []
+        observeChildren(node, children)
+        return children
       }, matching: matching)
   }
 
@@ -977,14 +980,17 @@ final class Gemini: FolderProbeUI {
   }
 
   fileprivate static func composerInventory(_ window: AXUIElement,
-    read: AXRead = AXRead(stage: "window_composer_inventory"), observeFolders: (AXUIElement) -> Void = { _ in }
+    read: AXRead = AXRead(stage: "window_composer_inventory"), excluding menu: AXUIElement? = nil,
+    observeChildren: (AXUIElement, [AXUIElement]) -> Void = { _, _ in },
+    observeFolders: (AXUIElement) -> Void = { _ in }
   ) throws -> ComposerInventory<AXUIElement> {
     var inputs: [ComposerInput<AXUIElement>] = []
     var roles: [String: Int] = [:]
     var newChat: [AXUIElement] = []
     var folders = false, task = false
     // This is a draft-safety inventory, not tolerant discovery: do not skip disappeared inputs.
-    _ = try read.nodes(window) { node in
+    _ = try read.nodes(window, pruningAt: menu, observeChildren: observeChildren) { node in
+      if node == menu { return false }
       guard let role: String = try read.attr(node, kAXRoleAttribute) else {
         throw Failure("Window inventory encountered a control without an AX role.")
       }
@@ -1023,12 +1029,12 @@ final class Gemini: FolderProbeUI {
   }
 
   private static func composers(in window: AXUIElement, read: AXRead) throws -> [AXUIElement] {
-    try read.nodes(window, tolerateInvalidDescendants: true) {
+    try read.nodes(window, tolerateInvalidDescendants: true, matching: {
       let role: String? = try read.attr($0, kAXRoleAttribute)
       guard role == kAXTextAreaRole else { return false }
       let description: String? = try read.attr($0, kAXDescriptionAttribute)
       return ComposerDescription(description).isFreshMode
-    }
+    })
   }
 
   private func focus(_ stage: String, record: Bool = true) throws {
@@ -1107,7 +1113,7 @@ final class Gemini: FolderProbeUI {
     var composerDescription: String?
     var foldersPresent = false
     var newChatButtons: [AXUIElement] = []
-    _ = try read.nodes(chat.window, tolerateInvalidDescendants: true) { node in
+    _ = try read.nodes(chat.window, tolerateInvalidDescendants: true, matching: { node in
       guard let role: String = try read.attr(node, kAXRoleAttribute) else { return false }
       roles[role, default: 0] += 1
       if role == kAXTextAreaRole && node == chat.composer {
@@ -1118,7 +1124,7 @@ final class Gemini: FolderProbeUI {
         if newChat == nil, try self.isNewChat(node, read: read) { newChatButtons.append(node) }
       }
       return false
-    }
+    })
     let button = newChat ?? (newChatButtons.count == 1 ? newChatButtons.first : nil)
     let enabled: Bool? = try button.flatMap { try read.attr($0, kAXEnabledAttribute) }
     return FreshChatSnapshot(newChatEnabled: enabled, composerDescription: composerDescription,
@@ -1146,13 +1152,13 @@ final class Gemini: FolderProbeUI {
           try read.check()
           return value
         }, newChatButtons: { window in
-          try read.nodes(window) { node in
+          try read.nodes(window, matching: { node in
             guard let role: String = try read.attr(node, kAXRoleAttribute) else {
               throw Failure("New Chat lookup encountered a control without an AX role.")
             }
             guard role == kAXButtonRole else { return false }
             return try self.isNewChat(node, read: read)
-          }
+          })
         }, buttonAttribute: { try read.attr($0, $1) }, focus: { try self.focus($0) }, finalGuard: {
           try read.check()
           try self.focus("before_new_chat", record: false)
@@ -1488,51 +1494,89 @@ enum Round1Failure: String, Error, CustomStringConvertible {
 
 enum Round1Stage: String { case firstOpen = "open_1", beforeSelection = "before_selection", closed, secondOpen = "open_2" }
 enum Round1Action<Node: Equatable> {
-  case open, select(menu: Node, row: FolderRow<Node>, identities: Set<FolderIdentity>), cancel(Node)
+  case open, select(menu: Node, row: FolderRow<Node>, baseline: FolderMatcher<Node>), cancel(Node)
 }
 
 struct Round1Access<Node: Equatable> {
   let visible: (TimeInterval) throws -> Node?
-  let inventory: (Node?, Round1Stage, Int, TimeInterval) throws -> [FolderRow<Node>]
-  let prepare: (Round1Action<Node>, TimeInterval) throws -> Node
+  let inventory: (Node?, Round1Stage, Int, TimeInterval, Round1RowLog) throws -> [FolderRow<Node>]
+  let prepare: (Round1Action<Node>, TimeInterval, Round1RowLog) throws -> Node
   let perform: (Round1Action<Node>, Node) -> AXError
+}
+
+// Buffer allowlisted row diagnostics; emitting them can yield to an executor.
+final class Round1RowLog {
+  private let lock = NSLock()
+  private var events: [[String: Any]] = []
+
+  func append(_ event: [String: Any]) {
+    lock.lock()
+    defer { lock.unlock() }
+    events.append(event)
+  }
+
+  func flush(to emit: ([String: Any]) -> Void) {
+    lock.lock()
+    let batch = events
+    events = []
+    lock.unlock()
+    batch.forEach(emit)
+  }
+}
+
+func requireRound1DraftInventory<Node: Equatable>(_ chat: ChatHandle<Node>, _ inventory: ComposerInventory<Node>) throws {
+  let composers = inventory.inputs.filter { $0.isTextArea && $0.descriptionClass.isFreshMode }
+  guard inventory.window == chat.window, composers.count == 1, let reply = composers.first,
+    reply.element == chat.composer, reply.editable, reply.descriptionClass == .task,
+    inventory.inputs.allSatisfy({ !$0.editable || $0.state == .empty })
+  else { throw Round1Failure.entry }
 }
 
 func verifyRound1DraftBoundary<Node: Equatable>(_ chat: ChatHandle<Node>, inventory: ComposerInventory<Node>,
   inputValue: (Node) throws -> String?, editable: ((Node) throws -> Bool)? = nil, windows: () throws -> [Node]
 ) throws {
-  let composers = inventory.inputs.filter { $0.isTextArea && $0.descriptionClass.isFreshMode }
-  guard inventory.window == chat.window, composers.count == 1, let reply = composers.first,
-    reply.element == chat.composer, reply.editable, reply.descriptionClass == .task
-  else { throw Round1Failure.entry }
+  try requireRound1DraftInventory(chat, inventory)
   for input in inventory.inputs {
-    let currentlyEditable = try editable?(input.element) ?? input.editable
-    guard input.editable || currentlyEditable || input.element == chat.composer else { continue }
-    guard input.state == .empty, try inputValue(input.element) == "" else { throw Round1Failure.entry }
+    if let editable {
+      guard try editable(input.element) == input.editable else { throw Round1Failure.entry }
+    }
+    guard input.editable else { continue }
+    guard try inputValue(input.element) == "" else { throw Round1Failure.entry }
   }
   guard try windows() == [chat.window] else { throw Round1Failure.entry }
 }
 
-func prepareRound1Selection<Node: Hashable>(_ row: FolderRow<Node>, identities: Set<FolderIdentity>,
-  target: CanonicalFolder, discover: () throws -> ComposerInventory<Node>,
-  readBaseline: () throws -> [FolderRow<Node>], menuChildren: () throws -> [Node],
-  rowIsUnchecked: (Node) throws -> Bool, verifyDraft: (ComposerInventory<Node>) throws -> Void
+struct Round1WindowInventory<Node: Hashable> {
+  let drafts: ComposerInventory<Node>
+  let children: [(Node, [Node])]
+
+  func verifyMembership(readChildren: (Node) throws -> [Node]) throws {
+    for (container, captured) in children {
+      let current = try readChildren(container)
+      guard current.count == captured.count, Set(current) == Set(captured),
+        Set(captured).count == captured.count
+      else { throw Round1Failure.entry }
+    }
+  }
+}
+
+func prepareRound1Selection<Node: Hashable>(_ row: FolderRow<Node>, baseline: FolderMatcher<Node>,
+  target: CanonicalFolder, discover: () throws -> Round1WindowInventory<Node>,
+  attestMenu: () throws -> [FolderRow<Node>],
+  terminalGuard: (Round1WindowInventory<Node>, FolderRow<Node>) throws -> Void
 ) throws -> Node {
-  let direct = try menuChildren()
-  let baseline = try FolderMatcher(readBaseline())
-  let handles = baseline.rows.map(\.id)
-  guard baseline.identities == identities, baseline.checked.isEmpty,
-    Set(direct).count == direct.count, Set(handles).isSubset(of: Set(direct))
-  else { throw Round1Failure.readback }
-  let actual = try baseline.match(target)
-  guard actual.id == row.id, actual.identity == row.identity else { throw Round1Failure.readback }
-  // Refresh window membership after decoding rows, then check only direct menu evidence.
   let inventory = try discover()
-  try verifyDraft(inventory)
-  guard try menuChildren() == direct,
-    try handles.allSatisfy(rowIsUnchecked), try menuChildren() == direct
+  let attested = try FolderMatcher(attestMenu())
+  let current: FolderRow<Node>
+  do { current = try attested.match(target) }
+  catch is FolderMismatch { throw Round1Failure.readback }
+  let byHandle = Dictionary(uniqueKeysWithValues: baseline.rows.map { ($0.id, $0) })
+  guard current.id == row.id, current.identity == row.identity, attested.checked.isEmpty,
+    attested.rows.count == byHandle.count,
+    attested.rows.allSatisfy({ byHandle[$0.id]?.identity == $0.identity && byHandle[$0.id]?.checked == $0.checked })
   else { throw Round1Failure.readback }
-  return actual.id
+  try terminalGuard(inventory, current)
+  return current.id
 }
 
 final class Round1Ticket {
@@ -1579,6 +1623,7 @@ func runRound1<Node: Equatable>(_ access: Round1Access<Node>, target: CanonicalF
   var cancelUncertain = false
   var ownershipUncertain = false
   var phase = "entry"
+  let rowLog = Round1RowLog()
 
   func check(_ deadline: TimeInterval) throws {
     guard now() < deadline else { throw Round1Failure.deadline }
@@ -1603,7 +1648,7 @@ func runRound1<Node: Equatable>(_ access: Round1Access<Node>, target: CanonicalF
     if case .open = action { openTicket = ticket }
     enqueue {
       var node: Node?
-      ticket.run(now: now, deadline: deadline, prepare: { node = try access.prepare(action, deadline) },
+      ticket.run(now: now, deadline: deadline, prepare: { node = try access.prepare(action, deadline, rowLog) },
         perform: { node.map { access.perform(action, $0) } ?? .failure })
     }
     return ticket
@@ -1676,7 +1721,8 @@ func runRound1<Node: Equatable>(_ access: Round1Access<Node>, target: CanonicalF
     let deadline = now() + 4
     let current = try visible(deadline)
     guard current == menu else { throw Round1Failure.ownership }
-    let rows = try access.inventory(current, stage, generation, deadline)
+    defer { rowLog.flush(to: emit) }
+    let rows = try access.inventory(current, stage, generation, deadline, rowLog)
     try check(deadline)
     guard try visible(deadline) == menu else { throw Round1Failure.ownership }
     do { return try FolderMatcher(rows) }
@@ -1691,23 +1737,22 @@ func runRound1<Node: Equatable>(_ access: Round1Access<Node>, target: CanonicalF
     phase = "open_1"
     let menu = try open()
     phase = "baseline"
-    let baseline = try read(menu, .firstOpen)
+    let deadline = now() + 4
+    let rows = try access.inventory(menu, .firstOpen, generation, deadline, rowLog)
+    try check(deadline)
+    let baseline = try FolderMatcher(rows)
     guard baseline.checked.isEmpty else { throw Round1Failure.baseline }
     let candidate = try match(baseline)
-    let recheck = try read(menu, .beforeSelection)
-    let current = try match(recheck)
-    guard current.id == candidate.id, current.identity == candidate.identity,
-      recheck.identities == baseline.identities, recheck.checked.isEmpty
-    else { throw Round1Failure.readback }
-    let deadline = now() + 4
+
     phase = "selection"
-    let selection = try start(.select(menu: menu, row: current, identities: baseline.identities), deadline: deadline)
+    let selection = try start(.select(menu: menu, row: candidate, baseline: baseline), deadline: deadline)
     try awaitReply(selection, deadline: deadline)
+    rowLog.flush(to: emit)
     try confirmAbsent(now() + 3)
 
     func requireSelected(_ catalogue: FolderMatcher<Node>) throws {
-      guard catalogue.identities == baseline.identities, catalogue.checked == [current.identity],
-        try match(catalogue).identity == current.identity else { throw Round1Failure.readback }
+      guard catalogue.identities == baseline.identities, catalogue.checked == [candidate.identity],
+        try match(catalogue).identity == candidate.identity else { throw Round1Failure.readback }
     }
     phase = "closed"
     try requireSelected(read(nil, .closed))
@@ -1739,6 +1784,7 @@ func runRound1<Node: Equatable>(_ access: Round1Access<Node>, target: CanonicalF
     guard !ownershipUncertain else { throw Round1Failure.cleanup }
   }
   pending?.fence()
+  rowLog.flush(to: emit)
   if case .failure(let error) = proof {
     let reason = error as? Round1Failure ?? (error is FocusSessionFailure ? .entry : .inventory)
     emit(["event": "research_failure", "phase": phase, "reason": reason.rawValue])
@@ -1919,8 +1965,38 @@ final class ForegroundFoldersResearch {
     return menu
   }
 
-  private func prepare(_ action: Round1Action<AXUIElement>, _ deadline: TimeInterval) throws -> AXUIElement {
+  private func prepare(_ action: Round1Action<AXUIElement>, _ deadline: TimeInterval,
+    _ log: Round1RowLog
+  ) throws -> AXUIElement {
     try focus.check()
+    if case .select(let menu, let row, let baseline) = action {
+      let read = AXRead(stage: "research_selection", deadline: deadline, budget: 4)
+      return try prepareRound1Selection(row, baseline: baseline, target: target, discover: {
+        try self.singleton(read)
+        var children: [(AXUIElement, [AXUIElement])] = []
+        var chips: [AXUIElement] = []
+        let drafts = try Gemini.composerInventory(self.chat.window, read: read, excluding: menu,
+          observeChildren: { children.append(($0, $1)) }, observeFolders: { chips.append($0) })
+        guard chips == [self.chip], drafts.roles[kAXMenuRole, default: 0] == 0 else { throw Round1Failure.entry }
+        try requireRound1DraftInventory(self.chat, drafts)
+        return Round1WindowInventory(drafts: drafts, children: children)
+      }, attestMenu: {
+        try self.readRows(menu, stage: .beforeSelection, generation: 1, read: read, log: log)
+      }, terminalGuard: { inventory, current in
+        // Every edge leading to the captured composer and chip is checked without another walk.
+        try inventory.verifyMembership { try read.attr($0, kAXChildrenAttribute) ?? [] }
+        try self.verifyDraft(inventory.drafts, read: read)
+        try self.verifyPinnedControls(read)
+        let fresh = try self.rowEvidence(current.id, enclosure: current.id, read: read, childLimit: 16)
+          .proof(id: current.id)
+        guard fresh?.identity == current.identity, fresh?.checked == false else { throw Round1Failure.readback }
+        guard try self.bound(menu, read), try self.isDescendant(current.id, of: menu, read: read) else {
+          throw Round1Failure.ownership
+        }
+        try self.finishAction(current.id, read)
+      })
+    }
+
     let discovery = AXRead(stage: "research_action_discovery", deadline: deadline)
     let visible = try observedMenu(discovery)
     if case .cancel(let menu) = action {
@@ -1928,78 +2004,41 @@ final class ForegroundFoldersResearch {
       try finishAction(menu, discovery)
       return menu
     }
-    var read = AXRead(stage: "research_action", deadline: deadline)
-    var windowChildren: [AXUIElement]?
-    func children(of node: AXUIElement, _ reader: AXRead) throws -> [AXUIElement] {
-      guard let children: [AXUIElement] = try reader.attr(node, kAXChildrenAttribute) else {
-        throw Round1Failure.ownership
-      }
-      return children
-    }
-    func discover() throws -> ComposerInventory<AXUIElement> {
-      let scan = AXRead(stage: "research_action_discovery", deadline: deadline)
-      windowChildren = try children(of: chat.window, scan)
-      var chips: [AXUIElement] = []
-      let inventory = try Gemini.composerInventory(chat.window, read: scan, observeFolders: { chips.append($0) })
-      guard chips == [chip] else { throw Round1Failure.entry }
-      read = AXRead(stage: "research_action", deadline: deadline)
-      return inventory
-    }
-    func verifyDraft(_ inventory: ComposerInventory<AXUIElement>) throws {
-      // No further tree walk between the protected-value sweep and the exact target's action.
-      try verifyRound1DraftBoundary(chat, inventory: inventory, inputValue: { try read.attr($0, kAXValueAttribute) },
-        editable: { try read.editableValue($0) },
-        windows: { try read.attr(ax, kAXWindowsAttribute) ?? [] })
-    }
-    let node: AXUIElement
-    switch action {
-    case .open:
-      guard visible == nil else { throw Round1Failure.ownership }
-      try verifyDraft(discover())
-      node = chip
-    case .select(let menu, let row, let identities):
-      guard visible == menu else { throw Round1Failure.ownership }
-      node = try prepareRound1Selection(row, identities: identities, target: target,
-        discover: discover, readBaseline: {
-          let rowRead = AXRead(stage: "research_action_rows", deadline: deadline)
-          let rows = try self.readRows(menu, stage: .beforeSelection, generation: 1, read: rowRead, record: false)
-          guard try self.bound(menu, rowRead) else { throw Round1Failure.ownership }
-          return rows
-        }, menuChildren: { try children(of: menu, read) }, rowIsUnchecked: { node in
-          let role: String? = try read.attr(node, kAXRoleAttribute)
-          let value: Any? = role == kAXCheckBoxRole ? try read.attr(node, kAXValueAttribute) : nil
-          let mark: String? = role == kAXMenuItemRole ? try read.attr(node, kAXMenuItemMarkCharAttribute) : nil
-          return try !FolderAXRow.checked(role: role, value: value, mark: mark)
-        }, verifyDraft: { inventory in
-          try verifyDraft(inventory)
-          let fresh = try self.rowEvidence(row.id, enclosure: row.id, read: read, childLimit: 16).proof(id: row.id)
-          guard fresh?.identity == row.identity, fresh?.checked == false else { throw Round1Failure.readback }
-        })
-    case .cancel: throw Round1Failure.action
-    }
-
+    guard visible == nil else { throw Round1Failure.ownership }
+    let scan = AXRead(stage: "research_action_discovery", deadline: deadline)
+    let windowChildren: [AXUIElement]? = try scan.attr(chat.window, kAXChildrenAttribute)
+    var chips: [AXUIElement] = []
+    let inventory = try Gemini.composerInventory(chat.window, read: scan, observeFolders: { chips.append($0) })
+    guard chips == [chip] else { throw Round1Failure.entry }
+    let read = AXRead(stage: "research_action", deadline: deadline)
+    try verifyDraft(inventory, read: read)
     try singleton(read)
-    guard let windowChildren, try children(of: chat.window, read) == windowChildren,
-      try isWindowMember(chat.composer, read: read), try isWindowMember(chip, read: read),
+    guard let windowChildren, try read.attr(chat.window, kAXChildrenAttribute) == windowChildren,
+      try isWindowMember(chat.composer, read: read), try isWindowMember(chip, read: read)
+    else { throw Round1Failure.entry }
+    try verifyPinnedControls(read)
+    let shown: AXUIElement? = try read.attr(chip, kAXShownMenuUIElementAttribute)
+    let children: [AXUIElement] = try read.attr(chip, kAXChildrenAttribute) ?? []
+    guard shown == nil else { throw Round1Failure.ownership }
+    for child in children where try read.attr(child, kAXRoleAttribute) == kAXMenuRole {
+      throw Round1Failure.ownership
+    }
+    try finishAction(chip, read)
+    return chip
+  }
+
+  private func verifyDraft(_ inventory: ComposerInventory<AXUIElement>, read: AXRead) throws {
+    try verifyRound1DraftBoundary(chat, inventory: inventory, inputValue: { try read.attr($0, kAXValueAttribute) },
+      editable: { try read.editableValue($0) }, windows: { try read.attr(ax, kAXWindowsAttribute) ?? [] })
+  }
+
+  private func verifyPinnedControls(_ read: AXRead) throws {
+    guard !app.isTerminated, samePID(chat.window), samePID(chat.composer), samePID(chip),
       try read.attr(chat.composer, kAXRoleAttribute) == kAXTextAreaRole,
       try read.attr(chat.composer, kAXDescriptionAttribute) == "Assign a task",
       try read.attr(chip, kAXRoleAttribute) == kAXButtonRole,
       try read.attr(chip, kAXDescriptionAttribute) == "Folders"
     else { throw Round1Failure.entry }
-    switch action {
-    case .open:
-      let shown: AXUIElement? = try read.attr(chip, kAXShownMenuUIElementAttribute)
-      let children: [AXUIElement] = try read.attr(chip, kAXChildrenAttribute) ?? []
-      guard shown == nil else { throw Round1Failure.ownership }
-      for child in children where try read.attr(child, kAXRoleAttribute) == kAXMenuRole {
-        throw Round1Failure.ownership
-      }
-    case .select(let menu, _, _):
-      guard try bound(menu, read), try isDescendant(node, of: menu, read: read) else { throw Round1Failure.ownership }
-    case .cancel: throw Round1Failure.action
-    }
-    try finishAction(node, read)
-    return node
   }
 
   private func isWindowMember(_ handle: AXUIElement, read: AXRead) throws -> Bool {
@@ -2016,7 +2055,9 @@ final class ForegroundFoldersResearch {
   private func isDescendant(_ child: AXUIElement, of root: AXUIElement, read: AXRead) throws -> Bool {
     var parent = child
     for _ in 0..<8 {
-      guard let next: AXUIElement = try read.attr(parent, kAXParentAttribute), next != parent else { return false }
+      guard let next: AXUIElement = try read.attr(parent, kAXParentAttribute), next != parent,
+        let children: [AXUIElement] = try read.attr(next, kAXChildrenAttribute), children.contains(parent)
+      else { return false }
       if next == root { return true }
       parent = next
     }
@@ -2031,11 +2072,11 @@ final class ForegroundFoldersResearch {
   }
 
   private func inventory(_ menu: AXUIElement?, _ stage: Round1Stage, _ generation: Int,
-    _ deadline: TimeInterval
+    _ deadline: TimeInterval, _ log: Round1RowLog
   ) throws -> [FolderRow<AXUIElement>] {
     try focus.check()
     let rows = try readRows(menu, stage: stage, generation: generation,
-      read: AXRead(stage: "research_inventory", deadline: deadline), record: true)
+      read: AXRead(stage: "research_inventory", deadline: deadline, budget: stage == .firstOpen ? 4 : 2), log: log)
     try focus.check()
     return rows
   }
@@ -2147,7 +2188,7 @@ final class ForegroundFoldersResearch {
   }
 
   private func readRows(_ menu: AXUIElement?, stage: Round1Stage, generation: Int, read: AXRead,
-    record: Bool
+    log: Round1RowLog
   ) throws -> [FolderRow<AXUIElement>] {
     var rows: [FolderRow<AXUIElement>] = []
     var complete = true
@@ -2155,24 +2196,24 @@ final class ForegroundFoldersResearch {
     func inspect(_ node: AXUIElement, _ enclosure: AXUIElement, requireFolder: Bool) throws {
       do {
         let row = try rowEvidence(node, enclosure: enclosure, read: read)
-        if record { emit(row.event(stage: stage, generation: generation, ordinal: ordinal)) }
+        log.append(row.event(stage: stage, generation: generation, ordinal: ordinal))
         if row.classification == "folder" {
           if let proof = row.proof(id: node) { rows.append(proof) }
           else { complete = false }
         } else if requireFolder || row.classification == "unknown" { complete = false }
       } catch {
         complete = false
-        if record {
-          emit(["event": "research_row", "stage": stage.rawValue, "generation": generation,
-            "ordinal": ordinal, "classification": "unreadable", "checked": "unknown"])
-        }
+        log.append(["event": "research_row", "stage": stage.rawValue, "generation": generation,
+          "ordinal": ordinal, "classification": "unreadable", "checked": "unknown"])
       }
       ordinal += 1
     }
 
     if let menu {
       guard try bound(menu, read) else { throw Round1Failure.ownership }
-      let nodes = try read.nodes(menu)
+      let nodes = try read.nodes(menu, observeChildren: { _, children in
+        if Set(children).count != children.count { complete = false }
+      })
       for node in nodes.dropFirst() {
         try inspect(node, node, requireFolder: false)
         do {
@@ -2227,6 +2268,7 @@ final class ForegroundFoldersResearch {
         throw Round1Failure.readback
       }
     }
+    if let menu { guard try bound(menu, read) else { throw Round1Failure.ownership } }
     try read.check()
     return rows
   }

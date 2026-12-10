@@ -1131,7 +1131,9 @@ private final class ResearchFixture {
     case none, wrongMenu, lateUnbound, lateWorker, unreadableMark, unreadablePath, collision, alreadyChecked
     case draft, secondWindow, staleClosed, staleReopen, changedRows, lateRead, cancelFailure, lateReappearance, takeover
     case refusalWhileQueued, lateBound, neverAppears, siblingCheckedDuringDiscovery, unreadableValue, conflictingValue
-    case fieldDuringRowWalk, chipDetachedDuringRowWalk
+    case nestedCheckedDuringWindowWalk, siblingRenamedDuringWindowWalk
+    case fieldDuringBaseline, chipDetachedDuringBaseline, fieldDuringRowWalk, chipDetachedDuringRowWalk
+    case selectionBudget
     case fieldDuringWindowWalk, chipDetachedDuringWindowWalk, menuChangedDuringWindowWalk
   }
 
@@ -1156,6 +1158,12 @@ private final class ResearchFixture {
   var newField = false
   var chipAttached = true
   var menuChildAdded = false
+  var nestedChecked = false
+  var siblingRenamed = false
+  var mutationPhase: String?
+  var selectionSteps: [String] = []
+  var selectionDeadlines: [TimeInterval] = []
+  var emittedBeforeSelection = false
   private let queue = DispatchQueue(label: "round1-fixture")
 
   init(_ fault: Fault = .none) { self.fault = fault }
@@ -1177,6 +1185,8 @@ private final class ResearchFixture {
       let job = queued.removeFirst()
       queue.sync(execute: job)
     }
+    if event["event"] as? String == "research_row", event["stage"] as? String == Round1Stage.firstOpen.rawValue,
+      !actions.contains("select") && !actions.contains("cancel") { emittedBeforeSelection = true }
     events.append(event)
   }
 
@@ -1217,13 +1227,30 @@ private final class ResearchFixture {
       observed.signal()
       expect(firstReturned.wait(timeout: .now() + 2) == .success, "blocked press never drained")
     }
-    if menu == 999 { throw Round1Failure.ownership }
+    if menu == 999 || !chipAttached { throw Round1Failure.ownership }
     return menu
   }
 
-  private func inventory(_ menu: Int?, _ stage: Round1Stage, _ generation: Int, _ deadline: TimeInterval) throws -> [FolderRow<Int>] {
+  private func inventory(_ menu: Int?, _ stage: Round1Stage, _ generation: Int, _ deadline: TimeInterval,
+    _ log: Round1RowLog
+  ) throws -> [FolderRow<Int>] {
     reads.append(stage)
+    if stage == .firstOpen || stage == .beforeSelection {
+      selectionSteps.append(stage.rawValue)
+      selectionDeadlines.append(deadline)
+    }
     if fault == .lateRead && stage == .firstOpen { time = deadline; return [row(3, root.path)] }
+    if fault == .selectionBudget && stage == .firstOpen { time += 2 }
+    if fault == .selectionBudget && stage == .beforeSelection { time += 2 }
+    if (fault == .fieldDuringBaseline && stage == .firstOpen) || (fault == .fieldDuringRowWalk && stage == .beforeSelection) {
+      newField = true
+      mutationPhase = stage.rawValue
+    }
+    if (fault == .chipDetachedDuringBaseline && stage == .firstOpen)
+      || (fault == .chipDetachedDuringRowWalk && stage == .beforeSelection) {
+      chipAttached = false
+      mutationPhase = stage.rawValue
+    }
     if fault == .unreadableMark || fault == .unreadablePath {
       typealias Field = ForegroundFoldersResearch.Field
       let evidence = ForegroundFoldersResearch.Evidence(role: "AXMenuItem", subrole: "PRIVATE_SUBROLE",
@@ -1232,23 +1259,33 @@ private final class ResearchFixture {
           "mark": Field(value: fault == .unreadableMark ? nil : "", readable: fault != .unreadableMark)],
         children: [("PRIVATE_ROLE", [Field(value: "PRIVATE_DRAFT", readable: true)])],
         checked: fault == .unreadableMark ? nil : false, classification: "folder")
-      events.append(evidence.event(stage: stage, generation: generation, ordinal: 0))
-      events.append(evidence.event(stage: stage, generation: generation, ordinal: 1))
+      log.append(evidence.event(stage: stage, generation: generation, ordinal: 0))
+      log.append(evidence.event(stage: stage, generation: generation, ordinal: 1))
       expect(evidence.proof(id: 1, resolve: CanonicalFolder.init(resolvedPath:)) == nil,
         "an unreadable required mark or path must not produce a proof")
       throw Failure("PRIVATE_FREE_TEXT")
     }
-    return try catalogue(menu, stage: stage)
+    let rows = try catalogue(menu, stage: stage)
+    log.append(["event": "research_row", "stage": stage.rawValue])
+    return rows
   }
 
   private func catalogue(_ menu: Int?, stage: Round1Stage) throws -> [FolderRow<Int>] {
     let marked = fault == .alreadyChecked || (checked && !(stage == .closed && fault == .staleClosed)
       && !(stage == .secondOpen && fault == .staleReopen))
     let path = fault == .changedRows && stage == .closed ? "/fixture/different" : root.path
-    var rows = [row((menu ?? 8) * 10 + 3, path, checked: marked)]
-    if fault == .collision { rows.append(row(9, "/else/root")) }
-    if fault == .siblingCheckedDuringDiscovery {
-      rows.append(row(9, "/else/sibling", checked: siblingChecked))
+    let main = (menu ?? 8) * 10 + 3
+    var rows = [row(main, path, checked: marked)]
+    if let menu {
+      let sibling = fault == .collision || fault == .siblingCheckedDuringDiscovery || fault == .siblingRenamedDuringWindowWalk
+      let nodes = try walkAXTree(menu, tolerateInvalidDescendants: false, check: {}, children: { node in
+        if node == menu { return [main, 98] + (sibling ? [9] : []) + (menuChildAdded ? [97] : []) }
+        return node == 98 && nestedChecked ? [99] : []
+      }, matching: { $0 != menu && $0 != 98 })
+      for node in nodes where node != main {
+        let path = node == 9 ? (fault == .collision || siblingRenamed ? "/else/root" : "/else/sibling") : "/else/added"
+        rows.append(row(node, path, checked: node == 99 || (node == 9 && siblingChecked)))
+      }
     }
     if fault == .unreadableValue || fault == .conflictingValue {
       typealias Field = ForegroundFoldersResearch.Field
@@ -1265,50 +1302,81 @@ private final class ResearchFixture {
     return rows
   }
 
-  private func prepare(_ action: Round1Action<Int>, _ deadline: TimeInterval) throws -> Int {
-    func discover(selection: Bool) throws -> ComposerInventory<Int> {
+  private func prepare(_ action: Round1Action<Int>, _ deadline: TimeInterval, _ log: Round1RowLog) throws -> Int {
+    let chat = ChatHandle(window: 10, composer: 1)
+    func windowChildren(_ node: Int) -> [Int] {
+      switch node {
+      case 10: [1, 11, 12]
+      case 11: [2, 3] + (newField ? [4] : [])
+      case 12: chipAttached ? [42] : []
+      default: []
+      }
+    }
+    func discover(selection: Bool) throws -> Round1WindowInventory<Int> {
+      if selection {
+        selectionSteps.append("window_inventory")
+        selectionDeadlines.append(deadline)
+      }
       guard chipAttached else { throw Round1Failure.entry }
       let input = ComposerInput(element: 1, isTextArea: true, editable: true, value: "", label: "Assign a task")
       let search = ComposerInput(element: 2, isTextArea: false, editable: true, value: "", label: "Search")
       let label = ComposerInput(element: 3, isTextArea: false, editable: false, value: "not a draft", label: nil)
-      if selection && fault == .siblingCheckedDuringDiscovery { siblingChecked = true }
-      if selection && fault == .fieldDuringWindowWalk { newField = true }
-      if selection && fault == .chipDetachedDuringWindowWalk { chipAttached = false }
-      if selection && fault == .menuChangedDuringWindowWalk { menuChildAdded = true }
       var inputs = [input, search, label]
       if newField {
         inputs.append(ComposerInput(element: 4, isTextArea: false, editable: true,
           value: "PRIVATE_NEW_DRAFT", label: "Search"))
       }
-      return existingInventory(inputs)
+      var children: [(Int, [Int])] = []
+      _ = try walkAXTree(10, tolerateInvalidDescendants: false, check: {}, children: { node in
+        let live = windowChildren(node)
+        children.append((node, live))
+        return live
+      }, matching: { _ in false })
+      if selection {
+        switch fault {
+        case .siblingCheckedDuringDiscovery: siblingChecked = true
+        case .fieldDuringWindowWalk: newField = true
+        case .chipDetachedDuringWindowWalk: chipAttached = false
+        case .menuChangedDuringWindowWalk: menuChildAdded = true
+        case .nestedCheckedDuringWindowWalk: nestedChecked = true
+        case .siblingRenamedDuringWindowWalk: siblingRenamed = true
+        default: break
+        }
+        if mutationPhase == nil && (siblingChecked || newField || !chipAttached || menuChildAdded || nestedChecked || siblingRenamed) {
+          mutationPhase = "window_inventory"
+        }
+      }
+      let drafts = existingInventory(inputs)
+      try requireRound1DraftInventory(chat, drafts)
+      return Round1WindowInventory(drafts: drafts, children: children)
     }
     func draftBoundary(_ inventory: ComposerInventory<Int>, selection: Bool) throws {
       var windows = [10]
-      try verifyRound1DraftBoundary(ChatHandle(window: 10, composer: 1), inventory: inventory, inputValue: { node in
+      try verifyRound1DraftBoundary(chat, inventory: inventory, inputValue: { node in
         if selection && node == 2 {
           if self.fault == .draft { return "PRIVATE_DRAFT_DRIFT" }
           if self.fault == .secondWindow { windows.append(99) }
         }
         return node == 3 ? "not a draft" : ""
-      }, windows: { windows })
+      }, editable: { $0 != 3 }, windows: { windows })
     }
     switch action {
-    case .open: try draftBoundary(discover(selection: false), selection: false); return 42
-    case .select(let menu, let row, let identities):
+    case .open: try draftBoundary(discover(selection: false).drafts, selection: false); return 42
+    case .select(let menu, let row, let baseline):
       guard self.menu == menu else { throw Round1Failure.ownership }
-      return try prepareRound1Selection(row, identities: identities, target: folder(root.path + "/subdirectory"),
-        discover: { try discover(selection: true) }, readBaseline: {
-          if fault == .fieldDuringRowWalk { newField = true }
-          if fault == .chipDetachedDuringRowWalk { chipAttached = false }
-          return try catalogue(menu, stage: .beforeSelection)
-        }, menuChildren: {
-          [row.id] + (fault == .siblingCheckedDuringDiscovery ? [9] : []) + (menuChildAdded ? [99] : [])
-        }, rowIsUnchecked: { $0 != 9 || !self.siblingChecked }, verifyDraft: {
-          guard chipAttached else { throw Round1Failure.entry }
-          try draftBoundary($0, selection: true)
+      return try prepareRound1Selection(row, baseline: baseline, target: folder(root.path + "/subdirectory"),
+        discover: { try discover(selection: true) },
+        attestMenu: { try inventory(menu, .beforeSelection, 1, deadline, log) },
+        terminalGuard: { inventory, current in
+          selectionSteps.append("terminal_guard")
+          selectionDeadlines.append(deadline)
+          try inventory.verifyMembership(readChildren: windowChildren)
+          try draftBoundary(inventory.drafts, selection: true)
+          guard self.menu == menu, current.id == 13, current.identity == .approved(root), !checked
+          else { throw Round1Failure.readback }
         })
     case .cancel(let menu):
-      guard self.menu == menu else { throw Round1Failure.ownership }
+      guard self.menu == menu, chipAttached else { throw Round1Failure.ownership }
       return menu
     }
   }
@@ -1327,6 +1395,7 @@ private final class ResearchFixture {
       return .cannotComplete
     case .select(_, let row, _):
       expect(target == row.id && target == 13, "pressed an unapproved row")
+      selectionSteps.append("row_press")
       actions.append("select")
       checked = true
       if fault != .cancelFailure && fault != .lateReappearance { menu = nil }
@@ -1346,7 +1415,9 @@ private func foregroundResearchWitnesses() throws {
   let pass = good.run()
   expect(pass["status"] as? String == "ROUND1_MENU_VERIFIED" && pass["sendPresses"] as? Int == 0
     && good.observerSawBlockedPress && good.actions == ["open", "select", "open", "cancel"] && good.menu == nil
-    && good.reads == [.firstOpen, .beforeSelection, .closed, .secondOpen],
+    && good.reads == [.firstOpen, .beforeSelection, .closed, .secondOpen]
+    && good.selectionSteps == ["open_1", "window_inventory", "before_selection", "terminal_guard", "row_press"]
+    && Set(good.selectionDeadlines).count == 1 && !good.emittedBeforeSelection,
     "blocked uncertain press requires independent observation and both independent catalogue reads")
   try foregroundResearchQAReplays()
 
@@ -1382,14 +1453,34 @@ private func foregroundResearchWitnesses() throws {
 }
 
 private func foregroundResearchQAReplays() throws {
-  for fault: ResearchFixture.Fault in [.fieldDuringRowWalk, .chipDetachedDuringRowWalk,
-    .fieldDuringWindowWalk, .chipDetachedDuringWindowWalk, .menuChangedDuringWindowWalk] {
+  let windowDrifts: [(ResearchFixture.Fault, String)] = [
+    (.fieldDuringBaseline, "open_1"), (.chipDetachedDuringBaseline, "open_1"),
+    (.fieldDuringRowWalk, "before_selection"), (.chipDetachedDuringRowWalk, "before_selection"),
+    (.fieldDuringWindowWalk, "window_inventory"), (.chipDetachedDuringWindowWalk, "window_inventory"),
+  ]
+  for (fault, phase) in windowDrifts {
     let model = ResearchFixture(fault)
     let result = model.run()
-    expect((model.newField || !model.chipAttached || model.menuChildAdded) && !model.actions.contains("select")
-      && result["status"] as? String == "UNSUPPORTED",
-      "joint-boundary drift must not press Select: \(fault), actions=\(model.actions)")
+    expect(model.mutationPhase == phase && (model.newField || !model.chipAttached)
+      && !model.actions.contains("select") && result["status"] as? String == "UNSUPPORTED",
+      "input/chip drift in \(phase) must not press Select: \(fault), actions=\(model.actions)")
   }
+
+  for fault: ResearchFixture.Fault in [.menuChangedDuringWindowWalk, .nestedCheckedDuringWindowWalk,
+    .siblingRenamedDuringWindowWalk] {
+    let model = ResearchFixture(fault)
+    let result = model.run()
+    expect(model.mutationPhase == "window_inventory" && model.reads == [.firstOpen, .beforeSelection]
+      && result["reason"] as? String == "READBACK_MISMATCH" && model.actions == ["open", "cancel"],
+      "window inventory drift must refuse before AXPress: \(fault), actions=\(model.actions)")
+  }
+
+  let expired = ResearchFixture(.selectionBudget)
+  let expiredResult = expired.run()
+  expect(expired.reads == [.firstOpen, .beforeSelection] && Set(expired.selectionDeadlines).count == 1
+    && expiredResult["reason"] as? String == "DEADLINE" && expired.actions == ["open", "cancel"],
+    "the baseline and attestation share one deadline, including the terminal press fence")
+
   let refused = ResearchFixture(.refusalWhileQueued)
   let refusedResult = refused.run()
   expect(refused.refusedQueuedWorker && !refused.reportedBeforeDrain && refused.queued.isEmpty
@@ -1410,7 +1501,8 @@ private func foregroundResearchQAReplays() throws {
 
   let sibling = ResearchFixture(.siblingCheckedDuringDiscovery)
   let siblingResult = sibling.run()
-  expect(sibling.siblingChecked && siblingResult["reason"] as? String == "READBACK_MISMATCH"
+  expect(sibling.siblingChecked && sibling.mutationPhase == "window_inventory"
+    && sibling.reads == [.firstOpen, .beforeSelection] && siblingResult["reason"] as? String == "READBACK_MISMATCH"
     && sibling.actions == ["open", "cancel"],
     "a sibling checked during discovery must be found before any row selection")
 

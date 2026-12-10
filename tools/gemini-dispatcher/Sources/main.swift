@@ -9,8 +9,34 @@ private struct Options {
   var mode = Mode.dispatch, once = false
   var targetFolder: String?
   var isolatedHome: String?
+  var foregroundResearch = false
   var capacity = 1, interval: TimeInterval = 5
   init(_ argv: [String]) throws {
+    if argv.contains("--foreground-research") {
+      let switches = Set(["--foreground-research", "--probe-folders", "--isolated-home", "--target-folder"])
+      var values: [String: String] = [:]
+      var cursor = 0
+      let invalid = Failure("FOREGROUND_RESEARCH_USAGE")
+      while cursor < argv.count {
+        let flag = argv[cursor]
+        guard switches.contains(flag), values[flag] == nil else { throw invalid }
+        cursor += 1
+        if flag == "--isolated-home" || flag == "--target-folder" {
+          guard cursor < argv.count, !argv[cursor].isEmpty, !argv[cursor].hasPrefix("--"),
+            !argv[cursor].utf8.contains(0) else { throw invalid }
+          values[flag] = argv[cursor]
+          cursor += 1
+        } else { values[flag] = flag }
+      }
+      guard values.count == switches.count, values["--isolated-home"]?.hasPrefix("/") == true,
+        let target = values["--target-folder"], target.hasPrefix("/") || target == "~" || target.hasPrefix("~/")
+      else { throw invalid }
+      mode = .probeFolders
+      isolatedHome = values["--isolated-home"]
+      targetFolder = target
+      foregroundResearch = true
+      return
+    }
     let isolatedModeError = Failure(
       "ISOLATED_HOME_FORBIDDEN_MODE: use --isolated-home only with --validate-config or --probe-folders")
     let requestsIsolation = argv.contains("--isolated-home")
@@ -182,6 +208,13 @@ private func run(_ options: Options, env: [String: String]) throws {
     pass: pass, alert: log, sleep: Thread.sleep(forTimeInterval:))
 }
 
+func folderDiagnosticFailure(_ error: Error) -> (reason: String, event: [String: Any]) {
+  let reason = (error as? FolderMismatch)?.rawValue ?? String(describing: error)
+  var result: [String: Any] = ["event": "result", "status": "UNSUPPORTED", "reason": reason, "sendPresses": 0]
+  if error is InconclusiveFreshChat { result["disposition"] = InconclusiveFreshChat.disposition }
+  return (reason, result)
+}
+
 private func runFolderDiagnostic(_ path: String?) throws {
   func emit(_ fields: [String: Any]) {
     do {
@@ -199,14 +232,43 @@ private func runFolderDiagnostic(_ path: String?) throws {
     try probeFolders(ui, target: target) { emit(["event": $0]) }
     emit(["event": "result", "status": "SUPPORTED", "sendPresses": 0])
   } catch {
-    let reason = (error as? FolderMismatch)?.rawValue ?? String(describing: error)
-    emit(["event": "result", "status": "UNSUPPORTED", "reason": reason, "sendPresses": 0])
-    throw Failure(reason)
+    let failure = folderDiagnosticFailure(error)
+    emit(failure.event)
+    throw Failure(failure.reason)
   }
 }
 
 private func dispatcherHome(_ env: [String: String]) -> String {
   env["HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? NSHomeDirectory()
+}
+
+func foregroundResearchResult(_ failure: Round1Failure?) -> [String: Any] {
+  var fields: [String: Any] = ["event": "result", "status": failure == nil ? "ROUND1_MENU_VERIFIED" : "UNSUPPORTED",
+    "cleanup": failure == .cleanup ? "unconfirmed" : "no_pending_action", "sendPresses": 0]
+  if let failure { fields["reason"] = failure.rawValue }
+  if failure == .cleanup { fields["ownerAction"] = "INSPECT_AND_DISMISS_MENU" }
+  return fields
+}
+
+private func runForegroundDiagnostic(_ target: CanonicalFolder) throws {
+  var failedToEncode = false
+  func emit(_ event: [String: Any]) {
+    guard let data = try? JSONSerialization.data(withJSONObject: event, options: [.sortedKeys]) else {
+      failedToEncode = true
+      return
+    }
+    print(String(decoding: data, as: UTF8.self))
+  }
+  do {
+    let adapter = try ForegroundFoldersResearch(target: target, emit: emit)
+    try adapter.run()
+    guard !failedToEncode else { throw Round1Failure.inventory }
+    emit(foregroundResearchResult(nil))
+  } catch {
+    let reason = error as? Round1Failure ?? (error is FocusSessionFailure ? .entry : .inventory)
+    emit(foregroundResearchResult(reason))
+    throw reason
+  }
 }
 
 private struct IsolatedConfigWitness: Encodable {
@@ -222,9 +284,17 @@ func runDispatcherCLI(
   stateConsumerFD: (Int32) throws -> Int32 = { $0 },
   fileIO: IsolatedFileIO = .system,
   writeWitness: (Data) throws -> Void = { try FileHandle.standardOutput.write(contentsOf: $0) },
-  folderDiagnostic: (String?) throws -> Void = runFolderDiagnostic
+  folderDiagnostic: (String?) throws -> Void = runFolderDiagnostic,
+  foregroundDiagnostic: (CanonicalFolder) throws -> Void = runForegroundDiagnostic
 ) throws {
   let options = try Options(arguments)
+  let researchTarget: CanonicalFolder?
+  if options.foregroundResearch {
+    guard let path = options.targetFolder, let target = resolveFolder(path, home: NSHomeDirectory()) else {
+      throw Failure("FOREGROUND_RESEARCH_TARGET_INVALID")
+    }
+    researchTarget = target
+  } else { researchTarget = nil }
   guard let path = options.isolatedHome else {
     if options.mode == .validateConfig {
       _ = try DispatcherConfig.load(env, home: dispatcherHome(env))
@@ -233,27 +303,35 @@ func runDispatcherCLI(
     }
     return
   }
-  try DispatcherConfig.checkLegacyEnvironment(env)
-  let home = try IsolatedHome(path, loginHomes: loginHomes(), fileIO: fileIO)
-  let validated = try home.loadConfig(using: configConsumerFD)
-  func emitWitness() throws {
-    let encoder = JSONEncoder()
-    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-    var data = try encoder.encode(IsolatedConfigWitness(configSha256: validated.sha256, isolatedHome: home.path))
-    data.append(10)
-    try writeWitness(data)
-  }
-  if options.mode == .validateConfig {
+  do {
+    try DispatcherConfig.checkLegacyEnvironment(env)
+    let home = try IsolatedHome(path, loginHomes: loginHomes(), fileIO: fileIO)
+    let validated = try home.loadConfig(using: configConsumerFD)
+    func emitWitness() throws {
+      let encoder = JSONEncoder()
+      encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+      var data = try encoder.encode(IsolatedConfigWitness(configSha256: validated.sha256, isolatedHome: home.path))
+      data.append(10)
+      try writeWitness(data)
+    }
+    if options.mode == .validateConfig {
+      try emitWitness()
+      return
+    }
+    try home.assertCurrent(validated)
+    let directory = try home.stateDirectory()
+    let state = try StateStore(isolated: directory, using: stateConsumerFD(directory.fd), io: fileIO)
+    defer { withExtendedLifetime(state) {} }
+    try home.assertCurrent(validated)
+    if let researchTarget {
+      try foregroundDiagnostic(researchTarget)
+      return
+    }
     try emitWitness()
-    return
+    try folderDiagnostic(options.targetFolder)
+  } catch where options.foregroundResearch && !(error is Round1Failure) {
+    throw Failure("FOREGROUND_RESEARCH_ISOLATION_FAILED")
   }
-  try home.assertCurrent(validated)
-  let directory = try home.stateDirectory()
-  let state = try StateStore(isolated: directory, using: stateConsumerFD(directory.fd), io: fileIO)
-  defer { withExtendedLifetime(state) {} }
-  try home.assertCurrent(validated)
-  try emitWitness()
-  try folderDiagnostic(options.targetFolder)
 }
 
 #if DISPATCHER_TEST
@@ -263,7 +341,7 @@ try runSharedIsolationReplays()
 #else
 if CommandLine.arguments.dropFirst() == ["--help"] {
   print(
-    "GeminiDispatcher [--probe | --dry-run | --notify-only] [--once] [--poll-seconds N] [--max-in-progress N]\nGeminiDispatcher --probe-folders [--isolated-home <absolute dir>] --target-folder <path>\nGeminiDispatcher --validate-config [--isolated-home <absolute dir>]"
+    "GeminiDispatcher [--probe | --dry-run | --notify-only] [--once] [--poll-seconds N] [--max-in-progress N]\nGeminiDispatcher --probe-folders [--isolated-home <absolute dir>] --target-folder <path>\nGeminiDispatcher --probe-folders --foreground-research --isolated-home <absolute dir> --target-folder <path>\nGeminiDispatcher --validate-config [--isolated-home <absolute dir>]"
   )
 } else {
   do {

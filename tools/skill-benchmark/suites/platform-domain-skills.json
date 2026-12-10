@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "platform-domain-skills",
-  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for apple-workflow, boltffi, and loro.",
+  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for platform and domain skills.",
   "skills": {
     "apple": {
       "name": "apple-workflow",
@@ -24,6 +24,13 @@
         "skills/boltffi/references/documentation.md"
       ],
       "companion_skills": []
+    },
+    "gemini_visual_launch": {
+      "name": "gemini-visual-launch",
+      "files": [
+        "skills/gemini-visual-launch/SKILL.md",
+        "skills/gemini-visual-launch/references/visual-launch.md"
+      ]
     },
     "loro": {
       "name": "loro",

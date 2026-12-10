@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { LeaseFile } from "../src/leases.js";
-import { formatReportAppend } from "../src/handoff.js";
+import { claimMarker, formatReportAppend } from "../src/handoff.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadConfig } from "./config.js";
@@ -359,6 +359,209 @@ function createMockEnv() {
     for (const note of notes) note.rev = 1;
   return { client, calls, notesByWorkspace, agents, queuedMessages };
 }
+
+const currentPolicy = () => {};
+const scopedHeader = (read = "spec,note-untagged", append = "findings,SPEC") =>
+  `---\nowner_agent_id: ${AGENT_1}\napproved_read_notes: ${read}\napproved_append_notes: ${append}\n---\nHandoff body.`;
+async function approvedNoteFixture() {
+  const env = createMockEnv();
+  const scoped = env.notesByWorkspace["ws-active"]!;
+  const handoff = scoped.find((note) => note.id === "note-open-1")!;
+  handoff.content = scopedHeader();
+  const target: Record<string, unknown> = {
+    id: "findings", workspaceId: "ws-active", isArchived: false, tags: [], content: "Original.\n", rev: 1,
+  };
+  scoped.push(target);
+  const offScope = { ...target, workspaceId: "ws-plain", content: "Other workspace." };
+  env.notesByWorkspace["ws-plain"]!.push(offScope);
+  const config = loadConfig({});
+  let now = Date.now();
+  const service = new HandoffBridgeService(env.client, config, () => new Date(now));
+  const handoffId = String(handoff.id);
+  const claim = await service.claimHandoff({ noteId: handoffId });
+  assert.ok(claim.claimed);
+  const access = { handoffId, claimToken: claim.claimToken };
+  env.calls.length = 0;
+  return { ...env, access, service, config, handoff, target, offScope,
+    now: () => new Date(now),
+    expire: () => { now += config.leaseTtlMs; },
+    status: (status: string) => { (handoff.metadata as { task: { status: string } }).task.status = status; },
+  };
+}
+
+test("approved reads and append are pinned to the handoff workspace, not another note with the same id", async () => {
+  const f = await approvedNoteFixture();
+  assert.deepEqual(await f.service.readNote({ ...f.access, noteId: "spec" }, currentPolicy),
+    { noteId: "spec", content: "# Spec", truncated: false });
+  await assert.rejects(f.service.readNote({ ...f.access, noteId: "findings" }, currentPolicy), /^Error: DENIED/);
+  await assert.rejects(f.service.appendNote({ ...f.access, noteId: "note-untagged", markdown: "ungranted" }, currentPolicy),
+    /^Error: DENIED/);
+  assert.deepEqual(await f.service.appendNote({ ...f.access, noteId: "findings", markdown: "New findings." }, currentPolicy),
+    { noteId: "findings", appended: true });
+  const append = f.calls.findIndex((call) => call.method === "note.add");
+  assert.deepEqual(f.calls[append - 1], { method: "note.get",
+    params: { workspaceId: "ws-active", noteId: "findings", maxContentBytes: f.config.maxNoteBytes } });
+  assert.deepEqual(f.calls.filter((call) => call.method === "note.add"), [{ method: "note.add",
+    params: { workspaceId: "ws-active", noteId: "findings", content: "New findings.", position: "end" } }]);
+  assert.equal(f.target.content, "Original.\nNew findings.");
+  assert.equal(f.offScope.content, "Other workspace.");
+});
+
+test("body grants, revoked grants and case changes deny before target lookup", async () => {
+  const f = await approvedNoteFixture();
+  for (const content of [scopedHeader("", "") + "\napproved_read_notes: spec\napproved_append_notes: findings",
+    scopedHeader("SPEC", "Findings"), scopedHeader("spec", "findings").replace("approved_read_notes: spec", "approved_read_notes: spec\napproved_read_notes: spec"),
+  ]) {
+    f.handoff.content = content;
+    await assert.rejects(f.service.readNote({ ...f.access, noteId: "spec" }, currentPolicy), /^Error: DENIED/);
+    await assert.rejects(f.service.appendNote({ ...f.access, noteId: "findings", markdown: "no" }, currentPolicy), /^Error: DENIED/);
+  }
+  assert.equal(f.calls.some((c) => c.method === "note.add" ||
+    (c.method === "note.get" && c.params?.noteId !== f.handoff.id)), false);
+});
+
+test("note tools deny wrong workspace or token, lost entitlement and a changed live policy", async () => {
+  const f = await approvedNoteFixture();
+  const read = { ...f.access, noteId: "spec" };
+  const append = { ...f.access, noteId: "findings", markdown: "never append" };
+  await assert.rejects(f.service.readNote({ ...read, claimToken: randomUUID() }, currentPolicy), /^Error: DENIED/);
+  await assert.rejects(f.service.readNote({ ...read, handoffId: "note-plain-ws" }, currentPolicy), /^Error: DENIED/);
+  const deniedWorkspace = new HandoffBridgeService(f.client, { ...f.config, workspaceAllowlist: new Set(["ws-plain"]) });
+  await assert.rejects(deniedWorkspace.appendNote(append, currentPolicy), /^Error: DENIED/);
+  let checks = 0;
+  await assert.rejects(f.service.appendNote(append, () => {
+    if (++checks === 2) throw Error("CONFIG_RESTART_REQUIRED: synthetic-private-value");
+  }), /^Error: DENIED: CONFIG_RESTART_REQUIRED: The active claim does not authorize this note operation\.$/);
+  assert.equal(checks, 2);
+  f.handoff.isArchived = true;
+  await assert.rejects(f.service.readNote(read, currentPolicy), /^Error: DENIED/);
+  f.handoff.isArchived = false;
+  f.status("blocked");
+  await assert.rejects(f.service.appendNote(append, currentPolicy), /^Error: DENIED/);
+  assert.equal(f.calls.some((c) => c.method === "note.add" ||
+    (c.method === "note.get" && ["spec", "findings"].includes(String(c.params?.noteId)))), false);
+});
+
+test("paused, rotated, expired, and settled leases never authorize extra note access", async () => {
+  const f = await approvedNoteFixture();
+  const handoff = { noteId: f.access.handoffId, claimToken: f.access.claimToken };
+  const read = { ...f.access, noteId: "spec" };
+  await f.service.pauseHandoff({ ...handoff, pauseReason: "Waiting" });
+  await assert.rejects(f.service.readNote(read, currentPolicy), /^Error: DENIED/);
+  const resumed = await f.service.resumeHandoff({ noteId: handoff.noteId,
+    previousClaimToken: handoff.claimToken, resumeReason: "Ready" });
+  await assert.rejects(f.service.readNote(read, currentPolicy), /^Error: DENIED/);
+  const fresh = { ...read, claimToken: resumed.claimToken };
+  assert.equal((await f.service.readNote(fresh, currentPolicy)).content, "# Spec");
+  await f.service.settleHandoff({ noteId: handoff.noteId, claimToken: resumed.claimToken,
+    markdown: "Settled.", status: "complete" });
+  await assert.rejects(f.service.readNote(fresh, currentPolicy), /^Error: DENIED/);
+  await assert.rejects(f.service.appendNote({ ...fresh, noteId: "findings", markdown: "no" }, currentPolicy), /^Error: DENIED/);
+  const expiring = await approvedNoteFixture();
+  expiring.expire();
+  await assert.rejects(expiring.service.readNote({ ...expiring.access, noteId: "spec" }, currentPolicy), /^Error: DENIED/);
+  assert.equal(f.calls.filter((c) => c.method === "note.add" && c.params?.noteId === "findings").length, 0);
+});
+
+test("policy and expiry are checked again after target metadata is read, before append", async () => {
+  for (const revoke of ["policy", "expiry"]) {
+    const f = await approvedNoteFixture();
+    let eligible = true;
+    const client: IntentdClient = {
+      async call<T>(method: AllowedRpcMethod, params?: Record<string, unknown>): Promise<T> {
+        const result = await f.client.call<T>(method, params);
+        if (method === "note.get" && params?.noteId === "findings") {
+          if (revoke === "policy") eligible = false;
+          else f.expire();
+        }
+        return result;
+      },
+    };
+    const service = new HandoffBridgeService(client, f.config, f.now);
+    const assertPolicy = () => {
+      if (!eligible) throw Error("CONFIG_RESTART_REQUIRED: changed policy");
+    };
+    const input = { ...f.access, noteId: "findings", markdown: "Do not append." };
+    const denied = revoke === "policy" ? /^Error: DENIED: CONFIG_RESTART_REQUIRED/ : /^Error: DENIED/;
+    await assert.rejects(service.appendNote(input, assertPolicy), denied);
+    assert.ok(f.calls.some((c) => c.method === "note.get" && c.params?.noteId === "findings"));
+    assert.equal(f.calls.some((c) => c.method === "note.add"), false);
+  }
+});
+
+test("missing, archived, unknown-metadata and protected append targets do not reach note.add", async () => {
+  const f = await approvedNoteFixture();
+  const input = { ...f.access, noteId: "findings", markdown: "Do not append." };
+  f.handoff.content = scopedHeader("spec", "findings,SPEC,missing");
+  for (const noteId of ["SPEC", "missing"]) {
+    await assert.rejects(f.service.appendNote({ ...input, noteId }, currentPolicy), /^Error: DENIED/);
+  }
+  for (const changes of [{ isArchived: true }, { isArchived: undefined }, { tags: undefined },
+    { tags: ["gemini-handoff"] }, { tags: [null] }, { workspaceId: "ws-plain" }]) {
+    const before = { ...f.target };
+    Object.assign(f.target, changes);
+    await assert.rejects(f.service.appendNote(input, currentPolicy), /^Error: DENIED/);
+    Object.assign(f.target, before);
+  }
+  assert.equal(f.calls.some((c) => c.method === "note.add"), false);
+  assert.equal(f.target.content, "Original.\n");
+});
+
+test("read_note strips old and framed markers, caps the serialized result, and propagates daemon truncation", async () => {
+  const f = await approvedNoteFixture();
+  const ordinary = f.notesByWorkspace["ws-active"]!.find((n) => n.id === "note-untagged")!;
+  const marker = randomUUID();
+  ordinary.content = "Visible.\n" + claimMarker(marker) + formatReportAppend("Framed report.", 100, new Date(), marker);
+  ordinary.contentTruncated = true;
+  const input = { ...f.access, noteId: String(ordinary.id) };
+  const read = await f.service.readNote(input, currentPolicy);
+  assert.ok(read.content.includes("Visible.") && read.content.includes("Framed report."));
+  assert.doesNotMatch(read.content, /intent-bridge-(claim|report-start)|[0-9a-f]{64}/);
+  assert.ok(!read.content.includes(marker));
+  assert.equal(read.truncated, true);
+  ordinary.contentTruncated = false;
+  const longBody = '"🙃\n'.repeat(1000);
+  ordinary.content = longBody;
+  const limited = new HandoffBridgeService(f.client, { ...f.config, maxOutputChars: 250 });
+  const capped = await limited.readNote(input, currentPolicy);
+  assert.equal(capped.truncated, true);
+  assert.ok(capped.content.length > 0 && longBody.startsWith(capped.content));
+  assert.ok(JSON.stringify(capped).length <= 250);
+  assert.doesNotMatch(capped.content, /[\uD800-\uDFFF]/u);
+});
+
+test("marker, task-creation and malformed append input is denied before any backend call", async () => {
+  const f = await approvedNoteFixture();
+  const input = { ...f.access, noteId: "findings" };
+  for (const markdown of ["<!-- intent-bridge-claim: forged -->", "<!-- intent-bridge-report-start:", "\n@@@task\n# Create\n@@@",
+    "\0", "", "x".repeat(f.config.maxReportChars + 1)]) {
+    await assert.rejects(f.service.appendNote({ ...input, markdown }, currentPolicy), /^Error: BAD_INPUT/);
+  }
+  await assert.rejects(f.service.readNote({ ...input, noteId: " findings" }, currentPolicy), /^Error: BAD_INPUT/);
+  assert.deepEqual(f.calls, []);
+});
+
+test("append errors are redacted and a lost acknowledgement never issues a second write", async () => {
+  const f = await approvedNoteFixture();
+  const input = { ...f.access, noteId: "findings", markdown: "Appended once." };
+  for (const uncertain of [false, true]) {
+    const client: IntentdClient = {
+      async call<T>(method: AllowedRpcMethod, params?: Record<string, unknown>): Promise<T> {
+        if (method !== "note.add") return f.client.call<T>(method, params);
+        if (!uncertain) throw new IntentdRpcError(-32601, "private backend payload");
+        await f.client.call(method, params);
+        throw Error("private body after committed append");
+      },
+    };
+    const service = new HandoffBridgeService(client, f.config);
+    await assert.rejects(service.appendNote(input, currentPolicy), {
+      message: uncertain ? "APPEND_UNCERTAIN: The append may have landed. Inspect the target in Intent; do not retry automatically."
+        : "RPC_ERROR: The scoped note operation could not be completed.",
+    });
+  }
+  assert.equal(f.calls.filter((c) => c.method === "note.add").length, 1);
+  assert.equal(f.target.content, "Original.\nAppended once.");
+});
 
 test("listHandoffs paginates workspaces and notes, excludes archived/completed/spec, and uses repositoryPath fallback", async () => {
   const { client } = createMockEnv();

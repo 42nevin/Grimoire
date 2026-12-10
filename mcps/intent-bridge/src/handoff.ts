@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { z } from "zod";
 
 export const HANDOFF_TAG = "gemini-handoff";
 export const HANDOFF_STATUSES = ["in_progress", "complete", "blocked"] as const;
@@ -12,6 +13,57 @@ export const CLOSED_TASK_STATUSES: ReadonlySet<string> = new Set([
 const NOTE_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
 const AGENT_ID_RE =
   /^agent-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const scopedInputError = "BAD_INPUT: invalid scoped note arguments";
+const scopedId = z.string({ message: scopedInputError })
+  .regex(NOTE_ID_RE, scopedInputError);
+export const noteAccessSchema = z.object({
+  handoffId: scopedId,
+  noteId: scopedId,
+  claimToken: z.string({ message: scopedInputError }).uuid(scopedInputError),
+}).strict(scopedInputError);
+
+export const noteAppendSchema = (maxChars: number) => noteAccessSchema.extend({
+  markdown: z.string({ message: scopedInputError }).min(1, scopedInputError).max(maxChars, scopedInputError),
+});
+export type NoteAccessInput = z.infer<typeof noteAccessSchema>;
+
+/** Read only a closed, flat, leading header; absence or malformed declarations grant nothing. */
+export function parseApprovedNotes(content: string) {
+  const lines = content.replace(/\r\n/g, "\n").split("\n");
+  if (lines[0] !== "---") return null;
+  const end = lines.indexOf("---", 1);
+  if (end < 0) return null;
+  const read = new Set<string>();
+  const append = new Set<string>();
+  const seen = new Set<string>();
+  for (const line of lines.slice(1, end)) {
+    if (/^\s*##\s+Gemini Handoff Report\b/i.test(line)) return null;
+    if (/^[ \t]*(?:#.*)?$/.test(line)) continue;
+    const field = /^([A-Za-z][A-Za-z0-9_-]*)[ \t]*:[ \t]*(.*)$/.exec(line);
+    if (!field) return null;
+    const key = field[1]!;
+    const value = field[2]!;
+    const normalized = key.toLowerCase();
+    if (seen.has(normalized)) return null;
+    seen.add(normalized);
+    const grant = normalized === "approved_read_notes" ? read
+      : normalized === "approved_append_notes" ? append : null;
+    if (!grant) continue;
+    if (key !== normalized) return null;
+    if (value.trim() === "") continue;
+    for (const id of value.split(",").map((part) => part.trim())) {
+      if (!NOTE_ID_RE.test(id) || grant.has(id)) return null;
+      grant.add(id);
+    }
+  }
+  return { read, append };
+}
+
+export function isNoteAppendMarkdown(markdown: string): boolean {
+  return !/\0|[\uD800-\uDFFF]/u.test(markdown) &&
+    !/<!--\s*intent-bridge-(?:claim|report-start)\b|@@@[ \t]*task\b/i.test(markdown);
+}
 
 export interface HandoffFrontmatter {
   readonly ownerAgentIdRaw?: string;

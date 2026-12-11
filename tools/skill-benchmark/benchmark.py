@@ -37,9 +37,12 @@ SPECIALIST_PROSE_PORTABILITY_PATTERNS = [
 ]
 ALLOWED_MODEL_OPTION_KEYS = {"provider", "model", "reasoningEffort", "hint"}
 CORE_SPECIALIST_IDS = {
-    "product-manager", "spec-writer", "implementor", "qa-reviewer",
+    "product-manager", "spec-writer", "spec-bench", "implementor", "qa-reviewer",
     "test-runner", "desktop-operator", "sherlock", "scout",
 }
+CAPABILITY_SUITE = Path("tools/skill-benchmark/suites/capability-protocol-skills.json")
+SKILL_ID = r"[a-z0-9]+(?:-[a-z0-9]+)*"
+ACTIVATED_SKILL_FILE = re.compile(rf"skills/({SKILL_ID})/(?:SKILL\.md|references/(?:[\w-]+/)*[\w-]+\.md)")
 INTENT_GUARD_SENTINEL = re.compile(r"<!--\s*intent-guard:[^<>]*?-->")
 TIKTOKEN_CACHE_SETUP = (
     "Set TIKTOKEN_CACHE_DIR to a populated cache or, on a connected machine, prefetch both "
@@ -228,18 +231,36 @@ def validate_model_options_frontmatter(fm: str) -> list[str]:
     return errors
 
 
+class BaselineError(ValueError):
+    pass
+
+
+def baseline_git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    try:
+        return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+    except OSError as exc:
+        raise BaselineError(f"cannot run Git: {exc}") from exc
+
+
+def resolve_baseline(repo: Path, ref: str, source: str) -> str:
+    if not isinstance(ref, str) or not ref.strip():
+        raise BaselineError(f"{source} must be a non-empty Git ref")
+    proc = baseline_git(repo, "rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}")
+    sha = proc.stdout.strip()
+    if proc.returncode != 0 or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", sha):
+        raise BaselineError(f"{source} {ref!r} does not resolve to a commit")
+    return sha
+
+
 def git_list_dir_md(repo: Path, ref: str, rel_dir: str) -> list[str]:
     clean_dir = rel_dir.strip("/")
-    proc = subprocess.run(
-        ["git", "-C", str(repo), "ls-tree", "--name-only", ref, "--", f"{clean_dir}/"],
-        capture_output=True,
-        text=True,
+    proc = baseline_git(
+        repo, "ls-tree", "-z", "--full-tree", "--name-only", ref, "--", f":(literal){clean_dir}/",
     )
     if proc.returncode != 0:
-        return []
+        raise BaselineError(f"cannot list {clean_dir!r} at {ref}: {proc.stderr.strip()}")
     out: list[str] = []
-    for raw in proc.stdout.splitlines():
-        p = raw.strip()
+    for p in proc.stdout.split("\0"):
         if p.endswith(".md") and Path(p).parent.as_posix() == clean_dir:
             out.append(p)
     return sorted(out)
@@ -297,14 +318,17 @@ def audit_specialist_text(
 
 
 def git_read(repo: Path, ref: str, rel_path: str) -> str | None:
-    proc = subprocess.run(
-        ["git", "-C", str(repo), "show", f"{ref}:{rel_path}"],
-        capture_output=True,
-        text=True,
-    )
-    if proc.returncode != 0:
+    proc = baseline_git(repo, "cat-file", "blob", f"{ref}:{rel_path}")
+    if proc.returncode == 0:
+        return proc.stdout
+
+    # Only a successful tree lookup with no entry makes this a new file.
+    entry = baseline_git(repo, "ls-tree", "--full-tree", ref, "--", f":(literal){rel_path}")
+    if entry.returncode != 0:
+        raise BaselineError(f"cannot inspect {rel_path!r} at {ref}: {entry.stderr.strip()}")
+    if not entry.stdout:
         return None
-    return proc.stdout
+    raise BaselineError(f"cannot read {rel_path!r} at {ref}: {proc.stderr.strip()}")
 
 
 def load_suite(path: Path) -> dict[str, Any]:
@@ -372,6 +396,83 @@ def extract_relative_skill_links(text: str) -> list[str]:
                 seen.add(target)
                 found.append(target)
     return found
+
+
+def activated_skill_errors(repo: Path, paths: object, label: str) -> list[str]:
+    """Validate an explicitly ordered activation, without discovering extra prompt inputs."""
+    if not isinstance(paths, (list, tuple)) or not paths:
+        return [f"{label}: activated_skill_files must be a non-empty ordered list"]
+    seen, entries, errors = set(), set(), []
+    for rel in paths:
+        match = ACTIVATED_SKILL_FILE.fullmatch(rel) if isinstance(rel, str) else None
+        if not match or not (repo / rel).resolve().is_relative_to(repo) or not (repo / rel).is_file():
+            errors.append(f"{label}: invalid or missing activated skill file {rel!r}")
+            continue
+        sid = match.group(1)
+        if rel in seen:
+            errors.append(f"{label}: duplicate activated skill file {rel}")
+        seen.add(rel)
+        if rel.endswith("/SKILL.md"):
+            entries.add(sid)
+        elif sid not in entries:
+            errors.append(f"{label}: {rel} must follow its SKILL.md entry")
+    return errors
+
+
+def capability_inventory_errors(repo: Path, suite: dict[str, Any]) -> list[str]:
+    """Check the routing manifest against role declarations and the actual skill tree."""
+    errors: list[str] = []
+    inventory = set()
+    for key, cfg in suite["skills"].items():
+        files = cfg.get("files", [])
+        entry = f"skills/{key}/SKILL.md"
+        if not files or files[0] != entry or cfg.get("name") != key:
+            errors.append(f"{key}: capability inventory requires the canonical entry {entry}")
+            continue
+        errors.extend(activated_skill_errors(repo, files, key))
+        for rel in files:
+            if not isinstance(rel, str) or not (repo / rel).resolve().is_relative_to(repo):
+                continue
+            if not rel.startswith(f"skills/{key}/"):
+                errors.append(f"{key}: foreign file in capability inventory: {rel}")
+                continue
+            path = repo / rel
+            if not path.is_file():
+                continue
+            for ref in extract_relative_skill_links(path.read_text(encoding="utf-8")):
+                target = path.parent / ref
+                if target.relative_to(repo).as_posix() not in files:
+                    errors.append(f"{rel}: missing inventory reference {ref}")
+        inventory.add(key)
+
+    # The four existing engineering skills are measured by their existing suite.
+    engineering = load_suite(repo / CAPABILITY_SUITE.with_name("engineering-four-skills.json"))
+    inventory.update(cfg["name"] for cfg in engineering["skills"].values()
+                     if cfg.get("files", [None])[0] == f"skills/{cfg['name']}/SKILL.md")
+
+    profiles = {path.stem: path for path in (repo / "specialists").glob("*.md")}
+    for missing in sorted(CORE_SPECIALIST_IDS - profiles.keys()):
+        errors.append(f"specialists/{missing}.md: missing core specialist")
+    for path in sorted(profiles.values()):
+        _, body = split_frontmatter(path.read_text(encoding="utf-8"))
+        declarations = re.findall(r"^Required skills:[ \t]*(.*)$", body, re.M)
+        ids = [sid.strip() for sid in declarations[0].split(",")] if len(declarations) == 1 else []
+        label = path.relative_to(repo)
+        if not ids or len(ids) != len(set(ids)) or any(not re.fullmatch(SKILL_ID, sid) for sid in ids):
+            errors.append(f"{label}: expected one nonempty, duplicate-free Required skills declaration")
+            continue
+        for sid in ids:
+            if not (repo / "skills" / sid / "SKILL.md").is_file():
+                errors.append(f"{label}: missing required skill entry skills/{sid}/SKILL.md")
+            if sid not in inventory:
+                errors.append(f"{label}: required skill {sid!r} missing from suite inventory")
+        cues = re.sub(r"^Required skills:.*$", "", body, flags=re.M)
+        mentioned = set(re.findall(rf"(?<![\w-]){SKILL_ID}(?![\w-])", cues)) & inventory
+        for sid in sorted(mentioned - set(ids)):
+            errors.append(f"{label}: routed skill {sid!r} omitted from Required skills")
+    return errors
+
+
 def load_forbid_patterns(regexes: list[str], forbid_file: str | None) -> list[tuple[re.Pattern[str], str]]:
     out: list[tuple[re.Pattern[str], str]] = [
         (re.compile(pat), desc) for pat, desc in DEFAULT_PORTABILITY_PATTERNS
@@ -435,6 +536,10 @@ def cmd_validate_suite(args: argparse.Namespace) -> int:
             errors.append(f"scenario '{sk}' not declared in 'skills'")
         if not sc.get("prompt"):
             errors.append(f"scenario '{sk}' missing prompt")
+        if "activated_skill_files" in sc:
+            if target_kind != "specialist":
+                errors.append(f"scenario '{sk}': activated_skill_files require a specialist suite")
+            errors.extend(activated_skill_errors(repo, sc["activated_skill_files"], sk))
         rubric = sc.get("rubric", [])
         if not rubric:
             errors.append(f"scenario '{sk}' has empty rubric")
@@ -445,6 +550,8 @@ def cmd_validate_suite(args: argparse.Namespace) -> int:
                 errors.append(f"scenario '{sk}': invalid or duplicate rubric item {cid!r}")
             seen_cids.add(cid)
 
+    if suite_path.name == CAPABILITY_SUITE.name and not errors:
+        errors.extend(capability_inventory_errors(repo, suite))
     if errors:
         print(f"SUITE VALIDATION FAILED ({len(errors)} issue(s)):")
         for e in errors:
@@ -462,6 +569,13 @@ def cmd_validate_suite(args: argparse.Namespace) -> int:
 def cmd_audit(args: argparse.Namespace) -> int:
     repo = discover_repo_root(args.repo)
     suite = load_suite(Path(args.suite).resolve())
+    baseline = None
+    if args.baseline is not None:
+        baseline = resolve_baseline(repo, args.baseline, "--baseline")
+        if "baseline_ref" in suite:
+            pinned = resolve_baseline(repo, suite["baseline_ref"], "suite baseline_ref")
+            if baseline != pinned:
+                raise BaselineError(f"--baseline resolves to {baseline}, but suite baseline_ref requires {pinned}")
     tok = Tokenizer()
     forbid = load_forbid_patterns(args.forbid_regex or [], args.forbid_file)
     prose_forbid = [(re.compile(pat), desc) for pat, desc in SPECIALIST_PROSE_PORTABILITY_PATTERNS]
@@ -470,7 +584,10 @@ def cmd_audit(args: argparse.Namespace) -> int:
     known_spec_ids = {p.stem for p in spec_dir.glob("*.md")} if (target_kind == "specialist" and spec_dir.is_dir()) else None
 
     metrics: list[FileMetric] = []
-    hygiene_errors: list[str] = []
+    hygiene_errors = (
+        capability_inventory_errors(repo, suite)
+        if Path(args.suite).name == CAPABILITY_SUITE.name else []
+    )
     cross_link_errors: list[str] = []
     seen_specialist_rels: set[str] = set()
 
@@ -494,11 +611,13 @@ def cmd_audit(args: argparse.Namespace) -> int:
             fm_new, _ = split_frontmatter(new_text) if is_entry else ("", new_text)
             fm_n_o2 = tok.count(fm_new)[0] if is_entry else 0
 
-            baseline_rel = bfiles[idx] if (target_kind == "specialist" and idx < len(bfiles)) else rel
+            # Pinned workflow baseline_files describe whole scenario rosters, not 1:1 profiles.
+            baseline_rel = (bfiles[idx] if target_kind == "specialist" and not suite.get("baseline_ref")
+                            and idx < len(bfiles) else rel)
             fm_old_o2: int | None = None
             o_o2 = o_cl = o_b = o_l = None
-            if args.baseline:
-                old_text = git_read(repo, args.baseline, baseline_rel)
+            if baseline is not None:
+                old_text = git_read(repo, baseline, baseline_rel)
                 if old_text is not None:
                     o_o2, o_cl = tok.count(old_text)
                     o_b = len(old_text.encode("utf-8"))
@@ -557,8 +676,8 @@ def cmd_audit(args: argparse.Namespace) -> int:
                         hygiene_errors.append(f"{rel}:{line_no}: matched {desc} ({m.group(0)!r})")
 
     # Print table
-    has_base = bool(args.baseline) and any(m.old_o2 is not None for m in metrics)
-    print(f"Tokenizer: {tok.mode}" + (f" | Baseline: {args.baseline}" if has_base else ""))
+    has_base = baseline is not None
+    print(f"Tokenizer: {tok.mode}" + (f" | Baseline: {baseline}" if has_base else ""))
     if has_base:
         print(f"{'File':<82} {'Old_o2':>6} {'New_o2':>6} {'%o2':>7} {'New_cl':>6} {'OldB':>7} {'NewB':>7} {'NewL':>5}")
         print("-" * 136)
@@ -634,7 +753,7 @@ def cmd_audit(args: argparse.Namespace) -> int:
             "schema_version": SCHEMA_VERSION,
             "suite": suite.get("name"),
             "tokenizer": tok.mode,
-            "baseline": args.baseline,
+            "baseline": baseline,
             "totals": {
                 "files": len(metrics),
                 "o200k_new": tot_n_o2,
@@ -661,6 +780,7 @@ def cmd_audit(args: argparse.Namespace) -> int:
 
 def cmd_audit_specialists(args: argparse.Namespace) -> int:
     repo = discover_repo_root(args.repo)
+    baseline = resolve_baseline(repo, args.baseline, "--baseline") if args.baseline is not None else None
     spec_dir = (repo / args.dir).resolve()
     if not spec_dir.is_dir():
         print(f"SPECIALISTS_HYGIENE_AUDIT: FAIL (missing directory: {args.dir})")
@@ -681,6 +801,13 @@ def cmd_audit_specialists(args: argparse.Namespace) -> int:
     hygiene_errors: list[str] = []
     sentinel_locations: list[tuple[str, int, str]] = []
     core_bytes = 0
+
+    # A project with no capability manifest can still audit its own partial role catalog.
+    manifest = repo / CAPABILITY_SUITE
+    if manifest.is_file():
+        hygiene_errors.extend(capability_inventory_errors(repo, load_suite(manifest)))
+    elif any(re.search(r"^Required skills:", path.read_text(encoding="utf-8"), re.M) for path in files):
+        hygiene_errors.append(f"Missing capability suite inventory: {CAPABILITY_SUITE}")
 
     if not files:
         hygiene_errors.append(f"{args.dir}: no specialist markdown files found")
@@ -709,8 +836,8 @@ def cmd_audit_specialists(args: argparse.Namespace) -> int:
         body_n_o2 = tok.count(body_new)[0] if body_new else 0
 
         o_o2 = o_b = fm_o = rr_o = body_o = None
-        if args.baseline:
-            old_text = git_read(repo, args.baseline, rel)
+        if baseline is not None:
+            old_text = git_read(repo, baseline, rel)
             if old_text is not None:
                 o_o2 = tok.count(old_text)[0]
                 o_b = len(old_text.encode("utf-8"))
@@ -770,13 +897,13 @@ def cmd_audit_specialists(args: argparse.Namespace) -> int:
             f"core specialist total: {core_bytes} B exceeds combined cap ({args.max_core_specialists_total_bytes} B)"
         )
 
-    if args.baseline:
-        for old_rel in git_list_dir_md(repo, args.baseline, args.dir):
+    if baseline is not None:
+        for old_rel in git_list_dir_md(repo, baseline, args.dir):
             if old_rel in active_rels:
                 continue
-            old_text = git_read(repo, args.baseline, old_rel)
+            old_text = git_read(repo, baseline, old_rel)
             if old_text is None:
-                continue
+                raise BaselineError(f"listed file {old_rel!r} disappeared from baseline {baseline}")
             fm_old, body_old = split_frontmatter(old_text)
             rr_old = strip_yaml_quotes(parse_frontmatter_fields(fm_old).get("roleReminder", ""))
             metrics.append(
@@ -798,8 +925,8 @@ def cmd_audit_specialists(args: argparse.Namespace) -> int:
                 )
             )
 
-    has_base = bool(args.baseline) and any(m.old_o2 is not None for m in metrics)
-    print(f"Tokenizer: {tok.mode}" + (f" | Baseline: {args.baseline}" if has_base else ""))
+    has_base = baseline is not None
+    print(f"Tokenizer: {tok.mode}" + (f" | Baseline: {baseline}" if has_base else ""))
     if has_base:
         print(f"{'Specialist':<42} {'Old_o2':>6} {'New_o2':>6} {'%o2':>7} {'FM':>5} {'RR':>5} {'Body':>6} {'Bytes':>7} {'Lines':>5}")
         print("-" * 97)
@@ -875,7 +1002,7 @@ def cmd_audit_specialists(args: argparse.Namespace) -> int:
             "schema_version": SCHEMA_VERSION,
             "dir": args.dir,
             "tokenizer": tok.mode,
-            "baseline": args.baseline,
+            "baseline": baseline,
             "totals": {
                 "files": len(files),
                 "o200k_new": tot_n,
@@ -1016,7 +1143,11 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
-    return args.func(args)
+    try:
+        return args.func(args)
+    except BaselineError as exc:
+        print(f"BASELINE_AUDIT: FAIL ({exc})", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

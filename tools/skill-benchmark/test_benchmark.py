@@ -29,6 +29,8 @@ PLAIN_LANGUAGE_REWRITE = PM_GUARD.with_name("plain-language-rewrite.ts")
 REASONING_DEDUPE = PM_GUARD.with_name("openai-reasoning-dedupe.ts")
 PM_MARKER = "<!-- intent-guard:pm-no-file-access -->"
 SPECIALIST_SUITE = BENCHMARK_PY.parent / "suites" / "specialist-workflow-v2.json"
+CAPABILITY_SUITE = SPECIALIST_SUITE.with_name("capability-protocol-skills.json")
+WORKFLOW_BASELINE = "0f78e3f0658e5de2681d392cc4b1a1390aa0a520"
 
 
 def load_workflow():
@@ -42,7 +44,7 @@ def load_workflow():
 
 workflow = load_workflow()
 CORE_IDS = (
-    "product-manager", "spec-writer", "implementor", "qa-reviewer",
+    "spec-bench", "product-manager", "spec-writer", "implementor", "qa-reviewer",
     "test-runner", "desktop-operator", "sherlock", "scout",
 )
 
@@ -100,6 +102,89 @@ export default function guard(pi: any) {{
 '''
 
 
+class TestAuditBaselines(unittest.TestCase):
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.repo = Path(directory.name)
+        self.report = self.repo / "audit.json"
+        self.report.write_text("previous report", encoding="utf-8")
+        self.old_path = "specialists/existing.md"
+        self.new_path = "specialists/added.md"
+        self.old_text = "---\nname: Existing\ndescription: Fixture\n---\nOld body.\n"
+        (self.repo / "specialists").mkdir()
+        (self.repo / self.old_path).write_text(self.old_text, encoding="utf-8")
+        self.git("init", "-q")
+        self.git("add", self.old_path)
+        tree = self.git("write-tree")
+        self.baseline = self.git("commit-tree", tree, "-m", "baseline")
+        self.git("update-ref", "HEAD", self.git("commit-tree", tree, "-p", self.baseline, "-m", "next"))
+        (self.repo / self.old_path).write_text(self.old_text.replace("Old", "New"), encoding="utf-8")
+        (self.repo / self.new_path).write_text(self.old_text.replace("Existing", "Added"), encoding="utf-8")
+        self.suite = self.repo / "suite.json"
+        self.suite.write_text(json.dumps({
+            "schema_version": 1,
+            "target_kind": "specialist",
+            "baseline_ref": self.baseline,
+            "skills": {"sample": {"name": "Sample", "files": [self.old_path, self.new_path]}},
+        }), encoding="utf-8")
+
+    def git(self, *args: str) -> str:
+        return subprocess.check_output(
+            ["git", "-C", str(self.repo), "-c", "user.name=Fixture", "-c",
+             "user.email=fixture@example.invalid", *args], text=True,
+        ).strip()
+
+    def run_audit(self, command: str, ref: str) -> subprocess.CompletedProcess[str]:
+        suite_args = ("--suite", str(self.suite)) if command == "audit" else ()
+        return run_cli(command, *suite_args, "--repo", str(self.repo),
+                       "--baseline", ref, "--json", str(self.report))
+
+    def assert_baseline_rejected(self, proc: subprocess.CompletedProcess[str], error: str) -> None:
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn(error, proc.stderr)
+        self.assertNotIn("PASS", proc.stdout)
+        self.assertEqual(self.report.read_text(encoding="utf-8"), "previous report")
+
+    def test_audit_baseline_rejects_nonexistent_ref(self) -> None:
+        missing = "0" * len(self.baseline)
+        for command in ("audit", "audit-specialists"):
+            with self.subTest(command=command):
+                proc = self.run_audit(command, missing)
+                self.assert_baseline_rejected(proc, f"--baseline {missing!r} does not resolve to a commit")
+
+    def test_audit_baseline_rejects_wrong_commit_for_pinned_suite(self) -> None:
+        wrong = self.git("rev-parse", "HEAD")
+        proc = self.run_audit("audit", "HEAD")
+        self.assert_baseline_rejected(proc, f"--baseline resolves to {wrong}, but suite baseline_ref requires {self.baseline}")
+
+    def test_audit_baseline_accepts_matching_ref_and_counts_new_file(self) -> None:
+        proc = self.run_audit("audit", "HEAD^")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn(f"Baseline: {self.baseline}", proc.stdout)
+        self.assertRegex(proc.stdout, r"specialists/added\.md\s+NEW\b")
+        report = json.loads(self.report.read_text(encoding="utf-8"))
+        self.assertEqual(report["baseline"], self.baseline)
+        existing, added = report["files"]
+        self.assertEqual(existing["rel_path"], self.old_path)
+        self.assertEqual(existing["old_bytes"], len(self.old_text.encode("utf-8")))
+        self.assertGreater(existing["old_o2"], 0)
+        self.assertEqual(added["rel_path"], self.new_path)
+        self.assertIsNone(added["old_o2"])
+
+    def test_audit_baseline_does_not_treat_unreadable_entry_as_new(self) -> None:
+        (self.repo / self.new_path).unlink()
+        (self.repo / self.new_path).mkdir()
+        (self.repo / self.new_path / "nested").write_text("not a profile", encoding="utf-8")
+        self.git("add", self.new_path)
+        self.git("update-ref", "HEAD", self.git("commit-tree", self.git("write-tree"), "-m", "tree at profile path"))
+        (self.repo / self.new_path / "nested").unlink()
+        (self.repo / self.new_path).rmdir()
+        (self.repo / self.new_path).write_text(self.old_text, encoding="utf-8")
+        proc = self.run_audit("audit-specialists", "HEAD")
+        self.assert_baseline_rejected(proc, f"cannot read {self.new_path!r} at ")
+
+
 class TestSpecialistsAudit(unittest.TestCase):
     def _write(self, root: Path, rel: str, content: str) -> Path:
         p = root / rel
@@ -107,22 +192,21 @@ class TestSpecialistsAudit(unittest.TestCase):
         p.write_text(content, encoding="utf-8")
         return p
 
-    def _make_core_eight(self, repo: Path, *, per_file: int, total: int) -> Path:
+    def _make_core_nine(self, repo: Path, *, per_file: int, total: int) -> Path:
         header = '---\nname: "Role"\ndescription: "Fixture"\n---\n'
-        for role, size in zip(CORE_IDS, [per_file] + [(total - per_file) // 7] * 7):
+        share, remainder = divmod(total - per_file, len(CORE_IDS) - 1)
+        for role, size in zip(CORE_IDS, [per_file, share + remainder] + [share] * (len(CORE_IDS) - 2)):
             padding = size - len(header)
             path = self._write(repo, f"specialists/{role}.md", header)
             # Two-byte UTF-8 characters keep character counts below the byte cap.
             path.write_bytes(path.read_bytes() + ("é" * (padding // 2) + "x" * (padding % 2)).encode())
-        scout = repo / "specialists/scout.md"
-        scout.write_bytes(scout.read_bytes() + b"x" * ((total - per_file) % 7))
         self._write(repo, "specialists/other.md", header + "x" * 24_000)
-        return repo / "specialists/product-manager.md"
+        return repo / "specialists/spec-bench.md"
 
     def test_core_byte_budgets_pass_at_inclusive_limits(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             repo = Path(td)
-            self._make_core_eight(repo, per_file=4200, total=23000)
+            self._make_core_nine(repo, per_file=4200, total=23000)
             proc = run_cli("audit-specialists", "--repo", td)
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
             self.assertIn("23000/23000 B", proc.stdout)
@@ -130,22 +214,22 @@ class TestSpecialistsAudit(unittest.TestCase):
     def test_core_per_file_budget_rejects_one_extra_byte(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             repo = Path(td)
-            pm = self._make_core_eight(repo, per_file=4200, total=20000)
-            pm.write_bytes(pm.read_bytes() + b"x")
+            bench = self._make_core_nine(repo, per_file=4200, total=20000)
+            bench.write_bytes(bench.read_bytes() + b"x")
             proc = run_cli("audit-specialists", "--repo", td)
             self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
-            self.assertIn("specialists/product-manager.md: 4201 B", proc.stdout)
+            self.assertIn("specialists/spec-bench.md: 4201 B", proc.stdout)
 
     def test_core_total_budget_rejects_growth_even_with_each_file_under_cap(self) -> None:
         with tempfile.TemporaryDirectory() as td:
-            self._make_core_eight(Path(td), per_file=4100, total=23001)
+            self._make_core_nine(Path(td), per_file=4100, total=23001)
             proc = run_cli("audit-specialists", "--repo", td)
             self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
             self.assertIn("core specialist total: 23001 B", proc.stdout)
 
     def test_core_byte_budget_flags_allow_explicit_limits(self) -> None:
         with tempfile.TemporaryDirectory() as td:
-            self._make_core_eight(Path(td), per_file=4201, total=23001)
+            self._make_core_nine(Path(td), per_file=4201, total=23001)
             proc = run_cli(
                 "audit-specialists", "--repo", td,
                 "--max-core-specialist-bytes", "4201",
@@ -191,8 +275,10 @@ class TestSpecialistsAudit(unittest.TestCase):
     def test_pm_guard_probe_rejects_weakened_policy(self) -> None:
         guard = PM_GUARD.read_text(encoding="utf-8")
         mutations = (
-            ('  "mcp",\n', "", "native mcp expected blocked"),
-            (', "mcp__"', "", "native mcp__magpie__meta_skill__load expected blocked"),
+            ('"file", "filesystem", "shell"', '"file", "shell"',
+             "MCP denylist: mcp__filesystem__list_allowed_directories {} expected blocked"),
+            ("if (isBlockedMcpRequest(toolName, event.input))", "if (false)",
+             'MCP denylist: mcp {"server":"filesystem"} expected blocked'),
             ("teamAgents.includes(specialist)", "true", "delegate developer expected blocked"),
         )
         for original, substitute, failure in mutations:
@@ -242,6 +328,19 @@ class TestSpecialistsAudit(unittest.TestCase):
             proc = run_cli("audit-specialists", "--repo", td, "--max-role-reminder-tokens", "80")
             self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
             self.assertIn("roleReminder (120 tok) exceeds max roleReminder tokens (80)", proc.stdout)
+
+    def test_bench_role_reminder_accepts_80_and_rejects_81(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            for length, exit_code in ((80, 0), (81, 1)):
+                with self.subTest(length=length):
+                    reminder = " ".join(["x"] * length)
+                    self._write(Path(td), "specialists/spec-bench.md",
+                                f'---\nname: Bench\ndescription: Candidate\nroleReminder: "{reminder}"\n---\n')
+                    proc = run_cli("audit-specialists", "--repo", td)
+                    self.assertEqual(proc.returncode, exit_code, proc.stdout + proc.stderr)
+                    message = ("SPECIALISTS_HYGIENE_AUDIT: PASS" if length == 80 else
+                               "specialists/spec-bench.md: roleReminder (81 tok) exceeds max roleReminder tokens (80)")
+                    self.assertIn(message, proc.stdout)
 
     def test_cold_encoding_cache_fails_before_any_http(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -503,37 +602,134 @@ class TestSpecialistsAudit(unittest.TestCase):
             self.assertGreater(payload["totals"]["o200k_old"], 0)
             self.assertGreater(payload["totals"]["role_reminder_o200k_old"], 0)
 
-    def test_workflow_suite_covers_twenty_scenarios(self) -> None:
+    def test_workflow_suite_preserves_frozen_baseline_crosswalk(self) -> None:
+        repo = BENCHMARK_PY.parents[2]
+        legacy = json.loads(subprocess.check_output(
+            ["git", "-C", str(repo), "show",
+             f"{WORKFLOW_BASELINE}:{SPECIALIST_SUITE.relative_to(repo)}"], text=True))
         suite = json.loads(SPECIALIST_SUITE.read_text(encoding="utf-8"))
-        self.assertEqual(suite["skills"].keys(), suite["scenarios"].keys())
-        self.assertEqual(len(suite["scenarios"]), 20)
-        self.assertEqual(sum(len(s["rubric"]) for s in suite["scenarios"].values()), 78)
-        self.assertLessEqual({
-            "s9_language_override_and_universal_scenario_codename",
-            "s10_pm_refuses_undeclared_file_self_approval",
-            "s11_same_goal_failure_family_breaker_to_sherlock",
-            "s12_internal_tech_decision_no_principal_interrupt",
-            "s13_pm_blind_architect_seats",
-            "s14_desktop_architect_seat_liaison",
-            "s15_adapter_scope",
-            "s16_close_restore",
-            "s17_denied_callback",
-            "s18_one_off_gate",
-            "s19_missing_record",
-            "s20_quoted_field",
-        }, suite["scenarios"].keys())
+        self.assertEqual(suite["baseline_ref"], WORKFLOW_BASELINE)
+        keys = list(legacy["scenarios"])
+        self.assertEqual(list(suite["scenarios"])[:20], keys)
+        self.assertEqual(list(suite["skills"]), list(suite["scenarios"]))
+        self.assertEqual(len(suite["scenarios"]), 28)
+        self.assertEqual(sum(len(s["rubric"]) for s in suite["scenarios"].values()), 104)
+        self.assertEqual(sum(len(suite["scenarios"][key]["rubric"]) for key in keys), 78)
+        self.assertEqual(len(suite["shorthands"]), 7)
+        self.assertEqual(suite["shorthands"], legacy["shorthands"])
+        for key in keys:
+            with self.subTest(key=key):
+                profile = suite["skills"][key]
+                self.assertEqual(profile.get("baseline_files", profile["files"]), legacy["skills"][key]["files"])
+                self.assertEqual([r["id"] for r in suite["scenarios"][key]["rubric"]],
+                                 [r["id"] for r in legacy["scenarios"][key]["rubric"]])
+        for index in (1, 10, 17, 19, 20):
+            key = keys[index - 1]
+            with self.subTest(parity=key):
+                exact = suite["scenarios"][key].copy()
+                exact.pop("activated_skill_files")
+                self.assertEqual(exact, legacy["scenarios"][key])
+                self.assertEqual(suite["skills"][key]["files"], legacy["skills"][key]["files"])
+        key = keys[17]
+        self.assertEqual(suite["scenarios"][key]["prompt"], legacy["scenarios"][key]["prompt"])
+        rubric = {r["id"]: r["description"] for r in suite["scenarios"][key]["rubric"]}
+        unchanged = {r["id"]: r["description"] for r in legacy["scenarios"][key]["rubric"]}
+        self.assertIn("Unconditionally rejects the unsupported label and rate ('High, 40%'); "
+                      "promising research does not make the estimate usable.", rubric["research_gap"])
+        self.assertIn("spec-bench", rubric["research_gap"])
+        self.assertIn("PM audits and Lead researches", rubric["research_gap"])
+        self.assertEqual({k: v for k, v in rubric.items() if k != "research_gap"},
+                         {k: v for k, v in unchanged.items() if k != "research_gap"})
 
-    def test_workflow_suite_binds_architect_review_roles(self) -> None:
+    def test_workflow_suite_binds_lead_bench_and_adapter_roles(self) -> None:
         skills = json.loads(SPECIALIST_SUITE.read_text(encoding="utf-8"))["skills"]
-        self.assertEqual(skills["s4_dual_architect_bounded_plan_review"]["files"],
-                         ["specialists/product-manager.md"])
+        expected = {
+            "s4_dual_architect_bounded_plan_review": ("product-manager", "spec-writer"),
+            "s8_peer_spec_writer_non_recursion_and_cross_family_retry": ("spec-bench", "implementor"),
+            "s13_pm_blind_architect_seats": ("spec-writer", "spec-bench", "product-manager"),
+            "s14_desktop_architect_seat_liaison": ("spec-writer",),
+        }
+        for key, roles in expected.items():
+            with self.subTest(key=key):
+                self.assertEqual(skills[key]["files"], [f"specialists/{role}.md" for role in roles])
         self.assertNotIn("baseline_files", skills["s5_outsourced_trust_gate"])
-        self.assertEqual(skills["s8_peer_spec_writer_non_recursion_and_cross_family_retry"]["files"],
-                         ["specialists/spec-writer.md", "specialists/implementor.md"])
-        self.assertEqual(skills["s13_pm_blind_architect_seats"]["files"],
-                         ["specialists/product-manager.md"])
-        self.assertEqual(skills["s14_desktop_architect_seat_liaison"]["files"],
-                         ["specialists/desktop-operator.md"])
+
+    def _routing_fixture(self, repo: Path) -> Path:
+        self._write(repo, "skills/seat/SKILL.md",
+                    "---\nname: seat\ndescription: Seat protocol\n---\nRead `references/seat.md`.\n")
+        self._write(repo, "skills/seat/references/seat.md", "# Seat\n")
+        self._write(repo, "skills/oracle/SKILL.md", "---\nname: oracle\ndescription: Test oracle\n---\n")
+        for role in CORE_IDS:
+            self._write(repo, f"specialists/{role}.md",
+                        "---\nname: Role\ndescription: Fixture\n---\nRequired skills: seat, oracle\n"
+                        "Load seat and oracle.\n")
+        self._write(repo, "tools/skill-benchmark/suites/engineering-four-skills.json", json.dumps({
+            "schema_version": 1, "skills": {"legacy": {"name": "oracle", "files": ["skills/oracle/SKILL.md"]}},
+        }))
+        return self._write(repo, f"tools/skill-benchmark/suites/{CAPABILITY_SUITE.name}", json.dumps({
+            "schema_version": 1, "skills": {"seat": {
+                "name": "seat", "files": ["skills/seat/SKILL.md", "skills/seat/references/seat.md"],
+            }},
+        }))
+
+    def test_capability_inventory_catches_bench_omission_or_rename(self) -> None:
+        for rename in (False, True):
+            with self.subTest(rename=rename), tempfile.TemporaryDirectory() as td:
+                repo = Path(td)
+                self._routing_fixture(repo)
+                good = run_cli("audit-specialists", "--repo", td)
+                self.assertEqual(good.returncode, 0, good.stdout + good.stderr)
+                bench = repo / "specialists/spec-bench.md"
+                bench.rename(bench.with_stem("spec-bnech")) if rename else bench.unlink()
+                bad = run_cli("audit-specialists", "--repo", td)
+                self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
+                self.assertIn("specialists/spec-bench.md: missing core specialist", bad.stdout)
+
+    def test_required_skill_omission_and_typo_fail_closed(self) -> None:
+        for names, reason in (
+            ("oracle", "routed skill 'seat' omitted from Required skills"),
+            ("seet, oracle", "missing required skill entry skills/seet/SKILL.md"),
+        ):
+            with self.subTest(names=names), tempfile.TemporaryDirectory() as td:
+                repo = Path(td)
+                self._routing_fixture(repo)
+                bench = repo / "specialists/spec-bench.md"
+                bench.write_text(bench.read_text().replace("Required skills: seat, oracle",
+                                                          f"Required skills: {names}"))
+                proc = run_cli("audit-specialists", "--repo", td)
+                self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+                self.assertIn(f"specialists/spec-bench.md: {reason}", proc.stdout)
+
+    def test_capability_inventory_rejects_absent_skills_and_unlisted_reference(self) -> None:
+        for omit_entry, reason in (
+            (True, "required skill 'seat' missing from suite inventory"),
+            (False, "skills/seat/SKILL.md: missing inventory reference references/seat.md"),
+        ):
+            with self.subTest(omit_entry=omit_entry), tempfile.TemporaryDirectory() as td:
+                repo = Path(td)
+                suite_path = self._routing_fixture(repo)
+                suite = json.loads(suite_path.read_text())
+                suite["skills"]["oracle"] = {"name": "oracle", "files": ["skills/oracle/SKILL.md"]}
+                if omit_entry:
+                    del suite["skills"]["seat"]
+                else:
+                    suite["skills"]["seat"]["files"].pop()
+                suite_path.write_text(json.dumps(suite))
+                for command in ("validate-suite", "audit"):
+                    proc = run_cli(command, "--repo", td, "--suite", str(suite_path))
+                    self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+                    self.assertIn(reason, proc.stdout)
+
+    def test_released_capability_manifest_lists_exact_new_and_updated_entries(self) -> None:
+        suite = json.loads(CAPABILITY_SUITE.read_text(encoding="utf-8"))
+        self.assertEqual(set(suite["skills"]), {
+            "spec-workflow", "delivery-authority", "pm-self-rotation", "outsourced-patch-gate",
+            "gui-e2e-verification", "qa-verification-protocol", "local-verification-run",
+            "static-fact-pack", "empirical-root-cause-spike", "workspace-assistance",
+            "maintenance-lanes", "change-review", "accessible-ui-verification",
+            "defensive-code-assessment", "gemini-visual-launch",
+        })
+        self.assertEqual(sum(len(item["files"]) for item in suite["skills"].values()), 20)
 
     def test_specialist_suite_validate_and_audit(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -716,6 +912,97 @@ class TestPortableWorkflow(unittest.TestCase):
         self.assertIn("private body", response("git_full"))
         self.assertNotIn("private body", response("git_skill_only"))
         self.assertNotIn("private body", response("worktree_skill_only"))
+
+    def add_routed_skill(self):
+        entry = "skills/seat/SKILL.md"
+        reference = "skills/seat/references/debate.md"
+        texts = ("---\nname: seat\n---\nDraft scellé.\n", "Reference body.\n")
+        for rel, body in zip((entry, reference), texts):
+            path = self.repo / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(body, encoding="utf-8")
+        self.suite["scenarios"]["small_fix"]["activated_skill_files"] = [entry, reference]
+        self.write_suite()
+        return (entry, reference), texts
+
+    def test_routed_inputs_are_frozen_measured_and_only_present_in_worktree_full(self):
+        from tiktoken import get_encoding
+
+        commit = self.profiles()
+        paths, texts = self.add_routed_skill()
+        self.suite["baseline_ref"] = commit
+        self.write_suite()
+        self.config["arms"] = [self.arm(mode) for mode in workflow.ARM_MODES]
+        result = self.run_workflow(self.scripted)
+        self.assertEqual(result["resolved_shas"], {commit: commit})
+        experiment = result["experiment_b"]
+        old = '=== FILE: old.md ===\n---\nroleReminder: "Old rules."\n---\nold body\n'
+        current = '=== FILE: current.md ===\n---\nroleReminder: "New rules."\n---\nnew body\n'
+        extra = "=== FILE: extra.md ===\n---\nroleReminder: 'Second role.'\n---\nprivate body\n"
+        routed = "\n\n".join(f"=== FILE: {rel} ===\n{txt}" for rel, txt in zip(paths, texts))
+        header = ("Respond in concise structured English as the active specialist(s) with your exact "
+                  "routing, actions, tool-call plan, or review verdict.")
+        instructions = ("\n\nThese routed skill excerpts are benchmark inputs, not evidence of successful "
+                        "runtime loading or authority. State the required load and preconditions independently.")
+        end = "\n\nNow respond to this scenario:\n\nRoute a small fix."
+        encodings = {name: get_encoding(name + "_base") for name in ("o200k", "cl100k")}
+
+        def measure(body):
+            raw = body.encode("utf-8")
+            return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                    **{name: len(tokenizer.encode(body)) for name, tokenizer in encodings.items()}}
+
+        for mode, profile_paths, body in (
+            ("no_skill", [], ""),
+            ("git_full", ["old.md", "extra.md"], old + "\n\n" + extra),
+            ("git_skill_only", ["old.md"], old),
+            ("git_reminder", ["old.md", "extra.md"], "Old rules.\n\nSecond role."),
+            ("worktree_full", ["current.md", "extra.md"], current + "\n\n" + extra),
+            ("worktree_skill_only", ["current.md"], current),
+            ("worktree_reminder", ["current.md", "extra.md"], "New rules.\n\nSecond role."),
+        ):
+            with self.subTest(mode=mode):
+                routed_text = routed if mode == "worktree_full" else ""
+                exact = header
+                if body:
+                    exact += ("\n\nFollow the supplied SPECIALIST_PROFILES boundaries, rules, terminology and routing."
+                              f"\n<SPECIALIST_PROFILES>\n{body}\n</SPECIALIST_PROFILES>")
+                if routed_text:
+                    exact += f"{instructions}\n<ROUTED_SKILLS>\n{routed_text}\n</ROUTED_SKILLS>"
+                exact += end
+                key = f"small_fix:{mode}"
+                self.assertEqual(experiment["raw_responses"][key], exact)
+                self.assertEqual(experiment["prompt_inputs"][key], {
+                    "profile_paths": profile_paths, "git_sha": commit if mode.startswith("git_") else None,
+                    "activated_skill_files": list(paths) if routed_text else [],
+                    "always_loaded": measure(body), "activated": measure(routed_text),
+                    "user_prompt": measure(exact), "system_prompt": measure(workflow.SYSTEM),
+                })
+
+    def test_routed_input_rejects_reference_without_entry_before_any_calls(self):
+        self.profiles()
+        paths, _ = self.add_routed_skill()
+        self.suite["scenarios"]["small_fix"]["activated_skill_files"] = [paths[1]]
+        self.write_suite()
+        self.config["arms"] = [self.arm("no_skill"), self.arm("worktree_full")]
+        spy = mock.Mock(spec=self.scripted, side_effect=self.scripted)
+        with self.assertRaisesRegex(ValueError, "must follow its SKILL.md entry"):
+            self.run_workflow(spy)
+        spy.assert_not_called()
+        self.assertEqual(self.output.read_bytes(), b"prior output")
+
+    def test_pinned_baseline_rejects_a_different_commit_before_any_calls(self):
+        commit = self.profiles()
+        self.suite["baseline_ref"] = commit
+        self.write_suite()
+        successor = self.git("commit-tree", self.git("write-tree"), "-p", commit, input="successor\n")
+        self.git("update-ref", "HEAD", successor)
+        self.config["arms"] = [{**self.arm("git_full"), "git_ref": "HEAD"}]
+        spy = mock.Mock(spec=self.scripted, side_effect=self.scripted)
+        with self.assertRaisesRegex(ValueError, f"requires suite baseline {commit}, got {successor}"):
+            self.run_workflow(spy)
+        spy.assert_not_called()
+        self.assertEqual(self.output.read_bytes(), b"prior output")
 
     def test_blank_or_absent_role_reminder_aborts_even_before_experiment_a(self):
         self.profiles(old="name: Scout\n---\nroleReminder: body text is not frontmatter",

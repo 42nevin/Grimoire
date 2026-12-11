@@ -369,6 +369,50 @@ else:
             self.assertIn("ms config missing", proc.stdout)
             self.assertIn("stale duplicate", proc.stdout)
 
+    def test_staged_fifteen_role_sync_repairs_stale_and_missing_entries(self) -> None:
+        role_ids = (
+            "chief-of-staff", "desktop-operator", "developer", "implementor",
+            "maintenance-coordinator", "pr-reviewer", "product-manager", "qa-reviewer",
+            "scout", "sherlock", "spec-bench", "spec-writer", "test-runner",
+            "ui-designer", "vulnerability-scanner",
+        )
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            repo, spec_target, _, ms_cfg = self._make_fake_repo(root)
+            ms_cfg.write_text(f'[skill_paths]\nglobal = ["{repo / "skills"}"]\n', encoding="utf-8")
+            for role in role_ids:
+                name = role.replace("-", " ").title()
+                self._write(repo, f"specialists/{role}.md", f"---\nname: {name}\ndescription: Staged role\n---\n")
+            expected = {p.name: p.read_bytes() for p in (repo / "specialists").glob("*.md")}
+            before = {name: data for name, data in expected.items() if name != "spec-bench.md"}
+            before["spec-writer.md"] = b"previous spec writer\n"
+            for name, data in before.items():
+                (spec_target / name).write_bytes(data)
+
+            def installed():
+                return {p.name: p.read_bytes() for p in spec_target.glob("*.md")}
+
+            args = ("--repo", str(repo), "--specialists-dir", str(spec_target), "--ms-config", str(ms_cfg),
+                    "--pi-extensions-dir", str(root / "pi-extensions"))
+            check = run_cli("check", *args)
+            self.assertEqual(check.returncode, 1, check.stdout + check.stderr)
+            self.assertIn("synced=13, missing=1, drifted=1, extra=0", check.stdout)
+            self.assertIn(f"specialists: MISSING in {spec_target}: spec-bench.md", check.stdout)
+            self.assertIn(f"specialists: DRIFTED vs {spec_target}: spec-writer.md", check.stdout)
+            self.assertEqual(installed(), before)
+
+            dry = run_cli("deploy", *args, "--skip-ms-index", "--dry-run")
+            self.assertEqual(dry.returncode, 0, dry.stdout + dry.stderr)
+            self.assertIn("created=1, updated=1, unchanged=13, extra_preserved=0", dry.stdout)
+            self.assertEqual(installed(), before)
+
+            sync = run_cli("deploy", *args, "--skip-ms-index")
+            self.assertEqual(sync.returncode, 0, sync.stdout + sync.stderr)
+            self.assertEqual(installed(), expected)
+            check = run_cli("check", *args)
+            self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+            self.assertIn("synced=15, missing=0, drifted=0, extra=0", check.stdout)
+
     def test_deploy_dry_run_makes_no_changes_and_real_deploy_syncs_and_dedups(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

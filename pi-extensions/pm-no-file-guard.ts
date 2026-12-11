@@ -19,14 +19,22 @@ const BLOCKED_TOOL_NAMES = new Set([
   "codemode",
   "cua",
   "computer_use",
-  "mcp",
   "acp_delegate",
   "acp_delegate_wait",
   "acp_delegate_cancel",
 ]);
 
-const BLOCKED_TOOL_PREFIXES = ["lcu", "utm__", "ctx_", "mcp__"];
+const BLOCKED_TOOL_PREFIXES = ["lcu", "utm__", "ctx_"];
 const WORKSPACE_MCP_TOOL = "mcp__workspace_mcp__workspace_api";
+const BLOCKED_MCP_SERVERS = new Set([
+  "cua_repl", "computer_use", "lcu",
+  "desktop", "gui", "browser", "playwright", "file", "filesystem", "shell", "bash", "powershell", "terminal",
+]);
+const BLOCKED_MCP_TOOLS = new Set([
+  "read_file", "write_file", "edit_file", "list_directory",
+  "execute_command", "run_command", "execute_shell", "run_shell",
+]);
+const MCP_TARGET_TOOLS = new Set(["mcp", "list_mcp_resources", "list_mcp_resource_templates", "read_mcp_resource"]);
 
 const teamAgents = [
   "spec-writer", "sherlock", "implementor", "test-runner",
@@ -338,10 +346,33 @@ function isWorkspaceApi(toolName: string): boolean {
     (!toolName.startsWith("mcp__") && (toolName === "workspace_api" || toolName.endsWith("__workspace_api")));
 }
 
+function isSkillTool(toolName: string): boolean {
+  return toolName === "meta_skill" || toolName.startsWith("meta_skill__");
+}
+
+function mcpId(name: string): string {
+  return name.trim().toLowerCase().replaceAll("-", "_");
+}
+
+function isBlockedMcpTarget(target: unknown): boolean {
+  if (typeof target !== "string") return false;
+  const name = mcpId(target).replace(/^mcp__/, "");
+  // Match complete IDs; a different server such as filesystem_docs stays allowed.
+  const qualified = /^(.+?)(?:__|[/:.])(.+)$/.exec(name);
+  return qualified
+    ? BLOCKED_MCP_SERVERS.has(qualified[1]) || BLOCKED_MCP_TOOLS.has(qualified[2])
+    : BLOCKED_MCP_SERVERS.has(name) || BLOCKED_MCP_TOOLS.has(name);
+}
+
 function isBlockedToolName(toolName: string): boolean {
-  if (toolName === WORKSPACE_MCP_TOOL) return false;
-  if (BLOCKED_TOOL_NAMES.has(toolName)) return true;
-  return BLOCKED_TOOL_PREFIXES.some((prefix) => toolName.startsWith(prefix));
+  return BLOCKED_TOOL_NAMES.has(toolName) || isBlockedMcpTarget(toolName) ||
+    BLOCKED_TOOL_PREFIXES.some((prefix) => toolName.startsWith(prefix));
+}
+
+function isBlockedMcpRequest(toolName: string, input: unknown): boolean {
+  if (!MCP_TARGET_TOOLS.has(toolName) || !object(input)) return false;
+  const server = typeof input.server === "string" ? mcpId(input.server).replace(/^mcp__/, "") : "";
+  return BLOCKED_MCP_SERVERS.has(server) || isBlockedMcpTarget(input.tool);
 }
 
 export function checkWorkspaceApiCode(code: string): string | null {
@@ -357,11 +388,13 @@ function baselineViolation({ executable, strings }: Scan, { calls, indirectAgent
   return BLOCKED_WS_PATTERNS.find(({ re }) => re.test(executable))?.label ?? null;
 }
 
+const ROTATION_TRIGGER = "Load pm-self-rotation via your skill tools before handoff. " +
+  "Keep the successor behind STARTUP BARRIER until binding is verified; never replay VERIFIED GO.";
 const SECTIONS = [
   "",
-  "No new long waves. Option A at zero running: keep idle wave QA/spec seats; stop other idle children. Create PM on STARTUP BARRIER; verify binding. In one call send VERIFIED GO with kept IDs, watch/notify instructions, then retire. Busy race → Option B. Unknown successor: ws.agent.list().",
-  "Drain Lock: no new dispatch. At zero running, use Option A: keep idle wave QA/spec only, stop other idle children, create barrier PM, verify, send VERIFIED GO with watch/notify IDs then retire in one call. Race → Option B; unknown ID → ws.agent.list().",
-  "Option B: record worktrees/latest clean commits; stop ALL old children, running and idle, including QA/spec. Confirm none remain; create/recover barrier PM via ws.agent.list(), verify, send VERIFIED GO, optionally watch successor, then retire. Never replay a delivered GO.",
+  `Yellow: No new long waves. ${ROTATION_TRIGGER}`,
+  `Drain Lock: No new dispatch; creating a successor requires a fresh zero-running snapshot. ${ROTATION_TRIGGER}`,
+  `Red: Retirement coordination only; send/watch only the verified successor. ${ROTATION_TRIGGER}`,
 ];
 const LIMITS = [[100, 0.35, 1_800_000], [150, 0.52, 2_700_000], [210, 0.75, 4_000_000]];
 const STATE_ENTRY = "pm-rotation-state";
@@ -758,12 +791,18 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
     if (isBlockedToolName(toolName)) {
       return reject(`Product Manager cannot call "${toolName}". Coordinate through workspace_api; delegate reads to scout/test-runner and edits to implementor.`);
     }
+    if (isBlockedMcpRequest(toolName, event.input)) {
+      return reject(`Product Manager cannot target a denylisted MCP server or tool through "${toolName}".`);
+    }
     if (isGoogleInteractionsModel(ctx.model) && UNROUTED_BILI_TOOL_NAMES.has(toolName)) {
       return reject(`Tool "${toolName}" is unavailable on Google Interactions. Use native context and follow the PM rotation cue when shown.`);
     }
+    const workspaceApi = isWorkspaceApi(toolName);
+    if (!workspaceApi && (toolName.startsWith("mcp__") || MCP_TARGET_TOOLS.has(toolName) ||
+      toolName === "codegraph" || isSkillTool(toolName))) return;
     const state = rotationState(branch, sessionId);
     const tier = tierFor(ctx, branch, state);
-    if (!isWorkspaceApi(toolName)) {
+    if (!workspaceApi) {
       if (tier === 3) return reject("Red handoff allows only retirement coordination through workspace_api.");
       return;
     }

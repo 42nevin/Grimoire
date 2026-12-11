@@ -15,6 +15,7 @@ import urllib.request
 import sys
 import tempfile
 import unittest
+from collections import Counter
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -868,11 +869,177 @@ class TestPortableWorkflow(unittest.TestCase):
 
             result = self.run_workflow(backend)["experiment_b"]
             self.assertEqual(peak, 2)
-            self.assertEqual(len(set(cwd_seen)), 4)
+            self.assertEqual(len(set(cwd_seen)), 5)
             self.assertTrue(all(not cwd.exists() for cwd in cwd_seen))
-            return result, blind_prompts
+            return result, sorted(blind_prompts)
 
         self.assertEqual(replay("first"), replay("second"))
+
+    def paired_fixture(self, faults=()):
+        self.config["arms"] = [
+            {**self.arm("no_skill", f"arm-{i}"), "model": f"fake:candidate-{i}"}
+            for i in range(8)
+        ]
+        candidates, pairs = Counter(), {}
+        lock = threading.Lock()
+
+        def backend(prompt, *, model, schema, timeout_s, cwd, **_):
+            self.assertEqual(list(cwd.iterdir()), [])
+            if schema is None:
+                with lock:
+                    candidates[model] += 1
+                return "answer-" + model.rsplit("-", 1)[1]
+            data = json.loads(prompt.split("\nDATA:\n", 1)[1])
+            self.assertEqual(set(data), {"rubric", "responses"})
+            self.assertEqual(data["rubric"], {"c1": "First", "c2": "Second"})
+            self.assertNotRegex(prompt, r"(?:arm-|candidate-|fake:)")
+            ids = tuple(data["responses"])
+            with lock:
+                attempts = pairs.setdefault(ids, [])
+                attempts.append((prompt, cwd, timeout_s))
+                attempt = len(attempts)
+            results = [{"response_id": rid, "checks": [
+                {"criterion": cid, "status": "PASS", "evidence": data["responses"][rid]}
+                for cid in data["rubric"]
+            ]} for rid in reversed(ids)]
+            if "r1" in ids and attempt <= len(faults):
+                return faults[attempt - 1](results)
+            return json.dumps({"results": results})
+
+        return backend, candidates, pairs
+
+    def assert_pair_attempts(self, candidates, pairs, first_pair_attempts):
+        self.assertEqual(candidates, {f"candidate-{i}": 1 for i in range(8)})
+        self.assertEqual({ids: len(calls) for ids, calls in pairs.items()}, {
+            ("r1", "r2"): first_pair_attempts, ("r3", "r4"): 1,
+            ("r5", "r6"): 1, ("r7", "r8"): 1,
+        })
+        calls = pairs[("r1", "r2")]
+        self.assertEqual(len({prompt for prompt, _, _ in calls}), 1)
+        self.assertEqual(len({cwd for _, cwd, _ in calls}), first_pair_attempts)
+        self.assertTrue(all(not cwd.exists() for _, cwd, _ in calls))
+        self.assertTrue(all(0 < timeout <= workflow.DEFAULTS["timeout_s"] for _, _, timeout in calls))
+
+    def test_eight_candidates_publish_four_blind_pairs_with_correct_arm_evidence(self):
+        backend, candidates, pairs = self.paired_fixture()
+        result = self.run_workflow(backend)
+        self.assertEqual(json.loads(self.output.read_bytes()), result)
+        self.assertEqual(result["schema_version"], 1)
+        evidence = {arm: [check["evidence"] for check in checks]
+                    for arm, checks in result["experiment_b"]["unblinded_grades"]["small_fix"].items()}
+        self.assertEqual(evidence, {f"arm-{i}": [f"answer-{i}"] * 2 for i in range(8)})
+        self.assert_pair_attempts(candidates, pairs, 1)
+
+    def test_retries_only_the_failed_pair_for_retryable_faults(self):
+        def deadline(_):
+            raise workflow.DeadlineExceeded("model call deadline exceeded")
+
+        def truncated_reply(_):
+            raise workflow.InvalidReply("response was truncated")
+
+        faults = {
+            "empty": lambda _: " ",
+            "malformed": lambda _: "not json",
+            "truncated_json": lambda _: '{"results":[',
+            "json_recursion": lambda _: "[" * (sys.getrecursionlimit() + 32),
+            "schema": lambda _: '{"results":false}',
+            "incomplete_response_ids": lambda rows: json.dumps({"results": rows[:1]}),
+            "wrong_response_id": lambda rows: json.dumps({"results": [
+                {**rows[0], "response_id": "r3"}, rows[1]]}),
+            "incomplete_criterion_ids": lambda rows: json.dumps({"results": [
+                {**rows[0], "checks": rows[0]["checks"][:1]}, rows[1]]}),
+            "deadline": deadline,
+            "truncated_reply": truncated_reply,
+        }
+        for label, fault in faults.items():
+            with self.subTest(label=label):
+                backend, candidates, pairs = self.paired_fixture((fault,))
+                result = self.run_workflow(backend)
+                self.assertEqual(json.loads(self.output.read_bytes()), result)
+                self.assert_pair_attempts(candidates, pairs, 2)
+
+    def test_repeated_json_recursion_reports_the_failed_pair_and_preserves_output(self):
+        nested = "[" * (sys.getrecursionlimit() + 32)
+        parse = workflow.strict_json
+
+        def decoder(text):
+            if text == nested:
+                # CPython versions have different JSON recursion thresholds.
+                raise RecursionError("JSON decoder recursion limit exceeded")
+            return parse(text)
+
+        backend, candidates, pairs = self.paired_fixture((lambda _: nested,) * 2)
+        with mock.patch.object(workflow, "strict_json", side_effect=decoder):
+            with self.assertRaisesRegex(workflow.RunError, r"small_fix.*r1.*r2.*recursion"):
+                self.run_workflow(backend)
+        self.assertEqual(self.output.read_bytes(), b"prior output")
+        self.assert_pair_attempts(candidates, pairs, 2)
+
+    def test_short_http_body_retries_the_same_pair_and_publishes_v1(self):
+        self.config.update(grader_model="openai_http:grader",
+                           arms=[self.arm("no_skill", "first"), self.arm("no_skill", "second")])
+        candidates = mock.Mock(spec=self.scripted, return_value="candidate answer")
+        records = []
+        results = [{"response_id": rid, "checks": [
+            {"criterion": cid, "status": "PASS", "evidence": "candidate answer"}
+            for cid in ("c1", "c2")
+        ]} for rid in ("r1", "r2")]
+        body = json.dumps(completion(json.dumps({"results": results}))).encode("utf-8")
+
+        def respond(_):
+            sent = body[:len(body) // 2] if len(records) == 1 else body
+            return 200, sent, {"Content-Length": str(len(body))}
+
+        with http_fixture(respond, records) as url:
+            result = workflow.run({**self.config, "base_url": url}, backends={"fake": candidates})
+        self.assertEqual(candidates.call_count, 2)
+        self.assertEqual(len(records), 2)
+        self.assertEqual(records[0][2], records[1][2])
+        data = json.loads(records[0][2]["messages"][1]["content"].split("\nDATA:\n", 1)[1])
+        self.assertEqual(data["responses"], {"r1": "candidate answer", "r2": "candidate answer"})
+        self.assertEqual(result, json.loads(self.output.read_bytes()))
+        self.assertEqual(result["schema_version"], 1)
+        self.assertEqual(result["experiment_b"]["unblinded_grades"]["small_fix"],
+                         {"first": results[0]["checks"], "second": results[1]["checks"]})
+
+    def test_transport_then_bad_ids_exhaust_one_shared_pair_budget(self):
+        def transient(_):
+            raise workflow.Retryable("HTTP 503")
+
+        def bad_ids(rows):
+            return json.dumps({"results": [{**rows[0], "response_id": "stray"}, rows[1]]})
+
+        backend, candidates, pairs = self.paired_fixture((transient, bad_ids))
+        with self.assertRaisesRegex(workflow.RunError, r"small_fix.*r1.*r2.*unexpected=.*stray"):
+            self.run_workflow(backend)
+        self.assertEqual(self.output.read_bytes(), b"prior output")
+        self.assert_pair_attempts(candidates, pairs, 2)
+
+    def test_timed_out_pair_gets_a_fresh_deadline(self):
+        self.config.update(max_concurrency=1, timeout_s=5)
+        clock = mock.Mock(monotonic=mock.Mock(return_value=10.0))
+
+        def late(_):
+            clock.monotonic.return_value += self.config["timeout_s"]
+            return '{"results":[]}'
+
+        backend, candidates, pairs = self.paired_fixture((late,))
+        with mock.patch.object(workflow, "time", clock):
+            self.run_workflow(backend)
+        self.assert_pair_attempts(candidates, pairs, 2)
+        self.assertEqual([remaining for _, _, remaining in pairs[("r1", "r2")]], [5, 5])
+
+    def test_terminal_pair_failures_do_not_retry_or_publish(self):
+        for diagnostic in ("response refused", "non-text tool action", "HTTP 401", "isolation failed"):
+            with self.subTest(diagnostic=diagnostic):
+                def terminal(_):
+                    raise workflow.RunError(diagnostic)
+
+                backend, candidates, pairs = self.paired_fixture((terminal,))
+                with self.assertRaisesRegex(workflow.RunError, f"small_fix.*r1.*r2.*{diagnostic}"):
+                    self.run_workflow(backend)
+                self.assertEqual(self.output.read_bytes(), b"prior output")
+                self.assert_pair_attempts(candidates, pairs, 1)
 
     def test_freezes_every_candidate_prompt_before_first_model_call(self):
         self.profiles()
@@ -935,7 +1102,7 @@ def http_fixture(respond, records):
             payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             records.append((self.path, self.headers.get("Authorization"), payload))
             status, content, extra_headers = respond(payload)
-            data = json.dumps(content).encode()
+            data = content if isinstance(content, bytes) else json.dumps(content).encode()
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
             for name, value in extra_headers.items():
@@ -1012,6 +1179,25 @@ class TestPortableTransports(unittest.TestCase):
                         self.http_call(url)
                 self.assertEqual(len(self.records), 1)
 
+    def test_http_wire_distinguishes_incomplete_replies_from_terminal_failures(self):
+        def choice(**fields):
+            return {"choices": [{"finish_reason": "length",
+                                "message": {"role": "assistant", "content": "{", **fields}}]}
+
+        cases = [
+            (200, choice(), True, "truncated"),
+            (200, choice(refusal="blocked"), False, "refused"),
+            (200, choice(tool_calls=[{}]), False, "tool or function call"),
+            (200, {"error": {"code": "invalid_api_key"}}, False, "error envelope"),
+            (401, {}, False, "HTTP 401"),
+        ]
+        for status, body, repairable, diagnostic in cases:
+            with self.subTest(diagnostic=diagnostic):
+                with http_fixture(lambda _: (status, body, {}), self.records) as url:
+                    with self.assertRaisesRegex(workflow.RunError, diagnostic) as error:
+                        self.http_call(url)
+                self.assertEqual(isinstance(error.exception, workflow.InvalidReply), repairable)
+
     def test_retry_only_explicit_status_with_new_cwd_and_one_deadline(self):
         def respond(_):
             status = {1: 429, 2: 503}.get(len(self.records), 200)
@@ -1051,6 +1237,23 @@ class TestPortableTransports(unittest.TestCase):
             self.assertTrue(requested.is_set())
             self.assertLess(time.monotonic() - start, 3)
 
+
+    @unittest.skipUnless(os.name == "posix", "Pi process groups require POSIX")
+    def test_pi_length_is_repairable_but_a_nontext_action_is_terminal(self):
+        with mock.patch.object(workflow.shutil, "which", return_value=sys.executable):
+            backend = workflow.Pi(None)
+        for block_type, repairable in (("text", True), ("toolCall", False)):
+            with self.subTest(block_type=block_type), tempfile.TemporaryDirectory(dir=self.cwd) as root:
+                cwd = Path(root) / "work"
+                cwd.mkdir()
+                ending = {"type": "agent_end", "messages": [{
+                    "role": "assistant", "stopReason": "length",
+                    "content": [{"type": block_type, "text": "partial"}],
+                }]}
+                with mock.patch.object(workflow, "process", return_value=(0, json.dumps(ending), "")):
+                    with self.assertRaises(workflow.RunError) as error:
+                        backend.complete("hello", model="id", schema=None, role=workflow.ROLE, cwd=cwd, timeout_s=5)
+                self.assertEqual(isinstance(error.exception, workflow.InvalidReply), repairable)
 
     @unittest.skipUnless(os.name == "posix", "Pi process groups require POSIX")
     def test_pi_launch_uses_file_not_argv_and_only_clean_environment(self):

@@ -1,12 +1,13 @@
 ---
 name: static-fact-pack
-description: "Gather a bounded verbatim fact pack for a large unfamiliar multi-file, archive, dependency, guard, or merge census."
+description: "Gather a bounded verbatim fact pack and git-provenance archaeology for a large unfamiliar multi-file, archive, dependency, guard, or merge census."
 ---
 
-# Static fact pack
+# Static Fact Pack
 
-Skip this hop for a small known slice. Work read-only: no checkout or git mutation; new dated reports may be appended in allowed `records/` or notes, never alter existing records.
+Skip for small known slices. Strictly read-only checkout/Git; append new dated reports only in allowed `records/` or notes (never edit existing records).
 
-1. Pin HEAD/tree SHA and question. Search in 1–3 batched sweeps, ≤40 calls per slice. When `.codegraph/` exists, use CodeGraph first. Use `ast-grep outline/run/scan` (no `-U`) for AST/large (>400-line) files, `rg` for text/config/macros/small files; read docs, notes, records and lockfile APIs as needed. For merge census prefer non-mutating `git merge-tree`.
-2. Return minimal verbatim snippets with exact `file:line`, HEAD/tree SHA, conditional compilation (`#[cfg]`), callers and guard overlap as relevant; for implementor include fixture entry points and a ≤60 s smoke command **without running it**. Distinguish absent evidence from unsearched areas. ≤4 KB UTF-8 inline; large census in note plus ≤10-line parent return with link. QuickJS: plain ES2020/JSON; byte count via `unescape(encodeURIComponent(s)).length`, not Buffer/TextEncoder/console/process/require.
-3. Static facts only. For execution return `[ROUTE GATE EXECUTION TO TEST-RUNNER]`; for causality return `[ROUTE ROOT-CAUSE DEBUG TO SHERLOCK]`. No reproduction, gate, test, or root-cause verdict.
+1. **Batched search**: pin `HEAD`/tree SHA + question (`1–3` sweeps, `<= 40` calls/slice). Prefer `.codegraph/` first; use `ast-grep outline/run/scan` (never `-U`) on AST/`> 400`-line files, `rg` on small text/config/macros, and non-mutating `git merge-tree` for merge census.
+2. **Provenance archaeology ("why")**: trace suspect constants, thresholds, guards, or boundaries via `git log -S` / `-L`, `git blame`, and commit/PR records—strictly separating **verbatim author rationale**, **explicitly labeled inferences**, and **what the record leaves unanswered**.
+3. **Bounded output**: verbatim snippets with `file:line`, `HEAD`/tree SHA, provenance commits/PRs, `#[cfg]`/callers/guards, and (for `implementor`) fixture entry points + an **unexecuted** `<= 60 s` smoke command; separate absent evidence from unsearched areas. Cap inline pack at `<= 4 KB` UTF-8 (else note + `<= 10`-line parent link; QuickJS byte length: `unescape(encodeURIComponent(s)).length`—no Node `Buffer`/`TextEncoder`/`process`/`require`).
+4. **No execution or root-cause rulings**: emit `[ROUTE GATE EXECUTION TO TEST-RUNNER]` for test runs and `[ROUTE ROOT-CAUSE DEBUG TO SHERLOCK]` for causal debugging.

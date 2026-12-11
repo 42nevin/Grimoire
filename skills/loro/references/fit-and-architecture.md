@@ -1,24 +1,5 @@
-# Fit, Architecture & Packages
+# Fit, Architecture & Bindings
 
-## Fit Boundaries
-- **Fits**: collaborative text/structured docs, offline-first sync, multi-device eventual consistency, complete history/time-travel/checkpoints.
-- **Does NOT fit alone**: financial/accounting invariants, exclusive locking/booking, write-time authorization, arbitrary graphs with shared children (docs are JSON-like trees with string map keys).
-
-## Packages & Language Bindings
-- **Official primary**: JS/TS [`loro-crdt`](https://www.npmjs.com/package/loro-crdt), Rust [`loro`](https://crates.io/crates/loro) ([`docs.rs/loro`](https://docs.rs/loro)). Prefer these unless product constraints dictate otherwise.
-- **Ecosystem**: `loro-prosemirror` (ProseMirror/Tiptap), `loro-codemirror` (CodeMirror 6), `loro-mirror` + `loro-mirror-react` (immutable state + actions), Loro Inspector (state/history debugger).
-- **Other bindings** (verify binaries, core version, and API coverage for community packages): Swift [`loro-swift`](https://github.com/loro-dev/loro-swift), Python [`loro-py`](https://github.com/loro-dev/loro-py), React Native [`loro-react-native`](https://github.com/loro-dev/loro-react-native), C# [`loro-cs`](https://github.com/sensslen/loro-cs), Go [`loro-go`](https://github.com/aholstenson/loro-go), FFI base [`loro-ffi`](https://github.com/loro-dev/loro-ffi).
-
-## Minimal JS Example
-```ts
-import { LoroDoc } from "loro-crdt";
-const docA = new LoroDoc();
-docA.getList("items").insert(0, "A");
-const docB = new LoroDoc();
-docB.import(docA.export({ mode: "update" }));
-```
-
-## Design Start Path
-1. Choose containers by merge behavior (`containers-and-encoding.md`) and separate durable state from ephemeral presence.
-2. Choose sync/persistence/versioning (`sync-versioning-and-events.md`).
-3. Wire editor or React mirror only after the document schema is settled.
+- **Fits**: collaborative text/structured docs, offline-first sync, eventual consistency, full history/time-travel. **Non-fits alone**: financial/quota balances, exclusive locks/bookings, write-time authz, shared-child DAGs.
+- **Official primary**: JS/TS `loro-crdt`, Rust `loro`. **Ecosystem**: `loro-prosemirror` (ProseMirror/Tiptap), `loro-codemirror` (CM6), `loro-mirror` + `loro-mirror-react`, Loro Inspector. **Other bindings** (verify version/API parity): `loro-swift`, `loro-py`, `loro-react-native`, `loro-cs`, `loro-go`, `loro-ffi`.
+- **Sequence**: pick containers & durable-vs-ephemeral split (`containers-and-encoding.md`) → sync/persistence (`sync-versioning-and-events.md`) → editor/React bindings.

@@ -1,40 +1,29 @@
 ---
 name: proof-guided-implementation
-description: Apply code-grounded informal correctness proofs and adversarial counterexample hunting to non-trivial dynamic invariants (algorithms, state machines, concurrency, retries, partial failures, auth/integrity, cache soundness) beyond static compiler guarantees yet below full machine-checked formal verification. Enforces pre-coding REQUIRED/ADVISORY obligations, orthogonal Conclusion x Freshness tracking with transitive staleness, counterexample retention, and anti-laundering repair budgets.
+description: "Apply code-grounded informal correctness proofs and adversarial counterexample hunting to non-trivial dynamic invariants (algorithms, state machines, concurrency, retries, partial failures, auth/integrity, cache soundness) beyond static compiler guarantees yet below full machine-checked formal verification."
 ---
 
 # Proof-Guided Implementation
 
-Middle tier between static compiler guarantees and machine-checked provers: **code-grounded informal proof + adversarial counterexample hunting**. Goal: better code, not proof bureaucracy (apply Ockham's razor).
+Middle tier between static types and machine-checked provers: **code-grounded informal proof + adversarial counterexample hunting**. Refs & companions: `references/proof-obligations-and-counterexamples.md` | `first-principles-axiomatic-design` (upstream `FR×DP` / `I -> 0`) | `xunit-test-patterns` (oracle regression tests) | `verification-harness-design` (M1–M6 harness soundness).
 
-**References & companion skills** (load only when needed):
-- `references/proof-obligations-and-counterexamples.md`: Technique callers, compact record schema, attack surfaces, `Conclusion x Freshness` transitions.
-- `first-principles-axiomatic-design`: Upstream `FR <-> DP`, `Side Effects`/`Failure Behavior` contracts, and type-level `I -> 0` narrowing.
-- `xunit-test-patterns`: Downstream oracle-backed regression tests for contracts and discovered counterexamples.
-- `verification-harness-design`: Outer build/cache/host/VM harness soundness and budget-preserving orchestration.
+## Scope & Epistemic Laws
 
-## Scope Filter & Epistemic Laws
+- **Static exclusion**: **0 obligations** for properties already enforced statically (types, ownership/borrow check, exhaustiveness, `const` asserts, visibility, acyclic dep-graph, schema/build validators). Target **only** dynamic invariants: pre/postconditions, state transitions, termination/progress, concurrency/retry interleavings, partial-failure/`SIGKILL` recovery, auth/integrity, cache soundness.
+- **Law 1 (`green tests != proof`)**: tests sample paths; link via `tested_by`, never as proof support.
+- **Law 2 (`informal != machine-checked`)**: state material assumptions explicitly; never claim formal proof.
 
-- **Proportionality exclusion**: NEVER create proof obligations for facts already proved statically (type system, ownership/borrow check, exhaustiveness, `const` asserts, visibility, dep-graph, build validators). Target ONLY non-trivial dynamic invariants: pre/postconditions, state invariants, termination/progress, concurrency/re-entrancy/retry interleavings, partial-failure/crash recovery, auth/integrity, caller/callee compatibility, cache soundness.
-- **Law 1 (`green tests != proof`)**: Tests sample concrete paths; neither passing tests nor failing to find a counterexample proves a general invariant. Link tests separately via `tested_by`, never as proof support.
-- **Law 2 (`informal != machine-checked`)**: Explicitly state material assumptions and qualify arguments as informal—never claim formal or machine-checked proof.
+## 6-Step Loop & Anti-Laundering Gate
 
-## 6-Step Proof-Guided Loop
+1. **Pre-coding obligations**: classify as `REQUIRED` (AC, core contracts, security/data integrity) or `ADVISORY` before coding (log static exclusions). **Never silently downgrade `REQUIRED -> ADVISORY`** without approved contract change.
+2. **Code-grounded argument**: argue strictly from actual code (never comments/intent) across branches, failure paths, mutations, and caller/callee contracts; re-check combined diffs.
+3. **Counterexample hunt**: attack boundaries, duplicate/out-of-order/post-timeout retries, concurrent interleavings, mid-write `SIGKILL`, and implicit assumptions.
+4. **Counterexample -> oracle test -> repair**: turn every valid counterexample into a minimal explicit-oracle regression test (`xunit-test-patterns`), fix within scope (**never weaken confirmed requirements**), and re-verify.
+5. **Orthogonal `Conclusion x Freshness`**:
+   - `Conclusion`: `SUPPORTED | CONDITIONAL | DISPROVEN | UNPROVEN | UNSPECIFIED | NOT_REVIEWED`; `Freshness`: `CURRENT | STALE` (init: `NOT_REVIEWED / STALE`).
+   - **Transitive staleness + counterexample retention**: on code, contract, assumption, env, or upstream-proof change, traverse dependencies cycle-safely and mark affected obligations **`STALE` without overwriting `Conclusion` or clearing `open_counterexamples`**. Open counterexamples persist until proved unreachable under the unchanged contract or fixed and verified on the final diff.
+6. **Correctness Gate & repair budget**:
+   - **Gate**: PASS iff all affected `REQUIRED` obligations are `SUPPORTED + CURRENT` on final diff with `0` open counterexamples and `0` unverified material assumptions (else BLOCK / WIP).
+   - **Anti-laundering budget**: finite attempts (default **`3`**) + time/tool cap persisted across **interrupts, task renames, task splits, and handoffs** (never reset by spawning a sibling task). On exhaustion or scope breach → **STOP** and escalate to `first-principles-axiomatic-design`.
 
-1. **Pre-coding obligations**: Derive material obligations from requirements/contracts and classify **before coding** as `REQUIRED` (AC, core contracts, security/integrity, material risk) or `ADVISORY`. Log intentional exclusions. **NEVER silently downgrade `REQUIRED` -> `ADVISORY`** without an approved spec/contract change.
-2. **Code-grounded argument**: After coding, argue each affected obligation **strictly from actual code** (never comments/intended design) across branches, boundaries, failure paths, state mutations, and caller/callee compatibility (use direct proof, case split, loop invariant + termination variant, structural induction, or compositional check). Re-verify combined integration/release diffs.
-3. **Adversarial counterexample hunt**: Actively try to falsify your argument across boundaries, duplicate/out-of-order retries, concurrent interleavings, partial writes, crashes mid-transition, and unstated assumptions.
-4. **Counterexample -> regression test -> repair**: On any valid counterexample: identify violated contract & root cause -> add minimal regression test with an **explicit observable oracle** (`xunit-test-patterns`) -> repair within approved scope (**NEVER weaken a confirmed requirement**) -> re-verify affected proofs & tests.
-5. **Orthogonal `Conclusion x Freshness` state**:
-   - `Conclusion`: `SUPPORTED` | `CONDITIONAL` (unverified material assumption) | `DISPROVEN` (valid counterexample) | `UNPROVEN` | `UNSPECIFIED` | `NOT_REVIEWED`.
-   - `Freshness` (independent): `CURRENT` | `STALE` (init: `NOT_REVIEWED / STALE`).
-   - **Transitive staleness + counterexample retention**: When code, contracts, assumptions, env, or upstream proofs change, traverse dependencies transitively (cycle-safe visited set) and mark affected obligations **`STALE` WITHOUT overwriting prior `Conclusion` or clearing `open_counterexamples`**. An open counterexample stays open across edits until its trigger is proved impossible under the unchanged contract or the repair is verified on the final diff.
-6. **Correctness Gate & anti-laundering repair budget**:
-   - **Gate (completion/merge)**: All affected `REQUIRED` obligations `SUPPORTED / CURRENT` on final candidate diff, `0` open counterexamples, `0` unverified material assumptions. Blocked work = WIP only.
-   - **Bounded repair**: Persist finite attempts (default **3**) + enforceable time/tool budget per unresolved issue. **Resume the SAME budget across interrupts, task renames, task splits, or handoffs**—never reset by spawning a related task; only explicit approved replanning extends it. On exhaustion or out-of-scope blocker -> **STOP** and route back to `first-principles-axiomatic-design`.
-
-## Risk-Scaled Depth
-
-- **Light** (small helpers/scripts): inline boundary & counterexample pass in review notes; no separate doc.
-- **Standard** (product modules/APIs/caches): `REQUIRED`/`ADVISORY` obligations + `Conclusion x Freshness` on core contracts & module boundaries.
-- **Strict** (concurrency, crash recovery, auth/money/data-loss, cache soundness): full system invariants, adversarial concurrency/fault audit, transitive staleness re-check on final diff, independent adversarial review.
+**Depth**: **Light** (inline review pass) | **Standard** (`REQUIRED`/`ADVISORY` + `Conclusion x Freshness` on module boundaries) | **Strict** (concurrency/crash/auth/cache: full invariants + transitive final-diff recheck + adversarial review).

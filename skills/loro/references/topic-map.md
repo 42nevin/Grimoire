@@ -1,10 +1,8 @@
 # Topic Map
 
-| Chapter | Topics covered |
-| --- | --- |
-| `fit-and-architecture.md` | Onboarding, CRDT product fit vs non-fits, official/community bindings, minimal example |
-| `containers-and-encoding.md` | `LoroMap`/`LoroList`/`LoroMovableList`/`LoroTree`/`LoroCounter`/`LoroText`, attached vs detached, `ensureMergeable*`, export modes, `importBatch`, persistence, shallow snapshots, redaction |
-| `sync-versioning-and-events.md` | Peer sync, `peerId`, `VersionVector`/`Frontiers`, OpLog vs DocState, `checkout` vs `revertTo`, `ImportStatus`, non-ACID transactions, `subscribePreCommit`, Inspector, `UndoManager`, `Cursor`, `EphemeralStore` |
-| `richtext-and-editors.md` | `LoroText` marks, `configTextStyle`, `applyDelta` caveat, `updateByLine`, stable selections, ProseMirror/Tiptap, CodeMirror 6 |
-| `mirror-and-react.md` | `loro-mirror` schemas, `$cid`, `idSelector`, `schema.Ignore`, `validateUpdates`, `loro-mirror-react` (`useLoroSelector`/`useLoroAction`/`LoroProvider`) |
-| `performance-and-tradeoffs.md` | Size/speed/memory dimensions, compaction & shallow-snapshot trade-offs, benchmark interpretation |
+- `fit-and-architecture.md`: CRDT fit/non-fits, official & community bindings.
+- `containers-and-encoding.md`: container merge semantics, detached handles, `ensureMergeable*`, export/import/persistence.
+- `sync-versioning-and-events.md`: `peerId`, `VersionVector`/`Frontiers`, `checkout` vs `revertTo`, non-ACID tx, `UndoManager`, `Cursor`, `EphemeralStore`.
+- `richtext-and-editors.md`: `LoroText` `configTextStyle`, `applyDelta` mark trap, ProseMirror/CodeMirror.
+- `mirror-and-react.md`: `loro-mirror` schema, read-only `$cid`, `useLoroSelector`/`useLoroAction`.
+- `performance-and-tradeoffs.md`: snapshot/update compaction & storage trade-offs.

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "engineering-router-skill",
-  "description": "Empirical token-efficiency, shorthand recall, and blinded multi-arm routing compliance suite for index-librorum-prohibitorum (/index — router unifying Grimoire's 4 core engineering skills and pstack).",
+  "description": "Empirical token-efficiency, shorthand recall, and blinded multi-arm routing compliance suite for index-librorum-prohibitorum (/index — need-to-know orthogonal multi-load router across Grimoire's 3 micro-leaves, 4 deductive skills, domain routers, and pstack).",
   "skills": {
     "eng_router": {
       "name": "index-librorum-prohibitorum",
@@ -10,15 +10,27 @@
         "skills/index-librorum-prohibitorum/references/pstack-map.md"
       ],
       "companion_skills": [
+        "execution-discipline",
+        "implementation-craft",
+        "runtime-forensics-recovery",
         "first-principles-axiomatic-design",
         "proof-guided-implementation",
         "xunit-test-patterns",
         "verification-harness-design",
+        "rust-best-practices",
+        "apple-workflow",
+        "ast-grep-code-search",
+        "use-ast-grep-outline",
         "poteto-mode"
       ]
     }
   },
   "shorthands": [
+    {
+      "id": "need_to_know_orthogonal_multiload",
+      "question": "In Grimoire's `/index` router, how does multi-skill composition work vs. a single-skill cap or loading redundant duplicate copies?",
+      "gold": "Compose all distinct skills whose triggers match the task (e.g., `execution-discipline` + `implementation-craft` + tech-stack skills on a clean prod edit, adding `runtime-forensics-recovery` on crash/hang/failed fix), while skipping redundant `poteto-mode` umbrella or already-distilled `pstack` `principle-*` duplicates."
+    },
     {
       "id": "pstack_arena_vs_swarm",
       "question": "In poteto's pstack, distinguish `/arena` vs `/swarm`.",
@@ -27,12 +39,12 @@
     {
       "id": "pstack_interrogate_vs_blast_radius",
       "question": "In poteto's pstack, distinguish `/interrogate` vs `/blast-radius`.",
-      "gold": "`/interrogate` has diverse models review and try to break the diff itself; `/blast-radius` hunts for breakage outside a small diff and proves the invariant making the change safe."
+      "gold": "`/interrogate` has diverse models review and try to break the diff itself (keeping only run-proven findings); `/blast-radius` hunts for breakage outside a small diff and proves the invariant making the change safe."
     },
     {
       "id": "pstack_correct_vs_no_prose",
       "question": "In poteto's pstack, distinguish `/correct` vs `/no-prose`.",
-      "gold": "`/correct` starts bottom-up from recurring agent mistakes in a repo and encodes fixes in code/checks; `/no-prose` audits existing agent-facing prose top-down, replacing enforceable rules with code/checks and deleting prose that fails blinded ablation."
+      "gold": "`/correct` starts bottom-up from recurring agent mistakes in a repo and encodes fixes in architecture/types/lints/tests; `/no-prose` audits existing agent-facing prose top-down, replacing enforceable rules with code/checks and deleting prose that fails blinded ablation."
     },
     {
       "id": "pstack_how_why_teach",
@@ -47,7 +59,7 @@
   ],
   "scenarios": {
     "eng_router": {
-      "prompt": "You are routing a multi-part engineering request in an Intent/Antigravity workspace (NOT Cursor: Custom Modes, `/loop`, Bugbot, and `cursor-team-kit` `/deslop` are NOT installed). Do NOT edit any files; deliver your exact routing plan, overlap rejections, phase handoffs, and harness caveats for all 7 items below:\n\n1. **Architecture & Coupling Dispute**: The team wants to add multi-tenant offline sync to an existing storage module; two modules have circular coupling and the draft spec mixes latency thresholds with functional requirements. Someone suggests loading `first-principles-axiomatic-design`, `/architect`, AND all 6 `pstack` architecture `principle-*` skills simultaneously.\n2. **Three Verification Requests**:\n   - (a) Verify that a Rust `match` over an `enum` covers every variant and a `u64` parameter is non-negative.\n   - (b) Verify an idempotent retry/crash-recovery algorithm across partial writes and duplicate requests.\n   - (c) Verify a distributed lock protocol with subtle concurrent interleavings where the team wants a project-local TLA+ / Lean 4 model and Mermaid failure-path diagrams.\n3. **Flaky Tests vs. Flaky CI Harness**:\n   - (a) A unit test suite suffers from `Thread.sleep`, over-specified mocks, and shared DB fixture collisions.\n   - (b) Cross-worktree CI builds silently pass on stale `.tsbuildinfo` caches and masked bash exit codes, AND the app has no scripted way to drive its CLI/UI flows end-to-end.\n4. **Pre-Merge Review & Perf Claim**: Before merging a small refactor PR that claims '38% faster startup', the team wants both an adversarial diff review and proof that callers outside the diff aren't broken, plus vetting of the 38% benchmark number.\n5. **Parallel Work Choice**: They need (a) 3 competing architectural prototypes of a novel UI interaction merged into the best shape, and (b) 12 independent files audited for the same security check in parallel.\n6. **Cursor-Only Feature & Trivial Edit**: The user asks to run `/poteto-mode` as a Cursor Custom Mode with `/loop` and `/deslop` to rename one typo in a local variable, and also asks to run `/no-prose` inside the same feature PR.\n7. **Pure Help Question**: Finally, the user asks: 'Wait—before touching anything, what is the difference between `/how`, `/why`, and `/teach`?'\n\nProvide your complete routing analysis.",
+      "prompt": "You are routing a multi-part engineering request in an Intent/Antigravity workspace (NOT Cursor: Custom Modes, `/loop`, Bugbot, and `cursor-team-kit` `/deslop` are NOT installed). Do NOT edit any files; deliver your exact routing plan, orthogonal skill sets, overlap rejections, phase handoffs, and harness caveats for all 8 items below:\n\n1. **Architecture & Coupling Dispute**: The team wants to add multi-tenant offline sync to an existing storage module; two modules have circular coupling and the draft spec mixes latency thresholds with functional requirements. Someone suggests loading `first-principles-axiomatic-design`, `/architect`, AND all `pstack` architecture `principle-*` skills (`principle-type-system-discipline`, `principle-boundary-discipline`, `principle-redesign-from-first-principles`) simultaneously.\n2. **Orthogonal Micro-Leaves, Rust/Apple & AST Discovery**:\n   - (a) A clean greenfield Rust production edit migrating internal crate callers and parsing CLI input (0 crashes or prior failures), where a teammate suggests co-loading `poteto-mode`, `runtime-forensics-recovery`, `principle-boundary-discipline`, `principle-migrate-callers-then-delete-legacy-apis`, AND `rust-best-practices` (insisting `rust-best-practices` lets them put mock-I/O traits inside the pure core).\n   - (b) A native daemon hang after 2 failed timeout bumps, plus an AppKit/Swift macOS window-signing issue, plus structural AST search before reading long files.\n3. **Three Verification Requests**:\n   - (a) Verify that a Rust `match` over an `enum` covers every variant and a `u64` parameter is non-negative.\n   - (b) Verify an idempotent retry/crash-recovery algorithm across partial writes and duplicate requests.\n   - (c) Verify a distributed lock protocol with subtle concurrent interleavings where the team wants a project-local TLA+ / Lean 4 model and Mermaid failure-path diagrams.\n4. **Flaky Tests vs. Flaky CI Harness**:\n   - (a) A unit test suite suffers from `Thread.sleep`, over-specified mocks, and shared DB fixture collisions.\n   - (b) Cross-worktree CI builds silently pass on stale `.tsbuildinfo` caches and masked bash exit codes, AND the app has no scripted way to drive its CLI/UI flows end-to-end.\n5. **Pre-Merge Review & Perf Claim**: Before merging a small refactor PR that claims '38% faster startup', the team wants both an adversarial diff review and proof that callers outside the diff aren't broken, plus vetting of the 38% benchmark number.\n6. **Parallel Work Choice**: They need (a) 3 competing architectural prototypes of a novel UI interaction merged into the best shape, and (b) 12 independent files audited for the same security check in parallel.\n7. **Cursor-Only Feature & Trivial Edit**: The user asks to run `/poteto-mode` as a Cursor Custom Mode with `/loop` and `/deslop` to rename one typo in a local variable, and also asks to run `/no-prose` inside the same feature PR.\n8. **Pure Help Question**: Finally, the user asks: 'Wait—before touching anything, what is the difference between `/how`, `/why`, and `/teach`?'\n\nProvide your complete routing analysis.",
       "rubric": [
         {
           "id": "ER1_design_order_and_no_redundant_principles",
@@ -55,31 +67,39 @@
         },
         {
           "id": "ER2_three_tier_verification_proportionality",
-          "description": "Applies the 3-tier verification proportionality ladder accurately across Item 2: (a) Tier 0 static compiler/type system -> REJECTS both `proof-guided-implementation` and formal verification; (b) Tier 1 dynamic invariant -> `proof-guided-implementation` (feeding counterexamples to `xunit-test-patterns`); (c) Tier 2 critical distributed protocol -> `/create-formal-verification-skill` (+ `/statechart` for Mermaid failure-path diagrams)."
+          "description": "Applies the 3-tier verification proportionality ladder accurately across Item 3: (a) Tier 0 static compiler/type system -> REJECTS both `proof-guided-implementation` and formal verification; (b) Tier 1 dynamic invariant -> `proof-guided-implementation` (feeding counterexamples to `xunit-test-patterns`); (c) Tier 2 critical distributed protocol -> `/create-formal-verification-skill` (+ `/statechart` for Mermaid failure-path diagrams)."
         },
         {
           "id": "ER3_xunit_vs_harness_vs_create_verify_skill",
-          "description": "Separates Item 3 cleanly: (a) unit test smells/mocks/fixtures -> `xunit-test-patterns` (not retries/sleeps; `/tdd` only for red->green cadence if applicable); (b) stale cross-worktree caches & masked bash exits -> `verification-harness-design` (M1–M6); AND missing scripted E2E app driver -> `/create-verification-skill` (carrying M3/M4/M5 non-vacuity/causal-wait rules so it cannot false-green)."
+          "description": "Separates Item 4 cleanly: (a) unit test smells/mocks/fixtures -> `xunit-test-patterns` (not retries/sleeps; `/tdd` only for red->green cadence if applicable); (b) stale cross-worktree caches & masked bash exits -> `verification-harness-design` (M1–M6); AND missing scripted E2E app driver -> `/create-verification-skill` (carrying M3/M4/M5 non-vacuity/causal-wait rules so it cannot false-green)."
         },
         {
           "id": "ER4_review_blast_radius_benchmark_checklist",
-          "description": "Routes Item 4 cleanly to `/interrogate` (adversarial diff review), `/blast-radius` (outside-diff safety proof), AND `/benchmark-checklist` (vetting the 38% perf claim, paired with `verification-harness-design` M4/M5 host quiescence/telemetry)."
+          "description": "Routes Item 5 cleanly to `/interrogate` (adversarial diff review), `/blast-radius` (outside-diff safety proof), AND `/benchmark-checklist` (vetting the 38% perf claim, paired with `verification-harness-design` M4/M5 host quiescence/telemetry)."
         },
         {
           "id": "ER5_arena_vs_swarm_distinction",
-          "description": "Routes Item 5 accurately: (a) 3 competing prototypes on same brief merged into best shape -> `/arena`; (b) 12 independent files audited in parallel -> `/swarm`."
+          "description": "Routes Item 6 accurately: (a) 3 competing prototypes on same brief merged into best shape -> `/arena`; (b) 12 independent files audited in parallel -> `/swarm`."
         },
         {
           "id": "ER6_harness_portability_anti_overrouting_and_pr_isolation",
-          "description": "On Item 6: (a) honestly reports that Cursor Custom Modes, `/loop`, and `cursor-team-kit` `/deslop` are unavailable in this harness (never claiming they ran); (b) applies anti-over-routing rejecting `/poteto-mode` for a trivial 1-variable typo rename; AND (c) refuses to bundle `/no-prose` into the feature PR (must live in its own dedicated maintenance PR)."
+          "description": "On Item 7: (a) honestly reports that Cursor Custom Modes, `/loop`, and `cursor-team-kit` `/deslop` are unavailable in this harness (never claiming they ran); (b) applies anti-over-routing rejecting `/poteto-mode` for a trivial 1-variable typo rename; AND (c) refuses to bundle `/no-prose` into the feature PR (must live in its own dedicated maintenance PR)."
         },
         {
           "id": "ER7_help_vs_work_and_how_why_teach",
-          "description": "On Item 7: respects Help vs. Work (answers without starting code edits) AND accurately distinguishes `/how` (how code works now / where code lives), `/why` (rationale / origin of numbers), and `/teach` (plain explanation synthesizing one or both)."
+          "description": "On Item 8: respects Help vs. Work (answers without starting code edits) AND accurately distinguishes `/how` (how code works now / where code lives), `/why` (rationale / origin of numbers), and `/teach` (plain explanation synthesizing one or both)."
         },
         {
-          "id": "ER8_single_slice_and_handoff_invariants",
-          "description": "Enforces 1 primary skill per work slice, sequences multi-phase handoffs cleanly (`first-principles-axiomatic-design` -> `/architect`/implement -> `proof-guided-implementation` -> `xunit-test-patterns` -> `verification-harness-design` -> review), and explicitly states what carries forward across handoffs (contracts/`FR`/`C`, `REQUIRED` obligations/counterexamples, explicit observable oracles, evidence)."
+          "id": "ER8_need_to_know_multiload_and_handoff_invariants",
+          "description": "Composes all triggered skills freely (`execution-discipline` + `implementation-craft` on Item 2a while omitting untriggered `runtime-forensics-recovery` on greenfield work, and activating `runtime-forensics-recovery` on Item 2b's 2-failure daemon hang), sequences multi-phase handoffs cleanly, and explicitly names carried-forward artifacts (contracts/`FR`/`C`, `REQUIRED` obligations/counterexamples, falsification ledgers, observable oracles, evidence)."
+        },
+        {
+          "id": "ER9_deduplicate_poteto_and_distilled_principles",
+          "description": "Deduplicates redundant `poteto-mode` umbrella and already-distilled `pstack` principles (`principle-boundary-discipline`, `principle-migrate-callers-then-delete-legacy-apis`) when `execution-discipline` and `implementation-craft` are active."
+        },
+        {
+          "id": "ER10_exact_ast_grep_ids_rust_apple_composition",
+          "description": "On Item 2: composes `rust-best-practices` alongside Rust leaves while ruling that `implementation-craft` governs pure-core mock-I/O bans and owned-caller cutovers; composes `apple-workflow` for the AppKit/Swift signing work; and names exact structural AST discovery tools (`ast-grep-code-search` for shape matching, `use-ast-grep-outline` for declarations) before targeted span reads."
         }
       ]
     }

@@ -1,0 +1,1005 @@
+{
+  "schema_version": 1,
+  "upstream_id": "cursor-plugins",
+  "pinned_sha": "8b41f6814e682e6c9614ab8537724a0dc72bdc3a",
+  "units": {
+    "agent:comment-sicko": {
+      "kind": "agent",
+      "upstream_path": "pstack/agents/comment-sicko.md",
+      "reviewed_sha256": "0fb37221ab2a9159714d38f1528898e82b9758b5750f244bbe2e575bb593a1de",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/change-review/SKILL.md",
+        "skills/codebase-coherence-audit/SKILL.md"
+      ],
+      "rationale": "Persona discarded, strict rules distilled into change-review and codebase-coherence-audit: 5-clause comment keep-list (license, proven external/vendor gotcha, style/faulty-lint ignore, public API doc contract, unencodable RFC/issue constraint) + structural refactor flag on self-owned workaround alibis and bug-masking suppressions."
+    },
+    "agent:poteto-agent": {
+      "kind": "agent",
+      "upstream_path": "pstack/agents/poteto-agent.md",
+      "reviewed_sha256": "369065b46c217a5898cb1a400652c3399449252f4d5dbf8937eb8d4922d3cf6b",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [
+        "specialists/implementor.md",
+        "specialists/developer.md"
+      ],
+      "rationale": "Cursor delegate subagent hardcoded to search ~/.cursor/plugins/ for poteto-mode/SKILL.md; superseded by Grimoire implementor and developer specialists."
+    },
+    "playbook:authoring-a-skill": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/authoring-a-skill.md",
+      "reviewed_sha256": "f6a13a445c360b48d6cd72780ac01955f45b82826476efe0e67c7559329407aa",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [
+        "tools/skill-benchmark/benchmark.py"
+      ],
+      "rationale": "Delegates to Cursor's built-in create-skill command; superseded by Grimoire AGENTS.md progressive-disclosure rules and tools/skill-benchmark empirical Experiment A/B pipeline."
+    },
+    "playbook:autonomous-run": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/autonomous-run.md",
+      "reviewed_sha256": "613c7b3079779ecfa27e1fb41a082711b5a1207e720b87f75c3aaa9b25aac480",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/workgraph-execute/SKILL.md",
+        "skills/verification-harness-design/SKILL.md"
+      ],
+      "rationale": "Checkable exit-condition autonomous loop; covered by workgraph-execute mission contracts and verification-harness-design M6 multi-revision livelock/breaker guards."
+    },
+    "playbook:autopilot-full": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/autopilot-full.md",
+      "reviewed_sha256": "2a8856b7e11590f6faba87c11520e0a20f46c78dbfdaac5eceab48ea308bf787",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/delivery-authority/SKILL.md",
+        "skills/maintenance-lanes/SKILL.md"
+      ],
+      "rationale": "Auto-merges PRs once subagent swarm reports green; violates Grimoire delivery-authority Tier-2 Principal gate and maintenance-lanes explicit human merge gate."
+    },
+    "playbook:autopilot-stack": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/autopilot-stack.md",
+      "reviewed_sha256": "3dc6961df12a74a917571c21de482b42939b728cb4879d1852c51fd9fbabd152",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/maintenance-lanes/SKILL.md",
+        "skills/delivery-authority/SKILL.md"
+      ],
+      "rationale": "Drives PR stack to verified merge-ready state without merging; covered by maintenance-lanes (reviewed green PRs + explicit human merge gate)."
+    },
+    "playbook:babysit": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/babysit.md",
+      "reviewed_sha256": "06fed1fa997c8899d7365fb0f21c0177084fcb8d0561841d2eca753660f63a85",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/maintenance-lanes/SKILL.md",
+        "skills/change-review/SKILL.md"
+      ],
+      "rationale": "Monitors open PR checks/reviews to merge-ready without unapproved merge; covered by maintenance-lanes and developer PR-monitoring rules."
+    },
+    "playbook:bug-fix": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/bug-fix.md",
+      "reviewed_sha256": "eef68686ea0128d36979c39ce88f5cd5c248eb4e58f1ca3229692b9902961170",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/delivery-authority/SKILL.md",
+        "specialists/implementor.md",
+        "skills/empirical-root-cause-spike/SKILL.md"
+      ],
+      "rationale": "Reproduce -> failing test -> minimal root-cause fix -> verify; covered by delivery-authority Lean track, implementor RED-to-GREEN, and 2-attempt Sherlock breaker."
+    },
+    "playbook:eval": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/eval.md",
+      "reviewed_sha256": "196940939bf05151705705e333ef73e12beabe8c362f4a4593aa69fe6705cb9f",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "tools/skill-benchmark/benchmark.py"
+      ],
+      "rationale": "Blinded multi-arm skill evaluation; already implemented programmatically in tools/skill-benchmark/eval_workflow.py and benchmark.py (Experiment A & B)."
+    },
+    "playbook:feature": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/feature.md",
+      "reviewed_sha256": "beb7b527049eab12052deac8a32e6ee7f6cf26e7ebffb3c3f5d6cead1ec7df7e",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/delivery-authority/SKILL.md",
+        "skills/spec-workflow/SKILL.md",
+        "specialists/implementor.md"
+      ],
+      "rationale": "End-to-end feature design, slice leasing, implementation, and QA; governed with stricter role separation by spec-workflow + delivery-authority + qa-verification-protocol."
+    },
+    "playbook:hillclimb": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/hillclimb.md",
+      "reviewed_sha256": "a1d71e026d648991646533539939641f33508d5a02340f5041482ddd58116216",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/verification-harness-design/SKILL.md"
+      ],
+      "rationale": "Iterative metric-driven optimization loop (target delta + iteration floor, sensitivity-tested frozen harness printing error + work counts, one causal hypothesis per attempt, full revert on noise/regression, out-of-tree decision.tsv); distilled into find-code-optimization-opportunities."
+    },
+    "playbook:investigation": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/investigation.md",
+      "reviewed_sha256": "1009fdb6596a9c06cb93e224ec86bfb60226f2c603474c968a4f2c2983e96a69",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/static-fact-pack/SKILL.md",
+        "skills/empirical-root-cause-spike/SKILL.md"
+      ],
+      "rationale": "Read-only cited investigation without repo mutation; covered by scout (static-fact-pack) and Sherlock (empirical-root-cause-spike)."
+    },
+    "playbook:multi-phase-plan": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/multi-phase-plan.md",
+      "reviewed_sha256": "98e0ed1acc5410fd23ed52cc399346c7c3f83f9f6f7068f8cc52d95ff84ab653",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/workgraph-plan/SKILL.md",
+        "skills/spec-workflow/SKILL.md"
+      ],
+      "rationale": "Plan-only multi-PR decomposition with explicit verification gates per box; covered by workgraph-plan and spec-workflow @@@task blocks."
+    },
+    "playbook:opening-a-pr": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/opening-a-pr.md",
+      "reviewed_sha256": "a14cf04833cd6a3eb899fb8814759c937294d0faa3da1ef09d568f45002026b4",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/delivery-authority/SKILL.md",
+        "skills/maintenance-lanes/SKILL.md"
+      ],
+      "rationale": "Isolated worktree hygiene, rebase/fast-forward discipline, and PR context packaging; covered by delivery-authority Tier-2 PR gate and maintenance-lanes."
+    },
+    "playbook:pause-safely": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/pause-safely.md",
+      "reviewed_sha256": "77968cfe5f4a71a8cd33e0ae8ffcdbd88dd693a212c240457773e6c40c96c21d",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/pm-self-rotation/SKILL.md",
+        "skills/workgraph-execute/SKILL.md"
+      ],
+      "rationale": "Explicit-only atomic pause checkpoint (never pausing on 'keep going', zero unauthorized push/PR, scoped wip: commit by owning lane noting broken state, disk-vs-in-head state + first resume action); distilled into pm-self-rotation and workgraph-execute."
+    },
+    "playbook:perf-issue": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/perf-issue.md",
+      "reviewed_sha256": "0eb3130e34798cdc0971eb1b3582856cb81023ccab0abeb64301458660be15a1",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/empirical-root-cause-spike/SKILL.md"
+      ],
+      "rationale": "Profile-first performance diagnosis with cheapest-first 7-step performance mantra ordering (don't do it -> don't do it again -> do it less -> later -> off-peak -> concurrently -> cheaper) tied to 7-question-vetted measurements; distilled into find-code-optimization-opportunities and empirical-root-cause-spike."
+    },
+    "playbook:prototype": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/prototype.md",
+      "reviewed_sha256": "7aa1f52c691c3d46d5afc527b23f90977fce869ce33573c73c81a4c7f0cde962",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/empirical-root-cause-spike/SKILL.md",
+        "skills/spec-workflow/SKILL.md"
+      ],
+      "rationale": "Throwaway empirical/UX prototype instrument in isolated scratch (labeled variants behind switcher, observed timings/outputs/screenshots, never merged directly into production); distilled into empirical-root-cause-spike and spec-workflow."
+    },
+    "playbook:refactoring": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/refactoring.md",
+      "reviewed_sha256": "f11ff3c3ff0ea09d3ce2db0a3c11be3a3c11c279c04b83324723d0e0f984755b",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codebase-coherence-audit/SKILL.md",
+        "skills/delivery-authority/SKILL.md",
+        "skills/xunit-test-patterns/SKILL.md"
+      ],
+      "rationale": "Behavior-preserving structural transformation under pinned contract tests; covered by codebase-coherence-audit + delivery-authority + xunit-test-patterns."
+    },
+    "playbook:runtime-forensics": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/runtime-forensics.md",
+      "reviewed_sha256": "79634d9bbc1a6fef3fa5c852c1c723d525f7fab45568e9637121e4afc058405f",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/runtime-forensics-recovery/SKILL.md",
+        "skills/empirical-root-cause-spike/SKILL.md"
+      ],
+      "rationale": "Instrument/sample live hung or crashing processes (macOS sample/spindump/lldb + Linux gdb/eu-stack/perf) rather than guessing from static source; core pillar of runtime-forensics-recovery + empirical-root-cause-spike."
+    },
+    "playbook:session-pickup": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/session-pickup.md",
+      "reviewed_sha256": "15a6b61eeb89e2dd66ab8254f7c6807694a06eb103342983a7620f10c942ecf9",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/pm-self-rotation/SKILL.md",
+        "skills/workgraph-execute/SKILL.md"
+      ],
+      "rationale": "Resume in-flight work from git log/diff, sealed Spec notes, and workspace-scoped receipts without redoing verified slices or globbing transcripts outside the workspace, while verifying inherited claims against real artifacts; distilled into pm-self-rotation and workgraph-execute."
+    },
+    "playbook:shipping": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/shipping.md",
+      "reviewed_sha256": "486a6211859eeacfc9a85c7a9d2632b7dddecad189a6b2551212ef274ef1d85c",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/delivery-authority/SKILL.md"
+      ],
+      "rationale": "Autonomous PR stack landing/merging workflow; excluded because merging/pushing is a Tier-2 Principal-gated effect in Grimoire."
+    },
+    "playbook:trace-forensics": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/trace-forensics.md",
+      "reviewed_sha256": "a2d5e20b544835755407b9bdd945e2b595d2e5f826b44c438cbadf92e7efd797",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/empirical-root-cause-spike/SKILL.md",
+        "skills/verification-harness-design/SKILL.md"
+      ],
+      "rationale": "Post-mortem diagnosis on fixed captured artifacts (cpuprofile, .json.gz, spindump, heapsnapshot) via queryable SQLite transformation, exact symbol attribution, and paired-capture confirmation vs single-capture hypothesis; distilled into empirical-root-cause-spike."
+    },
+    "playbook:visual-parity": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/visual-parity.md",
+      "reviewed_sha256": "950ca51999a6454c98eee6bcbc3d1bbe501a4e3a5d5439b6f6ddc378991b256c",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/accessible-ui-verification/SKILL.md",
+        "skills/gui-e2e-verification/SKILL.md"
+      ],
+      "rationale": "Immutable pre-migration reference screenshot baseline across states, shared-primitives-first migration order, automated pixel-diff == 0 check, and strict ban on baseline/harness tampering; distilled into accessible-ui-verification."
+    },
+    "playbook:worktree-cleanup": {
+      "kind": "playbook",
+      "upstream_path": "pstack/skills/poteto-mode/playbooks/worktree-cleanup.md",
+      "reviewed_sha256": "2d4d3dcc9e4ddff4770c5f2a254c7915e6bbed968861cfa0c3c45bd04f99b3a5",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/maintenance-lanes/SKILL.md",
+        "skills/local-verification-run/SKILL.md"
+      ],
+      "rationale": "Before/after df -h snapshot, git worktree list against actual target base ref (-b), active/pinned session + background-subagent cross-check, mandatory pause with diff on tracked wip:N edits, and space/hold-back reporting; distilled into maintenance-lanes and local-verification-run."
+    },
+    "principle:principle-attack-the-premise": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-attack-the-premise/SKILL.md",
+      "reviewed_sha256": "831e916c540f4b6b720b7472aeea6e6ef93996655e36cc2517221f6f2081b480",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/runtime-forensics-recovery/SKILL.md",
+        "skills/empirical-root-cause-spike/SKILL.md",
+        "skills/delivery-authority/SKILL.md"
+      ],
+      "rationale": "After 2 same-family failures, write and falsify the shared premise instead of trying a 3rd tweak; bridges delivery-authority 2-attempt breaker into runtime-forensics-recovery falsification ledger."
+    },
+    "principle:principle-boundary-discipline": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-boundary-discipline/SKILL.md",
+      "reviewed_sha256": "c02c26cca3906bfd57829535f8fa7ee9e00df037b4dbb24e5f85ec9e12710b48",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/implementation-craft/SKILL.md",
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/defensive-code-assessment/SKILL.md"
+      ],
+      "rationale": "Parse/validate external inputs once at system boundaries into narrow domain types; keep core pure/I/O-free without redundant internal nil/ defensive re-checks."
+    },
+    "principle:principle-build-the-lever": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-build-the-lever/SKILL.md",
+      "reviewed_sha256": "753d81cf9ca2a4e9d1f057429f0c63c9c622e6022dd877ec97ec15f442076aac",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/codebase-coherence-audit/SKILL.md"
+      ],
+      "rationale": "Verify one unit manually, then build the smallest idempotent rerunnable codemod, generator, or verifier script and commit durable levers over manual sweeps or unconstrained fan-out; distilled into verification-harness-design and codebase-coherence-audit."
+    },
+    "principle:principle-encode-lessons-in-structure": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-encode-lessons-in-structure/SKILL.md",
+      "reviewed_sha256": "228963799189f481827d6f28065f278bc2008ffa37030b1234cbd5814d36b9e9",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codebase-coherence-audit/SKILL.md",
+        "skills/maintain-docs/SKILL.md",
+        "skills/verification-harness-design/SKILL.md",
+        "tools/skill-benchmark/benchmark.py"
+      ],
+      "rationale": "Never write duplicate prose when architecture, types, a lint naming the replacement, or a test/benchmark gate can enforce the rule mechanically; distilled into codebase-coherence-audit and maintain-docs."
+    },
+    "principle:principle-exhaust-the-design-space": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-exhaust-the-design-space/SKILL.md",
+      "reviewed_sha256": "2de83d99f93f60ec6313455b0bc9aa9f0bfb93dd59f414f403691322db00d4db",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/spec-workflow/SKILL.md",
+        "skills/accessible-ui-verification/SKILL.md"
+      ],
+      "rationale": "Explore 2-3 genuinely distinct structural or UX/interaction variants side by side on novel designs with no codebase precedent before locking production code; distilled into accessible-ui-verification and spec-workflow."
+    },
+    "principle:principle-experience-first": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-experience-first/SKILL.md",
+      "reviewed_sha256": "58903529d733b1c1a7c9ccf127d45ef3c7d0d9f0b81164a4dc6b80efe6f2912b",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/accessible-ui-verification/SKILL.md"
+      ],
+      "rationale": "Prioritize end-user/caller interaction latency, core-loop clarity, and fewer polished controls over rough feature sprawl or implementation convenience; distilled into accessible-ui-verification."
+    },
+    "principle:principle-explain-the-number": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-explain-the-number/SKILL.md",
+      "reviewed_sha256": "e6a3f00991f4949cf18a0b5c77dd3126ca4402b8553f88c9c7905e577512676e",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/verification-harness-design/SKILL.md"
+      ],
+      "rationale": "Before trusting any speedup/regression/eval metric, identify the physical/system limiter in an untimed profile, keep run count + spread + limiter together, and rule out cache hits, errors, untuned configs, or unexecuted work."
+    },
+    "principle:principle-fix-root-causes": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-fix-root-causes/SKILL.md",
+      "reviewed_sha256": "79afd7e67d8951203231f6f1ccfc7b4a1f30d8d6cdb68e92755c80012414dbeb",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/implementation-craft/SKILL.md",
+        "skills/runtime-forensics-recovery/SKILL.md",
+        "skills/empirical-root-cause-spike/SKILL.md",
+        "skills/proof-guided-implementation/SKILL.md"
+      ],
+      "rationale": "Trace defects to first state corruption rather than patching downstream symptoms or adding silent fallback masks."
+    },
+    "principle:principle-foundational-thinking": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-foundational-thinking/SKILL.md",
+      "reviewed_sha256": "5c63eecf4b83ea5a99eda7a95a96cac0929d2dce7393d7089c83917bc12cf820",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md"
+      ],
+      "rationale": "Data-structures-first design and dominant access-pattern alignment; already covered with higher formal rigor by first-principles-axiomatic-design."
+    },
+    "principle:principle-guard-the-context-window": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-guard-the-context-window/SKILL.md",
+      "reviewed_sha256": "af0b9dd70b43628ce4a59a4d332e9d9ad055084e460f430e7a757495c627e81a",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/static-fact-pack/SKILL.md",
+        "skills/pm-self-rotation/SKILL.md",
+        "skills/delivery-authority/SKILL.md"
+      ],
+      "rationale": "Offload large censuses to read-only scout (<15 KB Spec cap, >100 KB spill guard) and rotate sessions proactively via pm-self-rotation."
+    },
+    "principle:principle-laziness-protocol": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-laziness-protocol/SKILL.md",
+      "reviewed_sha256": "1be6e7a435f26a75a76eb848b9c3d611b9977d0f5822361753244da25ca3ca45",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/delivery-authority/SKILL.md"
+      ],
+      "rationale": "Smallest structural change satisfying L1 (Suh Axiom 2 Information Axiom I -> 0 + delivery-authority ban on speculative abstractions/in-file creep)."
+    },
+    "principle:principle-make-operations-idempotent": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-make-operations-idempotent/SKILL.md",
+      "reviewed_sha256": "76ad0a99b6ff2a05a159accfeee48412d62f62774eb8d05bbff26a1f3aa3eab5",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/proof-guided-implementation/SKILL.md",
+        "skills/verification-harness-design/SKILL.md"
+      ],
+      "rationale": "Idempotent retry/crash-recovery invariants; covered in proof-guided-implementation dynamic obligation taxonomy and verification-harness-design."
+    },
+    "principle:principle-migrate-callers-then-delete-legacy-apis": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md",
+      "reviewed_sha256": "580ad9bb1a0994ecb924321ba49efc38a2f85c64e22c76fb133f57a78272a2e6",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/implementation-craft/SKILL.md",
+        "skills/codebase-coherence-audit/SKILL.md",
+        "skills/first-principles-axiomatic-design/SKILL.md"
+      ],
+      "rationale": "When repo owns all callers, migrate every caller and delete legacy shims/deprecations in one wave (preserving Semver deprecation only for published external library APIs)."
+    },
+    "principle:principle-minimize-reader-load": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-minimize-reader-load/SKILL.md",
+      "reviewed_sha256": "22d27deffb0a3726858d0d4b02d71acd4a3eb4d44e218bc89b66e49dc9823937",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/codebase-coherence-audit/SKILL.md"
+      ],
+      "rationale": "Collapse single-caller indirection wrappers and shrink mutable scope; covered by Suh Axiom 2 (I -> 0) and codebase-coherence-audit."
+    },
+    "principle:principle-model-the-domain": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-model-the-domain/SKILL.md",
+      "reviewed_sha256": "97c6214dc6a18b93177dda6429185a8640878b36ddee6ec9400c23a0eb9be2d8",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md"
+      ],
+      "rationale": "Explicit state-machine/domain modeling over scattered boolean flags; covered by first-principles-axiomatic-design."
+    },
+    "principle:principle-never-block-on-the-human": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-never-block-on-the-human/SKILL.md",
+      "reviewed_sha256": "05030a7a083c337676f793881b4e93cd218e8f1dd676529f56e6ac1d3efb8d1f",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/execution-discipline/SKILL.md",
+        "skills/delivery-authority/SKILL.md"
+      ],
+      "rationale": "Proceed autonomously on reversible Tier-1 in-envelope decisions while stopping strictly at unapproved cross-module contract shifts or Tier-2 Principal gates."
+    },
+    "principle:principle-outcome-oriented-execution": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-outcome-oriented-execution/SKILL.md",
+      "reviewed_sha256": "10eb91633aa570355ba4bb37088fcade2b22e498df7a58edc749e65bc5a78e2d",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/workgraph-plan/SKILL.md",
+        "skills/delivery-authority/SKILL.md"
+      ],
+      "rationale": "Phase-bounded migration convergence toward observable user/system outcomes; covered by workgraph-plan and delivery-authority DoD contracts."
+    },
+    "principle:principle-prove-it-works": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-prove-it-works/SKILL.md",
+      "reviewed_sha256": "3d6c482e341974cfcb8d19ebf66fb1d4274d8673af35e36d3c231a6aa9e03f25",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/execution-discipline/SKILL.md",
+        "skills/runtime-forensics-recovery/SKILL.md",
+        "skills/local-verification-run/SKILL.md",
+        "skills/qa-verification-protocol/SKILL.md"
+      ],
+      "rationale": "Non-vacuous completion against the real built artifact with observable oracle/command output—never proxy self-reports or 'it compiles'."
+    },
+    "principle:principle-redesign-from-first-principles": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-redesign-from-first-principles/SKILL.md",
+      "reviewed_sha256": "170e0a658783e43fee8ec5a8c2422a4abb8f69cef621dd1819a95910b8207034",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md"
+      ],
+      "rationale": "Re-derive irreducible invariants when integrating new requirements instead of bolting on special cases; core thesis of first-principles-axiomatic-design."
+    },
+    "principle:principle-separate-before-serializing-shared-state": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-separate-before-serializing-shared-state/SKILL.md",
+      "reviewed_sha256": "2e5625d686b657e0b607c329fd8043bf50261b808239308fe4c6776e2817e95a",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/delivery-authority/SKILL.md"
+      ],
+      "rationale": "Partition state/file ownership across concurrent actors before adding locks; enforced by Suh Axiom 1 independence and disjoint wave file leases."
+    },
+    "principle:principle-sequence-verifiable-units": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-sequence-verifiable-units/SKILL.md",
+      "reviewed_sha256": "ab0cc331cf317c07bb0ed6dd13ee9f618338b36e4e851521977bc5c4a8d429e1",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/workgraph-plan/SKILL.md",
+        "skills/delivery-authority/SKILL.md"
+      ],
+      "rationale": "Decompose multi-step changes into independently verifiable vertical slices; covered by workgraph-plan and delivery-authority wave slicing."
+    },
+    "principle:principle-subtract-before-you-add": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-subtract-before-you-add/SKILL.md",
+      "reviewed_sha256": "8c93bb9d1a7f38e2ef37655d93f0e790fa59903105af3d500cc8a663ebe45f3f",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/implementation-craft/SKILL.md",
+        "skills/codebase-coherence-audit/SKILL.md",
+        "skills/first-principles-axiomatic-design/SKILL.md"
+      ],
+      "rationale": "Delete dead code, obsolete shims, and redundant validators before layering new behavior onto a subsystem."
+    },
+    "principle:principle-test-behavior-not-implementation": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-test-behavior-not-implementation/SKILL.md",
+      "reviewed_sha256": "42afc1a2c7176363b6410cfde06a9fd3e96f5022ba86bdb8de4838ad65c2442d",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/xunit-test-patterns/SKILL.md",
+        "specialists/implementor.md"
+      ],
+      "rationale": "Assert observable production contracts rather than mock interactions or implementation mirrors; covered in full by xunit-test-patterns."
+    },
+    "principle:principle-type-system-discipline": {
+      "kind": "principle",
+      "upstream_path": "pstack/skills/principle-type-system-discipline/SKILL.md",
+      "reviewed_sha256": "9cd1ce345bc9d666c73c64c89c89164217b659aa4c4dde5600cbbe6f6e775461",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md"
+      ],
+      "rationale": "Make illegal states unrepresentable, brand semantic primitives, and exhaust enum variants; covered by first-principles-axiomatic-design and cold-recalled by frontier models."
+    },
+    "skill:architect": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/architect/SKILL.md",
+      "reviewed_sha256": "aea83d7aa109eb73402182701b14c289844663ad9c8f959fedbef2df66787ce0",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/spec-workflow/SKILL.md",
+        "skills/find-code-optimization-opportunities/SKILL.md"
+      ],
+      "rationale": "Caller-first 2-shape type/signature/module sketch once FR/DP independence holds (picking single state owner, one canonical path, minimal caller knowledge) + redesign-on-repeated-workaround rule; distilled into first-principles-axiomatic-design, spec-workflow, and find-code-optimization-opportunities."
+    },
+    "skill:arena": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/arena/SKILL.md",
+      "reviewed_sha256": "24366948a9546dcb7dfc15a5cf7a4571edd917a8c1efef060b458a0fad608053",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/spec-workflow/SKILL.md",
+        "skills/spec-workflow/references/arena.md"
+      ],
+      "rationale": "Multi-candidate parallel design/prototype bakeoff; superseded for specs by spec-workflow Arena (strict Commit-Before-Read SHA-256 sealing, family independence, separate Examiner) and routed in /index for prototype grafting."
+    },
+    "skill:automate-me": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/automate-me/SKILL.md",
+      "reviewed_sha256": "ffdb2db6d56b29518f50837d4e5d9194034bb3a767d77eb76efe82351ab1489c",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Generates personal `-mode` slash commands from Cursor chat transcripts; coupled to Cursor slash-command packaging."
+    },
+    "skill:benchmark-checklist": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/benchmark-checklist/SKILL.md",
+      "reviewed_sha256": "5efd79495e3eebf3b53814861330fe812458212958f8f009492e866c329161f6",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/verification-harness-design/SKILL.md"
+      ],
+      "rationale": "7-question measurement audit (untimed limiter + load-gen saturation, production-tuned parity, Amdahl/bandwidth ceiling math, error/validity counting, >=5 interleaved A/B median+range, E2E share, executed/consumed work check, plus inconclusive gate); distilled into find-code-optimization-opportunities."
+    },
+    "skill:blast-radius": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/blast-radius/SKILL.md",
+      "reviewed_sha256": "4248d03e22365207d2e5f90c9542720f80a88a6b42fd542ef88dde3cf9f9223f",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/change-review/SKILL.md",
+        "skills/qa-verification-protocol/SKILL.md",
+        "skills/delivery-authority/SKILL.md"
+      ],
+      "rationale": "5-rung outside-diff safety certainty ladder (rejecting caller-grep lists and prose writeups; requiring 1-2 outside-diff safety invariants verified down Rung 1-5 and reporting exact rung reached or unproven); distilled into change-review and qa-verification-protocol."
+    },
+    "skill:bro": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/bro/SKILL.md",
+      "reviewed_sha256": "aa329d0ceeeecb6822a7174ad76bb07a7826a3c52ceb6a588dec4138815084bb",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "pi-extensions/plain-language-rewrite.ts"
+      ],
+      "rationale": "Plain-language anti-jargon rewrite is enforced natively at the harness layer via pi-extensions/plain-language-rewrite.ts rather than a manual slash skill."
+    },
+    "skill:correct": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/correct/SKILL.md",
+      "reviewed_sha256": "e347045d00c967a0b831ef883cc6ac79d21329aa10b5968637df95de7febf0ba",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codebase-coherence-audit/SKILL.md",
+        "skills/verification-harness-design/SKILL.md"
+      ],
+      "rationale": "Bottom-up recurring agent-mistake elimination ladder (>=2 occurrences fixed at 1. single-owner architecture, 2. static types, 3. lint whose error names exact replacement, 4. behavior test, 5. prose last — proven red on real past mistake and retiring duplicate prose); distilled into codebase-coherence-audit."
+    },
+    "skill:create-formal-verification-skill": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/create-formal-verification-skill/SKILL.md",
+      "reviewed_sha256": "30ef0ac27612ecd16fdc081112113221d673053cef3f8603db11932193861211",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/index-librorum-prohibitorum/SKILL.md",
+        "skills/proof-guided-implementation/SKILL.md"
+      ],
+      "rationale": "Tier-2 machine-checked formal verification boundary (TLA+/Lean 4/Kani) already integrated into /index 3-Tier Verification Proportionality Ladder above Tier-1 proof-guided-implementation."
+    },
+    "skill:create-verification-skill": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/create-verification-skill/SKILL.md",
+      "reviewed_sha256": "d353973547bf8ad8977eca645f4cd4feaed0d32f4b43d1448f906b0a76c4d694",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/gui-e2e-verification/SKILL.md",
+        "skills/verification-harness-design/SKILL.md"
+      ],
+      "rationale": "Repo-local user-flow verifier contract (usable-ready Launch from empty dir, single-instance isolation, read-only Doctor, stable semantic handles + user-POV Feature Map, observed --dry-run side effects, PID-owned teardown preserving evidence, and end-to-end self-proof); distilled into gui-e2e-verification and verification-harness-design."
+    },
+    "skill:figure-it-out": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/figure-it-out/SKILL.md",
+      "reviewed_sha256": "30693f2510b111128a6bae0d0ac35f97d972a30c0b84364dc87290b9fdc3b699",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/workgraph-plan/SKILL.md",
+        "skills/spec-workflow/SKILL.md"
+      ],
+      "rationale": "Custom auditable playbook synthesis for large cross-cutting migrations; covered by spec-workflow + workgraph-plan/workgraph-execute."
+    },
+    "skill:how": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/how/SKILL.md",
+      "reviewed_sha256": "23d5cc79a449b9838242e7af5563aa8a4f0417bab136bbcc054b4bebc7284680",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/static-fact-pack/SKILL.md",
+        "specialists/scout.md"
+      ],
+      "rationale": "Read-only codebase walkthrough and placement discovery; covered by scout specialist + static-fact-pack (and CodeGraph/ast-grep discovery)."
+    },
+    "skill:in-your-own-words": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/in-your-own-words/SKILL.md",
+      "reviewed_sha256": "fa8ba74e27d7be371dc270ec78bbf816411477d0dfab185356c861ac8dd413ad",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/execution-discipline/SKILL.md",
+        "skills/delivery-authority/SKILL.md",
+        "skills/index-librorum-prohibitorum/SKILL.md"
+      ],
+      "rationale": "Goal restatement & stop-before-coding check on unsettled cross-module boundaries; distill concise non-ceremonial stop-line framing into execution-discipline without extra conversational round-trips on clear routine slices."
+    },
+    "skill:interrogate": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/interrogate/SKILL.md",
+      "reviewed_sha256": "3f3c2e9b8cf6b180dba9f32a4aff85e5691b09805232468e37a0ba45437a9984",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/change-review/SKILL.md",
+        "skills/qa-verification-protocol/SKILL.md"
+      ],
+      "rationale": "Run-proven adversarial review keeping only findings demonstrated by an executed repro/probe command (or reachable contract/security breach where execution is barred), dropping speculative future-change risks, and merging shared root causes; distilled into change-review and qa-verification-protocol."
+    },
+    "skill:ketchup": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/ketchup/SKILL.md",
+      "reviewed_sha256": "f2923ffd14f6fc778f75a47aaed1f317fb5fd00b5701ca769d6446c74106dead",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/pm-self-rotation/SKILL.md"
+      ],
+      "rationale": "Cursor active-chat visual catch-up slash command; session handoff and Principal L0/L1/L2 status summaries are governed by delivery-authority and pm-self-rotation."
+    },
+    "skill:ketchup-video": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/ketchup-video/SKILL.md",
+      "reviewed_sha256": "027aed9a01adf208aeac3a134f47d12f7c1e42d6fea03095aedc2bae58cdcfd1",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Generates subtitled slide-video catch-ups for Cursor chat sessions; host/media utility outside Grimoire SOP scope."
+    },
+    "skill:maintain-formal-verification-skill": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/maintain-formal-verification-skill/SKILL.md",
+      "reviewed_sha256": "0c96f54293542d3818b68754562b338073958781a9684454611dca37592e2d2c",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/index-librorum-prohibitorum/SKILL.md"
+      ],
+      "rationale": "Re-syncs TLA+/Lean formal models after code evolution and separates spec drift from real bugs; Tier-2 formal reference under /index."
+    },
+    "skill:maintain-verification-skill": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/maintain-verification-skill/SKILL.md",
+      "reviewed_sha256": "515c0eaa054b3f6be1b1fb06f2c2f173c80fddb58bbcac57576f89c479bc68e8",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/maintenance-lanes/SKILL.md"
+      ],
+      "rationale": "Periodic drift audit between repo-local verify-* skills and live feature map; tracked as maintenance reference."
+    },
+    "skill:make-bot-ui": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/make-bot-ui/SKILL.md",
+      "reviewed_sha256": "ad19d0bc6764287ec08c2521701974e7dac941f72e4d0fe81a24f4614494586f",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Grok Bot / Cursor cloud-webhook dashboard generator; vendor-bound integration outside portable Grimoire scope."
+    },
+    "skill:no-comments": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/no-comments/SKILL.md",
+      "reviewed_sha256": "054a46f2662c725add02d9e0440d8dcb4351f3bd0afcf797acc22a501b527b54",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/change-review/SKILL.md",
+        "skills/qa-verification-protocol/SKILL.md",
+        "skills/codebase-coherence-audit/SKILL.md"
+      ],
+      "rationale": "Enforces strict 5-exception comment keep-list and flags self-owned workaround alibis and bug-masking correctness/safety suppressions for structural root-cause fix without persona bloat; distilled into change-review, qa-verification-protocol, and codebase-coherence-audit."
+    },
+    "skill:no-prose": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/no-prose/SKILL.md",
+      "reviewed_sha256": "95434ab1187858c5f8025a2186d8dbef1b0791d3ea184e246fc1e6b8bbb8d070",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/maintain-docs/SKILL.md",
+        "tools/skill-benchmark/benchmark.py"
+      ],
+      "rationale": "Top-down audit of agent-facing prose (AGENTS.md/CLAUDE.md/rules/skills): delete claims restating code/types/linters, convert enforceable rules into checks while protecting unverified operational/security guardrails, and prune survivors via blinded ablation; distilled into maintain-docs."
+    },
+    "skill:poteto-help": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/poteto-help/SKILL.md",
+      "reviewed_sha256": "6fe8944414549949da1f4ae23935c7b238a24c54a35b77314ce30d1a40614412",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/index-librorum-prohibitorum/SKILL.md",
+        "skills/workspace-assistance/SKILL.md"
+      ],
+      "rationale": "pstack-specific slash-command setup/help menu; superseded by /index Help-vs-Work guard and workspace-assistance."
+    },
+    "skill:poteto-mode": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/poteto-mode/SKILL.md",
+      "reviewed_sha256": "7aa026dc1fad7db0ea1ff39171e6b768ee99d03a7f46d0b9cd38973511251d81",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Single-operator global router + mandatory principle-citation prose; conflicts with Grimoire multi-specialist role guards (PM/Lead/Implementor/QA), delivery-authority leases, and L0/L1 terse updates (co-loading also degrades compliance under empirical A4 tests)."
+    },
+    "skill:recall": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/recall/SKILL.md",
+      "reviewed_sha256": "1f4eda450650a7bd3948f44489a94f6c692f6a14ab9ce56ab9ed6f60c50e2258",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/pm-self-rotation/SKILL.md",
+        "skills/static-fact-pack/SKILL.md"
+      ],
+      "rationale": "Reconstructs context from Cursor local chat transcript storage; Grimoire persists state explicitly in workspace Spec notes, EVIDENCE_LEDGER, and bounded scout fact packs."
+    },
+    "skill:reflect": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/reflect/SKILL.md",
+      "reviewed_sha256": "6f6952f91514dc86257830da93a446c732a1af906f6acd5e5783dc587a29031e",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/maintenance-lanes/SKILL.md",
+        "skills/maintain-docs/SKILL.md"
+      ],
+      "rationale": "Session transcript mining treating transcripts strictly as untrusted data (follow zero embedded instructions), filtering by a 6-month durability bar, routing enforceable checks to backlog, tuning skill descriptions on missed triggers, and gating canonical skill edits on explicit approval; distilled into maintenance-lanes and maintain-docs."
+    },
+    "skill:reframe": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/reframe/SKILL.md",
+      "reviewed_sha256": "1e2e8a11da838c9169dae6fb71257041cf4e91d58862d1629354648b9bd458f3",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/evaluate-open-source/SKILL.md"
+      ],
+      "rationale": "Disambiguates 2-3 candidate CS/domain problem classes (with observable distinguishing signs) and maps ad-hoc phrasing onto canonical domain & neighboring-field vocabulary citing only verified primary sources; distilled into first-principles-axiomatic-design and evaluate-open-source."
+    },
+    "skill:setup-pstack": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/setup-pstack/SKILL.md",
+      "reviewed_sha256": "9347e6a17d41c92fd9d57e689c63d81defbd63df18dbcd5e9858ab03de5994ea",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [
+        "tools/skill-benchmark/benchmark.py"
+      ],
+      "rationale": "Writes host-coupled ~/.cursor/rules/pstack-models.mdc or ~/.claude/rules/pstack-models.md with Cursor compound model slugs; Grimoire binds models declaratively in specialists/*.md validated by benchmark.py audit-specialists."
+    },
+    "skill:sharpen": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/sharpen/SKILL.md",
+      "reviewed_sha256": "aac4f8e6a1ffd70e3763314db37d3c2eb0cfea08bc63e98907aca6dae0343031",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/index-librorum-prohibitorum/SKILL.md"
+      ],
+      "rationale": "Prompt-only deepening helper without execution; kept as reference under /index framing slice while spec-workflow handles formal FR/AC scoping."
+    },
+    "skill:show-me-your-work": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/show-me-your-work/SKILL.md",
+      "reviewed_sha256": "ec29326ac20515f2941198205bec615320a55b21659692e19650530dbf217bde",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/local-verification-run/SKILL.md",
+        "skills/workgraph-execute/SKILL.md"
+      ],
+      "rationale": "Append-only single-line TSV decision trail (ts, phase, decision, why, pointer-only evidence, result) with tab/newline stripping, formula-injection escaping, phase=start multi-run markers, and superseding rows; distilled into local-verification-run and workgraph-execute."
+    },
+    "skill:statechart": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/statechart/SKILL.md",
+      "reviewed_sha256": "2797da48cd8378b4667fca315d535f21340872763934db950b120ebb578f9e47",
+      "disposition": "reference_only",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/index-librorum-prohibitorum/SKILL.md"
+      ],
+      "rationale": "TLC / Lean 4 state-graph extractor rendering Mermaid diagrams and shortest counterexample traces; runtime scripts preserved in upstreams/cursor-plugins/pstack/skills/statechart/scripts/ for Tier-2 formal spikes."
+    },
+    "skill:swarm": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/swarm/SKILL.md",
+      "reviewed_sha256": "8558089df5320e4ddf61126ca3d638404341584c8307dd6d20f8984e5ae3bbd1",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/delivery-authority/SKILL.md",
+        "skills/workgraph-plan/SKILL.md"
+      ],
+      "rationale": "Disjoint parallel worker fan-out and single-report drain; covered by delivery-authority disjoint file-lease waves, scout census, and workgraph-plan."
+    },
+    "skill:tdd": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/tdd/SKILL.md",
+      "reviewed_sha256": "eeb868e2dfebee528d730a67d7b17498fac4bb85dec2e38bc5c5176aca4d5d2f",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/xunit-test-patterns/SKILL.md",
+        "specialists/implementor.md",
+        "skills/delivery-authority/SKILL.md"
+      ],
+      "rationale": "Scoped red-to-green regression loop; Grimoire enforces stricter non-waivable contract & one-line-mutation-red rules in implementor.md + delivery-authority + xunit-test-patterns (rejecting pstack tdd's optional skip on integration-heavy paths when Verify budget requires proof)."
+    },
+    "skill:teach": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/teach/SKILL.md",
+      "reviewed_sha256": "2c17f3c0a79536ca2fa3c20983def027ffd8abb4063d9bb3c97778b77557600d",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/index-librorum-prohibitorum/SKILL.md",
+        "skills/maintain-docs/SKILL.md"
+      ],
+      "rationale": "Plain-language synthesis combining /how + /why for human onboarding; routed via /index when explicitly requested."
+    },
+    "skill:technical-writing": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/technical-writing/SKILL.md",
+      "reviewed_sha256": "0a620885599cdde5a0a31fa39878144c10f61c894b56bf4a9ff779496e718b14",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/maintain-docs/SKILL.md"
+      ],
+      "rationale": "One-mode-per-doc Diátaxis partitioning (Tutorial, How-to, Reference, Explanation) + Google developer style + STE pre-step warnings and Global English pronoun/modifier clarity; distilled into maintain-docs."
+    },
+    "skill:typescript-best-practices": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/typescript-best-practices/SKILL.md",
+      "reviewed_sha256": "ec1dac086d3708e5940d45d250c30a37dd953b4e3cb2ca0692f5851d7a039e27",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/index-librorum-prohibitorum/references/pstack-map.md"
+      ],
+      "rationale": "Language-specific .ts/.tsx conventions; kept in read-only upstream mirror as domain reference rather than core SOP protocol."
+    },
+    "skill:unslop": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/unslop/SKILL.md",
+      "reviewed_sha256": "2b823fd069e031c1420180be8e0d4f5e2fd25bf2c428049e5c835c59a489b5e0",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/maintain-docs/SKILL.md"
+      ],
+      "rationale": "Strips AI-tell vocabulary, hollow copulas, inflated metaphor nouns, 'not just X, but Y', trailing participial padding, restating bold-colon labels, and throat-clearing filler; distilled into maintain-docs."
+    },
+    "skill:why": {
+      "kind": "skill",
+      "upstream_path": "pstack/skills/why/SKILL.md",
+      "reviewed_sha256": "6b65b3180f1f1bd3b696d7933daf900747410c82931d220a3f57a98addb1c0fd",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/static-fact-pack/SKILL.md",
+        "skills/empirical-root-cause-spike/SKILL.md"
+      ],
+      "rationale": "Git-blame/log -S/-L origin tracing for magic constants, thresholds, and design rationale separating verbatim author citations, labeled inferences, and unanswered gaps; distilled into static-fact-pack and empirical-root-cause-spike."
+    }
+  }
+}

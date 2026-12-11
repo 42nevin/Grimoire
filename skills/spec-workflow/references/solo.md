@@ -1,20 +1,10 @@
-# Solo worksheet
+# Solo Worksheet
 
-Use the tier gate in [the protocol](../SKILL.md). Record positive evidence, not unchecked boxes:
+Verify all 5 gates under [spec-workflow](../SKILL.md) with positive evidence (any gap escalates to Debate/Arena):
+1. **Local baseline**: approved Spec note ID, revision, milestone boundary.
+2. **Contracts & schemas unchanged**: touched or explicitly unaffected boundaries.
+3. **Permissions, security & specialist roles unchanged**: existing owners and controls intact.
+4. **Not a 2nd-attempt architectural defect**: attempt history + proof defect is local.
+5. **Zero open design tradeoffs**: settled decision or single valid path.
 
-| Gate | Evidence to attach |
-| --- | --- |
-| Local approval | Spec note ID, approved revision and milestone boundary |
-| Contract and schema unchanged | Existing contract and schema touched or explicitly unaffected |
-| Permission/security and specialist boundaries unchanged | Existing owners, capabilities and unchanged controls |
-| Not a repeated architectural defect | Attempt record and why the defect is local |
-| No open design tradeoff | Existing decision or evidence that no new choice is needed |
-
-Example: after export download behavior is approved locally, an internal counter is corrected without changing the download response, retention schema, or access rules. If the correction instead requires a retention-policy choice, use Debate (unless the Arena gate applies).
-
-## Boundary handoff form
-
-- User scenario and corresponding FR/DP or code boundary.
-- Authorized inputs, outputs, side effects and failure behavior; unchanged promises.
-- Evidence and remaining risks; record deferred work separately.
-- For each disjoint `@@@task`: title, exact write set, inputs, DoD and verification.
+**Handoff**: `1-to-1 user scenario <-> FR/DP/code ID` | `inputs, outputs, side effects, failure behavior` | `evidence, deferred items, residual risk` | disjoint `@@@task` leases (`title, write set/exclusions, inputs, DoD, verification`).

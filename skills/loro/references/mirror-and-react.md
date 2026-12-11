@@ -1,16 +1,5 @@
 # Mirror & React (`loro-mirror` / `loro-mirror-react`)
 
-`loro-mirror` syncs an immutable app-state view with `LoroDoc`: local `setState(...)` emits granular CRDT ops; remote CRDT events patch mirrored state.
-
-## Schema & `$cid`
-- Root (`schema({...})`) fields must be Loro containers (`LoroMap`, `LoroList`, `LoroMovableList`, `LoroText`)—put primitives inside containers, not at root.
-- Field types: `schema.String`/`Number`/`Boolean`, `schema.Any` (unknown JSON shape), `schema.Ignore` (local-only/derived, unsynced).
-- Maps: `schema.LoroMap({...})`, `.catchall(valueSchema)` (known + dynamic keys), `schema.LoroMapRecord(valueSchema)` (homogeneous).
-- **Automatic read-only `$cid`**: every mirrored `LoroMap` automatically receives `$cid` matching its Loro `ContainerID`. Use `$cid` as React `key` and list `idSelector` (`(item) => item.$cid`)—**never mutate/persist `$cid` and never invent a `withCid` option**.
-- Lists: `LoroList(itemSchema, idSelector?)` and `LoroMovableList(itemSchema, idSelector)` (native drag-and-drop moves).
-- Defaults & validation: explicit `defaultValue` wins over built-in defaults; keep `validateUpdates` on (default) unless profiling proves a bottleneck; use `validateSchema(...)` for migrations/debugging.
-
-## React Patterns
-- Keep `LoroDoc` stable across renders; wire via `createLoroContext(schema)` + `LoroProvider` or `useLoroStore(...)`.
-- Pick the narrowest hook: **`useLoroSelector`** (focused reads; prefer over pulling full state via `useLoroState` in item components), **`useLoroAction`** (writes), `useLoroState` (full state only when needed).
-- Subscribe to order at list boundaries, pass `$cid`s down, and reselect item content locally; keep view-only state outside the mirror.
+- **Schema**: root `schema({...})` fields must be containers (`LoroMap`, `LoroList`, `LoroMovableList`, `LoroText`); leaves = `schema.String|Number|Boolean|Any` or unsynced `schema.Ignore`. Dynamic maps: `.catchall(v)` or `schema.LoroMapRecord(v)`. Keep `validateUpdates` enabled unless profiled; use `validateSchema(...)` on migrations.
+- **Read-only `$cid`**: auto-injected on every mirrored `LoroMap` (= `ContainerID`). Use for React `key` and list `idSelector` (`x => x.$cid`)—**never mutate/persist `$cid` or invent `withCid`**.
+- **Hooks**: keep `LoroDoc` stable across renders (`createLoroContext` + `LoroProvider` / `useLoroStore`). Use **`useLoroSelector`** for narrow item reads (avoid `useLoroState` in list items) and **`useLoroAction`** for writes; subscribe to IDs at list level and pass `$cid` down.

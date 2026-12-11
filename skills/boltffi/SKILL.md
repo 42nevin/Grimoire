@@ -1,29 +1,22 @@
 ---
 name: boltffi
-description: Implement and debug BoltFFI bindings from Rust to Swift, Kotlin, Java, C#, TypeScript/WASM, or Python, including exported APIs and platform packaging. Use when a project uses BoltFFI or the user asks to adopt it.
+description: "Implement and debug BoltFFI bindings from Rust to Swift, Kotlin, Java, C#, TypeScript/WASM, or Python, including exported APIs and platform packaging. Use when a project uses BoltFFI or the user asks to adopt it."
 ---
 
 # BoltFFI
 
-Build and debug Rust FFI bindings via [BoltFFI](https://www.boltffi.dev/docs/overview) (docs reviewed 2026-09-08). Load only the reference needed:
-- Signatures, records, classes, constants, errors, custom types: [API design](references/api-design.md)
-- Futures, callbacks, streams, cancellation: [Async, callbacks, and streams](references/async-callbacks-streams.md)
-- Setup, `boltffi.toml`, platform packaging: [Packaging](references/packaging.md)
-- Conflicting docs examples: [Documentation discrepancies](references/documentation-discrepancies.md)
-- Page URLs & version lookup: [Documentation map](references/documentation.md)
+Rust FFI bindings across Swift/Kotlin/Java/C#/TS-WASM/Python ([overview](https://www.boltffi.dev/docs/overview)). Refs: [API design](references/api-design.md) | [Async, callbacks & streams](references/async-callbacks-streams.md) | [Packaging](references/packaging.md) | [Doc discrepancies](references/documentation-discrepancies.md) | [Doc map](references/documentation.md).
 
-## 1. Contract & Boundary Rules (Non-Negotiable)
+## 1. Non-Negotiable Boundary Rules
 
-- Inspect `Cargo.toml`, `Cargo.lock`, `boltffi.toml`, existing exports, generated outputs, and `boltffi --version` / `--help`. Match pinned crate/CLI versions (never upgrade deps just to match live docs); preserve unrelated FFI systems unless migration is requested.
-- **Values vs retained classes**: `#[data]` copies value structs/enums across FFI; `#[data(impl)]` `&mut self` mutates in Swift but **returns an updated copy** in Kotlin/Java/C#/TS. Use **`#[export] impl`** for stateful/resource-owning classes (retaining Rust identity). Default exported classes require `Send + Sync` with `&self` + thread-safe interior synchronization (`RefCell` alone is not thread-safe).
-- **`#[export(single_threaded)]` trap**: removes safety checks **only**—it does **not** serialize calls or dispatch them to the main thread; use only with an explicitly enforced host-side thread contract.
-- **Custom conversions (`try_from_ffi`)**: failed `CustomFfiConvertible::try_from_ffi` **panics** (not a recoverable error). For invalid user input, accept primitives/records and validate in an exported function returning `Result` (or `#[error]`).
-- **Async & streams**: BoltFFI supplies **no Tokio reactor** (runtime-dependent I/O like `reqwest`/`tokio::fs` requires an explicit runtime available); cancellation is cooperative (use drop-based cleanup). For `#[ffi_stream(item = T)]` returning `Arc<EventSubscription<T>>`: cloning `Arc` **shares one buffer**—call `StreamProducer::subscribe()` per independent subscriber; bounded buffers **drop new events when full** (increasing capacity is not lossless); TypeScript skips stream methods unless `typescript.async_streams` is enabled.
-- **Regenerate, don't hand-patch**: fix Rust exports or `boltffi.toml` and regenerate; never hand-patch generated wrappers as a durable fix. Use BoltFFI macro syntax (not UniFFI/wasm-bindgen).
+- Pin to installed `boltffi` crate + `boltffi_cli` (`Cargo.lock`, `boltffi.toml`, `boltffi --version/--help`); never upgrade deps just to match live docs or hand-patch generated wrappers (fix Rust/`boltffi.toml` and regenerate).
+- **Copied `#[data]` vs retained `#[export] impl`**: `#[data]` copies values across FFI (`&mut self` on `#[data(impl)]` mutates in Swift, **returns an updated copy** in Kotlin/Java/C#/TS). Use **`#[export] impl`** (`Send + Sync`, `&self` + synchronized interior mutability—never `RefCell` alone) for stateful/resource-owning objects.
+- **`#[export(single_threaded)]` trap**: **only disables safety checks**—does **not** serialize calls or dispatch to the main thread; requires an enforced host-side thread contract.
+- **`try_from_ffi` panics**: failed `CustomFfiConvertible::try_from_ffi` **panics** (not a typed error); accept primitives/records and validate untrusted user input inside an exported `Result` / `#[error]` function.
+- **Async & streams**: BoltFFI provides **no Tokio reactor** (`reqwest`/`tokio::fs` need an explicit runtime in context); cancellation is cooperative (use `Drop` cleanup). For `#[ffi_stream(item = T)] -> Arc<EventSubscription<T>>`: **(a)** cloning `Arc` **shares one buffer**—call `StreamProducer::subscribe()` per independent subscriber; **(b)** bounded buffers **drop new events when full** (raising capacity is not lossless); **(c)** TypeScript skips streams unless `typescript.async_streams` is enabled.
 
-## 2. Generate, Package & Validate Consumer
+## 2. Packaging & Real-Consumer Verification
 
-- Crate `boltffi` + CLI `boltffi_cli`. Crate types: `staticlib` for Apple/JNI; **`cdylib`** required for C#/Python (preserve existing types). Verify pinned version before adding `boltffi::build::generate()` build scripts.
-- Run from `boltffi.toml` dir: `generate <lang>` when project owns layout; `pack apple|android|java|csharp|wasm|python` to assemble packages. Avoid `pack all` unless all enabled targets are requested; `pack`/`release` never authorize registry/hosted publishing.
-- Apple requires explicit `include_macos = true` for macOS slices and **never implies Mac Catalyst**; confirm SwiftPM layout (`ffi-only` | `bundled` | `split`).
-- **Validate the real consumer**: compile Rust, regenerate/package the target, then **compile and run a minimal call in each consuming language** (round-trip, errors, lifetimes, cancellation). Rust-only `cargo test` does not prove bindings link or load. Isolate failing stage first (Rust export → codegen → target compile → link/package → native load → runtime) and report any untested platform.
+- Crate types: `staticlib` for Apple/JNI; **`cdylib` required for C#/Python** (preserve existing types; check pinned CLI before adding `boltffi::build::generate()`).
+- Run `generate <lang>` or `pack apple|android|java|csharp|wasm|python` from `boltffi.toml` dir (avoid `pack all` unasked; `pack`/`release` never authorize publishing). Apple macOS slices require explicit **`include_macos = true`** and **never imply Mac Catalyst** (verify SwiftPM `ffi-only | bundled | split` layout).
+- **Consumer proof**: `cargo test` alone is insufficient—compile and execute a minimal round-trip/error/lifetime/cancel call in **each target consumer language** (isolating failures along `Rust export -> codegen -> target compile -> link/pack -> load -> runtime`).

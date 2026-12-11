@@ -1,6 +1,6 @@
 interface:
   display_name: "Workgraph Execute"
-  short_description: "Own one task and run its assigned mission command."
-  default_prompt: "Use $workgraph-execute to complete this released task in its assigned worktree, as its foundation, prototype, integration, or productization command. Load only that command's playbook, honor the task's explicit adjustments, own all implementation writes, and return verified evidence. Do not decompose the wider goal or dispatch writer subagents."
+  short_description: "Execute one leased Intent mission as sole writing root."
+  default_prompt: "Use $workgraph-execute to execute this task lease's foundation, prototype, integration, or productization mission in its worktree, honoring adjustment bounds and Intent specialist routing without spawning writer subagents."
 policy:
   allow_implicit_invocation: false

@@ -1,6 +1,6 @@
 interface:
   display_name: "Workgraph Plan"
-  short_description: "Define tasks first, then match roots and delivery segments."
-  default_prompt: "Use $workgraph-plan to turn this spec and actual code into model-neutral task boundaries, then assign suitable root models. Support multiple delivery segments and separate merge integration from productization. Release only ready execution plans; do not implement or launch agents."
+  short_description: "Plan multi-segment DAGs and disjoint Intent mission leases."
+  default_prompt: "Use $workgraph-plan to decompose this milestone into model-neutral vertical slices, segment checkpoints, and disjoint Intent task leases across foundation, prototype, integration, and productization missions before binding specialists."
 policy:
   allow_implicit_invocation: false

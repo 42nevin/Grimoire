@@ -1,59 +1,32 @@
 ---
 name: codebase-coherence-audit
-description: Audit accumulated inconsistencies, incomplete migrations, redundant mechanisms, and obsolete scaffolding after sustained incremental or agent-assisted development. Use for codebase coherence and structural-debt reviews, not routine diff review, cosmetic cleanup, or performance-only tuning.
+description: "Audit accumulated inconsistencies, incomplete migrations, redundant mechanisms, workaround alibis, recurring agent mistake classes, and obsolete scaffolding after sustained incremental or agent-assisted development."
 ---
 
 # Codebase Coherence Audit
 
-Central question: **Given currently accepted requirements, do all affected parts implement compatible rules, and does each mechanism still earn its existence?**
-Prioritize semantic consistency, clear ownership, completed transitions, and removal of unnecessary mechanisms—not micro-optimizations, style nits, or greenfield rewrites.
+Ask: **Under accepted present-day requirements, do all paths enforce compatible rules, and does every mechanism still earn its existence?**
+**Strictly read-only**: zero source/config/dep/branch/data edits or commits (disposable scratch probes on safe fixtures only; zero unauthorized delegation). Record branch/SHA, dirty state, exclusions, and access limits; scan broadly before tracing top candidates (never restrict a repo-wide audit to recent diffs). Optional background: [references/methods.md](references/methods.md).
 
-## Authority & Scope
+## 1. End-to-End Tracing & Six Failure Classes
 
-- **Strictly read-only audit** (not implementation permission): do not edit source, config, deps, branches, or user data, and do not commit. Requested reports and disposable scratch outputs are allowed; run existing checks only with safe fixtures. Do not delegate unless authorized.
-- **Record basis**: branch/commit, relevant uncommitted changes, access/execution limits, exclusions, and sampling. Never restrict a repository-wide request to only the latest diff—start with a broad structural scan, then trace top candidates across boundaries.
-- Converse in the user's language; write persistent reports in English unless requested otherwise. Missing test/history access limits confidence, not a qualified source-based audit.
+Separate accepted requirements, experiments, in-flight transitions, and superseded assumptions (neither old docs nor current code/tests are auto-truth; flag product conflicts instead of inventing rulings; treat Git co-change as lead, never proof). Trace candidates across **`Contract -> owner -> producers/consumers -> lifecycle/recovery/concurrency variants -> retirement -> verification`**:
 
-## Present-Day Contract & Tracing
+1. **Incomplete propagation**: new rule on path A, legacy meaning on path B—cite **both sides + connecting path** + sibling paths.
+2. **Multiple authorities**: diverging duplicate rules/defaults/state (**DRY** = single authoritative knowledge, never consolidate genuinely distinct domain/platform/trust/snapshot rules just because text looks similar).
+3. **Unfinished Parallel Change**: coexisting old/new writers/readers/flags lacking a live compat obligation or exit condition.
+4. **Compensating patches, workaround alibis & suppressions**: downstream repairs bypassing owners, `IMPORTANT: do not remove / too risky` sermons, commented-out corpses, or bug/safety lint/type suppressions (`@ts-ignore`, `@ts-expect-error`, `eslint-disable`, `#[allow]` on correctness/safety rules).
+5. **Orphaned scaffolding**: reachable yet purpose-expired config, fields, shims, or deps (`rg` `0` hits != dead—check `build.rs`/codegen, feature flags, registrations, external callers, persisted data).
+6. **Verification & agent-guardrail drift**: stale tests/docs, or recurring contributor/agent mistakes (`>= 2` commits/reverts/reviews/violated `AGENTS.md` prose rules) left structurally unguarded.
 
-- Read applicable rules, accepted requirements/decisions, and implementation; separate accepted behavior, planned work, experiments, transitional states, and superseded assumptions.
-- Neither existing code nor old docs are auto-authoritative; recency, renamed types, passing tests, or completed task labels do not prove authority or completion. Flag unresolved conflicts—never invent product decisions.
-- Use git history and **logical coupling** (co-change) selectively as investigative leads, never proof of defect/causation; older untouched consumers are often most revealing.
-- Map each strong candidate end-to-end: **`Contract → owner → producers/consumers → lifecycle & alternate paths → retirement obligations → verification`** (covering creation, edit, import, serialization, reload, undo, deletion, recovery, concurrency, and platform/config variants as applicable).
-- Hunt 6 coherence failure classes:
-  1. **Incomplete propagation / semantic drift**: one path enforces a new rule while another keeps old meaning—always show **both sides and their connecting path** plus sibling paths sharing the cause.
-  2. **Multiple authorities**: independently maintained rules/defaults/validation/state that can disagree (**DRY** = single authoritative knowledge, not visual text similarity).
-  3. **Unfinished transitions**: **Parallel Change** missing contraction—old writers/readers/adapters/flags coexist with new ones without an ongoing obligation or retirement condition.
-  4. **Compensating patches / misplaced responsibility**: consumers repeatedly repair upstream output or bypass the intended owner.
-  5. **Orphaned complexity**: expired features/constraints leave reachable scaffolding, config, persistence fields, or deps behind (reachable ≠ necessary).
-  6. **Verification & operational drift**: tests, fixtures, build/release paths, or active docs preserve obsolete assumptions.
+## 2. Comment Keep-List, Lever & 5-Rung Mistake Encoding
 
-## Challenge Diagnosis & Reuse First
+- **5-exception comment keep-list**: retain comments only for (1) license headers, (2) live-verified external vendor/OS/protocol quirks we cannot reshape, (3) style/faulty-lint ignores (`prettier-ignore`), (4) public API doc contracts, (5) issue/RFC links for unencodable constraints. Never shorten a self-owned workaround alibi—reshape the guilty boundary and delete the alibi.
+- **Smallest complete correction & lever**: require a concrete eliminated obligation (never `"cleaner"` or unmeasured speedups). Specify **(a)** authoritative contract/owner, **(b)** full surface (producers, consumers, schemas, tests, active docs, unverified edges), **(c)** transition & retirement condition (checking persisted/offline compat first; for multi-site sweeps beyond 1–2 edits, **build the lever**—verify 1 unit manually, then write an idempotent codemod/audit script), and **(d)** reproducible check + counterexample.
+- **5-rung structural encoding (for `>= 2` recurring mistakes or violated prose rules)**: fix at the **highest viable rung** and state why skipped higher rungs failed: **(1) Architecture** (1 state owner, 1 canonical path, private internals, delete copyable legacy examples) → **(2) Static types** (illegal state unrepresentable) → **(3) Executable lint/CI gate** (error names **exact replacement file/type/fn**; ratchet legacy sites; line exceptions need reason + expiry + human sign-off) → **(4) Behavior-bound test** → **(5) Agent/doc prose** (irreducible judgment only). Require Rung 2–4 gates to **fail red on a real past mistake** in local+CI runs, and **retire duplicate prose** once mechanically enforced.
 
-- **Code Smell ≠ finding**: before recommending removal or consolidation, check legitimate reasons for differences (platform behavior, trust boundaries, independent domain rules, snapshots/caches, public APIs, persisted data, offline clients, staged migrations).
-- **Text search (`rg`/grep) zero hits ≠ safe deletion**: check codegen (`build.rs`), registrations, build features, external consumers, and historical data; neither assume nor invent compatibility obligations.
-- Separate source-established facts, observed behavior, inferred consequences, and unresolved assumptions; state confidence and basis; never attribute blame without evidence.
-- Structural findings need a concrete eliminated obligation (duplicated decision, sync burden, bypass route)—never "cleaner" or "less code." Source inspection is never a measured speedup.
-- Inspect existing repo utilities/deps first, then primary upstream sources for actual versions/platform (exclude private code/identifiers/data from public searches; disclose unavailable research). Optional background sources: `references/methods.md`.
+## 3. Deliverable
 
-## Smallest Complete Correction
-
-Compare leaving alone, removing unnecessary work, reusing/consolidating, and targeted redesign (simplest sufficient ≠ smallest diff; never centralize genuinely independent rules or relocate complexity). For each recommendation specify:
-1. **Target contract & ownership**: what becomes authoritative, what stays intentionally distinct, preserved capabilities/safety guarantees.
-2. **Complete affected surface**: producers, consumers, lifecycle paths, schemas, settings, tests, active docs, and explicit unverified/out-of-scope edges.
-3. **Retirement & transition**: what retires, what temporarily coexists, concrete exit/retirement condition (checking old-data/offline-client obligations first; never stop at "introduce replacement").
-4. **Verification**: reproducible scenario + expected invariant distinguishing coherent behavior from the bug, counterexamples, and invalidating evidence.
-
-Separate behavior-preserving cleanup, correctness fixes, and product decisions. Reuse existing behavior-level tests; do not run the full suite by habit during an audit; record exact checks run.
-
-## Report Format
-
-Start with inspected scope/revision, evidence limits, main conclusion, and a compact coverage map (checked rules/flows, owners, unresolved boundaries—not a file dump). Group material findings by root cause (prioritized by impact, propagation risk, confidence, and total cost; no quota):
-
-### [ID] Concrete mismatch or unnecessary mechanism
-- **Contract & evidence**: governing rule + exact file/symbol refs for both sides (or expired purpose).
-- **Consequence & diagnosis**: failure scenario/maintenance burden, root cause, evidence status, confidence, counterevidence.
-- **Complete correction**: target ownership, affected surface, changes/retirements, transition conditions, why it beats simpler alternatives.
-- **Validation & decision**: reproducible check, unresolved assumptions, source links, disposition (`act now` | `verify first` | `seek product decision` | `retain intentionally`).
-
-End with: (1) ordered sequence of coherent corrections/bounded checks, (2) significant tempting changes rejected, (3) first concrete action. Keep unrelated urgent defects separate. Skip formatting nits, arbitrary size limits, and speculative abstractions; report remaining gaps honestly.
+Open with scope/SHA, limits, conclusion, and coverage map. Group findings by root cause (skip style/size nits and speculative abstractions; keep bug fixes, behavior-preserving cleanup, and product decisions separate):
+- **`[ID]` Title**: `Contract & file:symbol evidence (both sides / repeat count)` | `Consequence, confidence & counterevidence` | `Complete correction (owner, enforcement rung + skipped-rung rationale, codemod lever, retirements)` | `Validation (past-mistake red proof) & disposition (act now | verify first | seek product decision | retain intentionally)`.
+Close with ordered correction sequence, rejected tempting changes, and **first concrete action**.

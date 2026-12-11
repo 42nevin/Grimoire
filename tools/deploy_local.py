@@ -36,6 +36,11 @@ from contextlib import contextmanager
 from uuid import uuid4
 from pathlib import Path
 
+if __package__:
+    from tools import sync_upstream
+else:
+    import sync_upstream
+
 
 def discover_repo_root(explicit: str | None, *, allow_cwd: bool = True) -> Path:
     if explicit:
@@ -636,9 +641,16 @@ def cmd_check(args: argparse.Namespace) -> int:
     for dupe in find_stale_duplicates(repo, ms_globals):
         issues.append(f"stale duplicate Grimoire skill in sibling ms path: {dupe}")
 
+    require_up = bool(getattr(args, "require_upstreams", False))
+    has_up = (repo / "upstreams").exists() or (repo / "upstreams").is_symlink() or require_up
+    upstream_issues = sync_upstream.verify_repo_upstreams(repo, require_present=require_up) if has_up else []
+    issues.extend(upstream_issues)
+
     print(f"Repo:            {repo}")
     print(f"Specialists dir: {target_dir} (synced={len(diff['unchanged'])}, missing={len(diff['missing'])}, drifted={len(diff['modified'])}, extra={len(diff['extra'])})")
     print(f"Specialist audit (budgets, hygiene, Pi guard sentinel parity): {'FAIL' if specialist_error else 'PASS'}")
+    if has_up:
+        print(f"Upstreams lock:  {'FAIL' if upstream_issues else 'PASS'}")
     if args.require_pi_extensions:
         issues.extend(require_or_sync_pi_extensions(repo, args.pi_extensions_dir))
     else:
@@ -665,7 +677,15 @@ def cmd_deploy(args: argparse.Namespace) -> int:
     dry = bool(args.dry_run)
     audit_env = bridge_read_environment() if args.intent_bridge else None
 
-    # 1. Fail-closed offline audit gate
+    # 1. Fail-closed offline audit & read-only upstream lock gate
+    require_up = bool(getattr(args, "require_upstreams", False))
+    if not args.skip_audit or args.intent_bridge or require_up:
+        upstream_issues = sync_upstream.verify_repo_upstreams(repo, require_present=require_up)
+        if upstream_issues:
+            print("UPSTREAM LOCK FAILED — aborting local deploy (0 target files modified):")
+            for err in upstream_issues:
+                print(f"  - {err}")
+            return 1
     if not args.skip_audit or args.intent_bridge:
         ok, errs = run_repo_audits(repo, env=audit_env, read_only=args.intent_bridge)
         if not ok:
@@ -815,13 +835,15 @@ def build_parser() -> argparse.ArgumentParser:
     pd.add_argument("--skip-ms-index", action="store_true", help="Skip running `ms index --force`.")
     pd.add_argument("--dry-run", action="store_true", help="Print planned actions without writing or deleting files.")
     pd.add_argument("--intent-bridge", action="store_true", help="Validate policy and prepare the checkout's intent-bridge package.")
+    pd.add_argument("--require-upstreams", action="store_true", help="Require upstreams/ directory and verified read-only upstream locks.")
     pd.set_defaults(func=cmd_deploy)
 
-    pc = sub.add_parser("check", help="Check specialist audits, specialists sync, Pi extension drift, and ms config.")
+    pc = sub.add_parser("check", help="Check specialist audits, specialists sync, Pi extension drift, upstream locks, and ms config.")
     add_common(pc)
     add_pi_extensions_dir(pc)
     pc.add_argument("--intent-bridge", action="store_true", help="Verify policy and the checkout's intent-bridge build.")
     pc.add_argument("--require-pi-extensions", action="store_true", help="Fail if a repo-owned Pi extension is missing or drifted.")
+    pc.add_argument("--require-upstreams", action="store_true", help="Require upstreams/ directory and verified read-only upstream locks.")
     pc.set_defaults(func=cmd_check)
 
     pp = sub.add_parser("pull-specialists", help="Pull edited specialists from ~/.intent/specialists back into repo and audit.")

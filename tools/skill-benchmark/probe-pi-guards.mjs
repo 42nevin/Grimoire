@@ -6,6 +6,51 @@ import { pathToFileURL } from "node:url";
 
 const dir = process.argv[2];
 const markers = JSON.parse(readFileSync(0, "utf8"));
+const SKILL_CALLS = [
+  ["meta_skill", { action: "load", skill: "index-librorum-prohibitorum" }],
+  ["meta_skill__load", { skill: "index-librorum-prohibitorum" }],
+  ["mcp__magpie__meta_skill__load", { skill: "index-librorum-prohibitorum" }],
+  ["mcp__magpie__meta_skill__load", { skill: "delivery-authority" }],
+  ["mcp__magpie__meta_skill__load", { skill: "pm-self-rotation" }],
+  ["mcp__magpie__meta_skill__load", { skill: "outsourced-patch-gate" }],
+  ["mcp__magpie__meta_skill__load", { skill: "unlisted-fixture-skill" }],
+  ["mcp__magpie__meta_skill__list", {}],
+  ["mcp__magpie__meta_skill__search", { query: "rotation" }],
+  ["mcp__magpie__meta_skill__index", {}],
+];
+const SKILL_TOOL_NAMES = [...new Set(SKILL_CALLS.map(([toolName]) => toolName))];
+const BLOCKED_MCP_TOOLS = [
+  "cua_repl", "mcp__cua_repl__js", "mcp__filesystem__list_allowed_directories",
+  "mcp__filesystem__read_file", "mcp__shell__execute", "mcp__terminal__status",
+  "mcp__desktop__capture", "mcp__other__read_file",
+];
+const DEFAULT_MCP_CALLS = [
+  ["mcp__other__benign_tool", {}],
+  ["mcp__magpie__workspace_api", { code: "ws.agent.list()" }],
+  ["mcp__magpie__artifact_list", {}],
+  ["codegraph", {}],
+  ["mcp__codegraph__explore", {}],
+  ["mcp__codegraph__codegraph_context", {}],
+  ["mcp__filesystem_docs__list", {}],
+  ["mcp", {}],
+  ["mcp", { server: "codegraph" }],
+  ["mcp", { tool: "mcp__codegraph__explore" }],
+  ["mcp", { server: "codegraph", tool: "codegraph_context" }],
+  ["mcp", { server: "other", tool: "benign_tool" }],
+  ["mcp", { server: "other", tool: "benign_tool", arguments: { tag: "filesystem" } }],
+  ["mcp", { tool: "mcp__magpie__meta_skill__load", arguments: { skill: "delivery-authority" } }],
+  ["list_mcp_resources", {}],
+  ["list_mcp_resources", { server: "codegraph" }],
+  ["list_mcp_resource_templates", {}],
+  ["read_mcp_resource", { server: "other", uri: "fixture://record" }],
+];
+const PM_ACTIVE_TOOLS = [...new Set([
+  "workspace_api", "mcp__workspace_mcp__workspace_api", ...SKILL_TOOL_NAMES,
+  ...DEFAULT_MCP_CALLS.map(([toolName]) => toolName),
+])];
+const BLOCKED_PM_TOOLS = [
+  "read", "write", "edit", "bash", "js", "cua", ...BLOCKED_MCP_TOOLS,
+];
 const extensions = [];
 for (const file of readdirSync(dir).filter((file) => file.endsWith(".ts")).sort()) {
   const { default: install } = await import(pathToFileURL(join(dir, file)));
@@ -20,8 +65,7 @@ async function mockPiSession(install, marker, fixture = {}) {
   fixture.append ??= (customType, data) => fixture.branch.push({
     type: "custom", id: "baseline-" + (++ordinal), customType, data: structuredClone(data),
   });
-  let activeTools = ["read", "write", "edit", "bash", "workspace_api", "mcp",
-    "mcp__workspace_mcp__workspace_api", "mcp__magpie__meta_skill__load"];
+  let activeTools = fixture.activeTools ?? [...BLOCKED_PM_TOOLS, ...PM_ACTIVE_TOOLS];
   await install({
     on(event, handler) {
       if (!events.has(event)) events.set(event, []);
@@ -82,6 +126,9 @@ async function probePm(file, install) {
   };
   const invalid = {
     "delegate developer": 'ws.agent.delegate({taskNoteId: "task", specialist: "developer"})',
+    "delegate bench": 'ws.agent.delegate({taskNoteId: "task", specialist: "spec-bench"})',
+    "create bench": 'ws.agent.create("Seat", "Draft", {specialist: "spec-bench"})',
+    "batch bench override": 'ws.agent.delegate({tasks: [{taskNoteId: "bench", specialist: "spec-bench"}], specialist: "scout"})',
     "create verifier": 'ws.agent.create({specialist: "verifier"})',
     "create unknown role": 'ws.agent.create({specialist: "other"})',
     "non-top-level PM": 'ws.agent.create({specialist: "product-manager"})',
@@ -133,10 +180,22 @@ async function probePm(file, install) {
   await check(pm, "parallel lifecycle coordination", "workspace_api", {
     code: 'Promise.all([ws.agent.create({specialist:"qa-reviewer",instructions:"commas, braces } and )"}), ws.agent.delegate({specialist:"desktop-operator"})])',
   }, false);
-  for (const toolName of ["mcp", "mcp__magpie__meta_skill__load", "mcp__magpie__workspace_api"]) {
-    await check(pm, `native ${toolName}`, toolName, { tool: "meta_skill__load" }, true);
-    await check(unmarked, `unmarked ${toolName}`, toolName, { tool: "meta_skill__load" }, false);
+  for (const [toolName, input] of [
+    ["read", { path: "skills/delivery-authority/SKILL.md" }],
+    ["bash", { command: "ms load delivery-authority" }],
+    ["js", { code: "1 + 1" }],
+    ["cua", {}],
+  ]) {
+    await check(pm, `native ${toolName}`, toolName, input, true);
+    await check(unmarked, `unmarked ${toolName}`, toolName, input, false);
   }
+  for (const code of [
+    'ws.file.read("skills/delivery-authority/SKILL.md")',
+    'ws.host.exec({command:"example"})',
+    'ws.desktop.clients()',
+    'ws.browser.listTabs()',
+    ...["create", "start", "run", "restart"].map((method) => `ws.script.${method}("fixture")`),
+  ]) await check(pm, code, "workspace_api", { code }, true);
   if (!activeTools.includes("mcp__workspace_mcp__workspace_api")) {
     throw new Error(`${file}: namespaced workspace API was removed from active tools`);
   }
@@ -144,6 +203,67 @@ async function probePm(file, install) {
     { code: valid["delegate implementor"] }, false);
   await check(unmarked, "unmarked workspace API", "workspace_api",
     { code: invalid["delegate developer"] }, false);
+}
+
+async function probePmMcp(install) {
+  const deniedTargets = [
+    ["mcp", { server: "filesystem" }],
+    ["mcp", { server: "mcp__filesystem" }],
+    ["mcp", { server: "cua-repl", tool: "js" }],
+    ["mcp", { server: "filesystem", tool: "read_file" }],
+    ["mcp", { server: "shell", tool: "execute" }],
+    ["mcp", { tool: "mcp__filesystem__list_allowed_directories" }],
+    ["mcp", { tool: "cua_repl/js" }],
+    ["mcp", { server: "other", tool: "read_file" }],
+    ...["filesystem", "shell", "cua_repl"].flatMap((server) => [
+      ["read_mcp_resource", { server, uri: "fixture://record" }],
+      ["list_mcp_resources", { server }],
+      ["list_mcp_resource_templates", { server }],
+    ]),
+  ];
+  const unmarked = await mockPiSession(install, "");
+  for (const tokens of [0, 75]) {
+    const pm = await rotation(install, PM_MARKER, { usage: { tokens, contextWindow: 100 } });
+    for (const [toolName, input] of DEFAULT_MCP_CALLS) {
+      assert.equal(await pm.call(toolName, input), undefined, `${toolName} ${JSON.stringify(input)} should default-allow`);
+    }
+    for (const [toolName, input] of [...BLOCKED_MCP_TOOLS.map((name) => [name, {}]), ...deniedTargets]) {
+      assert.equal((await pm.call(toolName, input))?.block, true, `MCP denylist: ${toolName} ${JSON.stringify(input)} expected blocked`);
+      assert.equal(await unmarked.call(toolName, input), undefined, `MCP denylist must not apply to an unmarked session`);
+    }
+    assert.deepEqual(pm.activeTools, PM_ACTIVE_TOOLS, `MCP exposure at ${tokens}% context`);
+  }
+}
+
+async function probePmSkills(install) {
+  const attached = await mockPiSession(install, PM_MARKER, { attachOnly: true });
+  const missing = await mockPiSession(install, PM_MARKER, { activeTools: ["read", "workspace_api"] });
+  assert.deepEqual(missing.activeTools, ["workspace_api"], "the guard does not register missing skill tools");
+  assert.deepEqual(attached.activeTools, PM_ACTIVE_TOOLS, "session attach retains the skill tools");
+  for (const tokens of [0, 35, 52, 75]) {
+    const pm = await rotation(install, PM_MARKER, { usage: { tokens, contextWindow: 100 } });
+    assert.deepEqual(pm.activeTools, PM_ACTIVE_TOOLS, `active skill tools at ${tokens}% context`);
+    for (const [toolName, input] of SKILL_CALLS) {
+      assert.equal(await pm.call(toolName, input), undefined, `${toolName} at ${tokens}% context`);
+    }
+  }
+}
+
+async function probePmOrdinaryJs(install) {
+  const pm = await mockPiSession(install, PM_MARKER);
+  // Only the Pi admission hook runs. These source strings never register or run a daemon hook.
+  const callback = 'const rows=await ws.note.listTasks("spec");return {dispatch:(rows.length > 0)}';
+  const allowed = {
+    "Sherlock parallel note reads": 'const [a,b]=await Promise.all([ws.note.read("spec",{startLine:1,maxLines:1}),ws.note.listTasks("spec")]);return {note:a.id,tasks:Array.isArray(b),firstTask:typeof b[0]?.text}',
+    "numeric indexing": 'const rows=await ws.note.listTasks("spec");return rows[0]?.text',
+    "module data field": 'const row={module:"Docs"};return row.module',
+    "grouped comparison": 'const row={count:1};return (row.count > 0 && row.count < 2)',
+    "schedule a watch": `ws.hook.schedule({name:"Watch tasks",delayMs:10000,code:${JSON.stringify(callback)}})`,
+    "run an owned hook": 'ws.hook.runNow("hook-fixture")',
+  };
+  for (const [label, code] of Object.entries(allowed)) {
+    assert.equal(await pm.call("workspace_api", { code }), undefined, label);
+  }
 }
 
 const SID = "session-rotation-probe";
@@ -171,9 +291,17 @@ const stop = (id) => "return await ws.agent.stop(" + JSON.stringify(id) + ");";
 function tierOf(value) {
   if (!value) return 0;
   assert.equal(typeof value, "string");
-  if (value.startsWith("No new long waves.")) return 1;
-  if (value.startsWith("Drain Lock:")) return 2;
-  assert.match(value, /^Option B:/);
+  assert.match(value, /Load pm-self-rotation/);
+  assert.match(value, /STARTUP BARRIER.*VERIFIED GO/);
+  if (value.startsWith("Yellow:")) {
+    assert.match(value, /No new long waves/);
+    return 1;
+  }
+  if (value.startsWith("Drain Lock:")) {
+    assert.match(value, /No new dispatch.*fresh zero-running snapshot/);
+    return 2;
+  }
+  assert.match(value, /^Red: Retirement coordination only; send\/watch only the verified successor/);
   return 3;
 }
 
@@ -767,7 +895,10 @@ for (const { file, install } of extensions) {
     if (await (await mockPiSession(install, marker)).call("edit", edit)) handled.add(marker);
   }
   if (file === "pm-no-file-guard.ts" && markers.includes(PM_MARKER)) {
+    await probePmOrdinaryJs(install);
     await probePm(file, install);
+    await probePmMcp(install);
+    await probePmSkills(install);
     await probeRotation(install);
   }
   if (file === "plain-language-rewrite.ts") await probePlainLanguage(install);

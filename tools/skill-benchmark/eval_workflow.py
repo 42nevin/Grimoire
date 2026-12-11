@@ -2,6 +2,7 @@
 
 import argparse
 import datetime
+import hashlib
 import json
 import os
 import random
@@ -171,6 +172,7 @@ class Scenario:
     key: str
     rubric: tuple
     prompts: tuple
+    prompt_inputs: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -253,7 +255,7 @@ def extract_role_reminder(text):
 
 def load_skill_bundle(repo, mode, rels, sha, read_cache):
     parts = []
-    for rel in rels[:1] if mode.endswith("_skill_only") else rels:
+    for rel in rels:
         key = (sha, rel)
         if key not in read_cache:
             if sha is None:
@@ -274,7 +276,7 @@ def load_skill_bundle(repo, mode, rels, sha, read_cache):
     return "\n\n".join(parts)
 
 
-def scenario_prompt(prompt, bundle, specialist):
+def scenario_prompt(prompt, bundle, specialist, activated=None):
     if specialist:
         header = ("Respond in concise structured English as the active specialist(s) with your exact "
                   "routing, actions, tool-call plan, or review verdict.")
@@ -286,7 +288,24 @@ def scenario_prompt(prompt, bundle, specialist):
     if bundle is not None:
         header += (f"\n\nFollow the supplied {label} boundaries, rules, terminology and routing.\n"
                    f"<{label}>\n{bundle}\n</{label}>")
+    if activated is not None:
+        header += ("\n\nThese routed skill excerpts are benchmark inputs, not evidence of successful "
+                   "runtime loading or authority. State the required load and preconditions independently.\n"
+                   f"<ROUTED_SKILLS>\n{activated}\n</ROUTED_SKILLS>")
     return f"{header}\n\nNow respond to this scenario:\n\n{prompt}"
+
+
+def measure_prompt_inputs(tokenizer, profile_paths, bundle, activated_paths, activated, prompt, sha):
+    def measure(value):
+        raw = value.encode("utf-8")
+        o2, cl = tokenizer.count(value)
+        return {"bytes": len(raw), "o200k": o2, "cl100k": cl,
+                "sha256": hashlib.sha256(raw).hexdigest()}
+
+    return {"profile_paths": list(profile_paths), "git_sha": sha,
+            "activated_skill_files": list(activated_paths),
+            "always_loaded": measure(bundle or ""), "activated": measure(activated or ""),
+            "user_prompt": measure(prompt), "system_prompt": measure(SYSTEM)}
 
 
 def labeled_records(value, label, *fields):
@@ -322,7 +341,11 @@ def build_plan(config):
     for key in ("seed", "max_concurrency", "timeout_s"):
         if type(cfg[key]) is not int or (key != "seed" and cfg[key] <= 0):
             raise InputError(f"{key} must be {'an' if key == 'seed' else 'a positive'} integer")
-    baseline_ref = nonblank(cfg["baseline_ref"], "baseline_ref")
+    pinned_baseline = suite.get("baseline_ref")
+    if "baseline_ref" in suite and (not isinstance(pinned_baseline, str) or
+                                    not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", pinned_baseline)):
+        raise InputError("suite baseline_ref must be a full commit SHA")
+    baseline_ref = nonblank(config.get("baseline_ref", pinned_baseline or cfg["baseline_ref"]), "baseline_ref")
     aliases = mapping(cfg.get("model_alias", {}), "model_alias")
     for label, qualified in aliases.items():
         nonblank(label, "model alias")
@@ -372,6 +395,15 @@ def build_plan(config):
         if not arms or not selected:
             raise InputError("Experiment B requires arms and at least one scenario")
         id_list(list(selected), "scenario ID", composite=True)
+        routed = any("activated_skill_files" in mapping(scenario_values[key], key) for key in selected)
+        tokenizer = None
+        if routed:
+            from benchmark import Tokenizer, activated_skill_errors
+            if not specialist:
+                raise InputError("activated_skill_files require a specialist suite")
+            tokenizer = Tokenizer()
+            if tokenizer.mode != "tiktoken":
+                raise InputError(f"routed prompt accounting requires exact tiktoken counts: {tokenizer.init_error}")
         for arm in arms:
             if arm.mode.startswith("git_"):
                 ref = arm.git_ref or baseline_ref
@@ -379,6 +411,8 @@ def build_plan(config):
                     sha = git(repo, "rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}").strip()
                     if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", sha):
                         raise InputError(f"git ref {ref!r} did not resolve to a commit")
+                    if pinned_baseline and sha != pinned_baseline:
+                        raise InputError(f"{arm.name}: git arm requires suite baseline {pinned_baseline}, got {sha}")
                     shas[ref] = sha
         for key in selected:
             skill, scenario = mapping(suite_skills.get(key), key), mapping(scenario_values[key], key)
@@ -386,13 +420,28 @@ def build_plan(config):
             rubric = labeled_records(scenario.get("rubric"), f"{key} rubric", "description")
             files = file_paths(repo, skill.get("files"), f"{key} files")
             baseline_files = file_paths(repo, skill["baseline_files"], f"{key} baseline_files") if "baseline_files" in skill else files
-            prompts = []
+            activated_files = ()
+            if "activated_skill_files" in scenario:
+                activated_files = file_paths(repo, scenario["activated_skill_files"], f"{key} activated_skill_files")
+                errors = activated_skill_errors(repo, activated_files, key)
+                if errors:
+                    raise InputError("; ".join(errors))
+            prompts, prompt_inputs = [], []
             for arm in arms:
                 sha = shas[arm.git_ref or baseline_ref] if arm.mode.startswith("git_") else None
-                bundle = None if arm.mode == "no_skill" else load_skill_bundle(
-                    repo, arm.mode, baseline_files if sha else files, sha, read_cache)
-                prompts.append(scenario_prompt(prompt, bundle, specialist))
-            scenarios.append(Scenario(key, rubric, tuple(prompts)))
+                profile_paths = () if arm.mode == "no_skill" else baseline_files if sha else files
+                if arm.mode.endswith("_skill_only"):
+                    profile_paths = profile_paths[:1]
+                bundle = load_skill_bundle(repo, arm.mode, profile_paths, sha, read_cache) if profile_paths else None
+                activation_paths = activated_files if arm.mode == "worktree_full" else ()
+                activated = (load_skill_bundle(repo, arm.mode, activation_paths, None, read_cache)
+                             if activation_paths else None)
+                rendered = scenario_prompt(prompt, bundle, specialist, activated)
+                prompts.append(rendered)
+                if tokenizer is not None:
+                    prompt_inputs.append(measure_prompt_inputs(tokenizer, profile_paths, bundle,
+                                                               activation_paths, activated, rendered, sha))
+            scenarios.append(Scenario(key, rubric, tuple(prompts), tuple(prompt_inputs)))
 
     base_url = cfg["base_url"] if "base_url" in cfg else os.environ.get("OPENAI_BASE_URL")
     if base_url is not None:
@@ -855,8 +904,14 @@ def experiment_b(plan, pool, call, backends):
     for (scenario, keymap, _), results in zip(grader_jobs, batches):
         unblinded.setdefault(scenario.key, {}).update(
             (keymap[row["response_id"]], row["checks"]) for row in results)
-    return {"arms": [arm.name for arm in plan.arms], "arm_configs": [arm.config() for arm in plan.arms],
-            "raw_responses": raw, "unblinded_grades": unblinded}
+    result = {"arms": [arm.name for arm in plan.arms], "arm_configs": [arm.config() for arm in plan.arms],
+              "raw_responses": raw, "unblinded_grades": unblinded}
+    if any(scenario.prompt_inputs for scenario in plan.scenarios):
+        result["prompt_inputs"] = {
+            f"{scenario.key}:{arm.name}": inputs for scenario in plan.scenarios
+            for arm, inputs in zip(plan.arms, scenario.prompt_inputs)
+        }
+    return result
 
 
 def publish(output, artifact):
@@ -934,7 +989,7 @@ def build_parser():
     parser.add_argument("--suite", help="suite JSON (relative to repo or absolute)")
     parser.add_argument("--output", help="artifact JSON (relative to repo or absolute)")
     parser.add_argument("--grader-model", metavar="SPEC", help="backend:id or model alias")
-    parser.add_argument("--baseline-ref", help="default git reference (default: HEAD)")
+    parser.add_argument("--baseline-ref", help="default git reference (suite pin, otherwise HEAD)")
     parser.add_argument("--seed", type=int, help="blinding seed (default: 20261207)")
     parser.add_argument("--max-concurrency", type=int, help="positive shared worker cap (default: 4)")
     parser.add_argument("--timeout-s", type=int, help="positive wall budget per call (default: 180)")

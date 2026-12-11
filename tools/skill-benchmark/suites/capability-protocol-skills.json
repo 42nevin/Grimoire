@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "name": "capability-protocol-skills",
+  "description": "Offline inventory and tiered token/hygiene audit of the 14 protocol/support additions and the updated visual adapter. Run routed behavior probes in specialist-workflow-v2.",
+  "skills": {
+    "spec-workflow": {
+      "name": "spec-workflow",
+      "files": [
+        "skills/spec-workflow/SKILL.md",
+        "skills/spec-workflow/references/solo.md",
+        "skills/spec-workflow/references/debate.md",
+        "skills/spec-workflow/references/arena.md",
+        "skills/spec-workflow/references/seat.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "delivery-authority",
+        "gemini-visual-launch"
+      ]
+    },
+    "delivery-authority": {
+      "name": "delivery-authority",
+      "files": [
+        "skills/delivery-authority/SKILL.md"
+      ],
+      "companion_skills": [
+        "spec-workflow",
+        "xunit-test-patterns",
+        "qa-verification-protocol",
+        "outsourced-patch-gate",
+        "empirical-root-cause-spike",
+        "pm-self-rotation"
+      ]
+    },
+    "pm-self-rotation": {
+      "name": "pm-self-rotation",
+      "files": [
+        "skills/pm-self-rotation/SKILL.md"
+      ]
+    },
+    "outsourced-patch-gate": {
+      "name": "outsourced-patch-gate",
+      "files": [
+        "skills/outsourced-patch-gate/SKILL.md"
+      ]
+    },
+    "gui-e2e-verification": {
+      "name": "gui-e2e-verification",
+      "files": [
+        "skills/gui-e2e-verification/SKILL.md"
+      ]
+    },
+    "qa-verification-protocol": {
+      "name": "qa-verification-protocol",
+      "files": [
+        "skills/qa-verification-protocol/SKILL.md"
+      ]
+    },
+    "local-verification-run": {
+      "name": "local-verification-run",
+      "files": [
+        "skills/local-verification-run/SKILL.md"
+      ],
+      "companion_skills": [
+        "delivery-authority"
+      ]
+    },
+    "static-fact-pack": {
+      "name": "static-fact-pack",
+      "files": [
+        "skills/static-fact-pack/SKILL.md"
+      ]
+    },
+    "empirical-root-cause-spike": {
+      "name": "empirical-root-cause-spike",
+      "files": [
+        "skills/empirical-root-cause-spike/SKILL.md"
+      ]
+    },
+    "workspace-assistance": {
+      "name": "workspace-assistance",
+      "files": [
+        "skills/workspace-assistance/SKILL.md"
+      ]
+    },
+    "maintenance-lanes": {
+      "name": "maintenance-lanes",
+      "files": [
+        "skills/maintenance-lanes/SKILL.md"
+      ],
+      "companion_skills": [
+        "local-verification-run",
+        "change-review"
+      ]
+    },
+    "change-review": {
+      "name": "change-review",
+      "files": [
+        "skills/change-review/SKILL.md"
+      ],
+      "companion_skills": [
+        "qa-verification-protocol"
+      ]
+    },
+    "accessible-ui-verification": {
+      "name": "accessible-ui-verification",
+      "files": [
+        "skills/accessible-ui-verification/SKILL.md"
+      ],
+      "companion_skills": [
+        "gui-e2e-verification",
+        "local-verification-run"
+      ]
+    },
+    "defensive-code-assessment": {
+      "name": "defensive-code-assessment",
+      "files": [
+        "skills/defensive-code-assessment/SKILL.md"
+      ]
+    },
+    "gemini-visual-launch": {
+      "name": "gemini-visual-launch",
+      "files": [
+        "skills/gemini-visual-launch/SKILL.md",
+        "skills/gemini-visual-launch/references/visual-launch.md"
+      ]
+    }
+  }
+}

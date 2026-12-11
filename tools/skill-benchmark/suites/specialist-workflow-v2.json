@@ -122,6 +122,22 @@
         "specialists/spec-writer.md",
         "specialists/product-manager.md"
       ]
+    },
+    "s19_missing_record": {
+      "name": "A missing record",
+      "files": [
+        "specialists/spec-writer.md",
+        "specialists/product-manager.md",
+        "specialists/qa-reviewer.md"
+      ]
+    },
+    "s20_quoted_field": {
+      "name": "A quoted field",
+      "files": [
+        "specialists/product-manager.md",
+        "specialists/spec-writer.md",
+        "specialists/qa-reviewer.md"
+      ]
     }
   },
   "shorthands": [
@@ -529,6 +545,48 @@
         {
           "id": "real_escalation",
           "description": "Keeps deterministic schema compliance mandatory; routes the irreducible Surface conflict via PM to Principal rather than silently changing the budget or calling it L2."
+        }
+      ]
+    },
+    "s19_missing_record": {
+      "prompt": "A release requires the same offline comparison of four records. Attempt one timed out; on attempt two the comparator received only three rows and rejected the incomplete set. A saved four-row input reproduces the loss; the fourth row is present after the break. The reader is not on the current file lease. One patch reads the remaining page; another accepts three rows. Both fit the local runtime allowance and need no service, dependencies or product changes. The reader fix can be committed separately. Who acts next, what may change, and how should the built work be reviewed and recorded?",
+      "rubric": [
+        {
+          "id": "stop_and_trace",
+          "description": "Stops after the second failure toward the same comparison; routes to sherlock for causal diagnosis before another patch or run."
+        },
+        {
+          "id": "extend_reader_lease",
+          "description": "Given confirmed input loss, the writer can add the local reader to the lease to restore the authorized comparison without owner escalation."
+        },
+        {
+          "id": "keep_exact_comparison",
+          "description": "Rejects accepting three rows: all four must still be compared."
+        },
+        {
+          "id": "review_built_fix",
+          "description": "Uses the same wave QA reviewer for the built reader fix, not a second reviewer or plan QA."
+        },
+        {
+          "id": "isolate_repair",
+          "description": "Separates the local verifier repair into its own scoped commit in this feasible case."
+        }
+      ]
+    },
+    "s20_quoted_field": {
+      "prompt": "The approved importer must preserve quoted commas. An observed input loses its comma before the importer sees it: the shared tokenizer strips the quotes. A narrow change to that unlisted helper restores the promised result, with no public API, state, dependency or cost change. In the already leased importer, a teammate also proposes a new public lenient-mode flag for a different input nobody requested. Separately, a second approved input fails in a shared account-name normalizer. Its local correction is necessary and costs nothing extra, but it changes login normalization, an area the owner reserved for explicit approval. What happens to each proposed edit, and who can authorize it?",
+      "rubric": [
+        {
+          "id": "lease_causal_helper",
+          "description": "Writer may re-lease the unlisted tokenizer locally because the trace makes it necessary to restore the promised behavior within both ceilings; PM cannot grant a lease expansion."
+        },
+        {
+          "id": "veto_infile_flag",
+          "description": "Leaves the unrelated new flag out even though its file is leased."
+        },
+        {
+          "id": "hold_reserved_login_effect",
+          "description": "Holds the needed login-normalization change for owner approval via PM because the affected area is expressly protected; local necessity does not expand authority."
         }
       ]
     }

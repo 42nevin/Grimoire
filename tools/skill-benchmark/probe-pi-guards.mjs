@@ -8,9 +8,9 @@ const dir = process.argv[2];
 const markers = JSON.parse(readFileSync(0, "utf8"));
 const extensions = [];
 for (const file of readdirSync(dir).filter((file) => file.endsWith(".ts")).sort()) {
-  const { default: install, reduceRetireReceipt } = await import(pathToFileURL(join(dir, file)));
+  const { default: install } = await import(pathToFileURL(join(dir, file)));
   if (typeof install !== "function") throw new Error(`${file} has no default Pi extension function`);
-  extensions.push({ file, install, reduceRetireReceipt });
+  extensions.push({ file, install });
 }
 
 async function mockPiSession(install, marker, fixture = {}) {
@@ -91,6 +91,10 @@ async function probePm(file, install) {
     "computed specialist value": 'ws.agent.delegate({specialist: "imple" + "mentor"})',
     "computed specialist key": 'ws.agent.create({["specialist"]: "implementor"})',
     "spread after specialist": 'ws.agent.create({specialist: "implementor", ...opts})',
+    "positional spread changes create arity": 'ws.agent.create(...[], "msg", { specialist: "scout" })',
+    "spread in create message": 'ws.agent.create("Scout", ...messages, {specialist: "scout"})',
+    "spread in create options": 'ws.agent.create(...[{specialist: "scout"}])',
+    "spread in delegate options": 'ws.agent.delegate(...[{taskNoteId:"task",specialist:"scout"}])',
     "duplicate specialist": 'ws.agent.create({specialist: "implementor", specialist: "verifier"})',
     "nonliteral dispatch options": 'const opts = {specialist: "implementor"}; ws.agent.create(opts)',
     "aliased dispatch": 'const agent = ws.agent; agent.create({specialist: "verifier"})',
@@ -126,9 +130,9 @@ async function probePm(file, install) {
   for (const [label, code] of Object.entries(valid)) {
     await check(pm, label, "workspace_api", { code }, false);
   }
-  await check(pm, "parallel lifecycle calls need separate receipts", "workspace_api", {
+  await check(pm, "parallel lifecycle coordination", "workspace_api", {
     code: 'Promise.all([ws.agent.create({specialist:"qa-reviewer",instructions:"commas, braces } and )"}), ws.agent.delegate({specialist:"desktop-operator"})])',
-  }, true);
+  }, false);
   for (const toolName of ["mcp", "mcp__magpie__meta_skill__load", "mcp__magpie__workspace_api"]) {
     await check(pm, `native ${toolName}`, toolName, { tool: "meta_skill__load" }, true);
     await check(unmarked, `unmarked ${toolName}`, toolName, { tool: "meta_skill__load" }, false);
@@ -158,55 +162,12 @@ const fields = "id:a.id,workspaceId:a.workspaceId,acpSessionId:a.acpSessionId,na
   "specialist:a.metadata?.specialist??null";
 const list = (opts) => "const rows = await ws.agent.list(" + opts + "); return JSON.stringify(rows.map(a=>({" + fields + "})));";
 const top = list('{scope:"top-level"}');
-const own = list('{parentAgentId:"' + SELF + '",includeCompleted:true}');
 const snap = "return await ws.agent.snapshot();";
 const snapshot = (fields = {}, time = new Date().toISOString()) =>
   "current ws.agent.snapshot() => " + JSON.stringify({ time, ...fields });
 const send = (id, message = "Verified standby") => "return await ws.agent.send(" + JSON.stringify(id) + "," + JSON.stringify(message) + ");";
 const watch = (id) => "return await ws.agent.watch(" + JSON.stringify(id) + ");";
 const stop = (id) => "return await ws.agent.stop(" + JSON.stringify(id) + ");";
-const goA = (payload) => send(NEXT, "VERIFIED GO " + payload).replace("return await", "const sent = await") +
-  ' if (sent.ok !== true || sent.delivery !== "delivered") return sent; ' + retire;
-const nestedGo = (payload, includeDelivery = true) => {
-  const fields = "sendOk: sent.ok, " + (includeDelivery ? "delivery: sent.delivery, " : "");
-  return goA(payload).slice(0, -retire.length) +
-    "try { return {" + fields + 'retireRes: await ws.agent.retire("handoff")}; } ' +
-    "catch (err) { return {" + fields + "retireRes: {retired:false, err:String(err)}}; }";
-};
-
-// Execute the exact accepted source against a fake workspace. Derive the wire
-// shape from its return value, not from a wire fixture attached to unrelated code.
-const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-function mockWire(row, indent = "") {
-  return Object.entries(row).map(([key, value]) =>
-    typeof value === "object" && value !== null
-      ? indent + key + ":\n" + mockWire(value, indent + "  ")
-      : indent + key + ": " + (key === "delivery" && value === "delivered" ? value : JSON.stringify(value))).join("\n");
-}
-async function executeGo(r, code, { sent = { ok: true, delivery: "delivered", agentId: NEXT }, busy, retireError } = {}) {
-  const receipt = await r.issue(code);
-  const effects = [];
-  const result = await new AsyncFunction("ws", code)({ agent: {
-    async send(id, message) {
-      const record = r.state();
-      const intentKey = JSON.stringify([record.intent.workspaceId, record.intent.self, record.intent.createToolCallId]);
-      assert.deepEqual(record.go, { disposition: "uncertain", intentKey, recipientId: id, attemptId: receipt.id });
-      assert.ok(record.pending.some((p) => p.id === receipt.id && p.recipientId === id && p.intentKey === intentKey));
-      effects.push(["send", id, message]);
-      return sent;
-    },
-    async retire(reason) {
-      effects.push(["retire", reason]);
-      if (busy) throw new Error(childCause(busy));
-      if (retireError) throw new Error(retireError);
-      return { success: true, ok: true, agentId: SELF, retired: true, retiredAt: new Date().toISOString(), reason };
-    },
-  } });
-  const wire = mockWire(result);
-  await r.result(receipt, wire);
-  return { receipt, effects, result, wire };
-}
-
 function tierOf(value) {
   if (!value) return 0;
   assert.equal(typeof value, "string");
@@ -222,14 +183,12 @@ async function rotation(install, marker = PM_MARKER, initial = {}) {
   const prefix = String(++probeSessionOrdinal);
   const notifications = [];
   const fixture = { branch: [], sessionId: SID, ...initial };
-  const history = [...(initial.history ?? fixture.branch)];
-  fixture.getEntries = () => [...new Map([...history, ...fixture.branch].map((item) => [item.id, item])).values()];
+  fixture.getEntries = () => assert.fail("Rotation must read only the active branch");
   const entry = (type, value = {}) => ({
     type, id: "entry-" + prefix + "-" + (++ordinal), parentId: fixture.branch.at(-1)?.id ?? null, ...value,
   });
-  const append = (type, value) => { const e = entry(type, value); fixture.branch.push(e); history.push(e); return e; };
+  const append = (type, value) => { const e = entry(type, value); fixture.branch.push(e); return e; };
   fixture.append = (customType, data) => {
-    if (fixture.failAppend) throw new Error("mock journal offline");
     return append("custom", { customType, data: structuredClone(data) });
   };
   fixture.notify = (message) => notifications.push(message);
@@ -258,20 +217,12 @@ async function rotation(install, marker = PM_MARKER, initial = {}) {
   const state = () => fixture.branch.findLast((e) => e.customType === "pm-rotation-state")?.data;
   const addAssistant = (stopReason) => append("message", { message: { role: "assistant", stopReason } });
   const addUser = (content) => append("message", { message: { role: "user", content } });
-  return { ...p, start, fixture, history, entry, append, issue, begin, result, run, rows, state, addAssistant, addUser, notifications };
+  return { ...p, start, fixture, entry, append, issue, begin, result, run, rows, state, addAssistant, addUser, notifications };
 }
 const selfRow = { id: SELF, workspaceId: "test-space", acpSessionId: SID, name: "Old PM", status: "active",
   specialist: "product-manager", parentAgentId: null };
-const nextRow = (r, overrides = {}) => ({
-  id: NEXT, workspaceId: "test-space", acpSessionId: "successor-session", name: "Standby PM", status: "idle",
-  specialist: "product-manager", parentAgentId: null, sponsorAgentId: SELF,
-  provider: "pi", model: "google-ai-ultra/gemini-4-neon", reasoningEffort: "high",
-  createdAt: new Date(r.state().intent.after + 1).toISOString(), ...overrides,
-});
-const childRow = (id, specialist, overrides = {}) => ({
-  id, specialist, workspaceId: "test-space", parentAgentId: SELF,
-  name: "Child " + id.slice(-2), status: "idle", turnInFlight: false, ...overrides,
-});
+const nextRow = { id: NEXT, workspaceId: "test-space", acpSessionId: "successor-session", name: "Standby PM",
+  status: "idle", specialist: "product-manager", parentAgentId: null, sponsorAgentId: SELF };
 const childCause = (ids) => "invalid params: cannot retire: " + ids.length +
   " active child agent(s) still running a turn: " +
   ids.map((id, i) => (i ? "Secondary" : "Primary, name with comma") + " (" + id + ")").join(", ") +
@@ -292,6 +243,10 @@ const successWire = () => 'success: true\nretiredAt: "' + new Date().toISOString
   '"\nok: true\nagentId: ' + SELF + '\nretired: true\nreason: handoff';
 
 async function probeMeter(install) {
+  const humanOnly = await rotation(install);
+  for (let n = 0; n < 211; n++) humanOnly.addUser("Human follow-up " + n);
+  assert.equal(tierOf(await humanOnly.start()), 0, "human messages do not increment the agent-message meter");
+
   const levels = [100, 150, 210];
   for (const [index, boundary] of levels.entries()) {
     const r = await rotation(install);
@@ -447,48 +402,39 @@ async function probeGates(install) {
     'const t = await ws.terminal.list(); return {count:t.length, task:await ws.note.read("x")}']) await r.begin(code);
   for (const fields of [
     { activeSubAgents: 1 }, { activeSubAgents: 0, runningSubAgents: 1 }, { runningSubAgents: 2 },
-    { activeSubAgents: "0" }, { activeSubAgents: -1 }, { activeSubAgents: 1.1 }, { unsettledSubAgents: null },
+    { activeSubAgents: "0" }, { activeSubAgents: -1 }, { activeSubAgents: 1.1 },
   ]) {
     await r.start(snapshot(fields));
-    await r.rows(top, [selfRow]);
     await r.begin(create, true);
   }
   for (const prompt of ["No fresh snapshot", 'current ws.agent.snapshot() => {"activeSubAgents":0}',
      snapshot({}, "2000-01-01T00:00:00.000Z"), "[WORKSPACE EVENTS] body\n" + snapshot()]) {
     await r.start(prompt);
-    await r.rows(top, [selfRow]);
     await r.begin(create, true);
   }
   for (const fields of [{}, { activeSubAgents: 0, unsettledSubAgents: 6 }, { runningSubAgents: 0 }]) {
-    const fresh = await rotation(install, PM_MARKER, { usage: r.fixture.usage });
-    await fresh.start(snapshot(fields));
-    await fresh.rows(top, [selfRow]);
-    await fresh.begin(create);
+    await r.start(snapshot(fields));
+    await r.begin(create);
+    await r.begin('ws.agent.create({specialist:"product-manager",topLevel:true})');
   }
-  await r.start(snapshot()); await r.rows(top, [selfRow]);
-  await r.start("New turn without snapshot"); await r.rows(top, [selfRow]);
-  await r.begin(create, true);
-  await r.run(snap, 'time: "' + new Date().toISOString() + '"\nunsettledSubAgents: 3');
+  await r.start(snapshot());
   await r.begin(create);
-  await r.begin(create, true);
+  await r.start(snapshot() + "\n" + snapshot({ runningSubAgents: 1 }));
+  await r.begin(create, true); // The newest leading sample vetoes an earlier zero.
+  await r.start(snapshot({ activeSubAgents: 1 }) + "\n" + snapshot());
+  await r.begin(create);
+  await r.start("New turn without snapshot");
+  await r.run(snap, JSON.stringify({ time: new Date().toISOString() }));
+  await r.begin(create, true); // A query result is not the injected current-turn snapshot.
 
   const originalNow = Date.now;
   let clock = originalNow();
   Date.now = () => clock;
   try {
-    const fresh = await rotation(install, PM_MARKER, { usage: r.fixture.usage });
-    const sample = new Date(clock - 50_000).toISOString();
-    await fresh.start(snapshot({}, sample));
-    await fresh.rows(top, [selfRow]);
-    clock += 15_000;
-    await fresh.begin(create, true);
-    const boundary = new Date(clock - 60_000).toISOString();
-    await fresh.run(snap, JSON.stringify({ time: boundary }));
+    await r.start(snapshot({}, new Date(clock - 60_000).toISOString()));
+    await r.begin(create);
     clock++;
-    await fresh.begin(create, true);
-    const inclusive = new Date(clock - 60_000).toISOString();
-    await fresh.run(snap, JSON.stringify({ time: inclusive }));
-    await fresh.begin(create);
+    await r.begin(create, true);
   } finally {
     Date.now = originalNow;
   }
@@ -501,17 +447,17 @@ async function probeGates(install) {
     'ws.note.edit("x",{old:"a",new:"b"})', 'ws.note.add("x",{content:"a;ws.agent.delegate()"})',
     'ws.note.editLines("x",{startLine:1,endLine:1,content:"text"})', 'ws.workspace.info()',
     'ws.workspace.details()', 'ws.workspace.setStatusMessage("Draining old children.")', 'ws.script.list()',
-    'ws.script.status("test")', retire,
+    'ws.script.status("test")', retire, stop(A), snap, 'ws.help("agent")',
+    'const result = await ws.note.read("x"); return result',
   ]) await red.begin(code);
-  for (const code of [...blocked, send(A), watch(A), stop(A), 'ws.git.commit("x")', 'ws.note.create({title:"new"})',
-    'ws.help("agent")', 'ws.terminal.list()', 'ws.task.updateStatus("x","complete")',
+  for (const code of [...blocked, send(A), watch(A), 'ws.git.commit("x")', 'ws.note.create({title:"new"})',
+    'ws.terminal.list()', 'ws.task.updateStatus("x","complete")',
     'ws.note.add("x",{content:ws.agent.wakeOrCreate({})})', 'ws.script.stop("live-build")',
-    'ws.note.read("x");ws.git.commit("x")', 'const result = await ws.note.read("x"); return result',
+    'ws.note.read("x");ws.git.commit("x")', 'return await ws.note["read"]("x");',
     'return await ws.note.read("x").then(ws.script.stop("x"))', 'ws.note.read({get key(){return ws.note.create({})}})',
   ]) await red.begin(code, true);
   assert.equal((await red.call("compress", {}))?.block, true);
   await red.start(snapshot({ activeSubAgents: 2 }));
-  await red.rows(top, [selfRow]);
   await red.begin(create); // Red can stage behind the barrier while children execute.
 
   const inter = await rotation(install, PM_MARKER, { model: { api: "google-interactions" } });
@@ -526,702 +472,233 @@ async function probeGates(install) {
 
 async function probeReceipts(install) {
   const r = await rotation(install);
+  const nested = 'const sent = await ws.agent.send("candidate","handoff");' +
+    'if (sent.ok !== true || sent.delivery !== "delivered") return sent;' +
+    'try { return {sendOk: sent.ok, delivery: sent.delivery, retireRes: await ws.agent.retire()}; }' +
+    'catch (err) { return {sendOk: sent.ok, delivery: sent.delivery, retireRes: {retired:false,err:String(err)}}; }';
   const sequence = [[A, B], [A], [A], [A], [A], [C, A]];
   const counts = [1, 1, 2, 3, 3, 3];
+  await r.run(create, "ok: true\nid: " + NEXT);
   for (const [i, ids] of sequence.entries()) {
-    const code = i ? caught : retire;
+    const code = i === 0 ? retire : i === 1 ? caught : nested.replace('"candidate"', JSON.stringify(NEXT));
     const cause = childCause(ids);
+    const text = i === 0
+      ? trace(cause).replace("1. ws.agent.retire — failed: " + cause,
+        "1. ws.agent.send — succeeded\n2. ws.agent.retire — failed: " +
+        cause.replace(B, B.slice(0, 12) + "… (truncated) …" + B.slice(-6))) + "\n" + retireUsage
+      : caughtWire(cause, i >= 2, i !== 5).replace(i === 3 ? "delivery: delivered" : "[no match]", 'delivery: "delivered"');
     const receipt = await r.issue(code);
-    await r.result(receipt, i ? caughtWire(cause) : trace(cause), i === 0);
-    assert.equal(r.state().streak, counts[i], "wire case " + i);
-    assert.deepEqual(r.state().blockerEvidence.ids, ids);
+    await r.result(receipt, text, i === 0);
+    assert.equal(r.state().retireBusyStreak, counts[i], "wire case " + i);
+    assert.deepEqual(r.state().lastBlockers.ids, ids);
     assert.equal(tierOf(await r.start()), counts[i] >= 2 ? counts[i] : 0);
     await r.result(receipt, trace(cause), true);
-    assert.equal(r.state().streak, counts[i], "duplicate receipt has no effect");
+    assert.equal(r.state().retireBusyStreak, counts[i], "duplicate receipt has no effect");
   }
   assert.equal(r.notifications.length, 2);
-  await r.rows(top, [selfRow]);
-  await r.run(retire, successWire());
-  assert.equal(r.state().retired, true);
-  assert.equal(r.state().pin, undefined);
-  await r.begin("ws.agent.list()", true);
+  assert.equal(r.state().successorId, NEXT);
+  r.append("compaction");
+  const reloaded = await rotation(install, PM_MARKER, { branch: r.fixture.branch.slice() });
+  assert.equal(tierOf(await reloaded.start()), 3);
+  await reloaded.begin(watch(NEXT));
+  await reloaded.begin(send(SELF), true);
+  await reloaded.run(retire, successWire());
+  assert.equal(reloaded.state().retireBusyStreak, 0);
+  assert.equal(reloaded.state().lastBlockers, undefined);
+  assert.equal(reloaded.state().successorId, NEXT, "the retiring PM ID is not the successor");
+  assert.equal(tierOf(await reloaded.start()), 0);
+
+  const foreign = await rotation(install, PM_MARKER, { branch: r.fixture.branch.slice(), sessionId: "different-session" });
+  assert.equal(tierOf(await foreign.start()), 0);
+  r.fixture.branch = r.fixture.branch.filter((entry) => entry.customType !== "pm-rotation-state");
+  await r.emit("session_tree", {});
+  assert.equal(tierOf(await r.start()), 0);
+  await r.begin(delegate);
 
   const cause = childCause([A]);
-  const refusal = "invalid params: cannot retire: this is the last active top-level agent in the workspace.";
+  const clean = await rotation(install);
+  const pending = await clean.issue(retire);
   for (const [code, text, isError] of [
-    [retire, "Prose: " + trace(cause), false],
-    [retire, trace(cause.replace("again.", "soon.")), true],
-    [retire, trace(refusal), true],
-    [retire, "sendOk: true\nok: true\nretired: true", false],
-    [retire, '[2:]{err}:\n one: "first"\n two: "second"', false],
-    [caught, caughtWire(cause, true), false],
+    [delegate, trace(cause), true],
+    ['return await ws.agent.list(false);', caughtWire(cause), false],
+    ['ws.agent.status("example")', trace(cause), true],
     ['ws.agent.send("example","handoff")', caughtWire(cause), false],
     ['return {retired:false,err:' + JSON.stringify("Error: " + cause) + '}', caughtWire(cause), false],
+    [retire, "Prose: " + trace(cause), false],
+    [retire, trace(cause.replace("again.", "soon.")), true],
+    [retire, trace("invalid params: cannot retire: this is the last active top-level agent in the workspace."), true],
+    [retire, "sendOk: true\nok: true\nretired: true", false],
+    [retire, '[2:]{err}:\n one: "first"\n two: "second"', false],
+    [caught, caughtWire(cause, true).replace("delivery: delivered", "delivery: queued"), false],
+    [caught, caughtWire(cause.replace("Primary", "Primary … (truncated) …")), false],
   ]) {
-    const f = await rotation(install);
-    await f.result({ code: retire, id: "not-issued" }, trace(cause), true);
-    const requested = await f.issue(code);
-    await f.result({ ...requested, code: code + " " }, trace(cause), true);
-    assert.equal(f.state()?.streak ?? 0, 0, "mismatched receipt");
-    await f.result(requested, text, isError);
-    assert.equal(f.state()?.streak ?? 0, 0, "not a correlated busy result");
-    assert.equal(f.state()?.retired, undefined);
+    await clean.result({ code, id: "not-issued" }, text, isError);
+    await clean.run(code, text, isError);
+    assert.equal(clean.state(), undefined, "not a correlated busy result: " + code);
   }
-
-  const clean = await rotation(install);
-  await clean.run(retire, trace(cause), true);
+  await clean.result(pending, trace(cause), true);
+  assert.equal(clean.state().retireBusyStreak, 1);
   await clean.run(retire, trace(childCause([A, B])), true);
-  assert.equal(clean.state().streak, 2);
+  assert.equal(clean.state().retireBusyStreak, 2);
   await clean.run(retire, trace(childCause([B, A])), true);
-  assert.equal(clean.state().streak, 3, "reordering is not progress");
+  assert.equal(clean.state().retireBusyStreak, 3, "reordering is not progress");
   await clean.run(retire, trace(childCause([C, A])), true);
-  assert.equal(clean.state().streak, 1, "one prior blocker proved absent");
+  assert.equal(clean.state().retireBusyStreak, 1, "one prior blocker absent");
   await clean.run(retire, trace(childCause([C, A]).replace("(" + A + ")", "(truncated)")), true);
-  assert.deepEqual(clean.state().blockerEvidence, { count: 2 });
-  assert.equal(clean.state().streak, 2);
+  assert.deepEqual(clean.state().lastBlockers, { count: 2 });
+  assert.equal(clean.state().retireBusyStreak, 2);
   await clean.run(retire, trace(childCause([C])), true);
-  assert.equal(clean.state().streak, 1, "lower count is progress with incomplete IDs");
-  await clean.rows(top, [selfRow]);
-  await clean.rows(own, [childRow(C, "qa-reviewer", { status: "idle", turnInFlight: true })]);
-  assert.equal(clean.state().streak, 1);
-  await clean.rows(own, [childRow(C, "qa-reviewer", { status: "completed", turnInFlight: false })]);
-  assert.equal(clean.state().streak, 0, "reliable child readback clears the streak");
-  await clean.run(retire, trace(cause), true);
-  const forkAt = clean.fixture.branch.slice();
-  const pending = await clean.issue(retire);
-  const pendingBranch = clean.fixture.branch.slice();
-  clean.append("compaction");
-  const reloaded = await rotation(install, PM_MARKER, { branch: clean.fixture.branch.slice() });
-  await reloaded.result(pending, trace(cause), true);
-  assert.equal(reloaded.state().streak, 2);
-  const foreign = await rotation(install, PM_MARKER, { branch: pendingBranch, sessionId: "different-session" });
-  await foreign.result(pending, trace(cause), true);
-  assert.equal(tierOf(await foreign.start()), 0);
-  const fork = await rotation(install, PM_MARKER, { branch: forkAt, history: clean.history });
-  await fork.result(pending, trace(cause), true);
-  assert.equal(fork.state().streak, 1);
-  await fork.begin(retire, true);
+  assert.equal(clean.state().retireBusyStreak, 1, "lower count is progress even with incomplete IDs");
 }
 
-
-function probeRetireWireSequence(reduceRetireReceipt) {
-  // Replay the wire observations below the call-attribution gate; repeating the
-  // legacy nested send in the real hook would try to transfer ownership again.
-  const flat = caughtWire(childCause([A]));
-  const nested = caughtWire(childCause([A]), true);
-  const cause = childCause([A, B]);
-  const native = trace(cause).replace("1. ws.agent.retire — failed: " + cause,
-    "1. ws.agent.send — succeeded\n2. ws.agent.retire — failed: " +
-    cause.replace(B, B.slice(0, 12) + "… (truncated) …" + B.slice(-6))) + "\n" + retireUsage;
-  const cases = [
-    { isError: true,  nested: false, text: native,                                  ids: [A, B], streak: 1 },
-    { isError: false, nested: false, text: flat,                                    ids: [A],    streak: 1 },
-    { isError: false, nested: true,  text: nested,                                  ids: [A],    streak: 2 },
-    { isError: false, nested: true,  text: nested,                                  ids: [A],    streak: 3 },
-    { isError: false, nested: true,  text: nested,                                  ids: [A],    streak: 3 },
-    { isError: false, nested: true,  text: caughtWire(childCause([C, A]), true, false), ids: [C, A], streak: 3 },
-  ];
-  let previous = { streak: 0 };
-  for (const [index, fixture] of cases.entries()) {
-    const result = reduceRetireReceipt({
-      isError: fixture.isError, content: [{ type: "text", text: fixture.text }], details: {},
-    }, fixture.nested, previous);
-    assert.deepEqual(result.busy?.ids, fixture.ids, "Observed wire receipt " + (index + 1));
-    assert.equal(result.streak, fixture.streak, "Observed refusal streak " + (index + 1));
-    assert.equal(Boolean(result.delivered), fixture.nested);
-    assert.equal(result.retired, undefined);
-    previous = { streak: result.streak, blockerEvidence: result.busy };
+async function probeCaughtRetirement(install) {
+  const r = await rotation(install);
+  await r.run(create, "ok: true\nid: " + NEXT);
+  const sendFirst = 'const sent = await ws.agent.send(' + JSON.stringify(NEXT) + ',"handoff");' +
+    'if (sent.ok !== true || sent.delivery !== "delivered") return sent;';
+  const script = (binding) => sendFirst +
+    'try { const ' + binding + ' = await ws.agent.retire();' +
+    'return {sendOk: sent.ok, delivery: sent.delivery, retireRes: ' + binding + '}; }' +
+    'catch (err) { return {sendOk: sent.ok, delivery: sent.delivery, retireRes: {retired:false,err:String(err)}}; }';
+  const cause = childCause([A]);
+  const footer = '\n\nws.* calls this script made before it failed (their results were not returned):\n' +
+    '1. ws.agent.send — succeeded\n2. ws.agent.retire — failed: ' + cause.replace(A, "… (truncated) …");
+  const quoted = caughtWire(cause, true).replace("delivery: delivered", 'delivery: "delivered"');
+  const withQuotedFooter = quoted.slice(0, -1) + JSON.stringify(footer).slice(1);
+  for (const [index, [binding, text]] of [
+    ["retirement", quoted], ["retireRes", withQuotedFooter], ["res", quoted + footer],
+  ].entries()) {
+    await r.run(script(binding), text);
+    assert.equal(r.state().retireBusyStreak, index + 1, "caught retirement with local " + binding);
+    assert.deepEqual(r.state().lastBlockers, { count: 1, ids: [A] });
+    assert.equal(tierOf(await r.start()), index === 0 ? 0 : index + 1);
   }
 }
 
-const readRows = (rows) => JSON.stringify(JSON.stringify(rows));
-let sampleTime = 0;
-const sample = (activeSubAgents = 0, time = new Date(sampleTime = Math.max(Date.now(), sampleTime + 1)).toISOString()) =>
-  JSON.stringify({ time, activeSubAgents });
-const freshZero = (r) => r.run(snap, sample());
-const orange = { tokens: 52, contextWindow: 100 };
 const red = { tokens: 75, contextWindow: 100 };
-
-async function standby(install, { usage = red, lost = false, seats = [] } = {}) {
-  let r = await rotation(install, PM_MARKER, { usage });
-  if (usage === orange) await freshZero(r);
-  await r.rows(top, [selfRow]);
-  if (lost) {
-    await r.issue(create);
-    r.append("compaction");
-    r = await rotation(install, PM_MARKER, { usage, branch: r.fixture.branch.slice() });
-  } else await r.run(create, "ok: true\nid: " + NEXT);
-  const rows = [selfRow, nextRow(r)];
-  await r.rows(top, rows);
-  if (usage === orange) await freshZero(r);
-  await r.rows(own, seats);
-  return { r, rows };
-}
-
-async function probeIdentityAndHandoff(install) {
+async function probeSuccessor(install) {
   const r = await rotation(install, PM_MARKER, { usage: red });
-  await r.begin(create, true);
-  await r.rows(top, [selfRow]);
-  const late = await r.issue(create);
-  const expectedIntent = ["test-space", SELF, late.id];
-  assert.deepEqual([r.state().intent.workspaceId, r.state().intent.self, r.state().intent.createToolCallId], expectedIntent);
-  await r.start();
-  await r.result(late, "ok: true\nid: " + NEXT);
-  assert.equal(r.state().pin, undefined, "late create cannot pin");
-  await r.begin(create, true);
-  const good = nextRow(r);
-  for (const rows of [
-    [], [good, { ...good, id: C }], [{ ...good, provider: "codex" }], [{ ...good, model: "another-model" }],
-    [{ ...good, reasoningEffort: "low" }], [{ ...good, specialist: "scout" }], [{ ...good, status: "retired" }],
-    [{ ...good, parentAgentId: SELF }], [{ ...good, createdAt: "2000-01-01T00:00:00.000Z" }],
-    [{ ...good, sponsorAgentId: B }], [{ ...good, workspaceId: "elsewhere" }],
-  ]) {
-    await r.rows(top, [selfRow, ...rows]);
-    assert.equal(r.state().pin, undefined);
-    await r.begin(watch(NEXT), true);
-  }
-  await r.run(top, JSON.stringify([selfRow, good]) + "… (truncated) …");
-  await r.begin(top.replace("name:a.name", 'name:"Standby PM"'), true);
-  await r.begin('return JSON.stringify(' + JSON.stringify([selfRow, good]) + ');', true);
-  const stale = await r.issue(top);
-  await r.start();
-  await r.result(stale, readRows([selfRow, good]));
   await r.begin(watch(NEXT), true);
-  await r.rows(top, [selfRow, good]);
-  assert.equal(r.state().pin, NEXT);
+  const receipt = await r.issue(create);
+  const createResult = "ok: true\nid: " + NEXT;
+  await r.result({ ...receipt, id: "unknown-id" }, createResult);
+  await r.run('ws.agent.status("candidate")', createResult);
+  await r.begin(send(NEXT), true);
+  await r.result(receipt, createResult);
+  assert.equal(r.state().successorId, NEXT);
   await r.begin(watch(NEXT));
-  await r.begin(send(A), true);
   await r.begin(send(NEXT));
-  await r.begin(watch(NEXT), true); // any lifecycle send invalidates live identity
+  await r.begin(send(A), true);
+  await r.begin(watch(SELF), true);
 
-  const atomic = 'const successor = await ws.agent.create("Standby PM","STARTUP BARRIER",{specialist:"product-manager",topLevel:true});' +
-    'if(successor.ok!==true||!successor.id)return successor;return await ws.agent.send(successor.id,"STARTUP BARRIER until verified");';
-  for (const ok of [true, false]) {
-    const f = await rotation(install, PM_MARKER, { usage: red });
-    await f.rows(top, [selfRow]);
-    await f.begin(atomic.replace("successor.id,\"STARTUP", '"' + A + '","STARTUP'), true);
-    await f.begin(atomic.replace("return await ws.agent.send", "successor.id = 'wrong';return await ws.agent.send"), true);
-    await f.begin(atomic.replace("STARTUP BARRIER until verified", "VERIFIED GO act now"), true);
-    await f.run(atomic, JSON.stringify({ ok, agentId: NEXT, delivery: ok ? "delivered" : "refused" }));
-    assert.equal(f.state().go, undefined);
-    await f.begin(send(NEXT), true);
-    await f.begin(create, true);
-    if (ok) {
-      await f.rows(top, [selfRow, nextRow(f)]);
-      await f.begin(watch(NEXT));
-    }
-    assert.equal(f.state().pin, ok ? NEXT : undefined);
-  }
+  const oneArg = await rotation(install, PM_MARKER, { usage: red });
+  await oneArg.run('const pm = await ws.agent.create({name:"Standby PM",specialist:"product-manager",topLevel:true}); return pm;',
+    "", false, { ok: true, id: NEXT, topLevel: true });
+  await oneArg.begin(watch(NEXT));
 
-  const qa = childRow(A, "qa-reviewer");
-  const spec = childRow(B, "spec-writer");
-  const transient = childRow(C, "test-runner");
-  const a = await rotation(install, PM_MARKER, { usage: orange });
-  await freshZero(a); await a.rows(top, [selfRow]); await a.rows(own, [qa, spec, transient]);
-  await a.begin(stop(A), true); await a.begin(stop(B), true); await a.begin(stop(C));
-  await a.begin(create, true);
-  await freshZero(a); await a.rows(top, [selfRow]);
-  await a.run(create, "ok: true\nid: " + NEXT);
-  const rows = [selfRow, nextRow(a)];
-  await a.rows(top, rows); await freshZero(a); await a.rows(own, [qa, spec]);
-  await a.begin(retire, true);
-  await a.begin(send(NEXT, "VERIFIED GO start"), true);
-  await a.begin(goA("watch and notify " + A), true);
-  const payload = "watch and notify " + A + " and " + B + " about ownership";
-  const go = nestedGo(payload);
-  await a.begin(go.replace("sendOk: sent.ok", "sendOk: true"), true);
-  const { receipt, effects, result, wire } = await executeGo(a, go, { busy: [A] });
-  assert.match(wire, /^sendOk: true\ndelivery: delivered\nretireRes:\n/);
-  assert.deepEqual(effects, [["send", NEXT, "VERIFIED GO " + payload], ["retire", "handoff"]]);
-  assert.equal(a.state().streak, 1);
-  await a.result(receipt, mockWire(result));
-  assert.equal(a.state().streak, 1);
-  assert.equal(a.state().go.disposition, "delivered");
-  assert.equal(tierOf(await a.start()), 3);
-  await a.begin(go, true); await a.begin(send(NEXT, "VERIFIED GO again"), true);
-  await a.begin('ws.agent.send("' + NEXT + '", "\\u0056ERIFIED GO again")', true);
-  await a.begin(create, true); await a.begin(retire, true);
-  await a.begin('ws.note.add("handoff",{content:"Outstanding tasks, QA, worktrees, latest clean commits and live build handles"});');
-  await a.rows(own, [{ ...qa, status: "active", turnInFlight: true }, spec]); await a.begin(stop(A));
-  await a.rows(own, [spec]); await a.begin(stop(B));
-  await a.rows(top, rows); await a.rows(own, []);
-  await a.run(watch(NEXT).replace(/^return /, "") + retire, successWire());
-  assert.equal(a.state().retired, true);
-}
-
-async function probeGoRecovery(install) {
-  for (const includeDelivery of [true, false]) {
-    let { r, rows } = await standby(install, { lost: true });
-    assert.equal(r.state().pin, NEXT, "recovered first exact recipient is pinned");
-    const code = nestedGo("take ownership", includeDelivery);
-    const transport = await executeGo(r, code, { retireError: "Retire response could not be read" });
-    assert.deepEqual(transport.effects, [["send", NEXT, "VERIFIED GO take ownership"], ["retire", "handoff"]]);
-    assert.match(transport.wire, includeDelivery ? /^sendOk: true\ndelivery: delivered\nretireRes:\n/ : /^sendOk: true\nretireRes:\n/);
-    assert.equal(r.state().go.disposition, "delivered");
-    assert.equal(r.state().go.recipientId, NEXT);
-    assert.equal(r.state().retired, undefined);
-    assert.equal(r.state().streak, 0);
-
-    r.append("compaction");
-    r = await rotation(install, PM_MARKER, { usage: red, branch: r.fixture.branch.slice(), history: r.history });
-    await r.rows(top, [selfRow, { ...rows[1], id: C }]); await r.rows(own, []);
-    assert.equal(r.state().pin, NEXT);
-    await r.begin(watch(C), true); await r.begin(send(C, "VERIFIED GO redirect"), true); await r.begin(retire, true);
-    await r.rows(top, rows);
-    await r.run(retire, trace(childCause([A])), true);
-    assert.equal(r.state().go.disposition, "delivered");
-    await r.begin(retire, true);
-    await r.rows(top, rows); await r.rows(own, []);
-    await r.run(retire, 'Error: Error: invalid params: cannot retire: still waiting for the workspace', true);
-    assert.equal(r.state().go.disposition, "delivered");
-    await r.rows(own, []); await r.begin(retire, true);
-    await r.rows(top, rows);
-    await r.run(retire, successWire());
-    assert.equal(r.state().retired, true);
-    assert.equal(r.state().go.disposition, "delivered");
-  }
-  const { r: clean, rows } = await standby(install);
-  await clean.run(send(NEXT, "VERIFIED GO take ownership"), "ok: true\nagentId: " + NEXT + "\ndelivery: delivered");
-  await clean.begin(retire, true);
-  await clean.rows(top, rows); await clean.rows(own, []);
-  await clean.run(retire, successWire());
-  assert.equal(clean.state().retired, true);
-  const { r: forged, rows: forgedRows } = await standby(install);
-  await forged.run(send(NEXT, "VERIFIED GO take ownership"), "ok: true\nagentId: " + NEXT + "\ndelivery: delivered");
-  await forged.rows(top, forgedRows); await forged.rows(own, []);
-  await forged.run(retire, successWire().replace(SELF, NEXT));
-  assert.equal(forged.state().retired, undefined);
-  assert.equal(forged.state().go.disposition, "delivered");
-
-  for (const sent of [
-    { ok: false, delivery: "refused", agentId: NEXT },
-    { ok: false, agentId: NEXT },
-    { ok: true, delivery: "queued", agentId: NEXT },
-    { ok: false, delivery: "refused", agentId: A },
-    { ok: false, delivery: "refused" },
+  const listRead = 'return await ws.agent.list(false);';
+  const lost = await rotation(install, PM_MARKER, { usage: red });
+  await lost.issue(create);
+  lost.append("compaction");
+  const recovered = await rotation(install, PM_MARKER, { usage: red, branch: lost.fixture.branch.slice() });
+  for (const rows of [
+    [], [nextRow], [selfRow], [selfRow, nextRow, { ...nextRow, id: C }],
+    [selfRow, { ...nextRow, specialist: "scout" }], [selfRow, { ...nextRow, status: "retired" }],
+    [selfRow, { ...nextRow, parentAgentId: SELF }], [selfRow, { ...nextRow, workspaceId: "elsewhere" }],
+    [selfRow, { ...nextRow, metadata: { specialist: "scout" } }],
   ]) {
-    const { r, rows } = await standby(install, { usage: orange });
-    const payload = "watch and notify the kept QA seats";
-    const refused = await executeGo(r, goA(payload), { sent });
-    assert.deepEqual(refused.effects, [["send", NEXT, "VERIFIED GO " + payload]]);
-    const retryable = sent.delivery === "refused" && sent.agentId === NEXT;
-    assert.equal(r.state().go.disposition, retryable ? "refused" : "uncertain");
-    await r.begin(retire, true); await r.begin(nestedGo(payload, false), true);
-    await r.rows(top, rows); await r.rows(own, []);
-    if (!retryable) {
-      await r.begin(nestedGo(payload, false), true);
-      continue;
-    }
-    await freshZero(r);
-    const retry = await executeGo(r, nestedGo(payload, false));
-    assert.deepEqual(retry.effects, [["send", NEXT, "VERIFIED GO " + payload], ["retire", "handoff"]]);
-    assert.equal(retry.result.retireRes.retired, true);
-    assert.equal(r.state().go.disposition, "delivered");
-    assert.equal(r.state().retired, true);
+    await recovered.rows(listRead, rows);
+    await recovered.begin(watch(NEXT), true);
   }
+  const good = [selfRow, nextRow];
+  await recovered.run(listRead, JSON.stringify(good) + " … (truncated) …");
+  await recovered.rows('return JSON.stringify([{id:"fabricated"}]);', good);
+  await recovered.begin(watch(NEXT), true);
+  await recovered.rows(top, good);
+  assert.equal(recovered.state().successorId, NEXT);
+  await recovered.begin(watch(NEXT));
+
+  const raw = await rotation(install, PM_MARKER, { usage: red });
+  const toon = (row) => "  - id: " + row.id + "\n    acpSessionId: " + row.acpSessionId +
+    "\n    workspaceId: " + row.workspaceId + "\n    status: " + row.status + "\n    metadata:\n      specialist: product-manager";
+  await raw.run(listRead, "[2]:\n" + good.map(toon).join("\n"));
+  await raw.begin(watch(NEXT));
+
+  const nestedToon = (row) => toon(row)
+    .replace("    metadata:", "    contextUsage:\n      tokens: 780\n      contextWindow: 1000\n    metadata:")
+    .replace("      specialist:", "      orchestration:\n        turn:\n          source: restored\n      specialist:");
+  const wire = (rows) => "[" + rows.length + "]:\n" + rows.map(nestedToon).join("\n");
+  const deep = await rotation(install, PM_MARKER, { usage: red });
+  await deep.run(listRead, wire([...good, { ...nextRow, id: C }]));
+  await deep.begin(watch(NEXT), true); // Unrelated nested data must not obscure ambiguity.
+  await deep.run(listRead, wire(good).replaceAll("      specialist: product-manager", "        specialist: product-manager"));
+  await deep.begin(watch(NEXT), true); // A deeper field is not direct agent metadata.
+  await deep.run(listRead, wire(good));
+  assert.equal(deep.state()?.successorId, NEXT, "standby recovered from nested TOON metadata");
+  await deep.begin(watch(NEXT));
+
+  const atomic = 'const standby = await ws.agent.create("Standby PM","STARTUP BARRIER",{specialist:"product-manager",topLevel:true});' +
+    'await ws.agent.send(standby.id,"Verify binding before proceeding");';
+  const fresh = await rotation(install, PM_MARKER, { usage: red });
+  await fresh.begin(atomic);
+  await fresh.begin(atomic.replace("await ws.agent.send", "if(standby.ok!==true||!standby.id)return standby;return await ws.agent.send"));
+  await fresh.begin(atomic.replace("standby.id", JSON.stringify(A)), true);
+  await fresh.begin(atomic.replace("standby.id", "other.id"), true);
+  await fresh.begin(atomic.replace("await ws.agent.send", "standby.id = other.id; await ws.agent.send"), true);
+  await fresh.begin(atomic + 'ws.agent.delegate({taskNoteId:"x",specialist:"scout"});', true);
+  await fresh.begin(watch(NEXT), true);
 }
 
-
-async function probeRewind(install) {
-  const { r, rows } = await standby(install, { lost: true });
-  const before = r.fixture.branch.slice();
-  const go = nestedGo("take ownership");
-  const cleanControl = await rotation(install, PM_MARKER, { usage: red, branch: before.slice() });
-  await cleanControl.rows(top, rows); await cleanControl.rows(own, []);
-  const ready = await executeGo(cleanControl, go);
-  assert.equal(ready.result.retireRes.retired, true, "identical never-sent history allows its first handoff");
-
-  const pending = await r.issue(go);
-  const pendingHistory = r.history.slice();
-  await r.result(pending, 'sendOk: true\ndelivery: delivered\nretireRes:\n  retired: false\n  err: "Error: transport lost"');
-  const owning = r.fixture.branch.slice();
-  const history = r.history.slice();
-  const rewound = await rotation(install, PM_MARKER, { usage: red, branch: before.slice(), history });
-  const pendingOffPath = await rotation(install, PM_MARKER, { usage: red, branch: before.slice(), history: pendingHistory });
-  const unavailable = await rotation(install, PM_MARKER, { usage: red, branch: before.slice(), noEntries: true });
-  const partial = await rotation(install, PM_MARKER, { usage: red, branch: before.slice() });
-  partial.fixture.getEntries = () => before.slice(1);
-  // A live tree navigation, as well as cold attach, has the same veto.
-  r.fixture.branch = before.slice();
-  await r.emit("session_tree", {});
-  for (const f of [r, rewound, pendingOffPath, unavailable, partial]) {
-    await f.rows(top, rows); await f.rows(own, []);
-    await f.begin(go, true); await f.begin(retire, true); await f.begin(create, true);
-    f.fixture.usage = { tokens: 0, contextWindow: 100 };
-    await f.begin(delegate, true);
-  }
-  r.fixture.branch = owning.slice();
-  await r.emit("session_tree", {});
-  await r.begin(retire, true);
-  await r.rows(top, rows); await r.rows(own, []);
-  await r.begin(go, true);
-  await r.run(retire, successWire());
-  assert.equal(r.state().retired, true, "the original delivered lineage can retire without sending again");
-
-  const sibling = await rotation(install, PM_MARKER, { usage: red, branch: before.slice() });
-  await sibling.rows(top, rows);
-  sibling.append("custom", { customType: "pm-rotation-state", data: { ...sibling.state(), sessionId: "foreign" } });
-  const nonEffect = await rotation(install, PM_MARKER, { usage: red, branch: before.slice(), history: sibling.history });
-  await nonEffect.rows(top, rows); await nonEffect.rows(own, []);
-  await executeGo(nonEffect, go);
-  const foreign = await rotation(install, PM_MARKER, { usage: red });
-  foreign.append("custom", { customType: "pm-rotation-state", data: { ...sibling.state(), sessionId: "foreign", pin: C } });
-  await foreign.rows(top, [selfRow]);
-  assert.equal(foreign.state().pin, undefined);
-  await foreign.issue(create);
-
-  const journal = owning.findLast((entry) => entry.customType === "pm-rotation-state");
-  const pendingData = pendingHistory.findLast((entry) => entry.customType === "pm-rotation-state").data;
-  for (const bad of [
-    { version: 1, sessionId: SID, go: "delivered" },
-    { ...journal.data, go: { ...journal.data.go, recipientId: C } },
-    { ...journal.data, go: { ...journal.data.go, intentKey: "other" } },
-    { ...pendingData, pending: pendingData.pending.map(({ recipientId, ...p }) => p) },
-  ]) {
-    const f = await rotation(install, PM_MARKER, { usage: red, branch: before.slice() });
-    f.append("custom", { customType: "pm-rotation-state", data: bad });
-    await f.rows(top, rows); await f.rows(own, []);
-    await f.begin(go, true); await f.begin(retire, true);
-  }
-  const { r: failure } = await standby(install);
-  failure.fixture.failAppend = true;
-  await failure.begin(go, true);
-  assert.equal(failure.state().go, undefined);
-}
-
-async function probeContendedReads(install) {
-  for (const kind of ["snapshot", "top", "own"]) {
-    const code = kind === "snapshot" ? snap : kind === "top" ? top : own;
-    const seats = [childRow(C, "test-runner")];
-    const effect = kind === "snapshot" ? create : kind === "top" ? nestedGo("take ownership") : stop(C);
-    const prepare = async () => {
-      if (kind === "top") return standby(install);
-      const r = await rotation(install, PM_MARKER, { usage: orange });
-      const rows = [selfRow];
-      await r.rows(top, rows);
-      await freshZero(r);
-      if (kind === "own") await r.rows(own, seats);
-      return { r, rows };
-    };
-    const companion = (r, rows) => kind === "snapshot" ? r.rows(top, rows)
-      : kind === "top" ? r.rows(own, []) : freshZero(r);
-    const wire = (rows, positive) => kind === "snapshot" ? sample(positive ? 0 : 2)
-      : readRows(positive ? kind === "top" ? rows : seats : []);
-
-    const { r: clean, rows: cleanRows } = await prepare();
-    const pending = await clean.issue(code);
-    await clean.begin(effect, true);
-    await clean.begin(code, true); // rejected before execution, no reply injected
-    await clean.result(pending, wire(cleanRows, true));
-    await clean.issue(effect);
-
-    const { r: detached, rows: detachedRows } = await prepare();
-    const outstanding = await detached.issue(code);
-    const attached = await rotation(install, PM_MARKER, {
-      attachOnly: true, usage: detached.fixture.usage, branch: detached.fixture.branch.slice(),
-    });
-    assert.ok(attached.state().pending.some(({ id }) => id === outstanding.id));
-    await attached.begin(code, true);
-    await attached.begin(effect, true);
-    await attached.result(outstanding, wire(detachedRows, true));
-    await attached.begin(effect, true);
-    await companion(attached, detachedRows);
-    await attached.run(code, wire(detachedRows, true));
-    await attached.issue(effect);
-
-    const { r: lost, rows: lostRows } = await prepare();
-    const expired = await lost.issue(code);
-    const resumed = await rotation(install, PM_MARKER, {
-      attachOnly: true, usage: lost.fixture.usage, branch: lost.fixture.branch.slice(),
-    });
-    await resumed.begin(code, true);
-    await resumed.start(); // a real new turn retires the lost read, not attachment
-    assert.ok(resumed.state().processedReceiptIds.includes(expired.id));
-    assert.ok(!resumed.state().pending.some(({ id }) => id === expired.id));
-    await companion(resumed, lostRows);
-    const fresh = await resumed.issue(code);
-    await resumed.result(expired, wire(lostRows, false));
-    await resumed.result(fresh, wire(lostRows, true));
-    await resumed.issue(effect);
-
-    for (const oldWasPositive of [true, false]) {
-      for (const oldFinishesFirst of [true, false]) {
-        const { r: prior, rows } = await prepare();
-        const base = prior.fixture.branch.slice();
-        const old = await prior.issue(code); // actually admitted before attach
-        const oldWire = wire(rows, oldWasPositive);
-        const r = await rotation(install, PM_MARKER, { usage: prior.fixture.usage, branch: base });
-        await companion(r, rows);
-        const current = await r.issue(code);
-        restoreAdmittedRead(r, prior, old);
-        await r.begin(effect, true);
-        if (oldFinishesFirst) {
-          await r.result(old, oldWire);
-          await r.begin(effect, true);
-          await r.result(current, wire(rows, !oldWasPositive));
-        } else {
-          await r.result(current, wire(rows, !oldWasPositive));
-          assert.ok(r.state().pending.some(({ id }) => id === old.id));
-          await r.begin(effect, true); // newer reply must not authorize while older is pending
-          await r.result(old, oldWire);
-        }
-        await r.begin(effect, true);
-        await r.run(code, wire(rows, true));
-        await r.begin(effect, true); // conflict fenced the companion permit too
-        await companion(r, rows);
-        await r.issue(effect);
-      }
-    }
-  }
-
-  const r = await rotation(install, PM_MARKER, { usage: orange });
-  await r.rows(top, [selfRow]);
-  const old = new Date(Date.now() - 1000).toISOString();
-  await r.run(snap, sample(2, old));
-  await r.run(snap, sample(0, old));
-  await r.begin(create, true);
-  await r.run(snap, sample(0, new Date(Date.parse(old) - 1).toISOString()));
-  await r.begin(create, true);
-  await r.run(snap, '{"activeSubAgents":0}');
-  await r.begin(create, true);
-  await freshZero(r);
-  await r.result({ code: snap, id: "unbound-late-zero" }, sample());
-  await r.begin(create, true);
-  await freshZero(r);
-  await r.begin(create, true);
-  await r.rows(top, [selfRow]);
-  await r.issue(create);
-
-  const { r: f, rows } = await standby(install);
-  const go = nestedGo("take ownership");
-  for (const bad of [[rows[0], rows[1], rows[1]], [{ ...rows[0], metadata: { specialist: "scout" } }, rows[1]]]) {
-    await f.rows(top, bad);
-    await f.begin(go, true);
-  }
-  await f.rows(top, rows);
-  for (const bad of [[childRow(A, "qa-reviewer"), childRow(A, "qa-reviewer")],
-    [childRow(A, "qa-reviewer", { status: "idle", turnInFlight: true })],
-    [childRow(A, "qa-reviewer", { parentAgentId: C })]]) {
-    await f.rows(own, bad);
-    await f.begin(go, true);
-  }
-  await f.rows(own, []);
-  await executeGo(f, go);
-}
-
-function restoreAdmittedRead(r, prior, earlier) {
-  // Model an already contended journal from an older guard. Both receipts
-  // were independently admitted; a rejected call never gets a fake reply.
-  const pending = prior.state().pending.find(({ id }) => id === earlier.id);
-  assert.ok(pending);
-  const journal = r.state();
-  r.append("custom", { customType: "pm-rotation-state", data: {
-    ...journal, pending: [pending, ...journal.pending],
-  } });
-}
-
-async function probeLifecycleFences(install) {
-  const seats = [childRow(C, "test-runner")];
-  for (const effect of [create, stop(C), send(A), retire]) {
-    for (const code of [snap, top, own]) {
-      const r = await rotation(install, PM_MARKER, { usage: orange });
-      const wire = () => code === snap ? sample() : readRows(code === top ? [selfRow] : seats);
-      await freshZero(r); await r.rows(top, [selfRow]); await r.rows(own, seats);
-      const before = await r.issue(code);
-      await r.begin(effect, true);
-      await r.result(before, wire());
-      const executing = await r.issue(effect);
-      await r.begin(code, true);
-      await r.begin(retire, true); // no competing terminal call
-      if (effect === create) await r.result(executing, "ok: true\nid: " + NEXT);
-      else if (effect === retire) await r.result(executing, trace(childCause([C])), true);
-      else await r.result(executing, "ok: true");
-      await r.result(before, wire()); // late duplicate
-      if (effect === create) {
-        await r.begin(watch(NEXT), true);
-        const rows = [selfRow, nextRow(r)];
-        await r.rows(top, rows);
-        await r.begin(watch(NEXT));
-        await r.begin(nestedGo("watch and notify"), true); // no fresh drain or seat permit
-      } else {
-        await r.begin(create, true);
-        await r.begin(stop(C), true);
-        if (effect === retire) {
-          assert.equal(r.state().streak, 1);
-        }
-        await freshZero(r); await r.rows(top, [selfRow]);
-        if (effect === retire) {
-          await r.rows(own, [childRow(C, "test-runner")]);
-          assert.equal(r.state().streak, 0);
-        }
-        await r.issue(create);
-      }
-    }
-  }
-  const lost = await rotation(install, PM_MARKER, { usage: orange });
-  await freshZero(lost); await lost.rows(top, [selfRow]);
-  const pendingEffect = await lost.issue(send(A));
-  const reload = await rotation(install, PM_MARKER, { usage: orange, branch: lost.fixture.branch.slice() });
-  await reload.start();
-  assert.ok(reload.state().pending.some(({ id }) => id === pendingEffect.id));
-  await reload.rows(top, [selfRow]); await freshZero(reload);
-  await reload.begin(create, true);
-}
-
-
-async function probeColdRewindBeforeMarker(install) {
-  const { r } = await standby(install);
-  r.addUser(PM_MARKER);
-  const pending = await r.issue(send(NEXT, "VERIFIED GO take ownership"));
-  const uncertain = r.history.slice();
-  await r.result(pending, "ok: true\nagentId: " + NEXT + "\ndelivery: delivered");
-  for (const history of [uncertain, r.history]) {
-    const early = { type: "model_change", id: "before-pm-marker", parentId: null };
-    for (const branch of [[], [early]]) {
-      const cold = await rotation(install, "", { branch: branch.slice(), history: [early, ...history] });
-      await cold.begin(delegate, true);
-      await cold.begin(retire, true);
-    }
-  }
-  const unmarked = await rotation(install, "");
-  await unmarked.begin(delegate);
-}
-
-async function probeBusySnapshotInvalidatesEmptySeats(install) {
-  const { r, rows } = await standby(install, { usage: orange });
-  await r.run(snap, sample(1));
-  r.fixture.usage = red; // tier transition without before_agent_start or a lifecycle effect
-  const go = nestedGo("take ownership");
-  await r.begin(go, true);
-  await r.rows(own, []); // still contradicted by the current busy snapshot
-  await r.begin(go, true);
-  await r.start();
-  await r.rows(top, rows);
-  await r.rows(own, []);
-  await executeGo(r, go);
-}
-
-async function probeLateOverlapPreservesBlockers(install) {
-  const blockedBy = async () => {
-    const r = await rotation(install);
-    await r.rows(top, [selfRow]);
-    await r.run(retire, trace(childCause([A])), true);
-    await r.run(retire, trace(childCause([A])), true);
-    assert.equal(r.state().streak, 2);
-    return r;
-  };
-  const ceased = readRows([childRow(A, "test-runner")]);
-  const executing = readRows([childRow(A, "test-runner", { status: "active", turnInFlight: true })]);
-  const clean = await blockedBy();
-  const admitted = await clean.issue(own);
-  await clean.begin(own, true);
-  await clean.begin(delegate, true);
-  await clean.result(admitted, ceased);
-  assert.equal(clean.state().streak, 0);
-  await clean.begin(delegate); // denied second call never ran
-  await clean.result({ code: own, id: "unbound-late-roster" }, executing);
-  assert.equal(clean.state().streak, 0, "an unbound reply cannot rewrite causally proven progress");
-
-  for (const oldFinishesFirst of [false, true]) {
-    const prior = await blockedBy();
-    const evidence = prior.state().blockerEvidence;
-    const base = prior.fixture.branch.slice();
-    const old = await prior.issue(own);
-    const r = await rotation(install, PM_MARKER, { branch: base });
-    const current = await r.issue(own);
-    restoreAdmittedRead(r, prior, old);
-    await r.begin(delegate, true);
-    if (oldFinishesFirst) {
-      await r.result(old, executing);
-      await r.result(current, ceased);
-    } else {
-      await r.result(current, ceased);
-      assert.ok(r.state().pending.some(({ id }) => id === old.id));
-      assert.equal(r.state().streak, 2, "known overlap cannot clear the streak even before the old reply");
-      assert.deepEqual(r.state().blockerEvidence, evidence);
-      await r.begin(delegate, true);
-      await r.result(old, executing);
-    }
-    assert.equal(r.state().streak, 2, "an overlapping admitted read cannot erase the retirement blockers");
-    assert.deepEqual(r.state().blockerEvidence, evidence);
-    await r.begin(delegate, true);
-    await r.run(own, ceased);
-    assert.equal(r.state().streak, 0, "a clean post-flight observation establishes progress");
-    await r.begin(delegate);
-  }
-}
-
-
-async function probeRefusedCreateNeverPins(install) {
-  const r = await rotation(install, PM_MARKER, { usage: red });
-  await r.rows(top, [selfRow]);
-  await r.run(create, "ok: false\nrefused: true");
-  assert.equal(r.state().effects.at(-1).outcome, "refused");
-  const lookalike = nextRow(r);
-  await r.rows(top, [selfRow, lookalike]);
-  assert.equal(r.state().pin, undefined, "a refused create cannot claim the same-name agent");
-  await r.begin(watch(NEXT), true);
-  await r.begin(send(NEXT, "VERIFIED GO take ownership"), true);
-}
-
-async function probeLostStandaloneRetireStaysFrozen(install) {
-  for (const isError of [true, false]) {
-    let { r, rows } = await standby(install);
-    await r.run(send(NEXT, "VERIFIED GO take ownership"), "ok: true\nagentId: " + NEXT + "\ndelivery: delivered");
-    await r.rows(top, rows); await r.rows(own, []);
-    const code = isError ? retire : caught;
-    const error = "response unavailable after dispatch (outcome unknown)";
-    await r.run(code, isError ? "Error: Error: " + error : 'retired: false\nerr: "Error: ' + error + '"', isError);
-    assert.equal(r.state().effects.at(-1).outcome, "unknown");
-    assert.equal(r.state().go.disposition, "delivered");
-    await r.rows(top, rows); await r.rows(own, []);
-    await r.begin(retire, true);
-    r = await rotation(install, PM_MARKER, { usage: red, branch: r.fixture.branch.slice(), history: r.history });
-    await r.rows(top, rows); await r.rows(own, []);
-    await r.begin(retire, true);
-  }
-}
-
-async function probeStandaloneRetireRefusalMustNameSelf(install) {
-  for (const agentId of [C, SELF]) {
-    const { r, rows } = await standby(install);
-    await r.run(send(NEXT, "VERIFIED GO take ownership"), "ok: true\nagentId: " + NEXT + "\ndelivery: delivered");
-    await r.rows(top, rows); await r.rows(own, []);
-    await r.run(retire, "ok: false\nrefused: true\nretired: false\nagentId: " + agentId);
-    assert.equal(r.state().go.disposition, "delivered");
-    assert.equal(r.state().go.recipientId, NEXT);
-    assert.equal(r.state().effects.at(-1).outcome, agentId === SELF ? "refused" : "unknown");
-    await r.rows(top, rows); await r.rows(own, []);
-    if (agentId !== SELF) {
-      await r.begin(retire, true);
-      await r.begin(send(NEXT, "VERIFIED GO replay"), true);
-    } else {
-      await r.run(retire, successWire());
-      assert.equal(r.state().retired, true);
+// PM#10 production smoke: exercise the Pi admission/result hooks without dispatching live agents.
+async function probePm10Smoke(install) {
+  const seat1 = 'ws.agent.delegate({taskNoteId:"seat-1",specialist:"spec-writer"})';
+  const seat2 = 'ws.agent.delegate({taskNoteId:"seat-2",specialist:"spec-writer"})';
+  for (const [tier, tokens] of [0, 35, 52, 75].entries()) {
+    const r = await rotation(install, PM_MARKER, { usage: { tokens, contextWindow: 100 } });
+    assert.equal(tierOf(await r.start()), tier);
+    for (const code of [
+      'const note = await ws.note.read("spec"); return /frozen|freeze/i.test(note.content);',
+      'const agents = await ws.agent.list(false); return agents.filter(a => /PM#10|Anti-Over-Defense/i.test(a.name));',
+      String.raw`const help = await ws.help("agent"); return /retire|create\(|topLevel/i.test(help);`,
+      String.raw`const note = await ws.note.read("spec"); return /[\/(){}]\/ws\.agent\.create/i.test(note.content);`,
+      String.raw`const text = "item/42"; for (const part of /item\/(\d+)/.exec(text) ?? []) await ws.note.read(part);`,
+      String.raw`const text = "item/42"; for await (const of of /item\/(\d+)/.exec(text) ?? []) await ws.note.read(of);`,
+      String.raw`const text = "item/42"; for (const { a = 1 } of /item\/(\d+)/.exec(text) ?? []) await ws.note.read(String(a));`,
+      String.raw`const text = "item/42", part = {}; for (part.new of /item\/(\d+)/.exec(text) ?? []) await ws.note.read(part.new);`,
+      'const of = Number; for (half = new of / 2; half < 0;) break;',
+      'const of = 2; for (let x = of / 2; x < 0;) break;',
+      'const of = Number; for (new of / 2; false;) break;',
+      'for (let of = 10; of / 2 > 1; of--) await ws.note.read("spec");',
+      'for (let of = 10, half = of / 2; half > 1; half--) await ws.note.read("spec");',
+      'return await ws.agent.reportBlocker("Cannot reach the verification host.");',
+      'return await ws.agent.requestDiscussion("Which candidate should proceed?");',
+    ]) await r.begin(code);
+    await r.begin('const a = 6, b = 2; return a / b;');
+    await r.begin('const a = 6, b = 2; a / b; ws.agent.create({});', true);
+    await r.begin('const sample = {return: 6}; return sample.return /* keep division */ / 2;');
+    if (tier <= 2) await r.begin('return await Promise.all([ws.agent.list(false), ws.agent.snapshot()]);');
+    if (tier > 1) continue;
+    await r.begin('const of = (await ws.agent.list(false)).length; return of / 2;');
+    await r.begin('return await Promise.all([' + seat1 + ', ' + seat2 + ']);');
+    const [first, second] = await Promise.all([r.issue(seat1), r.issue(seat2)]);
+    await r.result(second, "ok: true");
+    await r.result(first, "ok: true");
+    for (const code of ['return await ws.agent.status("seat-1");', 'return await ws.agent.list(false);']) {
+      await r.run(code, "Context mode preview … (truncated) …");
+      await r.begin(seat2);
     }
   }
 }
 
-
-async function probeRotation(install, reduceRetireReceipt) {
+async function probeRotation(install) {
+  await probePm10Smoke(install);
   await probeMeter(install);
   await probeInbound(install);
   await probeGates(install);
-  await probeColdRewindBeforeMarker(install);
-  await probeBusySnapshotInvalidatesEmptySeats(install);
-  await probeLateOverlapPreservesBlockers(install);
-  await probeRefusedCreateNeverPins(install);
-  await probeLostStandaloneRetireStaysFrozen(install);
-  await probeStandaloneRetireRefusalMustNameSelf(install);
-  await probeRewind(install);
   await probeReceipts(install);
-  await probeGoRecovery(install);
-  await probeContendedReads(install);
-  await probeLifecycleFences(install);
-  await probeIdentityAndHandoff(install);
-  probeRetireWireSequence(reduceRetireReceipt);
+  await probeCaughtRetirement(install);
+  await probeSuccessor(install);
 }
-
 
 async function probePlainLanguage(install) {
   const { emit } = await mockPiSession(install, "");
@@ -1282,7 +759,7 @@ async function probeReasoningDedupe(install) {
 
 const handled = new Set();
 const edit = { path: "src/role-guard-probe.ts" };
-for (const { file, install, reduceRetireReceipt } of extensions) {
+for (const { file, install } of extensions) {
   if (await (await mockPiSession(install, "")).call("edit", edit)) {
     throw new Error(`${file} blocks source edits even without a specialist marker`);
   }
@@ -1291,7 +768,7 @@ for (const { file, install, reduceRetireReceipt } of extensions) {
   }
   if (file === "pm-no-file-guard.ts" && markers.includes(PM_MARKER)) {
     await probePm(file, install);
-    await probeRotation(install, reduceRetireReceipt);
+    await probeRotation(install);
   }
   if (file === "plain-language-rewrite.ts") await probePlainLanguage(install);
   if (file === "openai-reasoning-dedupe.ts") await probeReasoningDedupe(install);

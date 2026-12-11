@@ -112,7 +112,8 @@ test("a real local owner receives a handoff review request", async (t) => {
   const first = await read();
   assert.deepEqual(first.acceptanceCriteria, ["Preserve this paragraph."]);
   assert.equal(first.ownerAgent.id, owner);
-  const { claimed, claimToken } = await call("claim_handoff", { noteId });
+  const { claimed, claimToken, handoff } = await call("claim_handoff", { noteId, includeBody: false });
+  assert.deepEqual(handoff, { noteId, workspaceId, ownerAgentId: owner, targetFolder: folder, status: "in_progress" });
   assert.equal(claimed, true);
   assert.equal((await read()).status, "in_progress");
   const access = { handoffId: noteId, claimToken };
@@ -121,6 +122,12 @@ test("a real local owner receives a handoff review request", async (t) => {
   assert.equal(typeof spec.content, "string");
   assert.equal(typeof spec.truncated, "boolean");
   await denied("read_note", { ...access, noteId: targetId });
+  const { notes: batch } = await call("read_notes", access);
+  assert.equal(batch.length, 1);
+  assert.equal(batch[0].noteId, "spec");
+  assert.ok(spec.content.startsWith(batch[0].content));
+  assert.equal(batch[0].truncated, spec.truncated || batch[0].content.length < spec.content.length);
+  await denied("read_notes", { ...access, noteIds: ["spec", targetId] });
   assert.deepEqual(await call("append_note", { ...access, noteId: targetId, markdown: suffix }),
     { noteId: targetId, appended: true });
   const appended = rpc("note.get", { noteId: targetId }).note.content;

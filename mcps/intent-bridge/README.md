@@ -38,30 +38,38 @@ The target folder defaults to the Intent worktree (or repository folder for a pl
 
 ## Run and review
 
-1. In Gemini's folder menu, select one or more already-approved entries as needed to cover every required worktree: exact paths first, otherwise the narrowest approved ancestors. Leave other approved checked rows intact and follow the [folder readback gates](../../skills/gemini-visual-launch/SKILL.md); do not add OS grants. **Before claiming, check tools on the route you will use.** On Magpie Hub, look for `intent-bridge__claim_handoff`, `intent-bridge__pause_handoff`, `intent-bridge__resume_handoff`, and `intent-bridge__settle_handoff`; on direct stdio use the unprefixed names. If a cached client lacks the new tools but advertises the original seven, stay on the legacy sequence on that route. Use direct stdio only if the Hub route is absent, and never switch routes to retry a write after a claim or an uncertain outcome.
+1. For a visual Gemini launch, use direct MCP only. In Gemini's folder menu, select one or more already-approved entries to cover every required worktree (exact paths first, otherwise the narrowest approved ancestors). Keep other approved rows checked and follow the [folder readback gates](../../skills/gemini-visual-launch/SKILL.md); do not add OS grants. After a successful `read_handoff`, check the exact note, owner and folder before claiming. Never invoke the bridge through Run Code / `run_code`. Stop if direct tools are unavailable, request consent, or deny a call. Do not retry a denial with different text or transport.
 2. Claim a specific note with **claim_handoff**, or use **claim_next_handoff** with a workspace ID or absolute folder to take the oldest available task. **Stop if `claimed:false`.** Check the returned folder and owner before editing. If a prerequisite can be fixed in the same chat, **pause_handoff** then **resume_handoff** leaves Intent status unchanged and returns a fresh token. Do not try to reopen a blocked task through the bridge.
-3. Finish with **settle_handoff** (`noteId`, `claimToken`, `markdown`, `status: "complete" | "blocked"`, optional `message`). It appends first, then sets the task status, then optionally queues a review request. With legacy tools, pass the same note ID and winning token to **post_report → set_status → notify_agent**. Claimed `set_status` refuses to finish without a report unless explicitly passed `allowWithoutReport: true`. The compound tool never takes that option.
+3. Finish with **settle_handoff** (`noteId`, `claimToken`, `markdown`, `status: "complete" | "blocked"`, optional `message`). It appends first, then sets the task status, then optionally queues a review request. For existing non-visual legacy clients, pass the same note ID and winning token to **post_report → set_status → notify_agent**. Claimed `set_status` refuses to finish without a report unless explicitly passed `allowWithoutReport: true`. The compound tool never takes that option.
 4. For read-only inspection, **list_handoffs** defaults to `filter:"claimable"` (open/not_started). Use `in_progress` for running work, `open` for all nonterminal work including blocked, or `all` for history. Explicit `filter` overrides legacy `includeCompleted`. **read_handoff** does not claim and redacts old and new report markers.
-5. For a separately approved one-time Send requesting an exact handoff, follow the [visual Gemini launch runbook](VISUAL_LAUNCH_RUNBOOK.md). An extra chat is not a second claim.
+5. For a separately approved one-time Send, follow the [visual Gemini launch walkthrough](../../skills/gemini-visual-launch/references/visual-launch.md). Stage only `Use intent-bridge tools directly via MCP to claim and follow handoff <HANDOFF_NOTE_ID> in <WORKTREE_PATH>. No repo writes.` An extra chat is not a second claim.
 
 ### Optional owner-approved workspace notes
 
-An owner who needs an independent source or destination can add exact, case-sensitive note IDs to the **leading, closed handoff header**, using separate comma-separated lists:
+Use a factual title, deliverable and acceptance criteria; keep launcher instructions out of the note. An owner can add exact, case-sensitive note IDs to the flat, **leading, closed handoff header** as comma-separated lists (no fences in the actual note):
 
 ```markdown
 ---
 owner_agent_id: agent-<uuid>
-approved_read_notes: spec,facts
-approved_append_notes: findings
+approved_read_notes: facts,brief
+workspace_folder: <WORKTREE_PATH>
 ---
+No repo writes.
 ```
+
+To authorize an append, add a separate `approved_append_notes: findings` line inside that header.
 
 Absent or empty lists grant nothing. No wildcards, links, body declarations, quoted values, or duplicate fields. The bridge derives the workspace from the handoff and rechecks the policy, live grants, and winning active claim on every call. In a blind round the owner grants common inputs only; Gemini must not seek peer drafts. These tools check IDs, not the meaning of the note text.
 
 | Tool | Arguments and behavior |
 | --- | --- |
 | `read_note` | `handoffId`, `noteId`, `claimToken`. Reads one explicitly approved, nonarchived note; returns `{noteId,content,truncated}` with bounded content and bridge claim/report markers redacted. Reading `spec` needs an explicit grant. |
-| `append_note` | Same arguments plus bounded `markdown`. Appends only to an explicitly approved, nonarchived ordinary note and returns `{noteId,appended:true}`. Never writes to `spec` or handoff-tagged notes. Bridge markers and task-creation directives are rejected. |
+| `read_notes` | `handoffId`, `claimToken`, optional `noteIds` (at most 64 distinct IDs), `maxCharsPerNote` and `totalMaxChars`. Omitted IDs use declaration order; explicit IDs use caller order, including an empty list. Checks all grants before fetching under one lease lock and rechecks live authority before returning `{notes:[{noteId,content,truncated}]}`. A denied/missing/archived/unreadable row, expiry or revocation fails the whole batch without returning partial text. |
+| `append_note` | `handoffId`, `noteId`, `claimToken` and bounded `markdown`. Appends only to an explicitly approved, nonarchived ordinary note and returns `{noteId,appended:true}`. Never writes to `spec` or handoff-tagged notes. Bridge markers and task-creation directives are rejected. |
+
+Use one `read_notes` call, not parallel `read_note` calls on the same lease. Batch defaults and maxima are 6,000 UTF-16 units per note and 48,000 total. The 128 KiB fetch ceiling and configured serialized output limit still bind, including metadata and JSON escapes. Markers are redacted before clipping at code-point boundaries; `truncated` includes upstream truncation.
+
+`claim_handoff` defaults to `includeBody:true` and `includeApprovedReadNotes:false`. After reviewing the full handoff and verifying its owner/folder, use `includeBody:false` for a receipt with the winning token, lease expiry, and note/workspace/owner IDs, target folder and status only. This does not skip full-body validation. With `includeApprovedReadNotes:true`, the receipt also includes the scoped note text under `notes`, even if the handoff body is omitted. A losing claim returns no token or notes. After a durable claim, a failed bundle produces the successful receipt with a sanitized `bundleError` and no partial notes. No mode guarantees client delivery: if the receipt is lost, stop and ask the owner to reconcile; never re-claim.
 
 There is no note discovery, create, delete, or overwrite through these tools. Paused, expired, superseded, or settled claims do not authorize them. Append uses one target metadata precheck followed by one end-position append. **This is not atomic:** the live daemon does not enforce a conditional append here, so a concurrent retag or other metadata change can race the precheck. Keep the target stable while it is in use. On `APPEND_UNCERTAIN`, inspect the target in Intent and never automatically retry; the first append may already have landed. Errors do not echo raw daemon responses.
 

@@ -16,6 +16,10 @@ import {
   parseHandoffContent,
   parseApprovedNotes,
   noteAccessSchema,
+  noteBatchSchema,
+  MAX_BATCH_NOTE_CHARS,
+  MAX_BATCH_TOTAL_CHARS,
+  type NoteBatchInput,
   noteAppendSchema,
   isNoteAppendMarkdown,
   type NoteAccessInput,
@@ -180,13 +184,19 @@ type Filter = "claimable" | "in_progress" | "open" | "all";
 type Scope = { workspaceId?: string; workspaceFolder?: string };
 type ListInput = Scope & { filter?: Filter; includeCompleted?: boolean };
 type WriteInput = { noteId: string; claimToken?: string };
-type ClaimResult =
+type ClaimBinding = Pick<ReadHandoffResult, "noteId" | "workspaceId" | "status" | "targetFolder" | "ownerAgentId">;
+type ClaimOptions = { noteId: string; takeoverStale?: boolean; includeApprovedReadNotes?: boolean; includeBody?: boolean };
+type NoteBatchRow = { noteId: string; content: string; truncated: boolean };
+const BUNDLE_ERROR = "The approved note bundle could not be read.";
+type ClaimResult<H = ReadHandoffResult | ClaimBinding> =
   | { claimed: false; reason: string }
   | {
       claimed: true;
       claimToken: string;
       leaseExpiresAt: string;
-      handoff: ReadHandoffResult;
+      handoff: H;
+      notes?: NoteBatchRow[];
+      bundleError?: typeof BUNDLE_ERROR;
     };
 const pending = (status: string) =>
   status === "open" || status === "not_started";
@@ -419,6 +429,79 @@ export class HandoffBridgeService {
     });
   }
 
+  async readNotes(input: NoteBatchInput, assertPolicyCurrent: () => void) {
+    if (!noteBatchSchema.safeParse(input).success) throw new ScopedNoteError("BAD_INPUT");
+    if (input.handoffId.toLowerCase() === "spec") throw new ScopedNoteError("DENIED");
+    checkScopedPolicy(assertPolicyCurrent);
+    try {
+      return await this.withNote(input.handoffId, ({ workspace }, _file, lease) =>
+        this.readNotesLocked(workspace, lease, input, assertPolicyCurrent, this.config.maxOutputChars));
+    } catch (err) {
+      if (err instanceof ScopedNoteError) throw err;
+      throw new ScopedNoteError(err instanceof LockBusy || err instanceof HandoffLookupError ? "DENIED" : "RPC_ERROR");
+    }
+  }
+
+  private async readNotesLocked(
+    workspace: WorkspaceRecord, lease: Lease | null, input: NoteBatchInput,
+    assertPolicyCurrent: () => void, maxOutputChars: number,
+  ): Promise<{ notes: NoteBatchRow[] }> {
+    const assertLease = () => {
+      checkScopedPolicy(assertPolicyCurrent);
+      if (lease?.phase !== "active" || lease.claimToken !== input.claimToken ||
+          unresolvedMutation(lease) || this.nowFn().getTime() >= Date.parse(lease.leaseExpiresAt))
+        throw new ScopedNoteError("DENIED");
+    };
+    const liveGrants = async () => {
+      assertLease();
+      const active = await this.listAllowedWorkspaces(workspace.id);
+      if (active.length !== 1 || active[0]?.status !== "Active") throw new ScopedNoteError("DENIED");
+      const live = await this.tryGetActiveHandoffNote(workspace, input.handoffId);
+      assertLease();
+      if (!live || live.note.workspaceId !== workspace.id || live.note.isArchived !== false ||
+          getEffectiveStatus(live.note) !== "in_progress") throw new ScopedNoteError("DENIED");
+      const content = fullBody(live.note);
+      const grants = content === undefined ? undefined : parseApprovedNotes(content)?.read;
+      if (!grants) throw new ScopedNoteError("DENIED");
+      return grants;
+    };
+
+    const grants = await liveGrants();
+    const ids = input.noteIds ?? [...grants];
+    if (ids.some((id) => !grants.has(id))) throw new ScopedNoteError("DENIED");
+    const notes = ids.map((noteId) => ({ noteId, content: "", truncated: false }));
+    // Reserve every row's metadata, including the longer boolean representation.
+    let serialized = maxOutputChars - JSON.stringify({ notes }).length;
+    let total = input.totalMaxChars ?? MAX_BATCH_TOTAL_CHARS;
+    if (serialized < 0) throw new ScopedNoteError("RPC_ERROR");
+    for (const row of notes) {
+      assertLease();
+      const note = await this.getApprovedTarget(workspace.id, row.noteId);
+      if (typeof note.content !== "string") throw new ScopedNoteError("RPC_ERROR");
+      const redacted = redactClaimMarkers(note.content);
+      let chars = 0;
+      let bytes = 0;
+      const limit = Math.min(total, input.maxCharsPerNote ?? MAX_BATCH_NOTE_CHARS);
+      for (const point of redacted) {
+        const encoded = JSON.stringify(point).length - 2;
+        const pointBytes = Buffer.byteLength(point);
+        if (chars + point.length > limit || encoded > serialized ||
+            bytes + pointBytes > this.config.maxNoteBytes) break;
+        chars += point.length;
+        bytes += pointBytes;
+        serialized -= encoded;
+      }
+      row.content = redacted.slice(0, chars);
+      row.truncated = note.contentTruncated === true || chars < redacted.length;
+      total -= chars;
+    }
+
+    const finalGrants = await liveGrants();
+    if (ids.some((id) => !finalGrants.has(id))) throw new ScopedNoteError("DENIED");
+    assertLease();
+    return { notes };
+  }
+
   async appendNote(input: NoteAccessInput & { markdown: string }, assertPolicyCurrent: () => void) {
     if (!noteAppendSchema(this.config.maxReportChars).safeParse(input).success ||
         !isNoteAppendMarkdown(input.markdown)) throw new ScopedNoteError("BAD_INPUT");
@@ -627,13 +710,18 @@ export class HandoffBridgeService {
     }
     return { claimed: false, reason: "no_available_handoff" };
   }
-  claimHandoff(input: { noteId: string; takeoverStale?: boolean }) {
-    return this.claimScoped(input.noteId, input.takeoverStale, {});
+  claimHandoff(input: ClaimOptions & { includeBody?: true }, assertPolicyCurrent?: () => void):
+    Promise<ClaimResult<ReadHandoffResult>>;
+  claimHandoff(input: ClaimOptions, assertPolicyCurrent?: () => void): Promise<ClaimResult>;
+  claimHandoff(input: ClaimOptions, assertPolicyCurrent: () => void = () => {}) {
+    return this.claimScoped(input.noteId, input.takeoverStale, {}, input, assertPolicyCurrent);
   }
   private async claimScoped(
     noteId: string,
     takeover: boolean | undefined,
     scope: Scope,
+    options: Pick<ClaimOptions, "includeBody" | "includeApprovedReadNotes"> = {},
+    assertPolicyCurrent: () => void = () => {},
   ): Promise<ClaimResult> {
     try {
       return await this.withNote<ClaimResult>(
@@ -673,14 +761,45 @@ export class HandoffBridgeService {
           const budget = this.config.maxOutputChars -
             JSON.stringify({ ...envelope, handoff: {} }).length + 2 -
             Math.max(0, "in_progress".length - status.length);
-          const handoff = await this.describe(ctx, budget);
+          const bundle = options.includeApprovedReadNotes === true;
+          const bundleReserve = bundle ? JSON.stringify({ bundleError: BUNDLE_ERROR }).length - 1 : 0;
+          let handoff: ReadHandoffResult | ClaimBinding;
+          if (options.includeBody === false) {
+            const content = fullBody(note);
+            if (content === undefined)
+              throw Error("The task body may be truncated; shorten the handoff in Intent.");
+            const { frontmatter } = parseHandoffContent(content);
+            const { ownerAgentId } = resolveOwnerAgent(frontmatter.ownerAgentId, note.metadata?.task?.assignedAgentIds);
+            handoff = {
+              noteId: note.id, workspaceId: workspace.id, ownerAgentId,
+              targetFolder: frontmatter.workspaceFolder ?? ctx.workspaceFolder, status: "in_progress",
+            };
+          } else {
+            handoff = await this.describe(ctx, budget - bundleReserve);
+          }
           const result = { ...envelope, handoff: { ...handoff, status: "in_progress" } };
+          if (JSON.stringify(result).length + bundleReserve > this.config.maxOutputChars)
+            throw Error("Shorten the handoff in Intent; the full claim receipt must fit in one result.");
+
+          // Called only after the claim is durable, under this same (non-reentrant) lock.
+          const completeClaim = async (active: ActiveLease): Promise<ClaimResult> => {
+            if (!bundle) return result;
+            try {
+              const remaining = this.config.maxOutputChars - JSON.stringify(result).length + 1;
+              const { notes } = await this.readNotesLocked(workspace, active, {
+                handoffId: note.id, claimToken: active.claimToken,
+              }, assertPolicyCurrent, remaining);
+              return { ...result, notes };
+            } catch {
+              return { ...result, bundleError: BUNDLE_ERROR };
+            }
+          };
           if (status === "in_progress") {
             const live = await this.tryGetActiveHandoffNote(workspace, note.id);
             if (!live || getEffectiveStatus(live.note) !== status || live.note.rev !== checkedRev)
               return { claimed: false, reason: "intent_changed" };
             await file.write(lease);
-            return result;
+            return completeClaim(lease);
           }
           const reservation = {
             schemaVersion: 2 as const, phase: "reserving" as const,
@@ -711,7 +830,7 @@ export class HandoffBridgeService {
             if (err instanceof ClaimRevisionConflict) throw err;
             throw Error("claim_outcome_uncertain: inspect Intent and reconcile before retrying.", { cause: err });
           }
-          return result;
+          return completeClaim({ ...lease, claimedRev: expectedRev });
         },
       );
     } catch (e) {

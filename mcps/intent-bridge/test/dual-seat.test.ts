@@ -343,6 +343,7 @@ async function reviewFixture(t: TestContext) {
       const claim = await gemini<Awaited<ReturnType<HandoffBridgeService["claimHandoff"]>>>("claim_handoff", { noteId });
       assert.equal(claim.claimed, true);
       assert.equal(claim.handoff.noteId, noteId);
+      assert.ok("content" in claim.handoff);
       assert.equal(claim.handoff.content, read.content);
       assert.equal(claim.handoff.status, "in_progress");
       assert.equal(typeof claim.claimToken, "string");
@@ -351,6 +352,13 @@ async function reviewFixture(t: TestContext) {
         const scoped = { handoffId: noteId, claimToken: claim.claimToken };
         const facts = await gemini<{ content: string }>("read_note", { ...scoped, noteId: FACTS_NOTE });
         assert.equal(facts.content, common);
+        const batch = await gemini<{ notes: { noteId: string; content: string }[] }>("read_notes", scoped);
+        assert.deepEqual(batch.notes.map(({ noteId, content }) => ({ noteId, content })),
+          [{ noteId: FACTS_NOTE, content: common }]);
+        const mixed = await call("read_notes", { ...scoped, noteIds: [FACTS_NOTE, LEAD_DRAFT] });
+        assert.equal(mixed.isError, true);
+        assert.doesNotMatch(JSON.stringify(mixed.content), /"notes"/);
+        assert.ok(!JSON.stringify(mixed.content).includes(governmentDraft));
         const peer = await call("read_note", { ...scoped, noteId: LEAD_DRAFT });
         assert.equal(peer.isError, true);
         const error = (peer.content as { text: string }[])[0]!.text;

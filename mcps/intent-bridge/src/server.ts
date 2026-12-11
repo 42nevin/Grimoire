@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
-import { noteAccessSchema, noteAppendSchema, truncateText } from "./handoff.js";
+import { noteAccessSchema, noteAppendSchema, noteBatchSchema, truncateText } from "./handoff.js";
 import { ScopedNoteError, type HandoffBridgeService } from "./service.js";
 
 function jsonResult(payload: unknown, maxChars: number): CallToolResult {
@@ -101,12 +101,14 @@ export function createBridgeServer(
       inputSchema: {
         noteId: z.string().trim().min(1).max(128),
         takeoverStale: z.boolean().optional(),
+        includeApprovedReadNotes: z.boolean().optional(),
+        includeBody: z.boolean().optional(),
       },
     },
     async (input) => {
       try {
         assertPolicyCurrent();
-        return jsonResult(await service.claimHandoff(input), maxOutputChars);
+        return jsonResult(await service.claimHandoff(input, assertPolicyCurrent), maxOutputChars);
       } catch (e) {
         return errorResult(e, maxOutputChars);
       }
@@ -219,6 +221,21 @@ export function createBridgeServer(
     async (input) => {
       try {
         return jsonResult(await service.readNote(input, assertPolicyCurrent), maxOutputChars);
+      } catch (err) {
+        return safeNoteError(err);
+      }
+    },
+  );
+  server.registerTool(
+    "read_notes",
+    {
+      description: "Read approved notes together under one active winning claim. Omit noteIds to read the live approved list in order.",
+      inputSchema: noteBatchSchema,
+      annotations: { ...localMutation, readOnlyHint: true, idempotentHint: true },
+    },
+    async (input) => {
+      try {
+        return jsonResult(await service.readNotes(input, assertPolicyCurrent), maxOutputChars);
       } catch (err) {
         return safeNoteError(err);
       }

@@ -18,6 +18,21 @@ Start with [the launch skill](../SKILL.md). This walkthrough adds UI and recover
 3. Do not inspect Intent's legacy desktop flags or MCP server list or ask the user to enable an Intent switch. For blind work, verify the drafting protocol's dispatch gate before staging. Hold on actual preflight failure; do not repair host state or use a proxy or fall back to legacy tools or shell-spawned computer use.
 4. Confirm the exact eligible, unclaimed `gemini-handoff` note has no prior dispatch or unresolved Send. Set and read back the active, non-retired owner's `owner_agent_id` as the wake recipient; for a Spec seat this is the named Lead. Reserve one authorized launcher; no parallel dispatcher or manual Send. Confirm the Mac is unlocked and the designated disposable Gemini window and parameters match. Obtain one plain-language approval from the Principal, e.g. “May I briefly control the disposable Gemini window, verify the folders cover the required worktrees, and click Send once for handoff <HANDOFF_NOTE_ID>?” The approval is scoped to that handoff and that brief LCU window; no separate Intent Desktop Control grant or switch. This runbook is not approval.
 
+### Handoff note shape
+
+Use a factual title, deliverable and acceptance criteria, not launcher instructions. The flat header starts at the first line and is closed before the body (no fences in the actual note):
+
+```text
+---
+owner_agent_id: <OWNER_AGENT_ID>
+approved_read_notes: facts,brief
+workspace_folder: <WORKTREE_PATH>
+---
+No repo writes.
+```
+
+Grant only the exact case-sensitive note IDs needed; in a blind round, grant no peer material.
+
 ## Six-step visual launch
 
 1. **Focus.** Focus only the designated disposable Gemini window and touch only Gemini.app. Stop and release on a wrong app/window, any unsent text, login/auth wall, permission or OS modal, takeover, or expired approval. Never clear a draft, dismiss a blocking modal, or change OS settings.
@@ -26,7 +41,7 @@ Start with [the launch skill](../SKILL.md). This walkthrough adds UI and recover
 4. **Stage the trigger.** Substitute the parameters in this one-line ASCII template and paste it into the verified Task's composer (or type it and verify exact input). Use the worktree bound to the exact note; do not substitute an attached parent or add a path list. Never paste the task body or transliterate a path. macOS input sources are per document: verify the focused composer, not another window or a global input setting.
 
    ```text
-   Use intent-bridge to claim and follow handoff <HANDOFF_NOTE_ID> in <WORKTREE_PATH>. No repo writes.
+   Use intent-bridge tools directly via MCP to claim and follow handoff <HANDOFF_NOTE_ID> in <WORKTREE_PATH>. No repo writes.
    ```
 
 5. **Visual readback and one Send.** In that same Task, re-read the full visible trigger, including note ID, path and write policy, and confirm folder coverage and the **All files** gate against step 3. If any evidence is missing or mismatched, or Send is disabled, stop and release. Otherwise click enabled **Send** exactly once. Never use Enter as a fallback.
@@ -38,8 +53,8 @@ Only the Principal can direct reuse of the same session. Keep the same active ow
 
 ## Bridge reconciliation and verification
 
-1. **Claim:** Gemini uses `claim_handoff` with `<HANDOFF_NOTE_ID>` on the chosen v2 route. Stop if `claimed:false`. Before work, verify the returned folder and owner match the parameters; write no repository files and return results only in the exact handoff note. If a fixable prerequisite requires a pause, use `pause_handoff` and `resume_handoff` in the same chat; use only the new token after resume. Pausing does not write an Intent task status.
-2. **Settle:** Gemini calls `settle_handoff` with the winning token, final Markdown, the truthful status (`complete` or `blocked`), and a `message` requesting owner review. This uses the same deduplicated append as `post_report` before finishing and queuing the wake. Do not post a second report or blindly replay. If reconciliation establishes that the current settlement must be retried, use the bridge recovery procedure and the unchanged payload.
+1. **Claim:** Gemini calls the Intent Bridge MCP tools directly, never through Run Code / `run_code`. Stop if direct tools are unavailable, request consent, or deny a call. Do not retry a denial or switch transports. First `read_handoff` and review the exact note, owner and folder. Then call `claim_handoff` on the same note; stop on `claimed:false` or mismatched binding. For a minimal receipt use `includeBody:false`, leaving bundling off, then call `read_notes` once with the handoff ID and winning token. Do not fan out same-lease `read_note` calls with `Promise.all`. Alternatively opt in to `includeApprovedReadNotes:true` for one claim-plus-read call: its approved note text is included even when the handoff body is omitted. A `bundleError` still means the claim succeeded; do not claim again. If the receipt is lost, stop for owner reconciliation. Write no repository files and return results only in the exact handoff note. For a fixable prerequisite, `pause_handoff` and `resume_handoff` in the same chat leave Intent status unchanged and issue a fresh token; use only that token after resume.
+2. **Settle:** Gemini calls `settle_handoff` with the winning token, final Markdown, the truthful status (`complete` or `blocked`), and a `message` requesting owner review. This uses the same deduplicated append as `post_report` before finishing and queuing the wake. Do not post a second report or blindly replay. If owner reconciliation (not a denial or consent prompt) establishes that the current settlement must be retried, use the bridge recovery procedure and the unchanged payload.
 3. **Verify independently:** The active owner (the named Lead for a Spec seat) verifies the claim on the exact note from its matching claim receipt or an observed claim transition to `in_progress`, confirms `complete` (record `blocked` as such), and verifies the canonical report against its full SHA-256 marker in the full Intent note. `read_handoff` redacts report markers and is not sufficient. Before accepting or relaying the draft, the owner must actually receive and consume the wake entry matching that handoff and settlement receipt. A queue entry, queued receipt, or completed task status is never proof the wake was received, even while the owner is busy. For blind work, hold peer-bearing wakes and block peer reads until the protocol's reveal gate; if buffering is unproven, freeze the local Lead draft before dispatch where required. The adapter must not publish the Spec. Record launch (`observed`/`uncertain`/`not sent`) and bridge results (claim, report, status, wake) separately; do not infer unobserved milestones.
 
 ## Abort and troubleshooting

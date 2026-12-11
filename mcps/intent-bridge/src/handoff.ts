@@ -28,6 +28,16 @@ export const noteAppendSchema = (maxChars: number) => noteAccessSchema.extend({
 });
 export type NoteAccessInput = z.infer<typeof noteAccessSchema>;
 
+export const MAX_BATCH_NOTE_CHARS = 6_000;
+export const MAX_BATCH_TOTAL_CHARS = 48_000;
+export const noteBatchSchema = noteAccessSchema.omit({ noteId: true }).extend({
+  noteIds: z.array(scopedId).max(64, scopedInputError)
+    .refine((ids) => new Set(ids).size === ids.length, scopedInputError).optional(),
+  maxCharsPerNote: z.number().int().positive().max(MAX_BATCH_NOTE_CHARS).optional(),
+  totalMaxChars: z.number().int().positive().max(MAX_BATCH_TOTAL_CHARS).optional(),
+}).strict(scopedInputError);
+export type NoteBatchInput = z.infer<typeof noteBatchSchema>;
+
 /** Read only a closed, flat, leading header; absence or malformed declarations grant nothing. */
 export function parseApprovedNotes(content: string) {
   const lines = content.replace(/\r\n/g, "\n").split("\n");

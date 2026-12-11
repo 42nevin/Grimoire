@@ -389,6 +389,158 @@ async function approvedNoteFixture() {
   };
 }
 
+test("read_notes validates all grants before reads and returns rows in caller order", async () => {
+  const f = await approvedNoteFixture();
+  const base = f.access;
+  await assert.rejects(f.service.readNotes({ ...base, noteIds: ["spec", "findings"] }, currentPolicy), /^Error: DENIED/);
+  assert.equal(f.calls.some((c) => c.method === "note.get" && (c.params as { noteId?: string }).noteId === "spec"), false);
+  const batch = await f.service.readNotes({ ...base, noteIds: ["note-untagged", "spec"] }, currentPolicy);
+  assert.deepEqual(batch.notes.map((note) => note.noteId), ["note-untagged", "spec"]);
+  assert.deepEqual(await f.service.readNotes({ ...base, noteIds: [] }, currentPolicy), { notes: [] });
+});
+
+test("read_notes rejects malformed selections before any backend access", async () => {
+  const f = await approvedNoteFixture();
+  for (const input of [
+    { noteIds: ["spec", "spec"] },
+    { noteIds: Array.from({ length: 65 }, (_, i) => `note-${i}`) },
+    { noteIds: ["spec\n"] },
+    { maxCharsPerNote: 6001 }, { maxCharsPerNote: 0 },
+    { totalMaxChars: 48001 }, { totalMaxChars: 1.5 },
+  ]) await assert.rejects(f.service.readNotes({ ...f.access, ...input }, currentPolicy), /^Error: BAD_INPUT/);
+  assert.deepEqual(f.calls, []);
+});
+
+test("read_notes withholds the whole batch on missing, archived or revoked authority", async () => {
+  const f = await approvedNoteFixture();
+  const ordinary = f.notesByWorkspace["ws-active"]!.find((n) => n.id === "note-untagged")!;
+  ordinary.isArchived = true;
+  await assert.rejects(f.service.readNotes(f.access, currentPolicy), /^Error: DENIED/);
+  ordinary.isArchived = false;
+  f.handoff.content = scopedHeader("spec,missing");
+  await assert.rejects(f.service.readNotes(f.access, currentPolicy), /^Error: DENIED/);
+  f.handoff.content = scopedHeader();
+  for (const revoke of ["grant", "status", "policy", "expiry"] as const) {
+    let current = true;
+    const client: IntentdClient = {
+      async call<T>(method: AllowedRpcMethod, params?: Record<string, unknown>): Promise<T> {
+        const result = await f.client.call<T>(method, params);
+        if (method === "note.get" && params?.noteId === ordinary.id) {
+          if (revoke === "grant") f.handoff.content = scopedHeader("spec");
+          if (revoke === "status") f.status("blocked");
+          if (revoke === "policy") current = false;
+          if (revoke === "expiry") f.expire();
+        }
+        return result;
+      },
+    };
+    const service = new HandoffBridgeService(client, f.config, f.now);
+    await assert.rejects(service.readNotes(f.access, () => {
+      if (!current) throw Error("CONFIG_RESTART_REQUIRED: private");
+    }), /^Error: DENIED/);
+    f.handoff.content = scopedHeader();
+    f.status("in_progress");
+  }
+});
+
+test("read_notes clips each row at a code point and accounts for escapes and upstream truncation", async () => {
+  const f = await approvedNoteFixture();
+  const notes = f.notesByWorkspace["ws-active"]!;
+  const spec = notes.find((n) => n.id === "spec")!;
+  const ordinary = notes.find((n) => n.id === "note-untagged")!;
+  const marker = randomUUID();
+  spec.content = "🙃Z\n" + claimMarker(marker) + formatReportAppend("Safe report.", 100, new Date(), marker);
+  const redacted = await f.service.readNotes({ ...f.access, noteIds: ["spec"] }, currentPolicy);
+  assert.ok(redacted.notes[0]!.content.includes("Safe report."));
+  assert.ok(!redacted.notes[0]!.content.includes(marker));
+  assert.doesNotMatch(redacted.notes[0]!.content, /intent-bridge-(claim|report-start)|[0-9a-f]{64}/);
+  ordinary.content = "x";
+  ordinary.contentTruncated = true;
+  const batch = await f.service.readNotes({ ...f.access, maxCharsPerNote: 2, totalMaxChars: 3 }, currentPolicy);
+  assert.deepEqual(batch, { notes: [
+    { noteId: "spec", content: "🙃", truncated: true },
+    { noteId: "note-untagged", content: "x", truncated: true },
+  ] });
+  spec.content = "short";
+  ordinary.content = '"\n🙃'.repeat(100);
+  const limit = 135;
+  const limited = new HandoffBridgeService(f.client, { ...f.config, maxOutputChars: limit });
+  const bounded = await limited.readNotes(f.access, currentPolicy);
+  assert.equal(bounded.notes.length, 2);
+  assert.ok(bounded.notes[1]!.content.length > 0 && bounded.notes[1]!.truncated);
+  assert.ok(JSON.stringify(bounded).length <= limit);
+  assert.doesNotMatch(bounded.notes[1]!.content, /[\uD800-\uDFFF]/u);
+  assert.ok(f.calls.some((c) => c.method === "note.get" && c.params?.noteId === "spec" &&
+    c.params?.maxContentBytes === 128 * 1024));
+});
+
+function unclaimedBatchFixture(read = "spec") {
+  const env = createMockEnv();
+  const note = env.notesByWorkspace["ws-active"]!.find((n) => n.id === "note-open-1")!;
+  note.content = scopedHeader(read);
+  const config = loadConfig({});
+  const service = new HandoffBridgeService(env.client, config);
+  return { ...env, note, config, service, noteId: String(note.id) };
+}
+
+test("claim_handoff keeps legacy output and supports compact and bundled receipts independently", async () => {
+  for (const includeBody of [undefined, false] as const) {
+    for (const includeApprovedReadNotes of [undefined, true] as const) {
+      const f = unclaimedBatchFixture();
+      const input = { noteId: f.noteId, ...(includeBody !== undefined && { includeBody }),
+        ...(includeApprovedReadNotes !== undefined && { includeApprovedReadNotes }) };
+      const claim = await f.service.claimHandoff(input, currentPolicy);
+      assert.ok(claim.claimed);
+      assert.equal(typeof claim.claimToken, "string");
+      assert.ok(Date.parse(claim.leaseExpiresAt));
+      if (includeBody === false) {
+        assert.deepEqual(claim.handoff, { noteId: f.noteId, workspaceId: "ws-active",
+          ownerAgentId: AGENT_1, targetFolder: "/repos/ws-active", status: "in_progress" });
+      } else {
+        assert.ok("content" in claim.handoff);
+        assert.equal(claim.handoff.content, scopedHeader("spec"));
+        assert.ok(claim.handoff.title.length);
+      }
+      if (includeApprovedReadNotes) {
+        assert.deepEqual(claim.notes, [{ noteId: "spec", content: "# Spec", truncated: false }]);
+      } else {
+        assert.equal("notes" in claim, false);
+        assert.equal(f.calls.some((c) => c.method === "note.get" && c.params?.noteId === "spec"), false);
+      }
+      assert.equal("bundleError" in claim, false);
+      const loser = await f.service.claimHandoff({ noteId: f.noteId, includeApprovedReadNotes: true,
+        includeBody: false }, currentPolicy);
+      assert.deepEqual(Object.keys(loser).sort(), ["claimed", "reason"]);
+      assert.equal(loser.claimed, false);
+    }
+  }
+});
+
+test("claim_handoff keeps a winning receipt after bundled read failure without returning partial text", async () => {
+  const f = unclaimedBatchFixture("spec,missing");
+  const claim = await f.service.claimHandoff({ noteId: f.noteId, includeApprovedReadNotes: true,
+    includeBody: false }, currentPolicy);
+  assert.ok(claim.claimed);
+  assert.equal("notes" in claim, false);
+  assert.equal(claim.bundleError, "The approved note bundle could not be read.");
+  assert.deepEqual(await f.service.readNotes({ handoffId: f.noteId, claimToken: claim.claimToken,
+    noteIds: ["spec"] }, currentPolicy), { notes: [{ noteId: "spec", content: "# Spec", truncated: false }] });
+});
+
+test("compact receipts still reject incomplete bodies and reserve bundle space before mutation", async () => {
+  const f = unclaimedBatchFixture();
+  const input = { noteId: f.noteId, includeBody: false, includeApprovedReadNotes: true } as const;
+  f.note.contentTruncated = true;
+  await assert.rejects(f.service.claimHandoff(input, currentPolicy), /truncated/);
+  f.note.contentTruncated = false;
+  const constrained = new HandoffBridgeService(f.client, { ...f.config, maxOutputChars: 300 });
+  await assert.rejects(constrained.claimHandoff(input, currentPolicy), /receipt must fit/);
+  assert.equal(f.calls.some((c) => c.method === "task.updateNoteStatus"), false);
+  assert.equal((f.note.metadata as { task: { status: string } }).task.status, "not_started");
+  const claim = await constrained.claimHandoff({ noteId: f.noteId, includeBody: false });
+  assert.ok(claim.claimed, "the same budget is enough without the bundle reserve");
+});
+
 test("approved reads and append are pinned to the handoff workspace, not another note with the same id", async () => {
   const f = await approvedNoteFixture();
   assert.deepEqual(await f.service.readNote({ ...f.access, noteId: "spec" }, currentPolicy),

@@ -144,6 +144,7 @@ test("MCP server exposes handoff tools and preserves the manual workflow over MC
       "post_report",
       "read_handoff",
       "read_note",
+      "read_notes",
       "resume_handoff",
       "set_status",
       "settle_handoff",
@@ -220,6 +221,7 @@ test("scoped note MCP tools require strict inputs and return bounded, redacted r
       const tools = (await client.listTools()).tools;
       for (const [name, required] of [
         ["read_note", ["claimToken", "handoffId", "noteId"]],
+        ["read_notes", ["claimToken", "handoffId"]],
         ["append_note", ["claimToken", "handoffId", "markdown", "noteId"]],
       ] as const) {
         const tool = tools.find((entry) => entry.name === name);
@@ -241,6 +243,13 @@ test("scoped note MCP tools require strict inputs and return bounded, redacted r
         markdown: "<!-- intent-bridge-claim: forged marker -->" }, "BAD_INPUT");
       assert.deepEqual(parseFirstText(await call("read_note", { ...base, noteId: "spec" })),
         { noteId: "spec", content: "Approved note.", truncated: false });
+      const batchTool = tools.find((entry) => entry.name === "read_notes");
+      assert.deepEqual(batchTool?.annotations,
+        { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
+      await expectError("read_notes", { ...base, noteIds: ["spec", "spec"] }, "BAD_INPUT");
+      await expectError("read_notes", { ...base, noteIds: ["spec", "findings"] }, "DENIED");
+      assert.deepEqual(parseFirstText(await call("read_notes", base)),
+        { notes: [{ noteId: "spec", content: "Approved note.", truncated: false }] });
       const append = { ...base, noteId: "findings", markdown: "Ready." };
       if (effect) await expectError("append_note", append, effect === "refused" ? "RPC_ERROR" : "APPEND_UNCERTAIN");
       else assert.deepEqual(parseFirstText(await call("append_note", append)), { noteId: "findings", appended: true });

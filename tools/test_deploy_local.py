@@ -657,9 +657,11 @@ reply(init, {{"protocolVersion": init["params"]["protocolVersion"],
               "serverInfo": {{"name": "intent-bridge", "version": "1"}}, "capabilities": {{"tools": {{}}}}}})
 assert "id" not in request("notifications/initialized")
 listed = request("tools/list")
-names = ["claim_handoff", "settle_handoff", "read_note", "append_note"]
+names = ["claim_handoff", "settle_handoff", "read_note", "read_notes", "append_note"]
 if fault == "missing":
     names.remove("append_note")
+if fault == "missing_batch":
+    names.remove("read_notes")
 reply(listed, {{"tools": [{{"name": name, "inputSchema": {{"type": "object"}}}} for name in names]}})
 assert sys.stdin.read() == ""
 if fault == "after_handshake_helper":
@@ -693,7 +695,8 @@ if fault == "after_handshake_helper":
         original_spawn = subprocess.Popen
         for fault, diagnostic in (("boot", "stdio bridge stopped"), ("timeout", "stdio probe timed out"),
                                   ("malformed", "invalid stdio JSON-RPC response"),
-                                  ("missing", "missing required v2 tools: append_note")):
+                                  ("missing", "missing required v2 tools: append_note"),
+                                  ("missing_batch", "missing required v2 tools: read_notes")):
             with self.subTest(fault=fault):
                 self.install_stdio_fixture(fault)
                 children = []

@@ -805,6 +805,7 @@ class TestPortableWorkflow(unittest.TestCase):
         self.output = self.repo / "out.json"
         self.output.write_bytes(b"prior output")
         self.suite = {
+            "schema_version": 1,
             "name": "fixture",
             "target_kind": "specialist",
             "skills": {"small_fix": {"files": ["current.md", "extra.md"],
@@ -821,6 +822,11 @@ class TestPortableWorkflow(unittest.TestCase):
 
     def write_suite(self):
         (self.repo / "suite.json").write_text(json.dumps(self.suite), encoding="utf-8")
+
+    def assert_suite_valid(self):
+        proc = run_cli("validate-suite", "--repo", str(self.repo), "--suite", str(self.repo / "suite.json"))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("SUITE VALID", proc.stdout)
 
     def run_workflow(self, backend):
         return workflow.run(self.config, backends={"fake": backend})
@@ -911,7 +917,7 @@ class TestPortableWorkflow(unittest.TestCase):
         self.assertIn("new body", response("worktree_full"))
         self.assertIn("private body", response("git_full"))
         self.assertNotIn("private body", response("git_skill_only"))
-        self.assertNotIn("private body", response("worktree_skill_only"))
+        self.assertEqual(response("worktree_skill_only"), response("worktree_full"))
 
     def add_routed_skill(self):
         entry = "skills/seat/SKILL.md"
@@ -936,6 +942,7 @@ class TestPortableWorkflow(unittest.TestCase):
         result = self.run_workflow(self.scripted)
         self.assertEqual(result["resolved_shas"], {commit: commit})
         experiment = result["experiment_b"]
+        self.assertEqual(experiment["arm_configs"], self.config["arms"])
         old = '=== FILE: old.md ===\n---\nroleReminder: "Old rules."\n---\nold body\n'
         current = '=== FILE: current.md ===\n---\nroleReminder: "New rules."\n---\nnew body\n'
         extra = "=== FILE: extra.md ===\n---\nroleReminder: 'Second role.'\n---\nprivate body\n"
@@ -957,8 +964,10 @@ class TestPortableWorkflow(unittest.TestCase):
             ("git_full", ["old.md", "extra.md"], old + "\n\n" + extra),
             ("git_skill_only", ["old.md"], old),
             ("git_reminder", ["old.md", "extra.md"], "Old rules.\n\nSecond role."),
-            ("worktree_full", ["current.md", "extra.md"], current + "\n\n" + extra),
-            ("worktree_skill_only", ["current.md"], current),
+            ("worktree_full", ["current.md", "extra.md"],
+             current + "\n\n" + extra),
+            ("worktree_skill_only", ["current.md", "extra.md"],
+             current + "\n\n" + extra),
             ("worktree_reminder", ["current.md", "extra.md"], "New rules.\n\nSecond role."),
         ):
             with self.subTest(mode=mode):
@@ -990,6 +999,95 @@ class TestPortableWorkflow(unittest.TestCase):
             self.run_workflow(spy)
         spy.assert_not_called()
         self.assertEqual(self.output.read_bytes(), b"prior output")
+
+    def test_missing_record_worktree_arms_keep_all_three_specialists(self):
+        modes = ("worktree_full", "worktree_skill_only", "worktree_reminder")
+        config = {**self.config, "repo": str(BENCHMARK_PY.parents[2]), "suite": str(SPECIALIST_SUITE),
+                  "skills": ["s19_missing_record"], "arms": [self.arm(mode) for mode in modes]}
+        scenario, = workflow.build_plan(config).scenarios
+        full, shell, reminder = scenario.prompt_inputs
+        profiles = ["specialists/spec-writer.md", "specialists/product-manager.md",
+                    "specialists/qa-reviewer.md"]
+        activated = ["skills/delivery-authority/SKILL.md", "skills/spec-workflow/SKILL.md",
+                     "skills/qa-verification-protocol/SKILL.md",
+                     "skills/first-principles-axiomatic-design/SKILL.md"]
+        self.assertEqual([arm["profile_paths"] for arm in (full, shell, reminder)], [profiles] * 3)
+        self.assertEqual([arm["activated_skill_files"] for arm in (full, shell, reminder)],
+                         [activated, [], []])
+        self.assertEqual(shell["always_loaded"], full["always_loaded"])
+        self.assertEqual(reminder["activated"], shell["activated"])
+        self.assertEqual(shell["activated"]["bytes"], 0)
+        full_prompt, shell_prompt, reminder_prompt = scenario.prompts
+        self.assertIn("<ROUTED_SKILLS>", full_prompt)
+        self.assertNotIn("<ROUTED_SKILLS>", shell_prompt)
+        self.assertNotIn("<ROUTED_SKILLS>", reminder_prompt)
+        self.assertIn("Named Lead only.", reminder_prompt)
+        self.assertIn("Notes and waves only.", reminder_prompt)
+        self.assertIn("Built effects and executed evidence only;", reminder_prompt)
+        self.assertNotIn("=== FILE:", reminder_prompt)
+
+    def test_worktree_skill_only_accepts_valid_root_level_profile(self):
+        self.profiles()
+        self.suite["skills"]["small_fix"]["files"] = ["current.md"]
+        self.write_suite()
+        self.assert_suite_valid()
+        self.config["arms"] = [self.arm("worktree_skill_only")]
+        scenario, = workflow.build_plan(self.config).scenarios
+        prompt, = scenario.prompts
+        self.assertEqual([line for line in prompt.splitlines() if line.startswith("=== FILE:")],
+                         ["=== FILE: current.md ==="])
+        self.assertIn("new body", prompt)
+
+    def test_worktree_skill_only_keeps_valid_mixed_roster_without_routed_skills(self):
+        profiles = ["profiles/lead.md", "specialists/reviewer.md"]
+        for rel in profiles:
+            path = self.repo / rel
+            path.parent.mkdir()
+            path.write_text(f"Role body for {rel}.", encoding="utf-8")
+        self.suite["skills"]["small_fix"] = {"files": profiles}
+        activated, _ = self.add_routed_skill()
+        self.assert_suite_valid()
+        self.config["arms"] = [self.arm("worktree_full"), self.arm("worktree_skill_only")]
+        scenario, = workflow.build_plan(self.config).scenarios
+        full, shell = scenario.prompt_inputs
+        self.assertEqual([full["profile_paths"], shell["profile_paths"]], [profiles, profiles])
+        self.assertEqual([full["activated_skill_files"], shell["activated_skill_files"]],
+                         [list(activated), []])
+        self.assertEqual(shell["always_loaded"], full["always_loaded"])
+        self.assertIn("<ROUTED_SKILLS>", scenario.prompts[0])
+        self.assertNotIn("<ROUTED_SKILLS>", scenario.prompts[1])
+
+    def test_specialist_worktree_skill_only_drops_non_shell_reference(self):
+        self.profiles()
+        references = ["references/extra.md", "profiles/references/extra.md"]
+        for rel in references:
+            path = self.repo / rel
+            path.parent.mkdir(parents=True)
+            path.write_text(f"Supplemental reference in {rel}.", encoding="utf-8")
+        self.suite["skills"]["small_fix"]["files"][1:1] = references
+        self.write_suite()
+        self.config["arms"] = [self.arm("worktree_full"), self.arm("worktree_skill_only")]
+        scenario, = workflow.build_plan(self.config).scenarios
+        full, shell = scenario.prompts
+        self.assertIn("=== FILE: references/extra.md ===", full)
+        self.assertIn("=== FILE: profiles/references/extra.md ===", full)
+        self.assertNotIn("Supplemental reference in", shell)
+        self.assertIn("new body", shell)
+        self.assertIn("private body", shell)
+
+    def test_visual_launch_worktree_skill_only_drops_reference(self):
+        suite = CAPABILITY_SUITE.with_name("platform-domain-skills.json")
+        repo = BENCHMARK_PY.parents[2]
+        config = {**self.config, "repo": str(repo), "suite": str(suite),
+                  "skills": ["gemini_visual_launch_window_task"],
+                  "arms": [self.arm("worktree_full"), self.arm("worktree_skill_only")]}
+        scenario, = workflow.build_plan(config).scenarios
+        full, skill = scenario.prompts
+        entry = "skills/gemini-visual-launch/SKILL.md"
+        reference = "skills/gemini-visual-launch/references/visual-launch.md"
+        self.assertIn(f"=== FILE: {entry} ===\n" + (repo / entry).read_text(encoding="utf-8"), skill)
+        self.assertIn(f"=== FILE: {reference} ===", full)
+        self.assertNotIn(f"=== FILE: {reference} ===", skill)
 
     def test_pinned_baseline_rejects_a_different_commit_before_any_calls(self):
         commit = self.profiles()

@@ -115,9 +115,14 @@ See `--help` and [workflow.json](workflow.json) for options.
 **Isolation and failure semantics.** The runner freezes prompts and resolves Git
 refs to commits before dispatch. Git source files come from the explicit repo
 and from `baseline_files` when present; worktree arms use `files`. Full arms
-use all files, skill-only arms use the first, and specialist reminder arms use
-only the ordered single-line `roleReminder` fields. Each attempt uses an empty
-working directory outside the repository. Graders receive anonymous answers and
+use all selected files; only `worktree_full` adds routed `activated_skill_files`.
+`worktree_skill_only` keeps declared specialist profiles in order except files
+under a `references/` directory; for skill suites it keeps only `SKILL.md`
+entries. `git_skill_only` keeps the first baseline file. Specialist reminder arms
+use only the ordered single-line `roleReminder` fields.
+
+Each attempt uses an empty working directory outside the repository. Graders
+receive anonymous answers and
 just the relevant rubric or gold definitions, not arm/model labels. A single
 worker cap covers all roles. Per-call wall deadlines include retries (at most
 two, for explicit transient statuses only). Invalid inputs exit 2; failed runs

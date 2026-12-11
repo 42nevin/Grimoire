@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import os
+import fcntl
 import io
 import json
 import runpy
@@ -15,7 +16,7 @@ import tempfile
 import unittest
 from contextlib import ExitStack, redirect_stderr, redirect_stdout
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 if __package__:
     from tools import deploy_local as deploy
@@ -509,6 +510,7 @@ class TestIntentBridge(unittest.TestCase):
         stack.enter_context(patch.object(deploy.subprocess, "run", side_effect=self.command))
         stack.enter_context(patch.object(deploy, "run_specialist_audit", return_value=None))
         stack.enter_context(patch.object(deploy, "run_repo_audits", return_value=(True, [])))
+        self.install_stdio_fixture()
 
     def write(self, path, data, mode=0o600):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -547,11 +549,283 @@ class TestIntentBridge(unittest.TestCase):
             status = deploy.main()
         return status, out.getvalue()
 
+    def install_stdio_fixture(self, fault=""):
+        server = self.write(self.root / "stdio fixture.py", f"""\
+import fcntl
+import json
+import os
+import signal
+import sys
+import time
+from pathlib import Path
+if sys.argv[1:] == ["--version"]:
+    print({f"v{self.node_version}"!r})
+    sys.exit(0)
+assert sys.argv[1:] == [{str(self.entry)!r}]
+assert os.environ["HOME"] == {str(Path.home())!r}
+assert "NODE_OPTIONS" not in os.environ
+assert "TIKTOKEN_CACHE_DIR" not in os.environ
+fault = {fault!r}
+if fault == "boot":
+    print("private child diagnostic", file=sys.stderr)
+    sys.exit(23)
+
+def request(method):
+    message = json.loads(sys.stdin.readline())
+    assert message["jsonrpc"] == "2.0" and message["method"] == method
+    return message
+
+def reply(message, result):
+    print(json.dumps({{"jsonrpc": "2.0", "id": message["id"], "result": result}}), flush=True)
+
+def start_helper(inherit_stdout):
+    read, write = os.pipe()
+    if os.fork() == 0:
+        os.close(read)
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        if not inherit_stdout:
+            with open(os.devnull, "wb") as sink:
+                os.dup2(sink.fileno(), 1)
+        with open({str(self.root / (fault + ".lock"))!r}, "wb") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            Path({str(self.root / (fault + ".pgid"))!r}).write_text(str(os.getpgrp()))
+            os.write(write, b"1")
+            os.close(write)
+            until = time.monotonic() + 15
+            while time.monotonic() < until and not Path({str(self.root / (fault + ".release"))!r}).exists():
+                time.sleep(0.01)
+        os._exit(0)
+    os.close(write)
+    assert os.read(read, 1) == b"1"
+    os.close(read)
+
+init = request("initialize")
+if fault == "boot_helper":
+    start_helper(inherit_stdout=True)
+    os._exit(23)
+if fault == "timeout":
+    time.sleep(30)
+if fault == "malformed":
+    print("{{!", flush=True)
+    sys.stdin.read()
+    sys.exit(2)
+reply(init, {{"protocolVersion": init["params"]["protocolVersion"],
+              "serverInfo": {{"name": "intent-bridge", "version": "1"}}, "capabilities": {{"tools": {{}}}}}})
+assert "id" not in request("notifications/initialized")
+listed = request("tools/list")
+names = ["claim_handoff", "settle_handoff", "read_note", "append_note"]
+if fault == "missing":
+    names.remove("append_note")
+reply(listed, {{"tools": [{{"name": name, "inputSchema": {{"type": "object"}}}} for name in names]}})
+assert sys.stdin.read() == ""
+if fault == "after_handshake_helper":
+    start_helper(inherit_stdout=False)
+""")
+        command = " ".join(map(shlex.quote, (sys.executable, "-I", "-S", "-B", str(server))))
+        self.write(self.node, f'#!/bin/sh\nexec {command} "$@"\n', 0o700)
+
+    def test_stdio_probe_closes_and_reaps_the_child_for_both_check_modes(self):
+        self.assertEqual(self.cli("deploy", "--intent-bridge", "--skip-ms-index")[0], 0)
+        original_spawn = subprocess.Popen
+        for flag in ("--intent-bridge-only", "--intent-bridge"):
+            with self.subTest(flag=flag):
+                children = []
+
+                def capture(*args, **kwargs):
+                    child = original_spawn(*args, **kwargs)
+                    children.append(child)
+                    return child
+
+                with patch.object(subprocess, "Popen", side_effect=capture):
+                    status, output = self.cli("check", flag)
+                self.assertEqual(status, 0, output)
+                self.assertIn("INTENT_BRIDGE: stdio v2 tools verified", output)
+                self.assertEqual(len(children), 1)
+                self.assertEqual(children[0].returncode, 0)
+                self.assertTrue(children[0].stdin.closed and children[0].stdout.closed)
+
+    def test_stdio_probe_fails_closed_and_reaps_the_child(self):
+        self.assertEqual(self.cli("deploy", "--intent-bridge", "--skip-ms-index")[0], 0)
+        original_spawn = subprocess.Popen
+        for fault, diagnostic in (("boot", "stdio bridge stopped"), ("timeout", "stdio probe timed out"),
+                                  ("malformed", "invalid stdio JSON-RPC response"),
+                                  ("missing", "missing required v2 tools: append_note")):
+            with self.subTest(fault=fault):
+                self.install_stdio_fixture(fault)
+                children = []
+
+                def capture(*args, **kwargs):
+                    child = original_spawn(*args, **kwargs)
+                    children.append(child)
+                    return child
+
+                with ExitStack() as stack:
+                    stack.enter_context(patch.object(subprocess, "Popen", side_effect=capture))
+                    if fault == "timeout":
+                        stack.enter_context(patch.object(deploy, "BRIDGE_PROBE_TIMEOUT_S", 0.5))
+                        stack.enter_context(patch.object(os, "killpg", side_effect=PermissionError("private")))
+                    status, output = self.cli("check", "--intent-bridge-only")
+                if fault == "timeout":
+                    self.assertIn("process-group signalling failed", output)
+                    self.assertEqual(children[0].returncode, -9)
+                self.assertEqual(status, 1, output)
+                self.assertIn(diagnostic, output)
+                self.assertNotIn("private child diagnostic", output)
+                self.assertNotIn("Intent Bridge stdio command:", output)
+                self.assertEqual(len(children), 1)
+                self.assertIsNotNone(children[0].returncode)
+                self.assertTrue(children[0].stdin.closed and children[0].stdout.closed)
+
+    def test_stdio_probe_tears_down_lingering_same_group_helpers_before_return(self):
+        self.assertEqual(self.cli("deploy", "--intent-bridge", "--skip-ms-index")[0], 0)
+        spawn = subprocess.Popen
+        for fault, expected in (("after_handshake_helper", 0), ("boot_helper", 1)):
+            with self.subTest(fault=fault):
+                release = self.root / (fault + ".release")
+                release.unlink(missing_ok=True)
+                self.install_stdio_fixture(fault)
+                children = []
+                group_calls = []
+                killpg = os.killpg
+
+                def capture(*args, **kwargs):
+                    child = spawn(*args, **kwargs)
+                    children.append(child)
+                    return child
+
+                def signal_group(pgid, sig):
+                    self.assertEqual(pgid, children[0].pid)
+                    self.assertIsNone(children[0].returncode, "group check after launcher reap")
+                    group_calls.append(sig)
+                    return killpg(pgid, sig)
+
+                try:
+                    with patch.object(subprocess, "Popen", side_effect=capture), \
+                            patch.object(os, "killpg", side_effect=signal_group), \
+                            patch.object(deploy, "BRIDGE_PROBE_TIMEOUT_S", 2):
+                        status, output = self.cli("check", "--intent-bridge-only")
+                    self.assertEqual(len(children), 1)
+                    self.assertIn(0, group_calls)
+                    self.assertIn(deploy.signal.SIGTERM, group_calls)
+                    self.assertIn(deploy.signal.SIGKILL, group_calls)
+                    self.assertEqual((self.root / (fault + ".pgid")).read_text(), str(children[0].pid))
+                    with (self.root / (fault + ".lock")).open("rb") as lock:
+                        # Only a dead fixture helper can release this lock before the release marker.
+                        try:
+                            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        except BlockingIOError:
+                            self.fail(f"helper lock busy at return (exit {status}): {output}")
+                    self.assertEqual(status, expected, output)
+                    self.assertEqual(children[0].returncode, 23 if expected else 0)
+                    if expected:
+                        self.assertIn("stdio probe timed out", output)
+                        self.assertNotIn("Intent Bridge stdio command:", output)
+                    else:
+                        self.assertIn("stdio v2 tools verified", output)
+                finally:
+                    release.touch()
+
+    def assert_darwin_enumerated_helper_is_pending(self):
+        leader, helper = 123, 124
+        groups = iter(((leader, helper), (leader, helper), (leader,), (leader,)))
+        lib = Mock(spec=["proc_listpgrppids"])
+
+        def list_group(pgid, members, size):
+            self.assertEqual(pgid, leader)
+            ids = next(groups)
+            for offset, pid in enumerate(ids):
+                members[offset] = pid
+            return len(ids)
+
+        lib.proc_listpgrppids.side_effect = list_group
+        with patch.object(deploy.ctypes, "CDLL", return_value=lib), \
+                patch.object(deploy, "darwin_bridge_launcher_exited", return_value=True) as exit_seen:
+            self.assertTrue(deploy.darwin_bridge_group_pending(leader))
+            self.assertTrue(deploy.darwin_bridge_group_pending(leader))
+            exit_seen.assert_not_called()
+            self.assertFalse(deploy.darwin_bridge_group_pending(leader))
+            exit_seen.assert_called_once_with(leader)
+
+    def test_stdio_probe_preserves_eof_when_group_signal_races_child_exit(self):
+        self.assert_darwin_enumerated_helper_is_pending()
+        self.assertEqual(self.cli("deploy", "--intent-bridge", "--skip-ms-index")[0], 0)
+        child = Mock(pid=123, stdin=io.BytesIO(), stdout=io.BytesIO())
+        child.wait.return_value = 23
+        reader = Mock()
+        with patch.object(subprocess, "Popen", return_value=child), \
+                patch.object(deploy.selectors, "DefaultSelector", return_value=reader), \
+                patch.object(deploy, "exchange_bridge_stdio", side_effect=deploy.BridgeError("stdio bridge stopped before replying")), \
+                patch.object(deploy, "bridge_group_has_live_members", side_effect=[True, False]), \
+                patch.object(os, "killpg", side_effect=PermissionError("private")) as signal_group, \
+                patch.object(os, "kill") as kill_child:
+            status, output = self.cli("check", "--intent-bridge-only")
+        self.assertEqual(status, 1, output)
+        self.assertIn("stdio bridge stopped before replying", output)
+        self.assertNotIn("could not be confirmed", output)
+        self.assertNotIn("Intent Bridge stdio command:", output)
+        signal_group.assert_called_once()
+        child.poll.assert_not_called()
+        kill_child.assert_not_called()
+        child.wait.assert_called_once_with(timeout=deploy.BRIDGE_PROBE_REAP_TIMEOUT_S)
+        self.assertTrue(child.stdin.closed and child.stdout.closed)
+        reader.close.assert_called_once()
+
+    def test_stdio_probe_scopes_setup_errors_and_closes_created_selector(self):
+        self.assertEqual(self.cli("deploy", "--intent-bridge", "--skip-ms-index")[0], 0)
+        for failure in ("selector", "spawn"):
+            with self.subTest(failure=failure):
+                reader = Mock()
+                with patch.object(deploy.selectors, "DefaultSelector", return_value=reader,
+                                  side_effect=OSError("private") if failure == "selector" else None), \
+                        patch.object(subprocess, "Popen", side_effect=OSError("private")) as spawn:
+                    status, output = self.cli("check", "--intent-bridge-only")
+                self.assertEqual(status, 1, output)
+                self.assertIn("stdio probe could not start", output)
+                self.assertNotIn("private", output)
+                self.assertNotIn("Intent Bridge stdio command:", output)
+                self.assertEqual(spawn.call_count, int(failure == "spawn"))
+                self.assertEqual(reader.close.call_count, int(failure == "spawn"))
+
+    def test_stdio_probe_reports_unconfirmed_reap_and_closes_other_streams(self):
+        for observation in (True, OSError("private inspection error")):
+            with self.subTest(observation=observation), \
+                    patch.object(deploy, "BRIDGE_PROBE_GROUP_TIMEOUT_S", 0), \
+                    patch.object(deploy, "bridge_group_has_live_members",
+                                 side_effect=observation if isinstance(observation, OSError) else None,
+                                 return_value=observation), \
+                    patch.object(os, "killpg") as signal_group:
+                self.assertEqual(deploy.stop_bridge_group(123, graceful=False),
+                                 ["stdio process-group shutdown could not be confirmed"])
+                self.assertEqual([call.args[1] for call in signal_group.call_args_list],
+                                 [deploy.signal.SIGTERM, deploy.signal.SIGKILL])
+
+        self.assertEqual(self.cli("deploy", "--intent-bridge", "--skip-ms-index")[0], 0)
+        stdin = Mock(closed=False)
+        stdin.close.side_effect = OSError("private")
+        child = Mock(pid=123, stdin=stdin, stdout=io.BytesIO())
+        child.poll.return_value = None
+        child.wait.side_effect = subprocess.TimeoutExpired("private", 1)
+        reader = Mock()
+        reader.close.side_effect = OSError("private")
+        with patch.object(subprocess, "Popen", return_value=child), \
+                patch.object(deploy.selectors, "DefaultSelector", return_value=reader), \
+                patch.object(deploy, "exchange_bridge_stdio", side_effect=deploy.BridgeError("first scoped error")), \
+                patch.object(deploy, "bridge_group_has_live_members", return_value=False):
+            status, output = self.cli("check", "--intent-bridge-only")
+        self.assertEqual(status, 1, output)
+        self.assertIn("first scoped error; stdio child reap could not be confirmed; "
+                      "stdio child input could not be closed; stdio selector could not be closed", output)
+        self.assertNotIn("private", output)
+        self.assertNotIn("Intent Bridge stdio command:", output)
+        child.wait.assert_called_once_with(timeout=deploy.BRIDGE_PROBE_REAP_TIMEOUT_S)
+        self.assertTrue(child.stdout.closed)
+        stdin.close.assert_called_once()
+        reader.close.assert_called_once()
+
     def test_bridge_only_works_from_foreign_cwd_without_site_packages_or_other_tools(self):
         self.platform = sys.platform
         self.assertEqual(self.cli("deploy", "--intent-bridge", "--skip-ms-index")[0], 0)
-        for tool, version in ((self.node, f"v{self.node_version}"), (self.npm, "10.9.0")):
-            self.write(tool, f'#!/bin/sh\n[ "$1" = "--version" ] || exit 99\nprintf "%s\\n" {version}\n', 0o700)
+        self.write(self.npm, '#!/bin/sh\n[ "$1" = "--version" ] || exit 99\nprintf "%s\\n" 10.9.0\n', 0o700)
         script = self.write(self.repo / "tools/deploy_local.py", DEPLOY_PY.read_bytes())
         self.assertFalse((self.repo / "skills").exists())
         self.assertFalse((self.repo / "specialists").exists())
@@ -610,7 +884,7 @@ class TestIntentBridge(unittest.TestCase):
                     status, output = self.cli("check", "--intent-bridge-only")
                     self.assertEqual(status, 1, output)
                     self.assertIn(diagnostic, output)
-                    self.assertNotIn("Gemini.app → Connectors", output)
+                    self.assertNotIn("Intent Bridge stdio command:", output)
                     self.assertEqual(self.calls, [])
                 finally:
                     restore()
@@ -631,7 +905,7 @@ class TestIntentBridge(unittest.TestCase):
         self.assertEqual(self.cli("deploy", "--intent-bridge")[0], 0)
         status, output = self.cli("check", "--intent-bridge")
         self.assertEqual(status, 0)
-        self.assertIn("Gemini.app", output)
+        self.assertIn("Intent Bridge stdio command:", output)
 
     def test_first_build_then_noop(self):
         self.assertEqual(self.cli("deploy", "--intent-bridge")[0], 0)
@@ -646,7 +920,7 @@ class TestIntentBridge(unittest.TestCase):
                 status, output = self.cli(command, "--intent-bridge", *flags)
                 self.assertEqual(status, 0, output)
                 self.assertEqual(output.splitlines().count(expected), 1)
-                self.assertIn("Gemini.app → Connectors → Local MCP → Command", output)
+                self.assertIn("Intent Bridge stdio command:", output)
                 self.assertNotIn("connector matches", output)
 
     def test_opt_in_root_comes_from_script_or_explicit_repo_not_caller(self):

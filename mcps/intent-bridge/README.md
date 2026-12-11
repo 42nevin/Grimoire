@@ -1,18 +1,12 @@
 # Intent handoffs for Gemini Task mode
 
-An Intent agent prepares a tagged task. Gemini does the work in its own connected folder, appends a report, and asks the Intent owner to review. The bridge is a local **stdio tool server**, not a model proxy or a folder-access service. It needs no API key. TypeScript and the official MCP SDK handle tool schemas, transport, and client interoperability without a separate web service.
+An Intent agent prepares a tagged task. Gemini does the work in its authorized connected folders, appends a report, and asks the Intent owner to review. The bridge is a local **stdio tool server**, not a model proxy or a folder-access service. It needs no API key. TypeScript and the official MCP SDK handle tool schemas, transport, and client interoperability without a separate web service.
 
 ## Build and register
 
-With Intent running and Node.js 20 or newer installed, run from the checkout root:
+For installation, from a stable Grimoire checkout with Node.js 20+ and npm, use `python3 tools/deploy_local.py deploy --intent-bridge` to prepare the sealed build. Configure the trusted MCP client's local stdio registration with the quoted executable and entrypoint printed under **Intent Bridge stdio command**. Use absolute paths; do not grant broader file access than that client needs.
 
-```sh
-cd mcps/intent-bridge
-npm ci && npm run build
-printf '"%s" "%s/dist/index.js"\n' "$(command -v node)" "$(pwd -P)"
-```
-
-In Gemini.app → Connectors → Local MCP, name the connector **intent-bridge**. Paste the entire printed line into **Command**. There is no separate argument field. Use absolute paths, not shell variables or tilde expansion. **Allow full file access** is a separate connector permission, broader than Connected Folders: leave it off if the local runner can already launch Node and access the daemon socket and private claim directory. Enable it only for a trusted local installation if those accesses require it. Point at a stable checkout; rebuild and restart the connector after updates.
+For launch preflight, use `python3 tools/deploy_local.py check --intent-bridge-only` from that checkout. It verifies the policy, executable and sealed build, then initializes the live stdio server and lists its v2 tools without invoking any tool, writing state or using a GUI. A passing check does not establish that any particular client is registered or that a handoff was delivered.
 
 All bridge routes use `~/.config/intent-bridge/config.json` (mode `0600`). For example:
 
@@ -40,11 +34,11 @@ Return an empty result for an empty input rather than throwing.
 - [ ] Run the parser tests and record the result.
 ```
 
-The target folder defaults to the Intent worktree (or repository folder for a plain-folder workspace). An optional `workspace_folder: /absolute/path/to/subfolder` line in the header can narrow the requested working directory; it does **not** grant filesystem access. Task metadata is authoritative for status; do not maintain a second status in the body. If no owner is supplied, a single task assignee can be the owner. Use trusted notes: editing the owner field changes who receives future notifications.
+The target folder defaults to the Intent worktree (or repository folder for a plain-folder workspace). An optional `workspace_folder: /absolute/path/to/subfolder` line in the header can narrow the requested working directory; it does **not** grant filesystem access. One handoff still binds one exact worktree for the claim and trigger. Additional authorized folder attachments do not change that binding or grant write authority. Task metadata is authoritative for status; do not maintain a second status in the body. If no owner is supplied, a single task assignee can be the owner. Use trusted notes: editing the owner field changes who receives future notifications.
 
 ## Run and review
 
-1. Connect the intended folder. **Before claiming, check tools on the route you will use.** On Magpie Hub, look for `intent-bridge__claim_handoff`, `intent-bridge__pause_handoff`, `intent-bridge__resume_handoff`, and `intent-bridge__settle_handoff`; on direct stdio use the unprefixed names. If a cached client lacks the new tools but advertises the original seven, stay on the legacy sequence on that route. Use direct stdio only if the Hub route is absent, and never switch routes to retry a write after a claim or an uncertain outcome.
+1. In Gemini's folder menu, select one or more already-approved entries as needed to cover every required worktree: exact paths first, otherwise the narrowest approved ancestors. Leave other approved checked rows intact and follow the [folder readback gates](../../skills/gemini-visual-launch/SKILL.md); do not add OS grants. **Before claiming, check tools on the route you will use.** On Magpie Hub, look for `intent-bridge__claim_handoff`, `intent-bridge__pause_handoff`, `intent-bridge__resume_handoff`, and `intent-bridge__settle_handoff`; on direct stdio use the unprefixed names. If a cached client lacks the new tools but advertises the original seven, stay on the legacy sequence on that route. Use direct stdio only if the Hub route is absent, and never switch routes to retry a write after a claim or an uncertain outcome.
 2. Claim a specific note with **claim_handoff**, or use **claim_next_handoff** with a workspace ID or absolute folder to take the oldest available task. **Stop if `claimed:false`.** Check the returned folder and owner before editing. If a prerequisite can be fixed in the same chat, **pause_handoff** then **resume_handoff** leaves Intent status unchanged and returns a fresh token. Do not try to reopen a blocked task through the bridge.
 3. Finish with **settle_handoff** (`noteId`, `claimToken`, `markdown`, `status: "complete" | "blocked"`, optional `message`). It appends first, then sets the task status, then optionally queues a review request. With legacy tools, pass the same note ID and winning token to **post_report → set_status → notify_agent**. Claimed `set_status` refuses to finish without a report unless explicitly passed `allowWithoutReport: true`. The compound tool never takes that option.
 4. For read-only inspection, **list_handoffs** defaults to `filter:"claimable"` (open/not_started). Use `in_progress` for running work, `open` for all nonterminal work including blocked, or `all` for history. Explicit `filter` overrides legacy `includeCompleted`. **read_handoff** does not claim and redacts old and new report markers.

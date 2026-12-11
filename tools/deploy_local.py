@@ -22,17 +22,21 @@ from __future__ import annotations
 
 import argparse
 import ast
+import ctypes
 import hashlib
 import json
 import os
 import platform
 from importlib.util import find_spec
 import re
+import selectors
 import shutil
+import signal
 import stat
 import subprocess
 import sys
 import tempfile
+import time
 from contextlib import contextmanager
 from uuid import uuid4
 from pathlib import Path
@@ -307,6 +311,12 @@ def require_or_sync_pi_extensions(repo: Path, configured_dir: str, *, sync: bool
 
 BRIDGE_NAME = "intent-bridge"
 BRIDGE_RECEIPT = ".deploy-receipt.json"
+BRIDGE_PROBE_TIMEOUT_S = 10
+BRIDGE_PROBE_REAP_TIMEOUT_S = 1
+BRIDGE_PROBE_GROUP_TIMEOUT_S = 1
+BRIDGE_PROBE_MAX_FRAME = 1024 * 1024
+BRIDGE_MCP_PROTOCOL = "2025-11-25"
+BRIDGE_V2_TOOLS = frozenset({"claim_handoff", "settle_handoff", "read_note", "append_note"})
 BRIDGE_MANIFESTS = ("package.json", "package-lock.json", "tsconfig.json")
 DEFAULT_INTENTD = "/Applications/Intent.app/Contents/Resources/intentd/intentd"
 IO_CHUNK_BYTES = 1024 * 1024
@@ -513,7 +523,7 @@ def bridge_toolchain(package: Path, node: str, npm: str, read_env: dict[str, str
             "platform": sys.platform, "machine": platform.machine()}
 
 
-def bridge_build_gate(package: Path, *, deploy: bool, dry: bool, read_env: dict[str, str]) -> str:
+def bridge_build_gate(package: Path, *, deploy: bool, dry: bool, read_env: dict[str, str]) -> tuple[str, str]:
     if package.resolve(strict=True) != package or not package.is_dir():
         raise BridgeError("expected a package directory inside this checkout")
     inputs = bridge_inputs(package)
@@ -524,7 +534,7 @@ def bridge_build_gate(package: Path, *, deploy: bool, dry: bool, read_env: dict[
     launch = connector_command(node, package / "dist/index.js")
     if dry:
         print("INTENT_BRIDGE: plan only — reuse verified build or run npm ci --include=dev and npm run build")
-        return launch
+        return node, launch
 
     receipt_path = package / "dist" / BRIDGE_RECEIPT
     toolchain = bridge_toolchain(package, node, npm, read_env)
@@ -537,7 +547,7 @@ def bridge_build_gate(package: Path, *, deploy: bool, dry: bool, read_env: dict[
         current = {**expected, **bridge_artifacts(package)}
         if saved == current:
             print("INTENT_BRIDGE: build verified (reused)")
-            return launch
+            return node, launch
     except (BridgeError, OSError, ValueError, RecursionError) as error:
         if not deploy:
             raise BridgeError("missing, damaged or stale build receipt, outputs or dependencies") from error
@@ -587,7 +597,242 @@ def bridge_build_gate(package: Path, *, deploy: bool, dry: bool, read_env: dict[
         finally:
             temporary.unlink(missing_ok=True)
     print("INTENT_BRIDGE: build verified (rebuilt)")
-    return launch
+    return node, launch
+
+
+def exchange_bridge_stdio(child: subprocess.Popen, reader: selectors.BaseSelector, deadline: float) -> None:
+    reader.register(child.stdout, selectors.EVENT_READ)
+    buffered = bytearray()
+
+    def read_chunk() -> bytes:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0 or not reader.select(remaining):
+            raise BridgeError("stdio probe timed out")
+        return os.read(child.stdout.fileno(), 65536)
+
+    def send(method: str, params: dict, request_id: int | None = None):
+        message = {"jsonrpc": "2.0", "method": method, "params": params}
+        if request_id is not None:
+            message["id"] = request_id
+        frame = (json.dumps(message) + "\n").encode("utf-8")
+        if child.stdin.write(frame) != len(frame):
+            raise BridgeError("incomplete stdio MCP request write")
+
+    def result(request_id: int) -> dict:
+        while b"\n" not in buffered:
+            chunk = read_chunk()
+            if not chunk:
+                raise BridgeError("stdio bridge stopped before replying")
+            buffered.extend(chunk)
+            if len(buffered) > BRIDGE_PROBE_MAX_FRAME:
+                raise BridgeError("stdio bridge returned an oversized frame")
+        end = buffered.index(b"\n")
+        message = json.loads(buffered[:end].decode("utf-8"),
+                             object_pairs_hook=unique_json_object, parse_constant=reject_json_constant)
+        del buffered[:end + 1]
+        if (not isinstance(message, dict) or message.keys() != {"jsonrpc", "id", "result"}
+                or message["jsonrpc"] != "2.0" or type(message["id"]) is not int
+                or message["id"] != request_id or not isinstance(message["result"], dict)):
+            raise BridgeError("invalid stdio JSON-RPC response")
+        return message["result"]
+
+    send("initialize", {"protocolVersion": BRIDGE_MCP_PROTOCOL, "capabilities": {},
+                        "clientInfo": {"name": "grimoire-bridge-check", "version": "1"}}, 1)
+    initialized = result(1)
+    info, capabilities = initialized.get("serverInfo"), initialized.get("capabilities")
+    if (initialized.get("protocolVersion") != BRIDGE_MCP_PROTOCOL or not isinstance(info, dict)
+            or info.get("name") != BRIDGE_NAME or not isinstance(info.get("version"), str)
+            or not info["version"] or not isinstance(capabilities, dict)
+            or not isinstance(capabilities.get("tools"), dict)):
+        raise BridgeError("invalid stdio MCP initialize response")
+    send("notifications/initialized", {})
+    send("tools/list", {}, 2)
+    tools = result(2).get("tools")
+    if not isinstance(tools, list):
+        raise BridgeError("invalid stdio MCP tools list")
+    names = set()
+    for tool in tools:
+        if not isinstance(tool, dict):
+            raise BridgeError("invalid stdio MCP tool")
+        name, schema = tool.get("name"), tool.get("inputSchema")
+        if (not isinstance(name, str) or not name or name in names
+                or not isinstance(schema, dict) or schema.get("type") != "object"):
+            raise BridgeError("invalid stdio MCP tool")
+        names.add(name)
+    missing = sorted(BRIDGE_V2_TOOLS - names)
+    if missing:
+        raise BridgeError("missing required v2 tools: " + ", ".join(missing))
+
+    try:
+        child.stdin.close()
+    except (OSError, ValueError) as error:
+        raise BridgeError("stdio probe could not close child input") from error
+    if buffered or read_chunk():
+        raise BridgeError("unexpected stdio output after tools/list")
+
+
+class DarwinWaitInfo(ctypes.Structure):
+    # Darwin siginfo_t from <sys/signal.h>. Use native pointer/long alignment.
+    _fields_ = [
+        ("signo", ctypes.c_int), ("error", ctypes.c_int), ("code", ctypes.c_int),
+        ("pid", ctypes.c_int), ("uid", ctypes.c_uint), ("status", ctypes.c_int),
+        ("address", ctypes.c_void_p), ("value", ctypes.c_void_p), ("band", ctypes.c_long),
+        ("reserved", ctypes.c_ulong * 7),
+    ]
+
+
+def darwin_bridge_launcher_exited(pid: int) -> bool:
+    # Stock macOS Python may not expose waitid. Unlike a late NOTE_EXIT
+    # subscription, WNOWAIT also observes an already-exited, unreaped child.
+    waitid = ctypes.CDLL(None, use_errno=True).waitid
+    waitid.argtypes = (ctypes.c_int, ctypes.c_uint, ctypes.POINTER(DarwinWaitInfo), ctypes.c_int)
+    info = DarwinWaitInfo()
+    flags = os.WEXITED | os.WNOWAIT | os.WNOHANG
+    if waitid(os.P_PID, pid, ctypes.byref(info), flags) != 0:
+        raise OSError(ctypes.get_errno(), "stdio launcher exit observation failed")
+    return info.pid == pid and info.signo == signal.SIGCHLD
+
+def darwin_bridge_group_pending(pgid: int) -> bool:
+    list_group = ctypes.CDLL(None, use_errno=True).proc_listpgrppids
+    list_group.argtypes = (ctypes.c_int, ctypes.c_void_p, ctypes.c_int)
+    members = (ctypes.c_int * 128)()
+
+    def has_helper() -> bool:
+        count = list_group(pgid, members, ctypes.sizeof(members))
+        if not 0 <= count < len(members):
+            raise BridgeError("stdio process-group membership could not be read")
+        # An enumerated helper is pending even if per-PID inspection already
+        # returns ESRCH: its file descriptors may still be open.
+        return any(pid != pgid for pid in members[:count])
+
+    # The final complete scan must follow evidence that the launcher exited.
+    return has_helper() or not darwin_bridge_launcher_exited(pgid) or has_helper()
+
+
+def bridge_group_has_live_members(pgid: int) -> bool:
+    try:
+        os.killpg(pgid, 0)
+    except (ProcessLookupError, PermissionError):
+        # Neither ESRCH nor EPERM proves a previously enumerated helper has
+        # released resources; verify exit and membership with the kernel.
+        pass
+
+    system = platform.system()
+    if system == "Darwin":
+        return darwin_bridge_group_pending(pgid)
+    if system == "Linux":
+        if os.waitid(os.P_PID, pgid, os.WEXITED | os.WNOWAIT | os.WNOHANG) is None:
+            return True
+        for proc in Path("/proc").iterdir():
+            if not proc.name.isdecimal() or proc.name == str(pgid):
+                continue
+            try:
+                fields = (proc / "stat").read_bytes().rsplit(b")", 1)[1].split()
+            except (FileNotFoundError, ProcessLookupError):
+                continue
+            if int(fields[2]) == pgid:
+                return True
+        return False
+    raise BridgeError("stdio process-group inspection is unavailable on this platform")
+
+def stop_bridge_group(pgid: int, *, graceful: bool) -> list[str]:
+    # Keep the launcher unreaped until all group operations finish. A zombie
+    # pins the original PGID even when a helper outlives the launcher.
+    deadline = time.monotonic() + BRIDGE_PROBE_GROUP_TIMEOUT_S
+
+    def quiescent(until: float) -> bool:
+        while True:
+            try:
+                if not bridge_group_has_live_members(pgid):
+                    return True
+            except (OSError, ValueError, IndexError, AttributeError, BridgeError):
+                return False
+            remaining = until - time.monotonic()
+            if remaining <= 0:
+                return False
+            time.sleep(min(0.01, remaining))
+
+    if quiescent(min(deadline, time.monotonic() + (0.15 if graceful else 0))):
+        return []
+    issues = []
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(pgid, sig)
+        except OSError:
+            # The group may have drained between inspection and signalling.
+            if quiescent(time.monotonic()):
+                return issues
+            if sig == signal.SIGKILL:
+                issues.append("stdio process-group signalling failed")
+                try:
+                    # Popen.kill() can reap via poll() before signalling.
+                    os.kill(pgid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass  # Reap and group checks below still require evidence.
+                except OSError:
+                    issues.append("stdio child stop could not be confirmed")
+        until = min(deadline, time.monotonic() + 0.20) if sig == signal.SIGTERM else deadline
+        if quiescent(until):
+            return issues
+    return [*issues, "stdio process-group shutdown could not be confirmed"]
+
+
+def cleanup_bridge_stdio(child: subprocess.Popen | None, reader: selectors.BaseSelector | None,
+                         *, handshake_passed: bool) -> list[str]:
+    issues = []
+    if child is not None:
+        issues.extend(stop_bridge_group(child.pid, graceful=handshake_passed))
+        try:
+            code = child.wait(timeout=BRIDGE_PROBE_REAP_TIMEOUT_S)
+            if handshake_passed and code != 0:
+                issues.append("stdio bridge did not exit cleanly")
+        except (OSError, ValueError, subprocess.SubprocessError):
+            issues.append("stdio child reap could not be confirmed")
+        for name, stream in (("input", child.stdin), ("output", child.stdout)):
+            if stream is not None and not stream.closed:
+                try:
+                    stream.close()
+                except (OSError, ValueError):
+                    issues.append(f"stdio child {name} could not be closed")
+    if reader is not None:
+        try:
+            reader.close()
+        except (OSError, ValueError):
+            issues.append("stdio selector could not be closed")
+    return issues
+
+def probe_bridge_stdio(node: str, package: Path, home: Path, read_env: dict[str, str]) -> None:
+    # The real home is needed to read the already-validated policy. Nothing
+    # beyond MCP discovery is sent, and ambient preload/credential vars stay out.
+    env = {**read_env, "HOME": str(home)}
+    env.pop("TIKTOKEN_CACHE_DIR", None)
+    deadline = time.monotonic() + BRIDGE_PROBE_TIMEOUT_S
+    child = reader = None
+    failure = None
+    try:
+        try:
+            reader = selectors.DefaultSelector()
+            child = subprocess.Popen([node, str(package / "dist/index.js")], cwd=package, env=env,
+                                     bufsize=0, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                     stderr=subprocess.DEVNULL, start_new_session=True)
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            raise BridgeError("stdio probe could not start") from error
+        exchange_bridge_stdio(child, reader, deadline)
+    except BridgeError as error:
+        failure = error
+    except (ValueError, RecursionError):
+        failure = BridgeError("invalid stdio JSON-RPC response")
+    except (OSError, subprocess.SubprocessError):
+        failure = BridgeError("stdio bridge stopped during handshake")
+    finally:
+        cleanup = cleanup_bridge_stdio(child, reader, handshake_passed=failure is None)
+
+    if failure is not None:
+        if cleanup:
+            raise BridgeError(f"{failure}; " + "; ".join(cleanup)) from failure
+        raise failure
+    if cleanup:
+        raise BridgeError("; ".join(cleanup))
 
 
 def connector_command(node: str, entry: Path) -> str:
@@ -603,13 +848,18 @@ def run_bridge_gates(repo: Path, read_env: dict[str, str], *, deploy: bool = Fal
                      dry: bool = False) -> list[str]:
     package = repo / "mcps" / BRIDGE_NAME
     try:
-        bridge_policy(Path.home())
-        launch = bridge_build_gate(package, deploy=deploy, dry=dry, read_env=read_env)
+        home = Path.home()
+        bridge_policy(home)
+        node, launch = bridge_build_gate(package, deploy=deploy, dry=dry, read_env=read_env)
+        if not deploy:
+            probe_bridge_stdio(node, package, home, read_env)
     except BridgeError as error:
         return [f"intent-bridge: {error}"]
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
         return ["intent-bridge: package inputs, toolchain or npm build could not be verified"]
-    print("Gemini.app → Connectors → Local MCP → Command (registration not verified):")
+    if not deploy:
+        print("INTENT_BRIDGE: stdio v2 tools verified: " + ", ".join(sorted(BRIDGE_V2_TOOLS)))
+    print("Intent Bridge stdio command:")
     print(launch)
     return []
 
@@ -844,7 +1094,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_pi_extensions_dir(pc)
     pc.add_argument("--intent-bridge", action="store_true", help="Also verify policy and the checkout's intent-bridge build.")
     pc.add_argument("--intent-bridge-only", action="store_true",
-                    help="Verify only read-only bridge readiness, without specialist, Pi or ms checks.")
+                    help="Verify policy, sealed build and live stdio without specialist, Pi or ms checks.")
     pc.add_argument("--require-pi-extensions", action="store_true", help="Fail if a repo-owned Pi extension is missing or drifted.")
     pc.set_defaults(func=cmd_check)
 

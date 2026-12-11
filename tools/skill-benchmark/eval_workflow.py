@@ -227,6 +227,24 @@ def file_paths(repo, values, label):
     return paths
 
 
+def worktree_entry_paths(paths, specialist, scenario):
+    entries = []
+    for rel in paths:
+        path = PurePosixPath(rel)
+        if specialist:
+            keep = "references" not in path.parts[:-1]
+        else:
+            parents = path.parts[2:-1] if path.parts[0] == "skills" else path.parts[:-1]
+            keep = (path.name == "SKILL.md"
+                    and not {"references", "assets", "scripts"}.intersection(parents))
+        if keep:
+            entries.append(rel)
+    if not entries:
+        expected = "non-reference role profiles" if specialist else "SKILL.md entries"
+        raise InputError(f"{scenario} worktree_skill_only: no {expected} in files")
+    return tuple(entries)
+
+
 def extract_role_reminder(text):
     # Single-line frontmatter scalar; never search the profile body.
     lines = text.splitlines()
@@ -430,7 +448,9 @@ def build_plan(config):
             for arm in arms:
                 sha = shas[arm.git_ref or baseline_ref] if arm.mode.startswith("git_") else None
                 profile_paths = () if arm.mode == "no_skill" else baseline_files if sha else files
-                if arm.mode.endswith("_skill_only"):
+                if arm.mode == "worktree_skill_only":
+                    profile_paths = worktree_entry_paths(profile_paths, specialist, key)
+                elif arm.mode == "git_skill_only":
                     profile_paths = profile_paths[:1]
                 bundle = load_skill_bundle(repo, arm.mode, profile_paths, sha, read_cache) if profile_paths else None
                 activation_paths = activated_files if arm.mode == "worktree_full" else ()
@@ -1000,7 +1020,10 @@ def build_parser():
     parser.add_argument("--shorthand-model", dest="shorthand_models", action="append", metavar="SPEC",
                         help="repeatable A model")
     parser.add_argument("--arm", dest="arms", action="append", metavar="OBJECT",
-                        help="repeatable JSON arm with name, mode, model and optional git_ref")
+                        help="repeatable JSON arm with name, mode, model and optional git_ref; "
+                             "worktree_skill_only keeps declared non-reference role profiles "
+                             "or SKILL.md entries without routed skills; "
+                             "git_skill_only keeps the first baseline file")
     parser.add_argument("--model-alias", dest="model_alias", action="append", metavar="LABEL=SPEC",
                         help="repeatable replacement alias mapping")
     return parser

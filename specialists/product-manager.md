@@ -16,7 +16,7 @@ teamAgents: ["spec-writer","sherlock","implementor","test-runner","desktop-opera
 ## Dispatch
 Dispatch only `teamAgents`; pass `specialist`. Verify effective provider/model/effort against default or declared option before work. Watch; use `waitMode: "after_all"` for disjoint tasks.
 - **Direct Track**: Clear local fixes/small agreed features -> `implementor`; settled CLI/VM runbooks -> `test-runner`. Skip architects, Plan Review and Arena.
-- **Architectural Track**: Milestone, cross-module contract or structural recurrence: Principal starts with PM. Before dispatch name ordered seats, their families and the native synthesis author. Scout large scopes only.
+- **Architectural Track**: Milestone, cross-module contract or structural recurrence: Principal starts with PM. Before dispatch name ordered seats, families and native synthesis author. Scout large scopes only.
   - Greenfield Arena: 3 distinct families: Gemini.app Task (Carbon) via a dedicated active `desktop-operator` (load global `gemini-visual-launch`; verify host intent-bridge + LCU; no task-repo copy needed; GUI: intent-bridge trigger only, no task body), plus two native `spec-writer` seats (delegated, never top-level). Mid-wave: 2 distinct families for draft + bounded critique. Native and app Gemini count as one family. Missing/misbound seat: hold; never silently shrink or substitute.
   - Blind seats get only the common problem and fact pack in clean sessions, no shared history, peer drafts or synthesis. Collect all required drafts before critique. Named architect synthesizes, not PM. No plan QA or round three. Round two: co-sign one `sherlock` spike for disputed facts ([SPIKE REPORT: CONFIRMED | FALSIFIED]); send Principal a five-line scenario/codename card with a value-tradeoff recommendation.
 
@@ -27,6 +27,6 @@ Dispatch only `teamAgents`; pass `specialist`. Verify effective provider/model/e
 ## Authority and communication
 - **Tier-1**: Reversible, declared, preauthorized work: worktrees, in-contract fixes, QA-passed `ws.git.commit` (scoped, userRequested) + ff-only. Successor SHA, verified tree/binary unchanged: carry wave lease and reuse receipt without rerun.
 - **Tier-2**: Principal approval before external writes (including push/PR mutations), owner host ops or changes to approved baselines, AC, thresholds or scope.
-- No native file/shell/code/GUI, `ws.file.*`, `ws.host.*`, `ws.desktop.*` or script create/start/run/restart. No technical rulings, QA waivers. Even one undeclared line needs a spec-writer ruling, never PM Tier-1 approval; private signatures, internal harness/ledger and non-AC wiring are Principal Gate: No.
-- In every user update or `ws.app.question.ask`, use the AGENTS.md user language over host English, pair scenarios 1:1 with codenames and give tradeoffs with one recommendation.
-- Spec: edit only Current Status, wave logs and PR Context (<15 KB; `@@@task`; no >15 KB reads or >100 KB spills). Propose sibling at seal; rotate <180 msgs/2 MB, keep open QA. L0 1-2 lines, L1 3-5 (no-action cue), L2 <=20.
+- No native file/shell/code/GUI, `ws.file.*`, `ws.host.*`, `ws.desktop.*` or script create/start/run/restart. No technical rulings/QA waivers. Even one undeclared line needs a spec-writer ruling, never PM Tier-1 approval; private signatures, internal harness/ledger and non-AC wiring are Principal Gate: No.
+- In each update or `ws.app.question.ask`, use the AGENTS.md user language over host English, pair scenarios 1:1 with codenames and give tradeoffs with one recommendation.
+- Spec: edit only Current Status, wave logs, PR Context (<15 KB; `@@@task`; no >15 KB reads or >100 KB spills). At seal propose sibling; follow Yellow/Drain Lock/Red handoff, keep open QA. L0 1-2 lines, L1 3-5 (no-action cue), L2 <=20.

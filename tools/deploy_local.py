@@ -8,12 +8,12 @@ Keeps a local Grimoire checkout (typically `main`) as the Single Source of Truth
     duplicate Grimoire copies in sibling `ms` global skill paths.
   - Syncs `<repo>/specialists/*.md` <-> `~/.intent/specialists/` (with drift checks
     and pull-back support).
-  - Reports optional Pi extensions and installed drift without syncing or installing them.
+  - Compares Pi extensions by default; audited installation and strict checks are opt-in.
   - Refreshes the local `ms` index via `ms index --force`.
 
 Usage:
-  python3 tools/deploy_local.py deploy [--dry-run] [--dedup-stale] [--prune] [--intent-bridge]
-  python3 tools/deploy_local.py check [--intent-bridge]
+  python3 tools/deploy_local.py deploy [--dry-run] [--dedup-stale] [--prune] [--intent-bridge] [--sync-pi-extensions]
+  python3 tools/deploy_local.py check [--intent-bridge] [--require-pi-extensions]
   python3 tools/deploy_local.py pull-specialists [--dry-run]
 """
 
@@ -33,6 +33,7 @@ import subprocess
 import sys
 import tempfile
 from contextlib import contextmanager
+from uuid import uuid4
 from pathlib import Path
 
 
@@ -216,6 +217,91 @@ def report_pi_extensions(repo: Path, configured_dir: str) -> list[str]:
     for name in uninstalled:
         print(f"  Pi extensions: NOT INSTALLED (optional): {name}")
     return drift
+
+
+@contextmanager
+def pi_target_directory(path: Path, *, create: bool):
+    """Walk by directory descriptors; no configured component may redirect writes."""
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    fd = os.open(path.anchor, flags)
+    try:
+        for component in path.parts[1:]:
+            try:
+                child = os.open(component, flags, dir_fd=fd)
+            except FileNotFoundError:
+                if not create:
+                    yield None
+                    return
+                os.mkdir(component, dir_fd=fd)
+                child = os.open(component, flags, dir_fd=fd)
+            os.close(fd)
+            fd = child
+        yield fd
+    finally:
+        os.close(fd)
+
+
+def pi_target_bytes(fd: int | None, name: str) -> bytes | None:
+    if fd is None:
+        return None
+    try:
+        target = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
+    except FileNotFoundError:
+        return None
+    with os.fdopen(target, "rb") as installed:
+        if not stat.S_ISREG(os.fstat(installed.fileno()).st_mode):
+            raise ValueError(f"{name}: expected a regular file")
+        return installed.read()
+
+
+def replace_pi_extension(fd: int, name: str, data: bytes) -> None:
+    scratch = f".pi-sync-{uuid4().hex}"
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+    dest = os.open(scratch, flags, 0o644, dir_fd=fd)
+    published = False
+    try:
+        with os.fdopen(dest, "wb") as f:
+            f.write(data)
+        os.replace(scratch, name, src_dir_fd=fd, dst_dir_fd=fd)
+        published = True
+    finally:
+        if not published:
+            os.unlink(scratch, dir_fd=fd)
+
+
+def require_or_sync_pi_extensions(repo: Path, configured_dir: str, *, sync: bool = False,
+                                  dry: bool = False) -> list[str]:
+    path = Path(os.path.abspath(Path(configured_dir).expanduser()))
+    sources = sorted((repo / "pi-extensions").glob("*.ts"))
+    if not sources:
+        return ["Pi extensions: no repo-owned .ts sources found"]
+    if not all(hasattr(os, flag) for flag in ("O_NOFOLLOW", "O_DIRECTORY", "O_NONBLOCK")):
+        return ["Pi extensions: safe no-follow directory access is unavailable"]
+    try:
+        source_bytes = {}
+        for source in sources:
+            with open_regular(source) as regular:
+                source_bytes[source.name] = regular.read()
+        with pi_target_directory(path, create=sync and not dry) as fd:
+            changes = []
+            for name, data in source_bytes.items():
+                installed = pi_target_bytes(fd, name)
+                if installed != data:
+                    changes.append((name, data, installed is None))
+            if not sync:
+                return [f"Pi extensions: {'MISSING' if missing else 'DRIFTED'}: {path / name}"
+                        for name, _, missing in changes]
+            for name, data, missing in changes:
+                action = "CREATE" if missing else "UPDATE"
+                print(f"  [{action}{'/DRY' if dry else ''}] {path / name}")
+                if not dry:
+                    assert fd is not None
+                    replace_pi_extension(fd, name, data)
+            print(f"Pi extensions sync: {'planned' if dry else 'written'}={len(changes)}, "
+                  f"unchanged={len(sources) - len(changes)}")
+            return []
+    except (OSError, ValueError, BridgeError) as error:
+        return [f"Pi extensions: cannot safely access {path}: {error}"]
 
 
 BRIDGE_NAME = "intent-bridge"
@@ -553,7 +639,10 @@ def cmd_check(args: argparse.Namespace) -> int:
     print(f"Repo:            {repo}")
     print(f"Specialists dir: {target_dir} (synced={len(diff['unchanged'])}, missing={len(diff['missing'])}, drifted={len(diff['modified'])}, extra={len(diff['extra'])})")
     print(f"Specialist audit (budgets, hygiene, Pi guard sentinel parity): {'FAIL' if specialist_error else 'PASS'}")
-    issues.extend(report_pi_extensions(repo, args.pi_extensions_dir))
+    if args.require_pi_extensions:
+        issues.extend(require_or_sync_pi_extensions(repo, args.pi_extensions_dir))
+    else:
+        issues.extend(report_pi_extensions(repo, args.pi_extensions_dir))
     print(f"ms config:       {ms_cfg} (global_paths={len(ms_globals)})")
     if audit_env is not None:
         issues.extend(run_bridge_gates(repo, audit_env))
@@ -567,6 +656,9 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def cmd_deploy(args: argparse.Namespace) -> int:
+    if args.sync_pi_extensions and args.skip_audit:
+        print("Pi extensions: --sync-pi-extensions requires audits; remove --skip-audit.")
+        return 1
     repo = discover_repo_root(args.repo, allow_cwd=not args.intent_bridge)
     target_dir = Path(args.specialists_dir).expanduser().resolve()
     ms_cfg = Path(args.ms_config).expanduser().resolve()
@@ -590,7 +682,13 @@ def cmd_deploy(args: argparse.Namespace) -> int:
                 print(f"  - {issue}")
             return 1
 
-    if dry:
+    if args.sync_pi_extensions:
+        issues = require_or_sync_pi_extensions(repo, args.pi_extensions_dir, sync=True, dry=dry)
+        if issues:
+            for issue in issues:
+                print(f"  - {issue}")
+            return 1
+    elif dry:
         for issue in report_pi_extensions(repo, args.pi_extensions_dir):
             print(f"WARNING: {issue}")
 
@@ -704,13 +802,14 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument(
             "--pi-extensions-dir",
             default=str(Path.home() / ".pi" / "agent" / "extensions"),
-            help="Compare installed Pi extensions here (default: ~/.pi/agent/extensions); never write there.",
+            help="Pi extensions directory (default: ~/.pi/agent/extensions); writes require opt-in.",
         )
 
     pd = sub.add_parser("deploy", help="Run audits, sync specialists, optionally deduplicate stale copies, and refresh ms index.")
     add_common(pd)
     add_pi_extensions_dir(pd)
     pd.add_argument("--skip-audit", action="store_true", help="Skip offline benchmark/specialists audit gate.")
+    pd.add_argument("--sync-pi-extensions", action="store_true", help="Install repo-owned .ts extensions after audits.")
     pd.add_argument("--prune", action="store_true", help="Remove extra .md files in target specialists dir not in repo.")
     pd.add_argument("--dedup-stale", action="store_true", help="Remove stale duplicate Grimoire skill dirs in sibling ms global paths.")
     pd.add_argument("--skip-ms-index", action="store_true", help="Skip running `ms index --force`.")
@@ -722,6 +821,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_common(pc)
     add_pi_extensions_dir(pc)
     pc.add_argument("--intent-bridge", action="store_true", help="Verify policy and the checkout's intent-bridge build.")
+    pc.add_argument("--require-pi-extensions", action="store_true", help="Fail if a repo-owned Pi extension is missing or drifted.")
     pc.set_defaults(func=cmd_check)
 
     pp = sub.add_parser("pull-specialists", help="Pull edited specialists from ~/.intent/specialists back into repo and audit.")

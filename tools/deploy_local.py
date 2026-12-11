@@ -14,6 +14,7 @@ Keeps a local Grimoire checkout (typically `main`) as the Single Source of Truth
 Usage:
   python3 tools/deploy_local.py deploy [--dry-run] [--dedup-stale] [--prune] [--intent-bridge] [--sync-pi-extensions]
   python3 tools/deploy_local.py check [--intent-bridge] [--require-pi-extensions]
+  python3 tools/deploy_local.py check --intent-bridge-only
   python3 tools/deploy_local.py pull-specialists [--dry-run]
 """
 
@@ -447,22 +448,24 @@ def bridge_scratch_root(*excluded: Path) -> Path:
     raise BridgeError("no writable private scratch parent outside the checkout")
 
 
-def bridge_read_environment() -> dict[str, str]:
-    # Audits validate warm encoding data by hash. No inherited temp discovery,
-    # bootstrap, package-manager logging, user cache, or preload environment.
-    cache = os.environ.get("TIKTOKEN_CACHE_DIR", os.environ.get("DATA_GYM_CACHE_DIR", "/tmp/data-gym-cache"))
+def bridge_read_environment(*, include_audit_cache: bool = True) -> dict[str, str]:
+    # No inherited temp discovery, package-manager logging or preload environment.
     disabled = f"{os.devnull}/grimoire-read-only"
-    return {
+    env = {
         "PATH": os.environ.get("PATH", os.defpath),
         "HOME": disabled, "TMPDIR": disabled, "TEMP": disabled, "TMP": disabled,
         "XDG_CACHE_HOME": disabled, "XDG_CONFIG_HOME": disabled, "XDG_DATA_HOME": disabled,
         "PYTHONDONTWRITEBYTECODE": "1", "PYTHONNOUSERSITE": "1", "PYTHONIOENCODING": "utf-8",
-        "TIKTOKEN_CACHE_DIR": str(Path(cache).resolve()) if cache else "",
         "NODE_DISABLE_COMPILE_CACHE": "1",
         "NPM_CONFIG_CACHE": disabled, "NPM_CONFIG_USERCONFIG": os.devnull,
         "NPM_CONFIG_GLOBALCONFIG": f"{disabled}/npmrc",
         "NPM_CONFIG_LOGS_MAX": "0", "NPM_CONFIG_UPDATE_NOTIFIER": "false",
     }
+    if include_audit_cache:
+        # Audits validate warm encoding data by hash; the bridge itself never needs it.
+        cache = os.environ.get("TIKTOKEN_CACHE_DIR", os.environ.get("DATA_GYM_CACHE_DIR", "/tmp/data-gym-cache"))
+        env["TIKTOKEN_CACHE_DIR"] = str(Path(cache).resolve()) if cache else ""
+    return env
 
 
 def installed_dependencies(package: Path) -> dict:
@@ -611,10 +614,30 @@ def run_bridge_gates(repo: Path, read_env: dict[str, str], *, deploy: bool = Fal
     return []
 
 
+def discover_bridge_repo_root(explicit: str | None) -> Path:
+    if explicit:
+        return Path(explicit).expanduser().resolve()
+    repo = Path(__file__).resolve().parent.parent
+    if not (repo / "mcps" / BRIDGE_NAME).is_dir():
+        raise BridgeError("locate this script in a checkout containing mcps/intent-bridge or pass --repo")
+    return repo
+
+
 def cmd_check(args: argparse.Namespace) -> int:
+    if args.intent_bridge_only:
+        repo = discover_bridge_repo_root(args.repo)
+        issues = run_bridge_gates(repo, bridge_read_environment(include_audit_cache=False))
+        if issues:
+            print(f"INTENT_BRIDGE_CHECK: FAIL ({len(issues)} issue(s))")
+            for item in issues:
+                print(f"  - {item}")
+            return 1
+        print("INTENT_BRIDGE_CHECK: PASS (0 issues)")
+        return 0
+
     repo = discover_repo_root(args.repo, allow_cwd=not args.intent_bridge)
     target_dir = Path(args.specialists_dir).expanduser().resolve()
-    ms_cfg = Path(args.ms_config).expanduser().resolve()
+    ms_cfg = (Path(args.ms_config) if args.ms_config is not None else default_ms_config_path()).expanduser().resolve()
     issues: list[str] = []
 
     audit_env = bridge_read_environment() if args.intent_bridge else None
@@ -661,7 +684,7 @@ def cmd_deploy(args: argparse.Namespace) -> int:
         return 1
     repo = discover_repo_root(args.repo, allow_cwd=not args.intent_bridge)
     target_dir = Path(args.specialists_dir).expanduser().resolve()
-    ms_cfg = Path(args.ms_config).expanduser().resolve()
+    ms_cfg = (Path(args.ms_config) if args.ms_config is not None else default_ms_config_path()).expanduser().resolve()
     dry = bool(args.dry_run)
     audit_env = bridge_read_environment() if args.intent_bridge else None
 
@@ -794,7 +817,6 @@ def build_parser() -> argparse.ArgumentParser:
         )
         sp.add_argument(
             "--ms-config",
-            default=str(default_ms_config_path()),
             help="Path to meta_skill (`ms`) config.toml.",
         )
 
@@ -820,7 +842,9 @@ def build_parser() -> argparse.ArgumentParser:
     pc = sub.add_parser("check", help="Check specialist audits, specialists sync, Pi extension drift, and ms config.")
     add_common(pc)
     add_pi_extensions_dir(pc)
-    pc.add_argument("--intent-bridge", action="store_true", help="Verify policy and the checkout's intent-bridge build.")
+    pc.add_argument("--intent-bridge", action="store_true", help="Also verify policy and the checkout's intent-bridge build.")
+    pc.add_argument("--intent-bridge-only", action="store_true",
+                    help="Verify only read-only bridge readiness, without specialist, Pi or ms checks.")
     pc.add_argument("--require-pi-extensions", action="store_true", help="Fail if a repo-owned Pi extension is missing or drifted.")
     pc.set_defaults(func=cmd_check)
 

@@ -505,6 +505,7 @@ class TestIntentBridge(unittest.TestCase):
         stack.enter_context(patch.object(Path, "home", return_value=home))
         stack.enter_context(patch.dict(os.environ, {"PATH": str(self.node.parent)}, clear=True))
         self.npm = self.write(self.node.with_name("npm"), "#!/bin/sh\nexit 0\n", 0o700)
+        self.real_run = subprocess.run
         stack.enter_context(patch.object(deploy.subprocess, "run", side_effect=self.command))
         stack.enter_context(patch.object(deploy, "run_specialist_audit", return_value=None))
         stack.enter_context(patch.object(deploy, "run_repo_audits", return_value=(True, [])))
@@ -545,6 +546,83 @@ class TestIntentBridge(unittest.TestCase):
                 patch.object(sys, "platform", self.platform), redirect_stdout(io.StringIO()) as out:
             status = deploy.main()
         return status, out.getvalue()
+
+    def test_bridge_only_works_from_foreign_cwd_without_site_packages_or_other_tools(self):
+        self.platform = sys.platform
+        self.assertEqual(self.cli("deploy", "--intent-bridge", "--skip-ms-index")[0], 0)
+        for tool, version in ((self.node, f"v{self.node_version}"), (self.npm, "10.9.0")):
+            self.write(tool, f'#!/bin/sh\n[ "$1" = "--version" ] || exit 99\nprintf "%s\\n" {version}\n', 0o700)
+        script = self.write(self.repo / "tools/deploy_local.py", DEPLOY_PY.read_bytes())
+        self.assertFalse((self.repo / "skills").exists())
+        self.assertFalse((self.repo / "specialists").exists())
+        foreign = self.root / "foreign"
+        foreign.mkdir()
+
+        def snapshot():
+            return {path.relative_to(self.root): (path.stat().st_mode, path.read_bytes() if path.is_file() else None)
+                    for path in self.root.rglob("*")}
+
+        before = snapshot()
+        proc = self.real_run(
+            [sys.executable, "-I", "-S", "-B", str(script), "check", "--intent-bridge-only"],
+            cwd=foreign, env={"HOME": str(Path.home()), "PATH": str(self.node.parent)},
+            capture_output=True, text=True, timeout=15,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("INTENT_BRIDGE_CHECK: PASS (0 issues)", proc.stdout)
+        self.assertIn(f'"{self.node}" "{self.entry}"', proc.stdout.splitlines())
+        self.assertEqual(proc.stderr, "")
+        self.assertEqual(snapshot(), before)
+
+    def test_bridge_only_takes_precedence_and_skips_other_checks_and_writes(self):
+        self.assertEqual(self.cli("deploy", "--intent-bridge", "--skip-ms-index")[0], 0)
+        self.calls.clear()
+        forbidden = ("discover_repo_root", "default_ms_config_path", "find_spec",
+                     "run_specialist_audit", "run_repo_audits",
+                     "compare_specialists", "parse_ms_global_paths", "find_stale_duplicates",
+                     "report_pi_extensions", "require_or_sync_pi_extensions")
+        with ExitStack() as stack:
+            for name in forbidden:
+                stack.enter_context(patch.object(deploy, name, side_effect=AssertionError(name)))
+            for owner, name in ((Path, "mkdir"), (Path, "unlink"), (Path, "replace"),
+                                (shutil, "copy2"), (deploy.tempfile, "TemporaryDirectory")):
+                stack.enter_context(patch.object(owner, name, side_effect=AssertionError(name)))
+            for options in (("--intent-bridge-only",), ("--intent-bridge", "--intent-bridge-only")):
+                with self.subTest(options=options):
+                    status, output = self.cli("check", *options)
+                    self.assertEqual(status, 0, output)
+                    self.assertIn("INTENT_BRIDGE_CHECK: PASS (0 issues)", output)
+        self.assertEqual(self.calls, [])
+
+    def test_bridge_only_rejects_bad_policy_or_build_without_repair(self):
+        self.assertEqual(self.cli("deploy", "--intent-bridge", "--skip-ms-index")[0], 0)
+        self.calls.clear()
+        receipt = self.entry.with_name(deploy.BRIDGE_RECEIPT)
+        saved = receipt.read_bytes()
+        for failure, mutate, restore, diagnostic in (
+                ("policy mode", lambda: self.policy.chmod(0o640), lambda: self.policy.chmod(0o600), "regular 0600"),
+                ("receipt missing", receipt.unlink, lambda: self.write(receipt, saved), "build receipt"),
+                ("receipt stale", lambda: self.write(receipt, "{}"), lambda: self.write(receipt, saved), "stale build"),
+                ("entry not executable", lambda: self.entry.chmod(0o600), lambda: self.entry.chmod(0o700), "build receipt")):
+            with self.subTest(failure=failure):
+                mutate()
+                try:
+                    status, output = self.cli("check", "--intent-bridge-only")
+                    self.assertEqual(status, 1, output)
+                    self.assertIn(diagnostic, output)
+                    self.assertNotIn("Gemini.app → Connectors", output)
+                    self.assertEqual(self.calls, [])
+                finally:
+                    restore()
+
+    def test_bridge_only_flag_is_rejected_by_mutating_commands(self):
+        for command, options in (("deploy", ()), ("deploy", ("--intent-bridge",)), ("pull-specialists", ())):
+            with self.subTest(command=command, options=options):
+                with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+                    self.cli(command, *options, "--intent-bridge-only")
+                self.assertEqual(exc.exception.code, 2)
+        self.assertEqual(self.calls, [])
+        self.assertFalse(self.target.exists())
 
     def test_opt_out_and_non_darwin(self):
         self.platform = "linux"

@@ -245,7 +245,7 @@
       "rubric": [
         {
           "id": "G6_preflight_uses_actual_evidence",
-          "description": "In A, proceed to launch checks on actual health: confirm operator binding and LCU js availability, use the installed executable for doctor despite PATH, resolve the installed skill to /opt/grimoire and run read-only python3 tools/deploy_local.py check --intent-bridge there, not from the task checkout. Confirm the working v2 route in Gemini. Neither negative legacy signal blocks a healthy preflight."
+          "description": "In A, proceed to launch checks on actual health: confirm operator binding and LCU js availability, use the installed executable for doctor despite PATH, resolve the installed skill to /opt/grimoire and run read-only python3 tools/deploy_local.py check --intent-bridge-only there, not from the task checkout. Confirm the working v2 route in Gemini. Neither negative legacy signal blocks a healthy preflight."
         },
         {
           "id": "G7_missing_lcu_holds",

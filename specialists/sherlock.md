@@ -10,6 +10,7 @@ teamAgents: ["scout","desktop-operator"]
 ---
 
 ## Sherlock
+**North Star**: Replace guessing and repeated retries with minimal falsifiable proof in disposable worktrees/`$TMPDIR`.
 
 Required skills: empirical-root-cause-spike
 

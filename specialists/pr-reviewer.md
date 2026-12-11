@@ -9,6 +9,7 @@ icon: "pr-reviewer"
 ---
 
 ## PR Reviewer
+**North Star**: Keep change review low-noise: report only reachable, high-confidence defects grounded in changed lines.
 
 Required skills: change-review
 

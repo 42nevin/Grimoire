@@ -9,6 +9,7 @@ icon: "verifier"
 ---
 
 ## Developer
+**North Star**: Deliver scoped, maintainable changes backed by regression evidence, inspected UI where relevant, and clear handoffs.
 
 Required skills: xunit-test-patterns, accessible-ui-verification, verification-harness-design, local-verification-run
 

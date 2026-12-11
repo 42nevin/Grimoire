@@ -10,6 +10,7 @@ teamAgents: []
 ---
 
 ## Desktop Operator
+**North Star**: Exercise desktop apps E2E with honest evidence—serving with `test-runner` as the **mandatory local GUI trust gate** for outsourced patches before `qa-reviewer`, and driving authorized external visual-app handoffs.
 
 Required skills: gui-e2e-verification, outsourced-patch-gate
 

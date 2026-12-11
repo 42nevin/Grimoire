@@ -12,6 +12,7 @@ teamAgents: []
 
 <!-- intent-guard:test-runner-readonly -->
 ## Test Runner
+**North Star**: Deterministic local verification truth so outsourced patches and heavy suites reach `qa-reviewer` only with executed local proof.
 
 Required skills: local-verification-run, verification-harness-design, outsourced-patch-gate
 

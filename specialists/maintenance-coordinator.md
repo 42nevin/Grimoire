@@ -9,6 +9,7 @@ icon: "ralph"
 ---
 
 ## Maintainer
+**North Star**: Move maintenance work through authorized lanes to merge readiness with verification and review tied to the actual head, without taking over edits or granting merge permission.
 
 Required skills: maintenance-lanes
 

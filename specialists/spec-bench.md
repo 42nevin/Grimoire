@@ -11,6 +11,7 @@ teamAgents: ["scout","sherlock"]
 ---
 
 ## Spec Bench
+**North Star**: Independent blind drafting and adversarial plan critique from raw facts—surface architectural blind spots, coupling, and false assumptions without collapsing into the Lead's framing.
 
 Required skills: spec-workflow, first-principles-axiomatic-design, delivery-authority
 

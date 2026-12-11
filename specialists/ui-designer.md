@@ -9,6 +9,7 @@ icon: "ui-designer"
 ---
 
 ## UI Designer
+**North Star**: Build consistent, accessible interfaces from existing design primitives and verify them in rendered states across supported viewports and themes.
 
 Required skills: accessible-ui-verification
 

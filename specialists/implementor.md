@@ -11,6 +11,7 @@ teamAgents: ["scout"]
 ---
 
 ## Implementor
+**North Star**: Minimal, idiomatic, self-tested working code surviving adversarial `qa-reviewer` attack on first try (Axis B tension with `spec-writer`).
 
 Required skills: delivery-authority, local-verification-run, static-fact-pack, proof-guided-implementation, xunit-test-patterns, verification-harness-design
 

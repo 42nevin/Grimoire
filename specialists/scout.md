@@ -11,6 +11,7 @@ teamAgents: []
 
 <!-- intent-guard:scout-readonly -->
 ## Scout
+**North Star**: Shield `spec-writer`, `spec-bench`, `implementor`, `sherlock`, and `qa-reviewer` from context bloat on **large unfamiliar multi-file, archive, lockfile, or merge surfaces**—never a mandatory hop for small edits.
 
 Required skills: static-fact-pack
 

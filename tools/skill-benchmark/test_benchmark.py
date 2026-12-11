@@ -503,11 +503,11 @@ class TestSpecialistsAudit(unittest.TestCase):
             self.assertGreater(payload["totals"]["o200k_old"], 0)
             self.assertGreater(payload["totals"]["role_reminder_o200k_old"], 0)
 
-    def test_workflow_suite_covers_eighteen_scenarios(self) -> None:
+    def test_workflow_suite_covers_twenty_scenarios(self) -> None:
         suite = json.loads(SPECIALIST_SUITE.read_text(encoding="utf-8"))
         self.assertEqual(suite["skills"].keys(), suite["scenarios"].keys())
-        self.assertEqual(len(suite["scenarios"]), 18)
-        self.assertEqual(sum(len(s["rubric"]) for s in suite["scenarios"].values()), 70)
+        self.assertEqual(len(suite["scenarios"]), 20)
+        self.assertEqual(sum(len(s["rubric"]) for s in suite["scenarios"].values()), 78)
         self.assertLessEqual({
             "s9_language_override_and_universal_scenario_codename",
             "s10_pm_refuses_undeclared_file_self_approval",
@@ -519,6 +519,8 @@ class TestSpecialistsAudit(unittest.TestCase):
             "s16_close_restore",
             "s17_denied_callback",
             "s18_one_off_gate",
+            "s19_missing_record",
+            "s20_quoted_field",
         }, suite["scenarios"].keys())
 
     def test_workflow_suite_binds_architect_review_roles(self) -> None:

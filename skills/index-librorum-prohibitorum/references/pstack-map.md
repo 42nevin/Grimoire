@@ -1,41 +1,29 @@
-# `pstack` Catalog & Grimoire Overlap Map
+# `pstack` Catalog & Grimoire Ownership Map
 
-On-demand reference for `index-librorum-prohibitorum` (`/index`). Load when selecting a specific `pstack` skill, playbook, or principle, or checking whether a `pstack` principle is already covered by an active Grimoire engineering skill.
+On-demand map for `index-librorum-prohibitorum` (`/index`). Locked mirror & ledger: `upstreams/cursor-plugins/`.
 
-## 1. `pstack` Operational Skills (36)
+## 1. Operational Skills (36)
 
-| Category | Skills & exact trigger |
-| --- | --- |
-| **Core mode & help** | `/poteto-mode` (rigorous end-to-end mode + playbooks), `/poteto-help` (guidance/skill picker without executing), `/setup-pstack` (per-role model & reasoning budget config), `/automate-me` (draft personal `-mode` skill) |
-| **Prompting & framing** | `/in-your-own-words` (confirm goal/problem before work), `/sharpen` (deepen prompt without executing), `/reframe` (expert domain vocabulary with verified sources) |
-| **Codebase understanding** | `/how` (how code works now / where new code belongs), `/why` (why code is shaped this way / origin of constants), `/teach` (plain explanation of subsystem or change) |
-| **Design & execution** | `/architect` (sketch types/signatures/module shape before multi-function code + stay in loop), `/tdd` (bugfix test-first when cheap local test exists), `/typescript-best-practices` (`.ts`/`.tsx` rules), `/figure-it-out` (large/cross-cutting/unattended run), `/show-me-your-work` (live decision log + post-run review) |
-| **Parallelism** | `/arena` (N parallel attempts on *same brief* → pick base + graft winners), `/swarm` (fan out N workers across *disjoint slices* or race → single report) |
-| **Review & safety** | `/interrogate` (diverse-model adversarial diff review), `/blast-radius` (prove what a small diff cannot break *outside* itself), `/no-comments` (strip unnecessary comments before review), `/benchmark-checklist` (vet measured perf/eval numbers before reporting) |
-| **Verification generators** | `/create-verification-skill` (generate repo-local user-flow `verify-*` skill), `/maintain-verification-skill` (re-audit `verify-*` skill vs. app), `/create-formal-verification-skill` (generate project-local formal-verification skill for critical races/invariants), `/maintain-formal-verification-skill` (re-sync formal model vs. code, separate drift from real bugs), `/statechart` (render TLA+/Lean 4 model as Mermaid charts + shortest failure path) |
-| **Prose & catch-up** | `/unslop` (cut AI tells from prose), `/technical-writing` (docs, RFCs, READMEs, PRs, commits), `/ketchup` (catch up on current chat + waiting decisions), `/ketchup-video` (subtitled slide video catch-up), `/recall` (catch up across recent chats), `/bro` (re-explain last reply in plain words) |
-| **Agent-env maintenance** | `/correct` (encode recurring repo agent mistakes into structure), `/no-prose` (audit agent prose top-down + prune by blinded ablation), `/reflect` (turn session lessons into skill edits) |
-| **Specialized** | `/make-bot-ui` (custom UI waking a bot over webhook) |
+- **Mode & help**: `/poteto-mode` (monolithic single-operator umbrella—prefer targeted Grimoire leaves instead of duplicating both), `/poteto-help` (advise without editing), `/setup-pstack` (Cursor/Claude role config), `/automate-me` (personal `-mode` draft).
+- **Framing & orientation**: `/in-your-own-words` (→ `execution-discipline`), `/sharpen` (refine prompt only), `/reframe` (domain terms + verified primary sources → `first-principles-axiomatic-design`, `evaluate-open-source`), `/how` (what/where → `static-fact-pack`), `/why` (git provenance → `static-fact-pack`, `empirical-root-cause-spike`), `/teach` (plain synthesis of how+why).
+- **Design & coding**: `/architect` (2-shape caller-first sketch → `first-principles-axiomatic-design`), `/tdd` (cheap local red→green), `/typescript-best-practices`, `/figure-it-out` (1 rigorous large run), `/show-me-your-work` (single-line TSV trail → `local-verification-run`, `workgraph-execute`).
+- **Parallelism**: `/arena` (N parallel attempts on *same brief* → pick base + graft winners) vs `/swarm` (N workers on *disjoint slices* → 1 report).
+- **Review & perf**: `/interrogate` (run-proven filter) + `/blast-radius` (5-rung outside-diff proof) → `change-review`, `qa-verification-protocol`; `/no-comments` (5-exception keep-list + alibi/suppression flags → `change-review`, `codebase-coherence-audit`); `/benchmark-checklist` (7-question perf audit → `find-code-optimization-opportunities`).
+- **Verifiers & formal**: `/create-verification-skill` (user-POV `verify-*` → `gui-e2e-verification`, `verification-harness-design`), `/maintain-verification-skill`, `/create-formal-verification-skill` (Tier-2 TLA+/Lean 4), `/maintain-formal-verification-skill`, `/statechart` (Mermaid + shortest counterexample trace).
+- **Prose, catch-up & agent-env**: `/technical-writing` (Diátaxis + STE) + `/unslop` + `/no-prose` (top-down ablation) → `maintain-docs`; `/correct` (5-rung structural mistake encoding → `codebase-coherence-audit`); `/reflect` (untrusted transcript + 6-month filter → `maintenance-lanes`, `maintain-docs`); `/ketchup` (this chat), `/ketchup-video`, `/recall` (across chats), `/bro`, `/make-bot-ui`.
+- **External (not in `pstack`)**: `/deslop`, `control-cli`, `control-ui` (`cursor-team-kit`); `/loop`, `/create-skill` (Cursor built-ins); `/orchestrate`.
 
-*Close calls*: `/how` = what code does, `/why` = rationale, `/teach` = plain synthesis; `/recall` = across recent chats, `/ketchup` = this chat since last message; `/figure-it-out` = one rigorous large run, `Autonomous run` playbook = loop to finish condition.
-*Not in `pstack`*: `/deslop`, `control-cli`, `control-ui` (`cursor-team-kit`); `/loop`, `/create-skill` (Cursor built-ins); `/orchestrate` (other plugins).
+## 2. Playbooks (22) & Principles (24) Ownership
 
-## 2. `/poteto-mode` Playbooks (22 — No Slash Command)
-
-Selected inside `/poteto-mode` by task description (never duplicate with ad-hoc manual step lists):
-- **Core engineering**: `Investigation`, `Bug fix`, `Perf issue`, `Hillclimb`, `Runtime forensics`, `Trace forensics`, `Feature`, `Refactoring`, `Prototype`, `Visual parity`.
-- **Planning & delivery**: `Multi-phase plan` (writes plan without implementing), `Opening a PR`, `Babysit` ("babysit this pr" — drives to merge-ready, never merges unasked), `Shipping` ("land the stack"), `Worktree cleanup`.
-- **Session & autonomy**: `Autonomous run`, `Autopilot-full`, `Autopilot-stack` ("autopilot, don't merge"), `Session pickup` ("take over this branch"), `Pause safely`.
-- **Skill authoring**: `Authoring a skill`, `Eval` (blinded skill eval).
-
-## 3. `pstack` Principles (24) — Deduplication vs. Grimoire's 4 Engineering Skills
-
-Load leaf `principle-<name>` skills on demand only when not already covered by an active Grimoire skill:
-
-| Grimoire skill covering the domain | Overlapping `pstack` principles (skip redundant loads when Grimoire skill is active) |
-| --- | --- |
-| `first-principles-axiomatic-design` | `principle-foundational-thinking`, `principle-redesign-from-first-principles`, `principle-type-system-discipline`, `principle-model-the-domain`, `principle-boundary-discipline`, `principle-separate-before-serializing-shared-state`, `principle-laziness-protocol`, `principle-minimize-reader-load`, `principle-subtract-before-you-add`, `principle-migrate-callers-then-delete-legacy-apis`, `principle-outcome-oriented-execution`, `principle-sequence-verifiable-units` |
-| `proof-guided-implementation` | `principle-make-operations-idempotent`, `principle-fix-root-causes`, `principle-attack-the-premise` |
-| `xunit-test-patterns` | `principle-test-behavior-not-implementation` |
-| `verification-harness-design` | `principle-prove-it-works`, `principle-explain-the-number`, `principle-build-the-lever`, `principle-encode-lessons-in-structure` |
-| **Orthogonal `pstack` principles** (distinct UX/delegation/exploration focus) | `principle-experience-first` (UX delight over convenience), `principle-exhaust-the-design-space` (2–3 competing prototypes), `principle-guard-the-context-window` (subagent bulk offloading), `principle-never-block-on-the-human` (proceed on reversible work) |
+- **Distilled playbooks**: `Perf issue` & `Hillclimb` → `find-code-optimization-opportunities`; `Runtime forensics` → `runtime-forensics-recovery`; `Trace forensics` & `Prototype` → `empirical-root-cause-spike` (+ `spec-workflow`); `Visual parity` → `accessible-ui-verification`; `Worktree cleanup` → `maintenance-lanes` & `local-verification-run`; `Session pickup` & `Pause safely` → `pm-self-rotation` & `workgraph-execute`. (`Shipping` & `Autopilot-full` excluded under Tier-2 human merge gate.)
+- **Principle owners (already distilled into owning Grimoire skills—no need to load raw principle duplicates)**:
+  - `execution-discipline`: `never-block-on-the-human`, `prove-it-works`
+  - `implementation-craft`: `boundary-discipline`, `migrate-callers-then-delete-legacy-apis`, `subtract-before-you-add`, `fix-root-causes`
+  - `runtime-forensics-recovery`: `attack-the-premise`
+  - `first-principles-axiomatic-design`: `foundational-thinking`, `redesign-from-first-principles`, `type-system-discipline`, `model-the-domain`, `separate-before-serializing-shared-state`, `laziness-protocol`, `minimize-reader-load`, `outcome-oriented-execution`, `sequence-verifiable-units`
+  - `proof-guided-implementation`: `make-operations-idempotent`
+  - `xunit-test-patterns`: `test-behavior-not-implementation`
+  - `find-code-optimization-opportunities` + `verification-harness-design`: `explain-the-number`
+  - `codebase-coherence-audit` + `maintain-docs` + `verification-harness-design`: `encode-lessons-in-structure`, `build-the-lever`
+  - `accessible-ui-verification` + `spec-workflow`: `experience-first`, `exhaust-the-design-space`
+  - `static-fact-pack` + `pm-self-rotation` + `delivery-authority`: `guard-the-context-window`

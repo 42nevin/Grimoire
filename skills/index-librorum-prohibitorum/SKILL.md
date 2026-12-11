@@ -1,48 +1,41 @@
 ---
 name: index-librorum-prohibitorum
-description: "Index Librorum Prohibitorum (/index): route software engineering tasks across Grimoire's 4 core skills (first-principles-axiomatic-design, proof-guided-implementation, xunit-test-patterns, verification-harness-design) and pstack (poteto-mode, playbooks, principles, /architect, /interrogate, /blast-radius, /tdd, /arena, /swarm, /create-verification-skill, /create-formal-verification-skill, /benchmark-checklist). Use for /index or to pick one non-overlapping primary skill per slice, enforce verification proportionality, sequence handoffs, or advise which workflow fits."
+description: "Index Librorum Prohibitorum (/index): compose multi-skill sets across Grimoire's micro-leaves (execution-discipline, implementation-craft, runtime-forensics-recovery), deductive engineering skills (first-principles-axiomatic-design, proof-guided-implementation, xunit-test-patterns, verification-harness-design), Intent workflow skills, tech-stack skills, and pstack."
 ---
 
-# Index Librorum Prohibitorum
+# Index Librorum Prohibitorum (`/index`)
 
-Shorthand: `/index`. Unifies **Grimoire's 4 deductive engineering skills** with **`pstack`** (operational skills, `/poteto-mode` playbooks, and principles). Pick **one primary skill per work slice**; keep deep methodology in leaf skills and enforce overlap, proportionality, and harness-portability rules here.
+Compose **all relevant skills whose triggers match the task**—freely combining multiple engineering, workflow, verification, and tech-stack skills on a single task while pruning redundant duplicate copies and untriggered failure/diagnostic workflows. Resolve via active catalog or `meta_skill__search`/`show`/`load` (never home/cache paths; read-only mirror: `upstreams/cursor-plugins/pstack/`; map: [references/pstack-map.md](references/pstack-map.md)).
 
-## 1. Discovery, Portability & Scope Guards
+## 1. Multi-Skill Composition, Tech-Stack Discovery & Portability
 
-- **Dynamic discovery**: resolve Grimoire skills (`skills/<name>/SKILL.md`) and installed `pstack` skills via active skill listing or `meta_skill__search`/`show`/`load`. Load only the active slice's leaf skill (never pin user home/cache paths or bulk-load). Full `pstack` catalog (36 skills, 22 playbooks, 24 principles): [references/pstack-map.md](references/pstack-map.md).
-- **Harness portability (honest reporting)**: `pstack` targets Cursor (and Claude Code via `pstack:`). Features like Custom Modes, `/loop`, Bugbot, `pstack-models.mdc`, or `cursor-team-kit` (`/deslop`, `control-ui`, `control-cli`) may be unavailable here—report missing capabilities honestly and fall back to native harness equivalents or Grimoire skills; **never claim an unavailable workflow ran**.
-- **Help vs. work**: pure "which skill / what's the difference?" questions advise and offer a starter prompt **without editing code** (like `/poteto-help`).
-- **Anti-over-routing & PR hygiene**: trivial single-file edits/typos skip heavy orchestration (`/poteto-mode`, `/arena`, `/swarm`, `/interrogate`, proofs). Keep agent-env maintenance (`/reflect`, `/correct`, `/no-prose`) in dedicated PRs—never bundled into feature diffs.
+- **Core micro-leaves (combine all that apply)**:
+  1. *Posture/discovery/stop-line* → `execution-discipline` (AST: `ast-grep-code-search` shapes, `use-ast-grep-outline` declarations, then span read).
+  2. *Prod boundaries/cutovers* → `implementation-craft` (FCIS pure core, single-boundary parsing, 1-wave owned cutover vs Semver).
+  3. *Live/post-mortem failures* → `runtime-forensics-recovery` (trigger on crashes, hangs, unexplained failures, or `>= 1` failed fix—skip on clean greenfield edits).
+- **Tech-stack discovery**: combine matching stack skills alongside core/workflow leaves—e.g. **Rust** adds `rust-best-practices` (with `implementation-craft` governing core mock-I/O bans & owned cutovers), **Apple/Swift/Xcode/AppKit/UIKit** adds `apple-workflow`, **Rust FFI** adds `boltffi`, **Loro CRDT** adds `loro`, **TypeScript** adds `typescript-best-practices`.
+- **Portability & scope**: report unavailable Cursor-only features (Custom Modes, `/loop`, Bugbot, `pstack-models.mdc`, `cursor-team-kit` `/deslop`/`control-ui`/`control-cli`) honestly, use Grimoire/Intent equivalents, and **never claim an unavailable workflow ran**. Pure `"which skill?"` questions advise without editing (`/poteto-help`). Skip heavy orchestration (`poteto-mode`, `/arena`, `/swarm`, `/interrogate`, proofs) on trivial 1-variable typo edits. Isolate agent-env upkeep (`/reflect`, `/correct`, `/no-prose`) in dedicated PRs—never inside feature diffs.
 
-## 2. Primary Route by Work Slice
+## 2. Capability & Domain Routing Map (Combine Across Rows as Needed)
 
-| Need / slice | Primary skill | Next-phase handoff / note |
+| Concern | Skill(s) to Compose | Boundary / Handoff |
 | --- | --- | --- |
-| **Framing & alignment** | `pstack`: `/in-your-own-words`, `/sharpen` (prompt only), `/reframe` | Hand framed brief to design or `/poteto-mode` |
-| **Codebase orientation** | `pstack`: `/how` (what code does / where it lives), `/why` (rationale / constant origin), `/teach` (plain synthesis of both) | Escalate structural redesign to `first-principles-axiomatic-design` |
-| **Architecture, specs, coupling, `FR` vs. `C`, `I -> 0`** | `first-principles-axiomatic-design` | Hand settled boundaries to `/architect` (or `/arena` for competing prototypes) |
-| **Type/signature sketching before multi-function code** | `pstack`: `/architect` (only after boundaries/coupling are clear) | Escalate circular coupling or `FR`/threshold mixing back to `first-principles-axiomatic-design` |
-| **Dynamic invariants (Tier 1 middle tier)** | `proof-guided-implementation` (algorithms, state machines, retries, partial failure, races, cache soundness) | Feed counterexamples to `xunit-test-patterns`; escalate exhausted budgets to `first-principles-axiomatic-design` |
-| **Machine-checked formal proofs (Tier 2)** | `pstack`: `/create-formal-verification-skill`, `/maintain-formal-verification-skill`, `/statechart` (TLA+/Lean 4 Mermaid failure paths) | Only when critical races/protocols/parsers/unsafe justify formal provers beyond Tier 1 |
-| **Unit/integration test smells, doubles, fixtures, oracles** | `xunit-test-patterns` (never fix flakes with retries/sleeps) | Pair with `/tdd` for cheap local red→green bugfix cadence |
-| **Cheap local red→green bugfix loop** | `pstack`: `/tdd` (skip if expensive/unclear unless requested) | Escalate smells/doubles/Humble Object seams to `xunit-test-patterns` |
-| **Build/test/cache/VM/CI harnesses (M1–M6): hang forensics, bucket latency, Stage-0 deterministic work counts** | `verification-harness-design` | Enforce M3/M4/M5 non-vacuity & causal waits inside any generated `verify-*` skill |
-| **Project-local E2E app driver (`verify-*`)** | `pstack`: `/create-verification-skill`, `/maintain-verification-skill` | Audit harness isolation & false-green risks with `verification-harness-design` |
-| **Execution mode, parallel work, PR delivery** | `pstack`: `/poteto-mode` (22 playbooks), `/figure-it-out` (large/cross-cutting), `/arena` (same brief → graft winner), `/swarm` (disjoint slices/race → 1 report), `/show-me-your-work` | Invoke Grimoire skills at design/proof/test/harness boundaries instead of duplicating principles |
-| **Pre-merge review, impact, perf vetting, cleanup** | `pstack`: `/interrogate` (adversarial diff attack), `/blast-radius` (outside-diff safety proof), `/benchmark-checklist` (vet perf numbers), `/no-comments` | Pair `/benchmark-checklist` with `verification-harness-design` M4/M5 host quiescence & single-pass telemetry |
-| **Prose, catch-up & meta-env** | `pstack`: `/unslop`, `/technical-writing`, `/ketchup` / `/ketchup-video`, `/recall`, `/bro`, `/correct` (bottom-up recurring mistakes), `/no-prose` (top-down blinded ablation), `/reflect`, `/setup-pstack`, `/poteto-help`, `/automate-me` | See [references/pstack-map.md](references/pstack-map.md) for close calls & playbooks |
+| Posture, AST discovery, stop-line | `execution-discipline` | Pair `/sharpen` or `/reframe` for prompt framing |
+| Read-only code orientation | `static-fact-pack` (`pstack`: `/how` what/where, `/why` git provenance, `/teach` plain synthesis) | Escalate coupling to `first-principles-axiomatic-design` |
+| Architecture, `FR` vs `C`, `I -> 0`, 2-shape sketch | `first-principles-axiomatic-design` (absorbs `/architect` & `/reframe`) | Contested spec forks → `spec-workflow`; coding → `implementation-craft` |
+| Multi-segment branch DAG & Intent leases | `workgraph-plan` → `workgraph-execute` | Composes with `spec-workflow` & `delivery-authority` |
+| Prod coding, boundary parsing, API cutover | `implementation-craft` (+ matching tech-stack skills) | FCIS core, 1-pass parse, owned cutover vs Semver |
+| Crash, hang, mystery failure, `>= 1` failed fix | `runtime-forensics-recovery` / `empirical-root-cause-spike` | Live/binary telemetry + 2-failure premise breaker |
+| Dynamic invariants (Tier 1) | `proof-guided-implementation` | Counterexamples → `xunit-test-patterns`; exhausted budget → axiomatic |
+| Machine-checked proofs (Tier 2) | `pstack`: `/create-formal-verification-skill`, `/maintain-formal-verification-skill`, `/statechart` | TLA+/Lean 4 + Mermaid failure traces beyond Tier 1 |
+| Unit/integration tests, smells, doubles | `xunit-test-patterns` (+ `/tdd` when cheap local test exists) | Runner/cache/host flakes → `verification-harness-design` |
+| Build/test/cache/VM harnesses (M1–M6) | `verification-harness-design` | App E2E drivers (`verify-*`) → `gui-e2e-verification` (`/create-verification-skill`) |
+| Parallel branches & long runs | `spec-workflow` Arena / `pstack` `/arena` (same brief → graft) vs `/swarm` (disjoint slices → 1 report); `local-verification-run` (`/show-me-your-work` TSV) | Prefer targeted Grimoire leaves over monolithic `poteto-mode` |
+| Review, blast radius, perf & coherence | `change-review` / `qa-verification-protocol` (`/interrogate` + `/blast-radius` + `/no-comments`); `find-code-optimization-opportunities` (`/benchmark-checklist`); `codebase-coherence-audit` (`/correct`) | Pair perf runs with M4/M5 host quiescence |
+| Docs, prose & catch-up | `maintain-docs` (`/technical-writing`, `/unslop`, `/no-prose`, `/reflect`); `pstack` `/ketchup`, `/recall`, `/bro` | Full catalog: [references/pstack-map.md](references/pstack-map.md) |
 
-## 3. Non-Negotiable Overlap & Proportionality Rules
+## 3. Deduplication, Proportionality & Handoff Chain
 
-1. **Design deduplication**: run `first-principles-axiomatic-design` *before* `/architect` whenever requirements, `FR` vs. `C` thresholds, or module coupling are unsettled. Never simultaneously load overlapping `pstack` architecture `principle-*` skills (`principle-type-system-discipline`, `principle-model-the-domain`, `principle-redesign-from-first-principles`, `principle-boundary-discipline`) while `first-principles-axiomatic-design` is active.
-2. **3-Tier Verification Proportionality Ladder**:
-   - **Tier 0 (Static — 0 proof overhead)**: compiler/types, ownership, enum exhaustiveness, `const` asserts, visibility, acyclic dep-graphs, linters/build validators. **NEVER** invoke `proof-guided-implementation` or `/create-formal-verification-skill` here.
-   - **Tier 1**: `proof-guided-implementation` (code-grounded informal proofs, counterexample hunting, `Conclusion x Freshness`, anti-laundering budgets).
-   - **Tier 2**: `/create-formal-verification-skill` (+ `/statechart`) strictly for highest-stakes concurrency/protocol/crash/unsafe invariants beyond Tier 1.
-3. **Harness vs. app driver**: `verification-harness-design` hardens build/cache/CI/VM infrastructure (M1–M6); `/create-verification-skill` scaffolds a repo-local user-flow `verify-*` skill—always carry M3/M4/M5 non-vacuity and causal-wait rules into it.
-
-## 4. Canonical Phase Handoff Chain
-
-Always enforce **1 primary skill per work slice** and sequence multi-part work cleanly along the canonical chain:
-**`first-principles-axiomatic-design` → `/architect` or `/poteto-mode` (implement) → `proof-guided-implementation` → `xunit-test-patterns` → `verification-harness-design` → `/interrogate` + `/blast-radius`**.
-Across every phase boundary, explicitly carry forward: **contracts (`FR`/`C`), `REQUIRED` obligations & open counterexamples, explicit observable oracles, affected files, and verified evidence**.
+1. **Deduplicate redundant copies (not distinct capabilities)**: combine as many distinct skills as the task needs, while skipping redundant umbrella/raw-principle duplicates (`poteto-mode` and distilled `pstack` `principle-*` files such as `principle-boundary-discipline`, `principle-migrate-callers-then-delete-legacy-apis`, `principle-subtract-before-you-add`, `principle-fix-root-causes`, `principle-attack-the-premise`, `principle-never-block-on-the-human`, `principle-prove-it-works`, `principle-type-system-discipline`, `principle-model-the-domain`, `principle-redesign-from-first-principles`) whose rules already live inside active Grimoire leaves. Settle `FR` vs `C` and coupling in `first-principles-axiomatic-design` *before* `/architect` signature sketches.
+2. **3-tier verification proportionality**: **Tier 0** (compiler/types/exhaustiveness/linters = `0` extra proof—skip `proof-guided-implementation` and `/create-formal-verification-skill`) → **Tier 1** (`proof-guided-implementation`) → **Tier 2** (`/create-formal-verification-skill` + `/statechart` for critical concurrency/protocol/crash/unsafe).
+3. **Phase chain**: `first-principles-axiomatic-design -> (/architect) -> execution-discipline + implementation-craft (+ tech-stack skills; + runtime-forensics-recovery on failure) -> proof-guided-implementation -> xunit-test-patterns -> verification-harness-design -> change-review / qa-verification-protocol`, carrying forward **`FR`/`C` contracts, `REQUIRED` obligations & counterexamples, falsification ledgers, explicit oracles, touched files, and verified receipts**.

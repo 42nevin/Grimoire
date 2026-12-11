@@ -700,6 +700,40 @@ class TestSpecialistsAudit(unittest.TestCase):
                 self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
                 self.assertIn(f"specialists/spec-bench.md: {reason}", proc.stdout)
 
+    def test_on_demand_skills_declaration_and_live_minimal_required_bounds(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            self._routing_fixture(repo)
+            bench = repo / "specialists/spec-bench.md"
+            bench.write_text(
+                "---\nname: Role\ndescription: Fixture\n---\n"
+                "Required skills: seat\nOn-demand skills: oracle\nLoad seat; load oracle when triggered.\n"
+            )
+            ok = run_cli("audit-specialists", "--repo", td)
+            self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+
+            for bad_block, reason in (
+                ("Required skills: seat\nOn-demand skills: seat, oracle\n",
+                 "skill(s) duplicated across Required skills and On-demand skills: seat"),
+                ("Required skills: seat\nOn-demand skills: oracel\n",
+                 "missing on-demand skill entry skills/oracel/SKILL.md"),
+                ("Required skills: seat\nOn-demand skills: \n",
+                 "expected at most one nonempty, duplicate-free On-demand skills declaration"),
+            ):
+                with self.subTest(reason=reason):
+                    bench.write_text(f"---\nname: Role\ndescription: Fixture\n---\n{bad_block}Load seat.\n")
+                    bad = run_cli("audit-specialists", "--repo", td)
+                    self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
+                    self.assertIn(f"specialists/spec-bench.md: {reason}", bad.stdout)
+
+        live_repo = BENCHMARK_PY.parents[2]
+        for path in sorted((live_repo / "specialists").glob("*.md")):
+            text = path.read_text(encoding="utf-8")
+            req = [line.split(":", 1)[1] for line in text.splitlines() if line.startswith("Required skills:")]
+            self.assertEqual(len(req), 1, path.name)
+            req_ids = [s.strip() for s in req[0].split(",") if s.strip()]
+            self.assertTrue(1 <= len(req_ids) <= 3, f"{path.name} Required skills ({len(req_ids)}) exceeds 1..3 cap")
+
     def test_capability_inventory_rejects_absent_skills_and_unlisted_reference(self) -> None:
         for omit_entry, reason in (
             (True, "required skill 'seat' missing from suite inventory"),

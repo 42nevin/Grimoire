@@ -1,36 +1,35 @@
 ---
 name: find-code-optimization-opportunities
-description: Find and prioritize evidence-backed improvements when explicitly asked to audit a codebase or subsystem for optimization opportunities.
+description: "Find and prioritize evidence-backed improvements, vet performance measurements, and structure hillclimb validation plans when explicitly asked to audit a codebase or subsystem for optimization opportunities."
 ---
 
 # Find Code Optimization Opportunities
 
-Find changes worth making (performance, correctness, or structural simplicity) while preserving required capabilities and safety guarantees. Judge the whole affected system, not isolated aesthetics.
+**Strictly read-only**: zero project edits or commits (bounded disposable scratch probes only; never touch prod data). Audit the full requested scope/SHA (never silently narrow a repo-wide audit to recent diffs); record SHA, dirty state, and runtime/research limits.
 
-## Authority & Scope
+## 1. Trace, Disprove & Rank by the 7-Step Mantra
 
-- **Read-only investigation**: do not edit project files or commit. Run existing checks or bounded experiments only with disposable data/scratch outputs; never touch production data.
-- **Explicit scope & revision**: use the requested scope/revision, or select and state promising subsystems. Never silently restrict a repository-wide request to recent commits. Record the revision, relevant dirty state, and runtime/access limits. Continue without pausing for routine approval; missing runtime access limits verification, not a qualified source analysis.
+1. **Intent vs reality**: separate required behavior, accidental drift, and superseded assumptions; trace user/data flows across boundaries (redundant serialization/work, over-invalidation, split ownership, unfinished migrations); check existing repo utilities/deps and version-matched upstream docs before inventing (leak zero private code/secrets).
+2. **Disprove & order remedies**: check callers, crash-recovery/rollback guards, and `rg`-invisible codegen/registrations. Separate **bug fixes**, **product/design changes**, **structural simplification** (must name exact eliminated sync/rule obligation—never `"maintainability"`), and **runtime optimization**. Rank runtime remedies cheapest-first, stopping at the earliest sufficient rung:
+   **(1) don't do it** (delete unused work) → **(2) don't do it again** (cache/reuse) → **(3) do it less** (batch/coalesce) → **(4) do it later** (off critical path) → **(5) off-peak** → **(6) concurrently** → **(7) cheaper** (sketching 2 caller-first boundary shapes when crossing modules).
 
-## Investigation
+## 2. Seven-Question Benchmark Audit & Hillclimb Contract
 
-1. **Intent vs reality**: inspect requirements, architecture decisions, implementation, and existing evidence. Separate required behavior, accidental behavior, and superseded assumptions; neither old docs nor current code are auto-truth. Do not invent future requirements to justify redesigns.
-2. **Trace mechanisms across boundaries**: follow representative user operations and state/data flow—not isolated files—looking for unnecessary work, repeated serialization/conversion, excessive invalidation, unclear ownership, duplicated rules/state, fragmented responsibilities, and incomplete migrations (search directions, not a finding quota).
-3. **Research before inventing**: check existing repo utilities and dependency capabilities first, then primary upstream sources for relevant algorithms/APIs/fixes matching actual versions and platform (exclude private code, data, and secrets; disclose unavailable research). Generic best practices are not local evidence.
-4. **Try to disprove each candidate**: check callers, consumers, lifecycle, and counterexamples—apparent duplicates/caches/compat paths may guard crash-recovery or safety boundaries, and zero text-search hits never prove dead code. Compare leaving alone, deleting unnecessary work, reusing an existing mechanism, and targeted redesign (simplest sufficient ≠ smallest diff). Label intentional behavior changes as **bug fixes** or **product/design changes**, never transparent refactoring.
-5. **Match verification to the claim**:
-   - *Structural*: state the exact eliminated obligation (rules, state sync, change propagation)—never vague "better maintainability."
-   - *Performance*: state workload, input scale, cost mechanism, and affected metric; use representative profiles/benchmarks when available (local saving ≠ end-to-end gain). Source-derived complexity/operation counts are not measured speedups—**never invent percentages**.
-   - Reuse behavior-level tests; propose new tests only for real gaps; report exact commands run and remaining uncertainty.
-6. **Prioritize & finish**: merge shared root causes; rank by material impact, evidence strength, and total change cost/risk. Separate justified changes from hypotheses requiring measurement. Stop once top candidates are substantiated, rejected, or reduced to bounded experiments (no finding quota; "no worthwhile change established" is valid).
+Source complexity counts != measured speedups—**never invent `%`**. Vet every measured figure against **all 7 questions**:
+1. **Limiter ("why not 2x?")**: bounding resource from an *untimed* profile/counter run (confirm load generator didn't saturate).
+2. **Tuned parity**: production release flags, batching/tx, pools, cache warmth, and identical data/versions on every side.
+3. **Physical & Amdahl ceiling**: bytes/s vs disk/NIC, ops×cost vs cores, savings vs component's E2E share (exceeding ceiling = cache hit/no-op/bug).
+4. **Errors & output validity**: `0` hidden rejections/timeouts + verified output correctness.
+5. **Reproducibility**: `>= 5` interleaved runs (`A,B,A,B,...`, quiet host); report **median + range + run count + limiter** (delta inside spread = `no measurable difference`).
+6. **End-to-end share**: pair microbenchmarks with realistic user-path share.
+7. **Work actually executed**: confirm timed region awaited/iterated/consumed real work (no DCE or lazy no-op).
 
-## Deliverable
+Lead verdicts with `faster | slower | no measurable difference | inconclusive` (**`inconclusive`** if limiter unknown, either side untuned, or Q4/Q7 unchecked; requested 1-run ballparks still require Q4+Q7 + explicit `1-run` label and never decide winners).
 
-Open with inspected scope/revision, evidence limits, and main recommendation. Report only material findings ordered by priority:
-- **Location & scenario**: file/line or symbol refs, execution path, when it matters.
-- **Evidence & impact**: concrete cost/defect; label measured result vs source-established fact vs hypothesis, plus confidence and basis.
-- **Proposed change**: smallest coherent improvement and why it beats leaving alone or simpler alternatives.
-- **Tradeoffs & boundaries**: semantics/safety preserved, counterevidence, risks, added complexity/deps.
-- **Validation**: reproducible check/workload, expected signal, invalidating evidence, and upstream citations where used.
+**Sustained hillclimb loop** (for iterative metric optimization): **(a)** target delta + minimum iteration floor; **(b)** contrasting sensitivity workloads + **frozen single-command harness** printing error & executed-work counts + green regression gate; **(c)** **1 causal hypothesis per attempt** (keep only noise-clearing green wins; **revert non-improving/red diffs in full**); **(d)** log every kept/reverted attempt in out-of-tree `decision.tsv` (`id, hypothesis, change, before, after, delta, tests, verdict, note`) without relaxing the stop predicate.
 
-End with a concise action sequence (**justified now**, **measurements needed first**, **significant tempting changes rejected**—omit empty sections) and **one concrete first action** (not a generic refactoring program). Skip formatting nits, arbitrary file/function size limits, and speculative abstractions; keep correctness fixes, structural simplification, and runtime optimization distinct.
+## 3. Deliverable
+
+Scope/SHA, limits, main recommendation, then priority-ordered material findings (skip style/size nits; `"no worthwhile change established"` is valid):
+- `file:line/symbol & scenario` | `Evidence & impact (measured 7-Q verdict + median/range/runs/limiter vs source fact vs hypothesis)` | `Proposed change (7-step mantra rung & alternatives)` | `Tradeoffs/safety preserved` | `Reproducible validation / frozen hillclimb contract`.
+End with **justified now**, **measurements needed first**, **tempting changes rejected**, and **one concrete first action**.

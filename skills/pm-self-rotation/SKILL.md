@@ -1,25 +1,26 @@
 ---
 name: pm-self-rotation
-description: "Hand off an active PM session at Yellow, Drain Lock or Red without duplicating dispatch or VERIFIED GO."
+description: "Hand off or resume an active PM session at Yellow, Drain Lock, Red, or explicit pause without duplicating dispatch, redoing verified waves, or replaying VERIFIED GO."
 ---
 
-# PM self-rotation
+# PM Self-Rotation
 
-Coordinate through authorized workspace notes and direct workspace API calls only. No file/shell/GUI, tool aliases, dynamic dispatch, or guard bypass. The guard cue is authoritative where available; do not infer capacity from turn count alone.
+Notes + direct `ws.agent.*` API only—zero file/shell/GUI tools, aliases, dynamic dispatch, or guard bypass. Pi guard cues govern over raw turn counts.
 
-## Cues
+## Capacity & Pause Cues
 
-| Cue | Action |
-| --- | --- |
-| Yellow | No new long waves. Drain to zero running, then Option A. |
-| Drain Lock | No new dispatch, wake-or-create or task sends. Option A requires a fresh current-turn zero-running snapshot. If it is missing, stale or conflicts with another running count, wait for a fresh wake, not polling. |
-| Red | Retirement coordination only. Option B; send/watch only a verified successor, never another child. |
+| Tier | Pi Guard Threshold (any column trips; branch bytes since compaction; daemon items + turn stops) | Action |
+| --- | --- | --- |
+| **Yellow** | `100` msgs / `35%` ctx / `1.8 MB` | Block new long waves; drain to `0` running → **Option A**. |
+| **Drain Lock** | `150` msgs / `52%` ctx / `2.7 MB` (or 2 valid retirement refusals without child blocker progress) | Zero new dispatch/wakes/task sends. Option A needs a fresh current-turn `0`-running snapshot (`<= 60 s` old, `<= 1 s` future skew; take larger count on field mismatch); wait for wake, never poll. |
+| **Red** | `210` msgs / `75%` ctx / `4 MB` (or 3 refusals) | Retirement only → **Option B**; message/watch only verified successor. |
 
-For the Pi guard, any threshold in a row triggers that tier: Yellow 100 metered messages / 35% context / 1.8 MB; Drain Lock 150 / 52% / 2.7 MB; Red 210 / 75% / 4 MB. Bytes are serialized branch bytes since compaction; the message meter counts daemon items and assistant turn stops, not tool calls or raw human message count. Two consecutive valid retirement refusals without child progress trigger at least Drain Lock, three Red. Fewer blockers or a prior blocker gone is progress; unknown/malformed results and replayed receipts are not new refusals. Drain snapshot ages outside the guard's 60-second window (or >1 second in the future) do not grant a permit; use the larger running count if compatibility fields differ.
+- **Pause vs continuation**: rotate/pause **only** on guard cues or an explicit stop instruction—never pause on `"keep going"`, `"going to bed, keep going"`, or `"don't stop"`. Take zero unauthorized Tier-2 actions (no unapproved push/PR) to pause/rotate.
 
-## Handoff
+## Handoff & Cold-Start Pickup
 
-1. Seal the Spec/task notes with latest verified clean commits/worktrees, current wave/leases, open QA thread/reds, active and retained child IDs, unrun gates and next actions. Do not restart finished work.
-2. **Option A, at zero running**: keep only idle wave QA/spec seats for continuity; stop other idle children. If a child becomes busy during retirement, take Option B. **Option B**: record checkpoints first, stop all old children (running and idle, including QA/spec), confirm none remain. Preserve the open QA record and unfinished work for the successor.
-3. Create one **top-level sibling PM** (explicit `specialist: "product-manager", topLevel: true`, no task note ID) with **STARTUP BARRIER**: read the handoff but do not dispatch, write task state, or take ownership before `VERIFIED GO`. Verify identity, workspace, provider/model/effort and barrier from actual create/list evidence against the configured binding. A lost result is not failed creation: recover via `ws.agent.list()` using the unique other live top-level PM in the same workspace, cross-checking IDs/session and specialist. Ambiguous, truncated, conflicting or mismatched evidence → hold and resolve; never guess, duplicate or start a misbound seat.
-4. After verification, sequence in one call where supported: send **VERIFIED GO** with retained IDs and their watch/notify instructions; confirm delivered, watch successor if needed, then retire. Keep the send and retire outcomes distinct. If delivery is uncertain, reconcile using the successor's conversation/status before any send; a delivered GO is irrevocable and **must never be replayed**, even when retire fails. A refused retire is not success: take the required drain/stop action, wait for blocker progress and retry retirement only. Once GO is delivered the predecessor coordinates retirement only; no split dispatch.
+1. **Seal cold-start checkpoint**: record durable state vs in-flight work in Spec/task notes—exact branch/`HEAD` SHAs and worktrees (owning lanes stop at an atomic boundary or task-only `wip:` commit noting broken state in 1 line), active wave/leases, green receipts vs unrun gates, open QA thread/reds, retained child IDs, decision-trail pointers, and the **single first resume action**.
+2. **Option A (`0` running)**: retain only idle wave `qa-reviewer`/spec seats; stop other idle children (escalate to Option B if any child goes busy). **Option B**: seal checkpoints, stop **all** running/idle children (including QA/spec), confirm `0` remain.
+3. **Spawn successor**: create one sibling PM (`specialist: "product-manager", topLevel: true`, **no** task note ID) with **`STARTUP BARRIER`** (read handoff only; zero dispatch/writes before `VERIFIED GO`). Verify ID, workspace, binding (`provider/model/effort`), and barrier from create/list readback (recover lost create responses via `ws.agent.list()` matching the unique other live top-level PM; hold on ambiguity/mismatch).
+4. **Irrevocable `VERIFIED GO` & retire**: send `VERIFIED GO` once with retained child IDs + watch instructions, then retire (reconcile uncertain sends via successor status/conversation first—**never replay a delivered `VERIFIED GO`**, even if retire refuses; on refused retire, drain/stop and retry retirement only).
+5. **Successor pickup**: treat sealed workspace Spec notes, receipts, and workspace agent trails as truth (never read transcripts outside the workspace). Diff done vs pending, resume at the named first action **without redoing verified waves/suites**, and require executed artifact proof (not prose self-reports) before closing remaining items.

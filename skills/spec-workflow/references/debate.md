@@ -1,22 +1,20 @@
-# Debate record
+# Debate Record
 
-Use the rules in [the protocol](../SKILL.md). Example: decide whether an approved export flow should persist progress and file retention independently.
+Apply [spec-workflow](../SKILL.md):
 
-| Stage | Record |
+| Stage | Required Audit Fields |
 | --- | --- |
-| Selection | Government ID/family; Opposition ID/different family; approved order; adapter bindings verified separately |
-| Inputs | Shared brief and scout pack revisions; private return notes |
-| Draft seals | A and B: author, note ID, revision, SHA-256 of exact draft; freeze events; whether A preceded dispatch or wake buffering was proven |
-| Reveal | Both stamps rechecked; if external, exact note, report marker, matching received wake |
-| Critique | Counterexample, challenged assumption, alternative and which dissent changes the final boundary |
-| Disposition | Converged, one factual spike, or Principal ruling via PM; unmet evidence and unresolved risk |
-
-Example synthesis: preserve independent export progress but adopt Opposition's bounded retention rule, so a dropped connection can retry without keeping completed files indefinitely. Cite the two sealed drafts rather than merging their prose indiscriminately.
+| Selection | Government ID/family; Opposition ID/distinct family; approved order; verified effective bindings |
+| Inputs | Frozen common brief + scout pack revisions; isolated return note IDs |
+| Seals | A & B `(author, note ID, rev, full SHA-256)`; whether A froze before B dispatch or wake buffering was proven |
+| Reveal | Rechecked seals; for external bridge: exact note, canonical report + SHA-256 marker, received Lead wake |
+| Critique | Counterexamples, challenged assumptions, alternatives, and dissent altering final boundary |
+| Disposition | Converged, 1 factual/prototype Sherlock spike, or Principal value ruling via PM; residual risk |
 
 ## Five-line value tie card
 
-1. Scenario and affected person: a downloader reconnects after a long outage.
-2. Option A and code/FR boundary: `RetentionWindow` favors bounded storage.
-3. Option B and code/FR boundary: `ResumeUntilExpiry` favors a larger recovery window.
-4. Evidence, practical tradeoff and residual uncertainty.
-5. Lead's recommendation and the exact decision Principal must make.
+1. Concrete user/failure scenario.
+2. Option A + exact `FR`/`DP`/code boundary.
+3. Option B + exact `FR`/`DP`/code boundary.
+4. Evidence, practical tradeoff, and residual uncertainty.
+5. Lead recommendation + exact Principal decision needed.

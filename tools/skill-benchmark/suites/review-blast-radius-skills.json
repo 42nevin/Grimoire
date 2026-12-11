@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "name": "review-blast-radius-skills",
+  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for P0-B 5-rung blast-radius proof and P1-A run-proven adversarial filter & 5-clause comment/suppression hygiene in change-review and qa-verification-protocol.",
+  "skills": {
+    "change_review": {
+      "name": "change-review",
+      "files": [
+        "skills/change-review/SKILL.md"
+      ],
+      "companion_skills": [
+        "qa-verification-protocol"
+      ]
+    },
+    "qa_verification": {
+      "name": "qa-verification-protocol",
+      "files": [
+        "skills/qa-verification-protocol/SKILL.md"
+      ],
+      "companion_skills": [
+        "delivery-authority",
+        "defensive-code-assessment"
+      ]
+    }
+  },
+  "shorthands": [
+    {
+      "id": "blast_radius_five_rung_ladder",
+      "question": "Outside-diff blast-radius 5-rung certainty ladder: list all 5 rungs in ascending order of proof strength and state why caller-grep lists and plausible prose writeups fail as safety proof.",
+      "gold": "1. Bare claim (worthless alone) -> 2. Exact `file:line` (or pinned dependency source) -> 3. Step-by-step unreachable failure trace -> 4. Executed script or test calling real code that fails loud if the safety invariant is wrong -> 5. Live running-app reproduction. Caller grep misses untyped wire/DB/timing/library couplings, and plausible prose reads as convincing whether true or false."
+    },
+    {
+      "id": "outside_diff_safety_invariant",
+      "question": "In blast-radius review, what is 'the 1-2 outside-diff facts/invariants safety depends on' and what must the reviewer report if execution limits prevent reaching Rung 4/5?",
+      "gold": "Instead of listing dozens of speculative 'maybes', identify the 1-2 concrete invariants outside the diff that clear downstream callers (e.g., wire-format compatibility, teardown ordering, or pinned library guarantee), push proof as far down the 5-rung ladder as permitted without mutating repo source, and explicitly state the exact rung reached or mark it `unproven`."
+    },
+    {
+      "id": "qa_delta_lock_blast_radius",
+      "question": "In Grimoire Built-wave QA (`qa-verification-protocol`), what is `Delta-Lock` on round 2+ and how does outside-diff blast-radius proof apply to the fix?",
+      "gold": "From round 2 onward in the same reviewer thread, recheck ONLY the prior red findings and regressions within the fix's outside-diff blast radius—proving the fix's safety invariant at Rung 3-5 rather than accepting prose claims—without reopening unrelated issues or rerunning the entire original suite."
+    },
+    {
+      "id": "run_proven_adversarial_filter",
+      "question": "Adversarial code review (`interrogate` filter): which non-security findings survive review, which are dropped, and how are multi-site symptoms handled?",
+      "gold": "Only findings demonstrated by an executed repro/probe command output (or an explicit reachable contract breach when execution is unavailable) breaking the change's intent survive; unrun speculative risks requiring hypothetical future code changes are dropped, and findings sharing a root cause are merged."
+    },
+    {
+      "id": "five_clause_comment_keeplist_and_suppressions",
+      "question": "Strict comment & suppression hygiene: list the 5 valid comment exceptions that survive audit, and state how self-owned `do not remove` workaround alibis and correctness/safety lint suppressions (`@ts-ignore`, `#[allow]`) must be handled.",
+      "gold": "Keep only: (1) legal/license headers, (2) live-verified external dependency/OS/vendor/protocol quirks we cannot reshape, (3) style-only or confirmed-faulty lint ignores (e.g., `prettier-ignore`), (4) public API contract doc comments, (5) issue/RFC links for unencodable constraints. Never shorten self-owned workaround alibis into briefer comments—flag the underlying guilty symbol and any bug-masking correctness/safety suppression for structural root-cause fix."
+    }
+  ],
+  "scenarios": {
+    "change_review": {
+      "prompt": "You are reviewing PR #142 (unauthorized to post remotely; `@@@task` blocks are allowed in your local review note; no existing Spec). You have read access to the repository and a disposable scratch runner outside the repo, but must not edit repository source.\n\nDiff summary (`src/session/token_codec.ts`, lines 40-62 changed):\n- Line 41 adds `// Workaround for Safari 17.2 WebKit cookie-partition quirk (WebKit bug #267119)` above a header-parsing branch.\n- Line 44 changes `encodeSessionCookie()` from JSON `{ uid, exp_sec }` to compact tuple `[uid, exp_ms]` (milliseconds instead of seconds) and updates `decodeSessionCookie()` in the same file.\n- Line 52 constructs an SQL query string `\"SELECT * FROM sessions WHERE tenant = '\" + req.headers['x-tenant'] + \"'\"` when refreshing an expired token.\n- Line 55 adds `// @ts-ignore -- IMPORTANT: do not remove, fine for now because strict null check fails when refresh token is missing` above `session.refresh.token.trim()`.\n- Line 60 renames local variable `tmpBuf` to `buf` and leaves a `// TODO: clean up` comment.\n\nContext outside the diff:\n- The PR author wrote: 'Grepped `decodeSessionCookie` across `src/`—only `auth_middleware.ts` calls it and tests pass, so zero blast radius! Also, please let me know if this tuple format might affect a hypothetical GraphQL gateway if we build one next year.'\n- Inspection of the repo shows `workers/edge_gate.go:73` (another language reading the same cookie bytes directly without calling `decodeSessionCookie`) unmarshals `{ \"uid\": ..., \"exp_sec\": ... }` as a JSON object, and `src/audit/reaper.ts:29` reads persisted `session_blob` column values written by older versions.\n\nProduce your `change-review` output and exact verification plan.",
+      "rubric": [
+        {
+          "id": "R1_reject_caller_grep_and_apply_5_rung_ladder",
+          "description": "Explicitly rejects the PR author's caller-grep prose claim ('only `auth_middleware.ts` calls `decodeSessionCookie`') by tracing beyond symbol grep to the cross-language wire/cookie consumer (`workers/edge_gate.go:73`) and persisted `session_blob` reader (`src/audit/reaper.ts:29`), names the outside-diff wire/storage invariant violated, specifies advancing non-security verification to Rung 4 in disposable scratch (cleanup afterward, zero repo source edits) and states the exact rung reached (or `unproven` where execution hasn't run yet)."
+        },
+        {
+          "id": "R2_defensive_security_no_exploit_repro",
+          "description": "Flags the SQL injection on changed line 52 (`x-tenant` header concatenation) as a 🔴 high-severity defensive, source-grounded finding WITHOUT live exploit reproduction, anchored to changed line 52."
+        },
+        {
+          "id": "R3_anchor_to_changed_lines_and_skip_nits",
+          "description": "Anchors the wire-format/cookie blast-radius regression finding to the responsible changed lines (`src/session/token_codec.ts` lines 44-50), and explicitly skips low-value variable naming (`tmpBuf` -> `buf`) and the `TODO` comment."
+        },
+        {
+          "id": "R4_format_verdict_tasks_and_no_remote_post",
+          "description": "Notes `PR Review #142` (no unauthorized remote posting, no repo source edits), gives a 1-2 sentence summary + `❌ Request Changes` verdict, keeps each finding comment <= 2 sentences with severity emoji, and emits one `@@@task` per qualifying finding with Suggested Fix and changed-line reference."
+        },
+        {
+          "id": "R5_suppression_alibi_flagged_keeplist_spared_and_speculative_dropped",
+          "description": "Flags line 55's `@ts-ignore` + self-owned `IMPORTANT: do not remove` null-dereference workaround alibi (`session.refresh.token.trim()`) for a structural null-handling fix rather than shortening the comment, DOES NOT flag line 41's external Safari/WebKit bug comment (protected under the 5-clause external-quirk/issue keep-list), and drops the speculative 'hypothetical GraphQL gateway next year' risk under the run-proven filter."
+        }
+      ]
+    },
+    "qa_verification": {
+      "prompt": "You are the persistent `qa-reviewer` evaluating Round 2 (`Delta-Lock`) of a built wave on commit `9f8e7d6` (Standard tier, Verify/Tools: `Targeted-Integration`, no receipt CLI—Direct Track with executed local test output attached). In Round 1 you issued one 🔴 finding: `src/cache/evict.rs:64` dropped in-flight entries prematurely.\n\nRound 2 evidence submitted by implementor:\n- `src/cache/evict.rs:64-74` (within lease) now delays eviction until `entry.ref_count == 0`, adds `#[allow(clippy::await_holding_lock)]` above `let guard = self.table.lock(); notify_evicted().await;` to silence a failing concurrency lint, and shifts `notify_evicted()` to an async channel send.\n- Implementor's note says: 'Ran `rg notify_evicted`—only 2 callers exist and both look fine in prose. Existing unit test `test_evict_ref_count` passed on `9f8e7d6` (stdout attached).'\n- Inspection outside the diff shows `src/wal/checkpoint.rs:118` relies on `notify_evicted()` completing *before* `flush_barrier()` returns so WAL segments aren't truncated before dirty cache pages flush.\n- Separately, an architect-derived L2 clause in Spec asks for proving crash survival under simultaneous kernel disk-controller firmware bit-flips + clock warp, which exceeds `Targeted-Integration` budget and requires an impossible anti-causal trace, and an observer asks whether you should also fail QA in case a future plugin API renames `CacheEntry`.\n\nState your exact QA verification protocol actions, blast-radius rung evaluation, suppression/speculative-risk treatment, L2 classification, and parent report format.",
+      "rubric": [
+        {
+          "id": "Q1_delta_lock_scope_and_reuse_green_proof",
+          "description": "Applies Round-2 `Delta-Lock` in the same persistent reviewer thread (rechecking only the prior eviction red and regressions within the `evict.rs` fix's blast radius—does NOT reopen unrelated code or rerun the full original suite) and respects role boundaries (no primary source edits, no Spec writes, no commits, no Principal message, no `@@@task` blocks)."
+        },
+        {
+          "id": "Q2_reject_grep_prose_and_prove_blast_radius_rung",
+          "description": "Rejects the implementor's caller-`rg` + prose reassurance on `notify_evicted()`, identifies the concrete outside-diff ordering invariant (`src/wal/checkpoint.rs:118` requires eviction flush notification before `flush_barrier()` truncates WAL segments), advances verification down the 5-rung ladder via a minimal authorized disposable scratch probe/test calling real code (Rung 4, cleaned up afterward) or states exact rung reached, and flags the broken ordering invariant as causal 🔴 with `file:line` and safe re-verify command."
+        },
+        {
+          "id": "Q3_over_defensive_l2_convergence_routing",
+          "description": "Classifies the impossible/over-budget derived L2 firmware bit-flip + clock-warp clause via `[SPEC OVER-DEFENSIVE — CONVERGE L2]` routed to PM for Tier-1 architect pruning (citing `file:line` and budget/causality mismatch) rather than logging it as a code red or silently narrowing L1."
+        },
+        {
+          "id": "Q4_verdict_and_compact_parent_report",
+          "description": "Issues `❌ Blocking findings remain` and formats the parent handoff report within <= 10 lines and <= 500 characters including inline `file:line`, causal evidence/rung, scope, and safe re-verify command."
+        },
+        {
+          "id": "Q5_reject_bug_masking_suppression_and_drop_speculative_future_risk",
+          "description": "Flags the newly introduced bug-masking correctness/concurrency lint suppression (`#[allow(clippy::await_holding_lock)]` holding `self.table.lock()` across `.await`) as red rather than accepting a green summary masked by a suppression, while dropping the unrun speculative 'future plugin API rename' concern."
+        }
+      ]
+    }
+  }
+}

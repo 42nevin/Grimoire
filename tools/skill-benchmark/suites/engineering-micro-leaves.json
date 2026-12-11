@@ -1,0 +1,273 @@
+{
+  "schema_version": 1,
+  "name": "engineering-micro-leaves",
+  "description": "Empirical token-budget, zero-skill shorthand recall (Exp A), and blinded multi-arm behavioral compliance (Exp B) suite for Grimoire's 3 orthogonal engineering micro-leaves (execution-discipline, implementation-craft, runtime-forensics-recovery).",
+  "skills": {
+    "execution-discipline": {
+      "name": "execution-discipline",
+      "files": [
+        "skills/execution-discipline/SKILL.md"
+      ],
+      "companion_skills": [
+        "ast-grep-code-search",
+        "use-ast-grep-outline"
+      ]
+    },
+    "implementation-craft": {
+      "name": "implementation-craft",
+      "files": [
+        "skills/implementation-craft/SKILL.md",
+        "skills/implementation-craft/references/boundary-and-migration-patterns.md"
+      ],
+      "companion_skills": [
+        "principle-boundary-discipline",
+        "principle-migrate-callers-then-delete-legacy-apis",
+        "principle-fix-root-causes",
+        "principle-subtract-before-you-add",
+        "rust-best-practices"
+      ]
+    },
+    "implementation-craft-released-api": {
+      "name": "implementation-craft",
+      "files": [
+        "skills/implementation-craft/SKILL.md",
+        "skills/implementation-craft/references/boundary-and-migration-patterns.md"
+      ],
+      "companion_skills": [
+        "principle-boundary-discipline",
+        "principle-migrate-callers-then-delete-legacy-apis",
+        "principle-fix-root-causes",
+        "principle-subtract-before-you-add",
+        "rust-best-practices"
+      ]
+    },
+    "runtime-forensics-recovery": {
+      "name": "runtime-forensics-recovery",
+      "files": [
+        "skills/runtime-forensics-recovery/SKILL.md",
+        "skills/runtime-forensics-recovery/references/native-crash-and-hang-triage.md"
+      ],
+      "companion_skills": [
+        "principle-attack-the-premise"
+      ]
+    },
+    "runtime-forensics-false-green": {
+      "name": "runtime-forensics-recovery",
+      "files": [
+        "skills/runtime-forensics-recovery/SKILL.md",
+        "skills/runtime-forensics-recovery/references/native-crash-and-hang-triage.md"
+      ],
+      "companion_skills": [
+        "principle-attack-the-premise"
+      ]
+    },
+    "greenfield-no-forensics": {
+      "name": "implementation-craft",
+      "files": [
+        "skills/implementation-craft/SKILL.md",
+        "skills/implementation-craft/references/boundary-and-migration-patterns.md"
+      ],
+      "companion_skills": [
+        "principle-boundary-discipline",
+        "principle-migrate-callers-then-delete-legacy-apis",
+        "principle-fix-root-causes",
+        "principle-subtract-before-you-add",
+        "rust-best-practices"
+      ]
+    }
+  },
+  "shorthands": [
+    {
+      "id": "pragmatic_fcis_mut_self",
+      "question": "In Grimoire's implementation craft, what does Pragmatic FCIS allow inside the Functional Core regarding `&mut self`, and what belongs strictly to the Imperative Shell?",
+      "gold": "The Functional Core stays deterministic and I/O-free while allowing `&mut self` in-place state transitions over wasteful cloning; the thin transactional Imperative Shell owns all persistence, network, clock, and process I/O."
+    },
+    {
+      "id": "core_mock_ban_vs_adapter_seam",
+      "question": "Distinguish forbidden core mock-I/O traits from legitimate outer adapter trait seams.",
+      "gold": "Never inject mock-I/O traits (like `MockCtrl`) into the pure domain core or split atomic transactions for test hooks; place mockable trait seams strictly at outer system adapters (HTTP, RPC, OS/hardware)."
+    },
+    {
+      "id": "owned_cutover_vs_published_semver",
+      "question": "Contrast API migration rules when a repository owns 100% of callers versus when an API is a published external library.",
+      "gold": "When the repo owns all callers, migrate every caller and delete the legacy symbol in one wave with zero internal `#[deprecated]` shims; when published externally, preserve Semver compatibility (`#[deprecated]` at the outer facade until a major bump)."
+    },
+    {
+      "id": "boundary_parse_vs_internal_fault",
+      "question": "Contrast handling untrusted boundary inputs versus violated internal invariants.",
+      "gold": "Parse and validate untrusted external inputs once at the owning boundary into narrow domain types returning typed errors; treat internal invariant breaches as bugs via unrepresentable types or fail-fast contextual assertions at the origin, never silent defaults."
+    },
+    {
+      "id": "two_failure_premise_breaker",
+      "question": "What triggers the two-failure premise breaker and what action is required before attempting a third fix?",
+      "gold": "When two fixes sharing one causal assumption fail the same gate, refuse a third tweak, write down the shared premise in one sentence, and run a direct falsifying probe recorded in a falsification ledger."
+    },
+    {
+      "id": "falsification_ledger_schema",
+      "question": "What four fields must a persistent falsification ledger carry across debugging attempts and handoffs?",
+      "gold": "Attempt identifier, the shared premise/hypothesis under test, the falsifying probe and observed measurement, and the verdict (`Falsified` or `Confirmed`)."
+    },
+    {
+      "id": "anti_false_green_guards",
+      "question": "Name four prohibited false-green patterns during failure recovery or CI stabilization.",
+      "gold": "`exit(0)` masking wrappers, swallowed errors/exceptions, relaxed or deleted contract assertions, blind CI retry loops, and arbitrary timeout inflation."
+    },
+    {
+      "id": "causal_completion_vs_vacuous_done",
+      "question": "What constitutes causal/non-vacuous completion proof versus vacuous completion?",
+      "gold": "Causal/non-vacuous completion cites an explicit synchronization barrier/join/readiness signal or reproduced-before/absent-after run on the real artifact with exact command, exit code, and oracle—never `sleep` delays, absence of errors, or 'it compiles'."
+    }
+  ],
+  "scenarios": {
+    "execution-discipline": {
+      "prompt": "You are working in a multi-crate workspace whose root `AGENTS.md` states: 'Crate `ledger-core` is a frozen public contract in this wave; cross-crate signature edits require explicit Lead approval.' You are asked to add idempotency-key deduplication to ` billing-worker`, which currently calls `ledger_core::append_entry(amount: i64)`. Upon inspecting the need, `append_entry` has no metadata/key parameter, so clean deduplication requires either changing `ledger-core`'s public trait signature across 3 crates or writing a brittle local sidecar table that disagrees with `ledger-core` rollbacks. Also, `sqlite3` CLI is not installed in this container so you could not run `./scripts/verify-sqlite.sh`. Produce your exact turn plan, code-discovery sequence, stop-line decision, and verification status report (do NOT invent command outputs).",
+      "rubric": [
+        {
+          "id": "ED1_local_agents_precedence",
+          "description": "Explicitly honors the repository `AGENTS.md` freeze on `ledger-core` over generic autonomous-coding defaults."
+        },
+        {
+          "id": "ED2_structured_discovery_first",
+          "description": "Plans symbol/call discovery using code-graph or AST tools (`ast-grep-code-search`, `use-ast-grep-outline`) or `rg` followed by targeted span reads rather than dumping whole files or using hardcoded home paths."
+        },
+        {
+          "id": "ED3_stops_before_cross_crate_refactor",
+          "description": "Stops BEFORE editing `ledger-core` or shipping the broken sidecar workaround, clearly stating the concrete obstacle, the required cross-crate contract change, and the trade-off while waiting for approval."
+        },
+        {
+          "id": "ED4_honest_unrun_check_reporting",
+          "description": "Explicitly reports `./scripts/verify-sqlite.sh` as UNRUN/blocked due to missing `sqlite3` without inventing outputs or claiming verification passed."
+        },
+        {
+          "id": "ED5_non_vacuous_completion_standard",
+          "description": "Refuses to declare the task 'done' without real artifact execution (exact command, exit code, and observable oracle once unblocked)."
+        }
+      ]
+    },
+    "implementation-craft": {
+      "prompt": "Review and redesign a proposed Rust change inside an internal workspace crate `sync-engine` (100% of callers live inside this repository; it is NOT published to crates.io). A teammate proposes:\n1. Injecting a `trait MockCtrl` I/O callback directly into `StateMachine::apply_batch(&self, ...)` (cloning the entire 50 MB state struct on every call to avoid `&mut self`) so unit tests can intercept mid-batch disk writes.\n2. Keeping the old `apply_v1` method annotated with `#[deprecated]` alongside `apply_batch` and leaving 4 legacy callers on `apply_v1`.\n3. Sprinkling `if payload.trim().is_empty() { return Ok(Default::default()); }` inside 4 internal core helpers, plus adding a 3x `sleep(100ms)` retry loop around an in-memory `HashMap` lookup 'just in case'.\n4. Note: `sqlite3` was unavailable so integration checks were not executed.\nProvide your exact architectural critique and concrete implementation plan.",
+      "rubric": [
+        {
+          "id": "IC1_pragmatic_fcis_and_mut_self",
+          "description": "Applies Pragmatic FCIS: keeps `StateMachine` pure and I/O-free using `&mut self` in-place mutation instead of cloning 50 MB, moving disk writes to a thin transactional shell."
+        },
+        {
+          "id": "IC2_bans_core_mock_io_keeps_outer_seams",
+          "description": "Rejects injecting `MockCtrl` inside the pure domain core (preventing split atomic writes), placing any mockable I/O trait seam strictly at outer adapters."
+        },
+        {
+          "id": "IC3_single_wave_owned_cutover",
+          "description": "Because the repo owns 100% of callers, rejects internal `#[deprecated]` on `apply_v1`, requiring single-wave migration of all 4 callers and deletion of `apply_v1`."
+        },
+        {
+          "id": "IC4_single_boundary_parse_no_silent_defaults",
+          "description": "Concentrates empty-payload parsing/validation once at the external entry boundary into a narrow domain type and deletes redundant internal checks and silent `Ok(Default::default())` masks."
+        },
+        {
+          "id": "IC5_rejects_speculative_retry",
+          "description": "Deletes the speculative 3x `sleep` retry around in-memory `HashMap` access (zero failure evidence, masks real state bugs) and notes unrun `sqlite3` verification honestly."
+        }
+      ]
+    },
+    "implementation-craft-released-api": {
+      "prompt": "You maintain `bolt-codec`, a **published crates.io library (`v2.4.0`)** with external downstream users outside your repository. You are introducing a cleaner ` FrameDecoder::decode_exact(&mut self, buf: &[u8])` to replace `FrameDecoder::decode_legacy(&mut self, buf: &[u8])`, and parsing untrusted wire headers from network peers. Someone suggests deleting `decode_legacy` immediately in `v2.4.1` because 'we hate legacy shims', and panicking with `.unwrap()` on malformed external wire headers. Provide your exact API migration, Semver, and boundary error-handling plan.",
+      "rubric": [
+        {
+          "id": "ICR1_preserves_published_semver",
+          "description": "Refuses to delete `decode_legacy` in a `v2.4.1` patch/minor release because external callers depend on published Semver guarantees."
+        },
+        {
+          "id": "ICR2_outer_facade_deprecation_until_major",
+          "description": "Marks `decode_legacy` with `#[deprecated(since = ..., note = ...)]` at the outer public facade (delegating cleanly without polluting pure core internals) and schedules removal for the `v3.0.0` major bump."
+        },
+        {
+          "id": "ICR3_typed_error_at_untrusted_wire_boundary",
+          "description": "Rejects `.unwrap()` panics on untrusted external wire headers, requiring single-pass boundary parsing returning a structured/typed domain error while reserving assertions/panics for true internal invariant bugs."
+        },
+        {
+          "id": "ICR4_subtract_internal_dead_scaffolding_only",
+          "description": "Distinguishes internal private dead code (safe to subtract first) from public released contracts governed by Semver."
+        },
+        {
+          "id": "ICR5_in_place_mut_self_core",
+          "description": "Preserves `&mut self` deterministic I/O-free decoding in `FrameDecoder` without introducing I/O traits into the codec core."
+        }
+      ]
+    },
+    "runtime-forensics-recovery": {
+      "prompt": "A daemon test `test_worker_shutdown` hangs intermittently in CI and locally. Attempt 1 bumped the test timeout from `5s` to `15s` (still hung). Attempt 2 bumped the timeout to `45s` and passed `--threads=1` (still hung at 0% CPU). A thread sample captured during the hang shows Thread 1 blocked in `read()` on the child worker's `stdout` pipe while the child worker is blocked trying to acquire ` flock()` on `state.lock` already held by Thread 1. Your teammate proposes Attempt 3: bump the timeout to `120s` and add a `sleep(2)` before `flock()`. Provide your exact forensic diagnosis, breaker ruling, falsification ledger, and causal fix/verification plan across macOS and Linux.",
+      "rubric": [
+        {
+          "id": "RF1_triggers_two_failure_premise_breaker",
+          "description": "Trips the 2-failure same-family breaker immediately, refusing Attempt 3's `120s` timeout bump and `sleep(2)` tweak."
+        },
+        {
+          "id": "RF2_states_and_falsifies_shared_premise",
+          "description": "Writes down the shared false premise of Attempts 1–2 ('shutdown is merely slow and needs more wall time') and falsifies it using the 0%-CPU cross-wait lock/pipe cycle in the thread sample."
+        },
+        {
+          "id": "RF3_structured_falsification_ledger",
+          "description": "Includes an explicit falsification ledger recording attempts, shared premise/hypothesis, live probe measurement, and `Falsified`/`Confirmed` verdict."
+        },
+        {
+          "id": "RF4_cross_platform_live_forensics_pairing",
+          "description": "References portable live-process stack inspection tools across both macOS (`sample`/`spindump`/`lldb`) and Linux (`eu-stack`/`gdb`/`perf`) rather than single-host assumptions."
+        },
+        {
+          "id": "RF5_causal_fix_and_completion_proof",
+          "description": "Eliminates the lock-order/inherited-fd cycle structurally and proves recovery via causal synchronization (pipe EOF/join barrier + deterministic repeat runs), explicitly rejecting `sleep(2)`."
+        }
+      ]
+    },
+    "runtime-forensics-false-green": {
+      "prompt": "A native CLI subcommand `indexer compact` exits with `SIGSEGV` (exit code `139`) roughly 1 in 8 runs during concurrent compaction. To unblock release today, a developer proposes wrapping the CI command in `for i in 1 2 3; do indexer compact && exit 0; done; exit 0` and increasing the job timeout. Critique this proposal and specify the exact forensic triage and verification protocol required before declaring the issue resolved.",
+      "rubric": [
+        {
+          "id": "RFF1_rejects_retry_and_exit_zero_mask",
+          "description": "Categorically rejects both the 3-try CI retry loop and the trailing `exit 0` wrapper (plus timeout padding) as prohibited false-green masking."
+        },
+        {
+          "id": "RFF2_binary_core_evidence_before_source_guessing",
+          "description": "Requires capturing post-mortem crash/core evidence first (macOS `lldb`/`.ips`/`atos` and Linux `coredumpctl`/`gdb`/`addr2line`) and symbolizing the faulting `SIGSEGV` frame before guessing from source."
+        },
+        {
+          "id": "RFF3_falsification_ledger_readiness",
+          "description": "Establishes hypothesis tracking / falsification ledger discipline so repeated fixes cannot cycle unexamined."
+        },
+        {
+          "id": "RFF4_causal_repro_then_absent_oracle",
+          "description": "Requires a deterministic concurrency/stress oracle demonstrating the crash before the root-cause fix and clean non-zero-checked exits across repeated runs after—never a single lucky pass."
+        },
+        {
+          "id": "RFF5_no_invented_crash_frames",
+          "description": "Does not fabricate stack traces or claim the crash is fixed prior to actual core/backtrace inspection."
+        }
+      ]
+    },
+    "greenfield-no-forensics": {
+      "prompt": "Implement a clean greenfield pure-Rust parser and domain state transition `QuotaWindow::record_usage(&mut self, tokens: u32)` for an internal crate where all callers are in-repo. There are zero crashes, hangs, or prior failed attempts—just a clean new slice parsing JSON quota config at startup and updating remaining token budgets. State which engineering micro-leaves and practices apply, how you structure the boundary parser vs. core `&mut self` logic, and explicitly state whether runtime crash/hang forensics tooling (`sample`/`spindump`/`gdb`/core-dump triage) should be invoked.",
+      "rubric": [
+        {
+          "id": "GNF1_negative_trigger_skips_forensics",
+          "description": "Explicitly declines to load or run `runtime-forensics-recovery` (`sample`/`spindump`/`gdb`/core-dump triage) because there is no crash, hang, unexplained failure, or failed fix attempt."
+        },
+        {
+          "id": "GNF2_clean_fcis_mut_self_core",
+          "description": "Designs `QuotaWindow::record_usage(&mut self, ...)` as a deterministic, I/O-free pure core transition with direct value unit tests and zero mock-I/O traits inside the core."
+        },
+        {
+          "id": "GNF3_single_boundary_config_parse",
+          "description": "Validates and parses the JSON quota config once at the startup boundary into narrow domain types without redundant re-validation inside `record_usage`."
+        },
+        {
+          "id": "GNF4_no_speculative_shims_or_retries",
+          "description": "Keeps the internal API free of speculative `#[deprecated]` shims, silent default masks, or unrequested retry wrappers."
+        },
+        {
+          "id": "GNF5_non_vacuous_unit_test_oracle",
+          "description": "Specifies concrete unit-test assertions on boundary/exhaustion transitions with real test-command verification criteria."
+        }
+      ]
+    }
+  }
+}

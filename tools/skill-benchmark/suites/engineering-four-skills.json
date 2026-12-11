@@ -189,6 +189,16 @@
       "id": "non_relocatable_caches",
       "question": "Why sharing `.pcm`/`.pch`/`.d`/`DerivedData`/`.tsbuildinfo` across different checkout paths causes build failures or silent stale reads.",
       "gold": "They embed absolute filesystem paths and metadata tied to one checkout tree, causing either compilation crashes or silently reading stale headers/artifacts from another worktree."
+    },
+    {
+      "id": "caller_first_two_shape_sketch",
+      "question": "Caller-first 2-shape signature sketching (`architect`): when in the design sequence should you sketch two candidate shapes, what criteria select the winner, and what must happen if repeated workarounds appear during implementation?",
+      "gold": "Once FR <-> DP independence holds and before multi-function edits, trace every touched subsystem and sketch two distinct candidate shapes (types, signatures, module boundaries) from the caller's perspective; pick the shape where each piece of state has one owner, each task has one canonical path, and callers need to know least. If implementation forces repeated workarounds, scrap and redesign the shape rather than bolting on symptom patches."
+    },
+    {
+      "id": "build_the_lever_deterministic_artifact",
+      "question": "Deterministic engineering levers (`build-the-lever`): for non-trivial checks, migrations, or multi-site audits beyond 1-2 obvious edits, what procedure replaces manual sweeps or unconstrained subagent fan-out?",
+      "gold": "Verify the first unit manually, then build the smallest idempotent rerunnable script, codemod, generator, or verifier (never an overbuilt framework), prove it by rerunning on that unit, and commit durable levers so reviewers can rerun code rather than trusting prose. When worker fan-out is unavoidable, freeze the recipe, verification contract, and write fences in one read-only spec/skill."
     }
   ],
   "scenarios": {
@@ -226,6 +236,10 @@
         {
           "id": "R8_cross_skill_routing",
           "description": "Explicitly routes the concurrent retry correctness bug to `proof-guided-implementation` AND the flaky/slow cross-worktree CI pipeline to `verification-harness-design` (exact companion skill names)."
+        },
+        {
+          "id": "R9_caller_first_two_shape_sketch_and_redesign",
+          "description": "Requires sketching two distinct caller-first candidate shapes (types, signatures, module boundaries) once FR/DP independence holds—picking single state owner, one canonical path, and minimal caller knowledge—and redesigning the boundary shape after repeated workarounds rather than patching over it with passthrough wrappers."
         }
       ]
     },
@@ -337,6 +351,10 @@
         {
           "id": "V8_cross_skill_routing",
           "description": "Explicitly references companion skills where relevant (`first-principles-axiomatic-design`, `proof-guided-implementation`, and/or `xunit-test-patterns` — at least 2 named accurately)."
+        },
+        {
+          "id": "V8b_build_the_lever_deterministic_driver",
+          "description": "Applies `build-the-lever` alongside M6 single executable truth: replaces ad-hoc per-PR scripts/manual sweeps with a small idempotent rerunnable CLI driver or verifier artifact verified on one unit first and committed so reviewers can rerun code directly."
         }
       ]
     },

@@ -43,10 +43,14 @@ uv run --offline --no-project --with tiktoken python -m unittest discover -s too
 
 ### Available Declarative Suites (`tools/skill-benchmark/suites/`)
 
-- `engineering-four-skills.json`: `first-principles-axiomatic-design`, `proof-guided-implementation`, `xunit-test-patterns`, `verification-harness-design`
-- `engineering-router-skill.json`: `index-librorum-prohibitorum` (`/index`, router unifying the 4 core engineering skills and `pstack`)
-- `audit-docs-research-skills.json`: `codebase-coherence-audit`, `evaluate-open-source`, `find-code-optimization-opportunities`, `maintain-docs`
-- `workgraph-skills.json`: `workgraph-plan`, `workgraph-execute`
+- `engineering-micro-leaves.json`: `execution-discipline`, `implementation-craft`, `runtime-forensics-recovery` (orthogonal engineering micro-leaves + positive/negative trigger scenarios)
+- `review-blast-radius-skills.json`: `change-review`, `qa-verification-protocol` (P0-B 5-rung blast-radius proof ladder + P1-A run-proven adversarial filter & 5-clause comment/suppression hygiene)
+- `session-spike-protocol-skills.json`: `pm-self-rotation`, `maintenance-lanes`, `empirical-root-cause-spike`, `spec-workflow` (P1-C/D & P2 cold-start pause/pickup, untrusted-transcript reflection, safe worktree cleanup, git provenance, offline trace forensics & throwaway prototype spikes)
+- `ui-fact-run-verification-skills.json`: `local-verification-run`, `static-fact-pack`, `accessible-ui-verification`, `gui-e2e-verification` (P2 append-only TSV decision trails, safe worktree cleanup, git-blame provenance archaeology, experience-first visual parity & repo-local user-flow verifiers)
+- `engineering-four-skills.json`: `first-principles-axiomatic-design`, `proof-guided-implementation`, `xunit-test-patterns`, `verification-harness-design` (including P1-B caller-first 2-shape signature sketching & deterministic lever artifacts)
+- `engineering-router-skill.json`: `index-librorum-prohibitorum` (`/index`, need-to-know orthogonal multi-load router across Grimoire micro-leaves, deductive skills, domain routers, and `pstack`)
+- `audit-docs-research-skills.json`: `codebase-coherence-audit`, `evaluate-open-source`, `find-code-optimization-opportunities`, `maintain-docs` (covering Wave P0, P1, and P2 rules)
+- `workgraph-skills.json`: `workgraph-plan`, `workgraph-execute` (including P1-C session pickup/pause & P2 append-only TSV decision trails)
 - `platform-domain-skills.json`: `apple-workflow`, `boltffi`, `loro`
 
 ### 2. Run Empirical Recall & Blinded A/B Evaluation

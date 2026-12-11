@@ -1,37 +1,26 @@
 # Proof Obligations & Counterexamples Reference
 
-## 1. Technique Callers (Lightest Valid Form)
+## 1. Technique Callers & Schema
 
-- **Branch/policy** -> Exhaustive domain partition (postcondition or explicit fail per branch).
-- **Loops/retries** -> Loop invariant + decreasing bounded variant (or bounded abort).
-- **Trees/ASTs/parsers** -> Structural induction.
-- **State machines** -> Init + edge preservation; forbidden edges fail closed with 0 partial mutation.
-- **API composition** -> Caller meets preconditions; callee postconditions + side effects preserve global invariants.
-- **Concurrency/locks** -> Atomic transitions or complete causal waits; acyclic lock order.
-- **Persistence/crash** -> `SIGKILL`-safe fault-point invariance at every write/network boundary + idempotent replay.
+- **Branches** → exhaustive partition | **Loops/retries** → invariant + decreasing variant | **Trees/parsers** → structural induction | **State machines** → init + edge preservation (`0` partial mutation on rejected edge) | **Composition** → precondition/postcondition chain | **Concurrency** → atomic step or complete causal predicate + acyclic lock order | **Crash** → `SIGKILL` fault-point invariance + idempotent replay.
+- **Schema**: `{ id, source_contract, tier: REQUIRED|ADVISORY, assumptions[], dependencies[], code_ref (file:sym@rev), argument, open_counterexamples[], conclusion, freshness, tested_by[] }`.
 
-## 2. Minimal Obligation Schema (Omit Statically Proved Facts)
+## 2. Six Attack Surfaces
 
-`{ id, source_contract, tier: REQUIRED|ADVISORY, assumptions[], dependencies[], code_ref (file:sym@rev), argument, open_counterexamples[], conclusion, freshness, tested_by[] }`
+1. **Boundaries**: empty, `0`/neg/max, off-by-one, encoding/path limits, duplicate keys, omitted optionals.
+2. **Partial failure**: error mid-mutation, masked exit codes, early-return lock/FD leak, vacuous fallback.
+3. **Retry/re-entrancy**: duplicate/reordered/post-timeout delivery, non-idempotent side effect, stale epoch/token.
+4. **Concurrency/time**: TOCTOU, indirect `settled()` waits, load interleaving, lock-order inversion.
+5. **Crash/drift**: non-atomic write under `SIGKILL`, stale lock, clock jump, indirect build/cache input omitted.
+6. **Contract drift**: callee strengthens precondition/weakens postcondition; caller assumes unpromised order/uniqueness.
 
-## 3. Six Counterexample Attack Surfaces
-
-1. **Boundaries**: empty, 0/neg/max, off-by-one, encoding/path-length extremes, duplicate keys, missing optional fields.
-2. **Partial failure**: error mid-multi-step mutation, masked exit codes, resource/lock leak on early return, vacuous fallback.
-3. **Retry/re-entrancy**: duplicate/out-of-order/post-timeout delivery, non-idempotent side effect, stale token/epoch accepted.
-4. **Concurrency/time**: TOCTOU, waiting on indirect side-effect (`settled()`) instead of full causal predicate, high-load interleaving, lock inversion.
-5. **Crash/external drift**: `SIGKILL` mid-write (non-atomic JSON/file), stale lock, wall-clock jump, indirect build/cache dep omitted from invalidation closure.
-6. **Contract drift**: callee secretly strengthens precondition or weakens postcondition; caller assumes ordering/uniqueness/non-emptiness not promised.
-
-## 4. `Conclusion x Freshness` Transitions & Gate
+## 3. `Conclusion x Freshness` Transitions
 
 | Event | `Conclusion` | `Freshness` | `open_counterexamples` |
 | --- | --- | --- | --- |
-| Created pre-coding | `NOT_REVIEWED` | `STALE` | `[]` |
-| Complete code argument, justified assumptions, 0 counterexamples | `SUPPORTED` | `CURRENT` | must be `[]` |
+| Pre-coding init | `NOT_REVIEWED` | `STALE` | `[]` |
+| Complete code proof, `0` counterexamples | `SUPPORTED` | `CURRENT` | `[]` |
 | Unverified material assumption | `CONDITIONAL` | `CURRENT` | preserved |
-| Valid counterexample found | `DISPROVEN` | `CURRENT` | **append & keep open** |
-| Code, contract, assumption, or upstream dep changed | **unchanged** | **mark `STALE` transitively** | **unchanged** |
-| Repair verified on final diff; trigger proved impossible/fixed | `SUPPORTED` | `CURRENT` | close with rev + regression test |
-
-**Gate**: PASS iff all affected `REQUIRED` obligations are `SUPPORTED + CURRENT` on final diff with `0` open counterexamples and `0` unverified material assumptions; else BLOCK (WIP only).
+| Valid counterexample found | `DISPROVEN` | `CURRENT` | **append & retain** |
+| Code/contract/assumption/dep edit | **unchanged** | **transitive `STALE`** | **unchanged** |
+| Verified fix on final diff | `SUPPORTED` | `CURRENT` | close with rev + oracle test |

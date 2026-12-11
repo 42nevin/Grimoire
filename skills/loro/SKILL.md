@@ -5,23 +5,13 @@ description: "Design or debug Loro document models, synchronization, persistence
 
 # Loro
 
-Start from the requested behavior and load only the needed reference chapter:
-
-| Need | Reference |
-| --- | --- |
-| Product fit, packages/bindings, first example | [Fit and Architecture](references/fit-and-architecture.md) |
-| Containers, composition, exports, persistence | [Containers and Encoding](references/containers-and-encoding.md) |
-| Sync, versions, checkout/revert, undo, events, presence | [Sync, Versioning, and Events](references/sync-versioning-and-events.md) |
-| Rich text, marks, selections, ProseMirror/CodeMirror | [Rich Text and Editors](references/richtext-and-editors.md) |
-| Immutable app-state mirroring and React hooks | [Mirror and React](references/mirror-and-react.md) |
-| Scaling, storage trade-offs, benchmarks | [Performance and Trade-offs](references/performance-and-tradeoffs.md) |
-| Topic index / chapter routing | [Topic Map](references/topic-map.md) |
+Load relevant chapters as needed: [Fit & Architecture](references/fit-and-architecture.md) | [Containers & Encoding](references/containers-and-encoding.md) | [Sync, Versioning & Events](references/sync-versioning-and-events.md) | [Rich Text & Editors](references/richtext-and-editors.md) | [Mirror & React](references/mirror-and-react.md) | [Performance & Trade-offs](references/performance-and-tradeoffs.md) | [Topic Map](references/topic-map.md).
 
 ## Non-Negotiable Guardrails
 
-Match the project's installed package/binding version.
-- **Containers & invariants**: pick by merge behavior—`LoroText` for collaborative prose (never plain `string` in a `LoroMap`), `LoroMap` for LWW objects/coordinates (never `[x, y]` in a list), `LoroMovableList` for reorderable UIs (Kanban/drag-and-drop), `LoroTree` for hierarchies, `LoroCounter` for additive numbers. Documents are JSON-like trees (not DAGs). CRDT strong eventual consistency **cannot** enforce write-time authorization, exclusive locking/booking, or billing/quota invariants by itself.
-- **Map-key children & detached containers**: for lazily created shared map-key children across peers, use **`ensureMergeable*`** (`ensure_mergeable_*` in Rust; deterministic `parent+key+type` IDs)—never legacy `getOrCreateContainer`. `setContainer`/`insertContainer` returns the **attached** container; the original detached variable stays detached.
-- **Sync, identity & presence**: give every concurrent session a **unique `peerId`** (never reuse `userId` across devices). Keep presence/cursors/hover state in **`EphemeralStore`** (never persisted doc). Use two stable **`Cursor`s** (anchor + head; resolve via `doc.getCursorPos(...)`, persisting updated cursors) instead of plain integer offsets. Use **`importBatch(...)`** for startup or multi-update imports (single diff + coalesced event).
-- **History & transactions**: distinguish `checkout(frontiers)` (detached history-view mode; DocState diverges from OpLog) from `revertTo(frontiers)` (emits new ops reverting state while staying attached). Loro transactions batch ops/events—they are **not ACID** and have **no rollback**.
-- **Rich text & React mirror**: keep `configTextStyle(...)` expansion (`after`/`before`/`none`/`both`) identical across all peers; `applyDelta(...)` **removes** inherited marks omitted from inserted delta attributes. In `loro-mirror-react`, every mirrored `LoroMap` automatically carries read-only **`$cid`** (use as React keys and `idSelector`; never mutate `$cid` or invent `withCid`); prefer focused `useLoroSelector` + `useLoroAction` over pulling full state via `useLoroState` in every item, and use `schema.Ignore` for local-only state.
+Match the project's pinned `loro` / `loro-crdt` version:
+- **Containers & CRDT limits**: `LoroText` for prose (never plain `string` in `LoroMap`), `LoroMap` for LWW objects/`{x,y}` coords (never `[x,y]` in a list), `LoroMovableList` for reorderable items (Kanban), `LoroTree` for hierarchies, `LoroCounter` for additive totals. Docs are JSON-like trees (not DAGs). CRDT strong eventual consistency **cannot** enforce write-time authz, exclusive locks/bookings, or billing/quota invariants alone.
+- **Lazy map children & detached trap**: use **`ensureMergeable*`** (`ensure_mergeable_*` in Rust; deterministic `parent+key+type` ID) for concurrent lazy map-key children—never legacy `getOrCreateContainer`. `setContainer`/`insertContainer` returns the **attached** container while the input variable stays **detached**.
+- **Sync, `peerId` & presence**: assign a **unique `peerId` per concurrent session** (never reuse `userId`). Put presence/cursors/hover in **`EphemeralStore`** (outside persisted doc). Represent selections with two **`Cursor`s** (anchor + head via `doc.getCursorPos(...)`, persisting updated cursors), never integer offsets. Batch startup/multi-update loads with **`importBatch(...)`**.
+- **History & non-ACID transactions**: `checkout(frontiers)` enters **detached history-view mode** (DocState diverges from OpLog) whereas `revertTo(frontiers)` emits new ops while staying **attached**. Loro transactions group ops/events only—**not ACID, zero rollback**.
+- **Rich text & React mirror**: `configTextStyle(...)` expansion (`after|before|none|both`) must match on every peer; `applyDelta(...)` **strips inherited marks** omitted from inserted delta attributes. In `loro-mirror-react`, mirrored `LoroMap`s auto-expose read-only **`$cid`** (use for React `key` and `idSelector`; never mutate `$cid` or invent `withCid`); use focused `useLoroSelector` + `useLoroAction` (not full-state `useLoroState` in item cards) and `schema.Ignore` for local-only fields.

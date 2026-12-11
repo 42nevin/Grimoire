@@ -445,10 +445,19 @@ def capability_inventory_errors(repo: Path, suite: dict[str, Any]) -> list[str]:
                     errors.append(f"{rel}: missing inventory reference {ref}")
         inventory.add(key)
 
-    # The four existing engineering skills are measured by their existing suite.
-    engineering = load_suite(repo / CAPABILITY_SUITE.with_name("engineering-four-skills.json"))
-    inventory.update(cfg["name"] for cfg in engineering["skills"].values()
-                     if cfg.get("files", [None])[0] == f"skills/{cfg['name']}/SKILL.md")
+    # Include skills covered by sibling skill benchmark suites alongside the capability manifest.
+    suites_dir = (repo / CAPABILITY_SUITE).parent
+    for sibling in sorted(suites_dir.glob("*.json")) if suites_dir.is_dir() else ():
+        if sibling.name == CAPABILITY_SUITE.name:
+            continue
+        other = load_suite(sibling)
+        if other.get("target_kind", "skill") != "skill":
+            continue
+        inventory.update(
+            cfg["name"]
+            for cfg in other["skills"].values()
+            if isinstance(cfg, dict) and "name" in cfg and cfg.get("files", [None])[0] == f"skills/{cfg['name']}/SKILL.md"
+        )
 
     profiles = {path.stem: path for path in (repo / "specialists").glob("*.md")}
     for missing in sorted(CORE_SPECIALIST_IDS - profiles.keys()):
@@ -456,20 +465,47 @@ def capability_inventory_errors(repo: Path, suite: dict[str, Any]) -> list[str]:
     for path in sorted(profiles.values()):
         _, body = split_frontmatter(path.read_text(encoding="utf-8"))
         declarations = re.findall(r"^Required skills:[ \t]*(.*)$", body, re.M)
-        ids = [sid.strip() for sid in declarations[0].split(",")] if len(declarations) == 1 else []
+        req_ids = [sid.strip() for sid in declarations[0].split(",")] if len(declarations) == 1 else []
         label = path.relative_to(repo)
-        if not ids or len(ids) != len(set(ids)) or any(not re.fullmatch(SKILL_ID, sid) for sid in ids):
+        if not req_ids or len(req_ids) != len(set(req_ids)) or any(not re.fullmatch(SKILL_ID, sid) for sid in req_ids):
             errors.append(f"{label}: expected one nonempty, duplicate-free Required skills declaration")
             continue
-        for sid in ids:
+        for sid in req_ids:
             if not (repo / "skills" / sid / "SKILL.md").is_file():
                 errors.append(f"{label}: missing required skill entry skills/{sid}/SKILL.md")
             if sid not in inventory:
                 errors.append(f"{label}: required skill {sid!r} missing from suite inventory")
-        cues = re.sub(r"^Required skills:.*$", "", body, flags=re.M)
+
+        ondemand_decls = re.findall(r"^On-demand skills:[ \t]*(.*)$", body, re.M)
+        ondemand_ids: list[str] = []
+        if len(ondemand_decls) > 1:
+            errors.append(f"{label}: expected at most one nonempty, duplicate-free On-demand skills declaration")
+            continue
+        if len(ondemand_decls) == 1:
+            ondemand_ids = [sid.strip() for sid in ondemand_decls[0].split(",")]
+            if (
+                not ondemand_ids
+                or len(ondemand_ids) != len(set(ondemand_ids))
+                or any(not re.fullmatch(SKILL_ID, sid) for sid in ondemand_ids)
+            ):
+                errors.append(f"{label}: expected at most one nonempty, duplicate-free On-demand skills declaration")
+                continue
+            overlap = sorted(set(req_ids) & set(ondemand_ids))
+            if overlap:
+                errors.append(
+                    f"{label}: skill(s) duplicated across Required skills and On-demand skills: {', '.join(overlap)}"
+                )
+            for sid in ondemand_ids:
+                if not (repo / "skills" / sid / "SKILL.md").is_file():
+                    errors.append(f"{label}: missing on-demand skill entry skills/{sid}/SKILL.md")
+                if sid not in inventory:
+                    errors.append(f"{label}: on-demand skill {sid!r} missing from suite inventory")
+
+        declared_ids = set(req_ids) | set(ondemand_ids)
+        cues = re.sub(r"^(?:Required|On-demand) skills:.*$", "", body, flags=re.M)
         mentioned = set(re.findall(rf"(?<![\w-]){SKILL_ID}(?![\w-])", cues)) & inventory
-        for sid in sorted(mentioned - set(ids)):
-            errors.append(f"{label}: routed skill {sid!r} omitted from Required skills")
+        for sid in sorted(mentioned - declared_ids):
+            errors.append(f"{label}: routed skill {sid!r} omitted from Required skills / On-demand skills")
     return errors
 
 
@@ -806,7 +842,7 @@ def cmd_audit_specialists(args: argparse.Namespace) -> int:
     manifest = repo / CAPABILITY_SUITE
     if manifest.is_file():
         hygiene_errors.extend(capability_inventory_errors(repo, load_suite(manifest)))
-    elif any(re.search(r"^Required skills:", path.read_text(encoding="utf-8"), re.M) for path in files):
+    elif any(re.search(r"^(?:Required|On-demand) skills:", path.read_text(encoding="utf-8"), re.M) for path in files):
         hygiene_errors.append(f"Missing capability suite inventory: {CAPABILITY_SUITE}")
 
     if not files:

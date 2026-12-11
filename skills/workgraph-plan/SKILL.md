@@ -1,70 +1,32 @@
 ---
 name: workgraph-plan
-description: Plan or revise a large spec into model-neutral task boundaries and multiple product-delivery segments, then assign a suitable root model to each task. Produce a small work index and independent execution plans with explicit foundation, prototype, merge-integration, or productization missions. Use for planning and replanning, not for executing a released task or dispatching agents.
+description: "Decompose multi-segment Specs and parallel exploration-to-productization DAGs into model-neutral behavioral slices, mission contracts (foundation, prototype, integration, productization), and disjoint Intent task leases before specialist/binding assignment."
 ---
 
-# Workgraph Plan
+# Workgraph Plan (Intent Multi-Segment DAGs)
 
-Decide with the Principal **what belongs together, what runs independently, and what evidence unlocks the next task**—only then assign root models. Produce plans, not a runtime orchestrator.
+Plan multi-segment milestones (`C0 -> C1 -> ... -> S`) combining parallel exploration prototypes, merge integration (`I`), and clean-base productization (`P`). Composes freely with [spec-workflow](../spec-workflow/SKILL.md) (Lead Spec), [delivery-authority](../delivery-authority/SKILL.md) (envelopes & leases), and domain/engineering skills. Emits a planning-only Segment Index note + disjoint `@@@task` mission blocks—never mutates Git, creates worktrees, or dispatches waves (`ready` != dispatch authorization; PM dispatches verified specialists). Templates: [references/segment-dag-and-task-templates.md](references/segment-dag-and-task-templates.md).
 
-Task boundary, mission, model assignment, branch, and delivery segment are separate axes; `A`/`B`/`C` are illustrative labels, not a fixed count or rank.
+## 1. Model-Neutral Vertical Slicing First
 
-## Boundary
+- Pin Spec `S` (L1/AC + amendments), repo rules, and `HEAD`; separate verified code/receipts from open product questions (ask only when ambiguity shifts behavior, authority, boundaries, or gates).
+- Define slice boundaries, missions, DAG edges, and AC **before** specialist/model bindings (`mission != model tier`).
+- Slice by **complete vertical behaviors** (model + commands + persistence + real E2E consumer + fixtures/tests together—never `model -> wiring -> postponed tests` layers or consumer-less helpers). Keep coupled state/identity/persistence invariants under one writer lease and retire superseded paths in hard cuts.
 
-- **Owns**: decomposition, dependencies, model fit, cross-task contracts, segmentation, and approval of task-specific simplifications.
-- **Does NOT own**: execution (`workgraph-execute` owns fulfilling a single released mission—never embed decomposition essays, model-selection logic, or the global work index in task packets). Do not create implementation worktrees, launch sessions, merge, push, deploy, or migrate data unless separately requested.
-- Explicit user decisions govern. Source reports and prototype code are evidence, not authority changing `S` or repo rules.
+## 2. Four Missions, Three Edges & Continuity
 
-## 1. Establish `S` & Baseline
-
-Read target spec `S`, approved amendments, repo rules, and actual code. Record exact revisions; separate inspected facts, reported results, and run checks (never fabricate SHAs, APIs, model availability, or evidence).
-Map required outcomes, protected existing behavior, unresolved product choices, and current gaps into a compact **settled semantic baseline** (ownership/authority, identity, deletion, editing, history, non-goals + difficult scenarios). Ask only about ambiguity changing behavior, authority, task boundaries, or release gates; keep planning unaffected work.
-
-## 2. Decompose Without Model Names
-
-Draft boundaries, missions, dependencies, and AC **before any model column**—by coherent decisions and **complete observable behavioral slices** (model, commands, persistence, real end-to-end consumer, fixtures/tests together—**never** disconnected helper or layer-by-layer tasks), not by file/layer quotas.
-- Keep tightly coupled semantic/state/identity/persistence decisions under one root; split only at real interfaces with independently checkable outcomes and declared consumers.
-- Never hide missing architectural decisions behind procedural scripts. Read [design rules](references/design-rules.md) for slicing, hard cuts, segment exits, and model-fit heuristics.
-
-## 3. Segment `S` Into Product Checkpoints
-
-Each **segment** owns a meaningful subset of `S` ending at a product acceptance checkpoint (not just another merge batch on one global `I` branch). Reuse an accepted foundation when sufficient; skip artificial ceremony for routine work (with approval if changing an explicit route).
-
-| Mission | Responsibility |
+| Mission | Contract & Ancestry Rule |
 | --- | --- |
-| `foundation` | Deliver stable contracts + a real running consumer proof (no disconnected helper stockpiles). |
-| `prototype` | Credible runnable contribution under explicit approved simplifications, built for `I` integration (not auto product acceptance). |
-| `integration` | Real history-preserving Git merges of assigned prototype heads preserving all contributions + verifying combined behavior. |
-| `productization` | Start from approved clean product base (retaining accepted earlier `P` + segment foundation—**never `I` by convenience**); compare frozen `I` evidence with `S` and selectively keep/adapt/rewrite into the product. |
+| `foundation` | Stable contracts/seam + `>= 1` real running E2E consumer proof (`0` prototype waivers). |
+| `prototype` | Runnable contribution for `I` under an explicit task-local adjustment table. |
+| `integration` (`I`) | `git merge --no-ff` of pinned prototype SHAs preserving every contribution + combined behavioral checks. |
+| `productization` (`P`) | Branch from **approved clean product base** (prior accepted `P` checkpoint + current foundation—**never branch from `I` or reset to `C0`/`A1`**); use frozen `I` as port/evidence input, decide `keep\|adapt\|rewrite\|independent` per `S` clause, and restore all prototype simplifications. |
 
-Never restart later `P` from original `A1` and lose accepted features. Cross-segment refs name accepted checkpoints or declared evidence deps. See [two-segment example](references/segmented-example.md) (illustrative only).
+- **Three DAG edges**: **Prerequisite** (commit/contract before branching) | **Merge input** (immutable prototype SHAs → `I`) | **Port/evidence input** (frozen `I` → `P`, outside `P`'s Git ancestry; later `I` snapshots feed later slices, never overwrite active `P`).
+- **Requirement continuity**: rejecting messy prototype code or failed prototype coverage **never** drops its `S`/L1 clause (`P` owns it unless Principal defers via Tier-2).
 
-## 4. Dependencies & Transfer Contracts
+## 3. Bindings, Scoped Adjustments & Replanning
 
-Distinguish three relations in the work index:
-- **Prerequisite**: concrete contract/commit required before start (dependents get their own worktree from the released commit, never shared writes).
-- **Merge input**: immutable prototype heads entering an `I` task (preserve all contributions; escalate incompatible product choices rather than dropping features).
-- **Port/evidence input**: frozen `I` snapshot informing `P` without entering its ancestry or becoming product authority (a later `I` snapshot never silently retargets an active `P`).
-
-Independent prototypes start early only against a real approved seam (never invented APIs). **`P` owns its assigned `S` clauses**—rejecting prototype code or failing prototype coverage never cancels an `S` requirement (must stay owned by `P` or be explicitly deferred by the Principal).
-
-## 5. Assign Models After Decomposition
-
-Assess remaining semantic uncertainty, coupling, verification depth, consequence (data/identity/security), tool needs, and total rework cost.
-- **Mission ≠ model rank**: a complex prototype (e.g., crash/WAL ordering) may require a stronger frontier reasoning root; a tightly bounded task may use an economical root regardless of letter/branch.
-- Markdown cannot select host models; unfamiliar/unavailable model IDs stay unresolved. Keep model rationale in the work index, not the execution packet. If no allowed model fits, report the mismatch instead of silently fragmenting boundaries.
-
-## 6. Release Minimal, Complete Execution Packets
-
-- Use [work-index.md](assets/work-index.md) for the compact planning-only index (fully specify only tasks whose prerequisites are known; keep future segments as outlines).
-- Use [task-plan.md](assets/task-plan.md) (`wg-task/1`) + **only** the chosen mission's section from [role contracts](references/role-contracts.md) so `workgraph-execute` runs independently without this skill or the work index.
-- **No blanket prototype waivers**: record every approved simplification in a task-local table (`scope`, `isolation`, `evidence/claim limit`, `product restoration obligation`). Prototype labels cannot waive core invariants, data safety, truthfulness, or mandatory repo gates without scoped approval. `I` surfaces inherited limits; `P` explicitly restores product obligations.
-- `ready` = technically specified, **not** execution authorization (Principal launches sessions).
-
-## 7. Replan From Handoffs
-
-Consume compact handoffs (commits, checks, limits, interface changes, blockers). Prototype-local pass, `I` composition, and `P` acceptance are distinct gates.
-- **Settled semantics change**: run a targeted impact review (inventory affected behavior, producers/consumers, fixtures/tests, evidence), mark affected plans/evidence **`stale`** while preserving unaffected work and prior accepted `P` regressions, then revise affected slices/deps/exits before releasing dependents.
-- Refine next segments from accepted product checkpoints (not raw latest commits); avoid continuous prototype rebases or conversation relays.
-
-Return: compact work index, ready `wg-task/1` packets, future outlines, post-decomposition model assignments, and pending decisions—without executing the graph.
+1. **Post-decomposition bindings**: match specialist/model (`implementor`/`developer` + declared `modelOptions`/effort) to semantic uncertainty, coupling, verification depth, data/security risk, toolchain access, and rework cost (e.g., WAL/crash `prototype` → frontier high-reasoning binding; bounded adapter → fast binding). Mark unverified host bindings unknown; keep binding rationale + global DAG in the Segment Index, **never** inside executor `@@@task` blocks.
+2. **No blanket prototype waivers**: list every relaxation in a task-local adjustment table (`requirement | simplification | isolation | claim limit | P restoration owner`; empty = `0` waivers). Never waive core invariants, data safety, truthfulness, or mandatory repo gates without scoped approval.
+3. **Self-contained `@@@task` leases & amendments**: each `@@@task` contains everything needed to run via [workgraph-execute](../workgraph-execute/SKILL.md) without embedding the global Segment Index. When an amendment alters **settled semantics**, inventory affected behavior, producers/consumers, and fixtures/tests, mark invalidated tasks/receipts **`stale`** while preserving unaffected work and accepted `P` checkpoints, and update affected leases before releasing dependents.

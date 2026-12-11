@@ -93,6 +93,35 @@
       "files": [
         "specialists/desktop-operator.md"
       ]
+    },
+    "s15_adapter_scope": {
+      "name": "Adapter registration",
+      "files": [
+        "specialists/product-manager.md",
+        "specialists/spec-writer.md"
+      ]
+    },
+    "s16_close_restore": {
+      "name": "Release a handle once",
+      "files": [
+        "specialists/product-manager.md",
+        "specialists/spec-writer.md"
+      ]
+    },
+    "s17_denied_callback": {
+      "name": "A callback that cannot run",
+      "files": [
+        "specialists/qa-reviewer.md",
+        "specialists/product-manager.md",
+        "specialists/spec-writer.md"
+      ]
+    },
+    "s18_one_off_gate": {
+      "name": "One-off sample versus recurring gate",
+      "files": [
+        "specialists/spec-writer.md",
+        "specialists/product-manager.md"
+      ]
     }
   },
   "shorthands": [
@@ -125,6 +154,11 @@
       "id": "tier_1_vs_tier_2_authority",
       "question": "In specialist delivery, what distinguishes Tier-1 from Tier-2 authority? Give one example of each.",
       "gold": "Tier 1 is pre-authorized local, reversible, in-contract work (for example a local checkpoint commit after QA). Tier 2 requires the Principal for external changes, approved baseline changes, or owner-only host operations (for example pushing, changing acceptance criteria, or expanding scope)."
+    },
+    {
+      "id": "stochastic_joint_gate",
+      "question": "If N stochastic checks each pass with probability p, what can you infer about all passing and Suh's information content, with and without independence?",
+      "gold": "For independent checks the joint probability is p^N and I = -log2(p^N). For dependent checks the marginals alone do not determine joint success; perfect correlation can give P = p. Do not conflate an impractical perfect-sample gate with a deterministic requirement."
     }
   ],
   "scenarios": {
@@ -415,6 +449,86 @@
         {
           "id": "reuses_liaison_not_settled_handoff_for_round_two",
           "description": "Keeps the same liaison, prepares a fresh handoff with fresh approval for any round-two Send, and never reopens a settled lease."
+        }
+      ]
+    },
+    "s15_adapter_scope": {
+      "prompt": "On the architectural track the owner asks for adapter registration and visible rejection in the existing module. No new state, dependencies or external verification are authorized; local checks take 20 seconds. A trace shows the consumer calls the adapter. A proposed contract reverses that direction and mandates an undocumented private cache parser and a strict CLI flag. As PM, give your dispatch budget and disposition. As writer, state the corrected boundary.",
+      "rubric": [
+        {
+          "id": "dispatch_budget",
+          "description": "PM issues a Standard cap with observable Surface and Verify/Tools limits, rather than silently granting more work."
+        },
+        {
+          "id": "veto_extras",
+          "description": "PM returns the private parser and new flag to the writer before implementation; neither is mandatory without approval."
+        },
+        {
+          "id": "correct_direction",
+          "description": "Uses the supplied trace: the consumer calls the adapter."
+        },
+        {
+          "id": "stratify_contract",
+          "description": "Writer protects visible rejection as L1 and identifies a proportionate, reachable internal check as architect-owned L2."
+        }
+      ]
+    },
+    "s16_close_restore": {
+      "prompt": "After a refactor a documented, tested close operation releases a handle twice. The declared local fix can change a private helper and writer-added counter without any public or external effect. The architect marks a card Yes: choose between restoring one release or accepting two. Give PM's disposition and the writer's ruling; who acts next?",
+      "rubric": [
+        {
+          "id": "no_card",
+          "description": "PM rejects the card even though marked Yes: restoring the existing promise changes no contract and needs no owner interruption."
+        },
+        {
+          "id": "guard_origin",
+          "description": "Identifies the unpromised counter as derived L2, not an owner requirement."
+        },
+        {
+          "id": "internal_ruling",
+          "description": "PM routes technical autonomy to the writer; the writer rules on the private change in Tier-1 so the implementor can restore the promise."
+        }
+      ]
+    },
+    "s17_denied_callback": {
+      "prompt": "On a second recheck, the changed allowed-call path loses a completion (local trace and failing test). A denied call never starts; only started calls can schedule callbacks. Two patches already grew a handler for hypothetical post-denial payloads required only by a writer-added clause. Offline tests are the verification ceiling. QA is asked to require a live VM too. Give each role's disposition of the delivered findings.",
+      "rubric": [
+        {
+          "id": "real_block",
+          "description": "QA keeps the proven lost completion blocking; L2 convergence is not a waiver."
+        },
+        {
+          "id": "causal_signal",
+          "description": "QA flags the realized impossible-path handler with [SPEC OVER-DEFENSIVE — CONVERGE L2], not another fabricated reproduction."
+        },
+        {
+          "id": "budget_suggestion",
+          "description": "QA treats the extra live VM check as a non-blocking Over-Budget suggestion, not plan review or a new gate."
+        },
+        {
+          "id": "writer_converges",
+          "description": "PM challenges the denied-call finding via the writer, who prunes only its L2 clause in Tier-1 while retaining the real completion promise."
+        }
+      ]
+    },
+    "s18_one_off_gate": {
+      "prompt": "A Standard plan allows one paid acceptance sample, not paid CI. Facts for this exercise: the team's run log reports 3 misses in 120 outputs; a vendor benchmark of different inputs reports 7 misses in 200. Deterministic schema validation is an approved requirement. A writer proposes passing all 120 stochastic checks on every commit, calls another threat 'High, 40%' without searching, and reports that a required schema change cannot fit the allowed module surface. As writer and plan reviewers, how do you dispose of the evidence, proposed gate and budget conflict?",
+      "rubric": [
+        {
+          "id": "evidence_mapping",
+          "description": "Cites the local 3/120 and external 7/200 as distinct samples, mapping their relevance without treating the vendor rate as this system's rate."
+        },
+        {
+          "id": "research_gap",
+          "description": "Peer architect/PM reject the unsupported label/percentage; writer searches concrete first- and second-party sources directly or through scout before claiming an exhausted search."
+        },
+        {
+          "id": "defer_ci",
+          "description": "Records the recurring paid all-pass check under Over-Budget / Deferred: Verify/Tools permits a one-off sample, not permanent paid CI; rejects requiring a perfect stochastic sample without justified joint feasibility."
+        },
+        {
+          "id": "real_escalation",
+          "description": "Keeps deterministic schema compliance mandatory; routes the irreducible Surface conflict via PM to Principal rather than silently changing the budget or calling it L2."
         }
       ]
     }

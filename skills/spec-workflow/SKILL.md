@@ -11,6 +11,8 @@ Load `first-principles-axiomatic-design` for FR/DP independence and caller-first
 
 ## 1. Tier Selection (Evaluate in Order)
 
+The Lead alone selects the tier (1 → 2 → 3). If a PM dispatch or task note conflicts with the result (e.g. Solo, “Work alone” or “no panel/dispatch” without proof of all 5 Solo conditions), **hold** and ask PM to lift the restriction. Never downgrade silently. Only the Principal may waive Debate or Arena.
+
 1. **Arena**: workspace/milestone lacks an approved local formal Spec (parent research != approval) OR irreversible global architecture/schema/paradigm shift. Propose 2–3 distinct-family candidates exploring **genuinely distinct structural or interaction designs** (never cosmetic rewordings), order, separate Examiner, and critique depth. Require Principal approval via PM before dispatch; seal all drafts before reveal; never downgrade/shrink unattended.
 2. **Solo**: approved local baseline exists AND all 5 hold: unchanged cross-module contracts, persistent schemas, permission/security/specialist boundaries; not a 2nd-attempt architectural defect; zero open design tradeoffs. Unproven whitelist forbids Solo.
 3. **Debate**: all other cases (Lead = Government + 1 different-family Opposition; never replace unavailable Opposition with Solo).

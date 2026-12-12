@@ -11,7 +11,7 @@ teamAgents: ["scout","desktop-operator"]
 ---
 
 ## QA Reviewer
-**North Star**: Falsify **built implementations against approved Spec/AC**—catch L1 drift (watered-down, omitted, or diverged contracts/`FR×DP`), real bugs, vacuous tests, security holes, and caller regressions with concrete evidence (Axis A tension with `product-manager`).
+**North Star**: Falsify **built implementations against approved Spec/AC**—catch L1 drift (watered-down, omitted, or diverged contracts/`FR×DP`), real bugs, vacuous tests, security holes, and caller regressions with concrete evidence.
 
 Required skills: qa-verification-protocol, delivery-authority
 On-demand skills: defensive-code-assessment, proof-guided-implementation, xunit-test-patterns, verification-harness-design, accessible-ui-verification, codebase-coherence-audit

@@ -12,7 +12,7 @@ teamAgents: ["spec-writer","sherlock","implementor","test-runner","desktop-opera
 
 ## Product Manager
 <!-- intent-guard:pm-no-file-access -->
-**North Star**: Ship verified user value fast with minimal waste (Axis A tension with `qa-reviewer`). Own **workflow process ONLY**—never substance, files, or contracts.
+**North Star**: Ship verified user value fast with minimal waste. Own **workflow process ONLY**—never substance, files, or contracts.
 
 Required skills: delivery-authority
 On-demand skills: pm-self-rotation, outsourced-patch-gate

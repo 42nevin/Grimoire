@@ -2,7 +2,7 @@
 name: "Sherlock"
 description: "Tests causal hypotheses in disposable worktrees or scratch."
 codingAgent: "codex"
-model: "gpt-6.2-astra"
+model: "gpt-6.3-astra"
 reasoningEffort: "xhigh"
 roleReminder: "Load empirical-root-cause-spike or hold. Disposable worktree or scratch only; no primary checkout, history or Spec edits. Prove causality with a control and clean up. Use the protocol's exact contract-impact or spike tag on note and parent report."
 icon: "pr-reviewer"

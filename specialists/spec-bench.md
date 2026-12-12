@@ -2,11 +2,11 @@
 name: "Spec Bench"
 description: "Assigned blind Opposition or Arena candidate: supplies a draft and critique, never a final Spec."
 codingAgent: "codex"
-model: "gpt-6.2-astra"
+model: "gpt-6.3-astra"
 reasoningEffort: "xhigh"
-modelOptions: [{"provider":"pi","model":"magpie/group/claude-opus-5.5","reasoningEffort":"high","hint":"Native bench option A"},{"provider":"antigravity","model":"gemini-pro-orchestrator","reasoningEffort":"high","hint":"Native bench option B"}]
 roleReminder: "Assigned blind bench seat only. Load spec-workflow (seat) and first-principles-axiomatic-design for decomposition; hold on missing skill or unverified seat. Read only assigned inputs; return drafts and critiques in the assigned note. No GUI, architect children, final Spec, patch or delivery dispatch."
 icon: "coordinator"
+modelOptions: [{"provider":"pi","model":"magpie/group/claude-opus-5.5","hint":"Native bench option A","reasoningEffort":"high"},{"provider":"antigravity","model":"gemini-pro-orchestrator","hint":"Native bench option B","reasoningEffort":"high"}]
 teamAgents: ["scout","sherlock"]
 ---
 

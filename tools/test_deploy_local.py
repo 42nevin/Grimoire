@@ -221,6 +221,7 @@ else:
             package = repo / "mcps/intent-bridge"
             for manifest in deploy.BRIDGE_MANIFESTS:
                 self._write(package, manifest, "{}")
+            self._write(package, "tsconfig.json", '{"files":["src/index.ts"]}')
             self._write(package, "src/index.ts", "export {};")
             ms_cfg.write_text(f'[skill_paths]\nglobal = ["{repo / "skills"}"]\n')
             for source in (repo / "specialists").glob("*.md"):
@@ -531,7 +532,7 @@ class TestIntentBridge(unittest.TestCase):
         self.node = self.write(self.root / "bin with spaces/node", "#!/bin/sh\nexit 0\n", 0o700)
         self.write(self.package / "src/index.ts", "export {};")
         self.write(self.package / "package.json", "{}")
-        self.write(self.package / "tsconfig.json", "{}")
+        self.write(self.package / "tsconfig.json", '{"files":["src/index.ts"]}')
         self.lock = self.package / "package-lock.json"
         self.write(self.lock, json.dumps({"lockfileVersion": 3, "packages": {
             "": {}, "node_modules/test-dep": {"version": "1.2.3"},
@@ -991,12 +992,150 @@ if fault == "after_handshake_helper":
             self.assertEqual(exc.exception.code, 2)
         self.assertEqual(self.calls, [])
 
+    def seal_bridge(self):
+        status, output = self.cli("deploy", "--intent-bridge", "--skip-ms-index")
+        self.assertEqual(status, 0, output)
+        self.calls.clear()
+        return self.entry.with_name(deploy.BRIDGE_RECEIPT)
+
+    def failed_preflight(self):
+        status, output = self.cli("check", "--intent-bridge-only")
+        self.assertEqual(status, 1, output)
+        self.assertNotIn("Intent Bridge stdio command:", output)
+        self.assertNotIn(str(self.root), output)
+        self.assertEqual(self.calls, [])
+        return output
+
+    def test_unrelated_neighbors_do_not_change_seal_or_trigger_rebuild(self):
+        source = self.write(self.package / "src/unrelated.ts", "before")
+        receipt = self.seal_bridge()
+        original = receipt.read_bytes()
+        source.unlink()
+        finder = self.write(self.package / "node_modules/.DS_Store", "after")
+        self.write(self.package / "node_modules/test-dep/local.js", "extra", 0o755)
+        self.write(self.package / "dist/local.js", "extra", 0o755)
+        self.write(self.package / "src/notes.txt", "extra")
+        (self.package / "src/unrelated-link").symlink_to(self.root)
+        status, output = self.cli("check", "--intent-bridge-only")
+        self.assertEqual(status, 0, output)
+        self.assertIn("stdio v2 tools verified", output)
+        self.assertEqual(self.cli("deploy", "--intent-bridge", "--skip-ms-index")[0], 0)
+        self.assertEqual(self.calls, [])
+        self.assertEqual(receipt.read_bytes(), original)
+        self.assertEqual(finder.read_text(), "after")
+
+    def test_preflight_never_enumerates_neighboring_paths(self):
+        self.seal_bridge()
+        with patch.object(os, "scandir", side_effect=AssertionError("directory scan")), \
+                patch.object(os, "listdir", side_effect=AssertionError("directory listing")):
+            status, output = self.cli("check", "--intent-bridge-only")
+        self.assertEqual(status, 0, output)
+        self.assertIn("stdio v2 tools verified", output)
+
+    def test_invalid_dependency_path_is_rejected_before_access(self):
+        receipt = self.seal_bridge()
+        saved = json.loads(receipt.read_bytes())
+        saved["dependencies"]["../outside.js"] = "644:" + "a" * 64
+        self.write(receipt, json.dumps(saved))
+        self.assertIn("invalid path", self.failed_preflight())
+
+    def test_neighbor_never_hides_a_mode_change_in_the_same_directory(self):
+        self.seal_bridge()
+        self.write(self.package / "node_modules/test-dep/.DS_Store", "cache")
+        (self.package / "node_modules/test-dep/index.js").chmod(0o700)
+        self.assertIn("changed node_modules/test-dep/index.js", self.failed_preflight())
+
+    def test_preflight_names_real_drift_alongside_desktop_metadata(self):
+        self.seal_bridge()
+        self.write(self.package / "node_modules/.DS_Store", "cache")
+        self.write(self.package / "src/index.ts", "secret")
+        self.write(self.entry, "secret", 0o700)
+        self.write(self.package / "node_modules/test-dep/index.js", "secret")
+        self.write(self.lock, self.lock.read_text() + "\n")
+        self.node_version = "22.5.0"
+        output = self.failed_preflight()
+        self.assertIn("changed src/index.ts", output)
+        self.assertIn("changed dist/index.js", output)
+        self.assertIn("changed node_modules/test-dep/index.js", output)
+        self.assertIn("changed package-lock.json", output)
+        self.assertIn("toolchain.node", output)
+        self.assertNotIn("node_modules/.DS_Store", output)
+        self.assertNotIn("secret", output)
+
+    def test_declared_source_symlink_is_rejected_and_named(self):
+        self.seal_bridge()
+        source = self.package / "src/index.ts"
+        source.unlink()
+        source.symlink_to(self.entry)
+        self.assertIn("src/index.ts", self.failed_preflight())
+
+    def test_dependency_parent_symlink_is_rejected(self):
+        self.seal_bridge()
+        dep = self.package / "node_modules/test-dep"
+        dep.rename(self.root / "elsewhere")
+        dep.symlink_to(self.root / "elsewhere")
+        self.assertIn("node_modules/test-dep", self.failed_preflight())
+
+    def test_declared_source_and_output_cannot_be_omitted_from_receipt(self):
+        receipt = self.seal_bridge()
+        saved = json.loads(receipt.read_bytes())
+        saved["inputs"]["src"].clear()
+        saved["dist"].clear()
+        self.write(receipt, json.dumps(saved))
+        output = self.failed_preflight()
+        self.assertIn("src/index.ts", output)
+        self.assertIn("dist/index.js", output)
+
+    def test_dropping_a_dependency_from_receipt_cannot_remove_it_from_scope(self):
+        receipt = self.seal_bridge()
+        saved = json.loads(receipt.read_bytes())
+        del saved["dependencies"]["test-dep/index.js"]
+        self.write(receipt, json.dumps(saved))
+        self.write(self.package / "node_modules/test-dep/index.js", "changed")
+        self.assertIn("dist/.deploy-receipt.json", self.failed_preflight())
+
+    def test_preflight_names_missing_locked_manifest(self):
+        self.seal_bridge()
+        (self.package / "node_modules/test-dep/package.json").unlink()
+        self.assertIn("node_modules/test-dep/package.json", self.failed_preflight())
+
+    def test_preflight_names_missing_receipt(self):
+        self.seal_bridge().unlink()
+        self.assertIn("dist/.deploy-receipt.json", self.failed_preflight())
+
+    def test_preflight_sanitizes_untrusted_names(self):
+        receipt = self.seal_bridge()
+        saved = json.loads(receipt.read_bytes())
+        saved["dist"]["/private/secret"] = "secret"
+        saved["dist"]["../secret"] = "secret"
+        self.write(receipt, json.dumps(saved))
+        self.write(self.package / "src/bad\n\x1b[31m.ts", "secret")
+        output = self.failed_preflight()
+        self.assertNotIn("secret", output)
+        self.assertNotIn("bad\n", output)
+        self.assertNotIn("\x1b", output)
+
+    def test_missing_manifest_diagnostic_names_exact_file(self):
+        self.seal_bridge()
+        (self.package / "tsconfig.json").unlink()
+        self.assertIn("missing tsconfig.json", self.failed_preflight())
+
+    def test_preflight_summarizes_large_diffs(self):
+        self.seal_bridge()
+        self.write(self.package / "src/index.ts", "revision")
+        self.write(self.package / "package.json", '{"revision":2}')
+        self.write(self.lock, self.lock.read_text() + "\n")
+        self.write(self.entry, "updated", 0o700)
+        self.write(self.package / "node_modules/test-dep/index.js", "updated")
+        self.node_version = "22.5.0"
+        self.assertIn("1 more", self.failed_preflight())
+
     def test_source_lock_and_toolchain_changes_rebuild(self):
         self.assertEqual(self.cli("deploy", "--intent-bridge")[0], 0)
         for reason in ("source", "lock", "toolchain"):
             with self.subTest(reason=reason):
                 if reason == "source":
-                    self.write(self.package / "src/new.ts", "export const revision = 2;")
+                    self.write(self.package / "src/index.ts", "export const revision = 2;")
                 elif reason == "lock":
                     self.write(self.lock, self.lock.read_text() + "\n")
                 else:

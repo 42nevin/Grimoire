@@ -8,6 +8,10 @@ For installation, from a stable Grimoire checkout with Node.js 20+ and npm, use 
 
 For launch preflight, use `python3 tools/deploy_local.py check --intent-bridge-only` from that checkout. It verifies the policy, executable and sealed build, then initializes the live stdio server and lists its v2 tools without invoking any tool, writing state or using a GUI. A passing check does not establish that any particular client is registered or that a handoff was delivered.
 
+Preflight checks whether the installed build still matches its inputs before starting it. It reads the package manifests, optional `.npmrc`, sources listed in `tsconfig.json` (`files`), their compiled JavaScript, and paths recorded after a clean `npm ci`. It does not scan neighboring files. Add new bridge modules to `files` and rebuild. Older builds use the source paths in their existing receipt.
+
+Inspect unexpected changes before rebuilding. Preflight names unreadable or missing files and reports up to five differences relative to `mcps/intent-bridge`, with a count of any remaining differences.
+
 All bridge routes use `~/.config/intent-bridge/config.json` (mode `0600`). For example:
 
 ```json

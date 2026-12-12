@@ -37,6 +37,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Collection
 from contextlib import contextmanager
 from uuid import uuid4
 from pathlib import Path
@@ -337,7 +338,19 @@ IO_CHUNK_BYTES = 1024 * 1024
 
 
 class BridgeError(Exception):
-    """A fixed, safe diagnostic, never a value read from the host."""
+    """A safe diagnostic: fixed text and bounded, escaped package-relative labels only."""
+
+
+def valid_inventory_path(name: str) -> bool:
+    return ("\\" not in name and "\0" not in name and not re.match(r"^[A-Za-z]:", name)
+            and all(part not in ("", ".", "..") for part in name.split("/")))
+
+
+def bridge_label(name: str) -> str:
+    if not valid_inventory_path(name):
+        return "<invalid path>"
+    escaped = json.dumps(name, ensure_ascii=True)[1:-1]
+    return escaped if len(escaped) <= 160 else escaped[:77] + "..." + escaped[-80:]
 
 
 def absolute_path(value: object) -> bool:
@@ -422,40 +435,77 @@ def hash_file(path: Path) -> str:
         return file_digest(source)
 
 
-def tree_inventory(root: Path, *, exclude: str = "", npm_links: bool = False) -> dict[str, str]:
-    """Inventory names, content and mode, following no directories through links."""
+def npm_install_files(root: Path) -> set[str]:
+    """Capture npm's output once, immediately after a clean ci, never on preflight."""
     if not stat.S_ISDIR(root.lstat().st_mode):
-        raise BridgeError("expected a regular directory")
-    files = {}
+        raise BridgeError("expected a regular node_modules directory")
 
     def visit(folder: Path):
-        for path in sorted(folder.iterdir()):
-            name = path.relative_to(root).as_posix()
-            mode = path.lstat().st_mode
-            if name == exclude:
-                continue
-            if stat.S_ISDIR(mode):
-                visit(path)
-            elif stat.S_ISREG(mode):
-                files[name] = f"{stat.S_IMODE(mode):o}:{hash_file(path)}"
-            elif npm_links and stat.S_ISLNK(mode) and path.parent == root / ".bin":
-                target = path.resolve(strict=True)
-                if not target.is_relative_to(root) or not executable(target):
-                    raise BridgeError("invalid npm executable link")
-                files[name] = "link:" + os.readlink(path)
+        for path in folder.iterdir():
+            if stat.S_ISDIR(path.lstat().st_mode):
+                yield from visit(path)
             else:
-                raise BridgeError("unexpected non-regular build input or artifact")
+                yield path.relative_to(root).as_posix()
 
-    visit(root)
+    return set(visit(root))
+
+
+def file_inventory(root: Path, names: Collection[str]) -> dict[str, str]:
+    """Read only declared paths. Receipt keys cannot redirect reads through parent links."""
+    files = {}
+    if not stat.S_ISDIR(root.lstat().st_mode):
+        raise BridgeError(f"expected a regular directory: {root.name}")
+    checked = {root}
+    for name in sorted(names):
+        if not valid_inventory_path(name):
+            raise BridgeError(f"invalid path in {root.name} inventory")
+        folder = root
+        for part in name.split("/")[:-1]:
+            folder = folder / part
+            if folder not in checked:
+                if not stat.S_ISDIR(folder.lstat().st_mode):
+                    label = bridge_label(folder.relative_to(root.parent).as_posix())
+                    raise BridgeError(f"expected a regular directory: {label}")
+                checked.add(folder)
+        path = root / name
+        mode = path.lstat().st_mode
+        if stat.S_ISREG(mode):
+            files[name] = f"{stat.S_IMODE(mode):o}:{hash_file(path)}"
+        elif root.name == "node_modules" and stat.S_ISLNK(mode) and path.parent == root / ".bin":
+            problem = f"invalid npm executable link: node_modules/{bridge_label(name)}"
+            try:
+                target = path.resolve(strict=True)
+            except (OSError, RuntimeError) as error:
+                raise BridgeError(problem) from error
+            if (not target.is_relative_to(root) or target.relative_to(root).as_posix() not in names
+                    or not executable(target)):
+                raise BridgeError(problem)
+            files[name] = "link:" + os.readlink(path)
+        else:
+            raise BridgeError(f"unexpected non-regular file: {root.name}/{bridge_label(name)}")
     return files
 
 
-def bridge_inputs(package: Path) -> dict:
+def bridge_inputs(package: Path, saved: dict | None = None) -> dict:
     manifests = {name: hash_file(package / name) for name in BRIDGE_MANIFESTS}
     npm_config = package / ".npmrc"
     if npm_config.exists() or npm_config.is_symlink():
         manifests[npm_config.name] = hash_file(npm_config)
-    return {"manifests": manifests, "src": tree_inventory(package / "src")}
+    config = read_bridge_json(package, "tsconfig.json")
+    if not isinstance(config, dict):
+        raise BridgeError("invalid tsconfig.json")
+    sources = config.get("files")
+    if saved is not None and saved["schema"] == 1:
+        # Pre-manifest builds already recorded their exact source paths.
+        if sources is not None or config.get("include") != ["src/**/*.ts"]:
+            raise BridgeError(f"obsolete dist/{BRIDGE_RECEIPT} for tsconfig.json")
+        sources = ["src/" + name for name in saved["inputs"]["src"]]
+    if (not isinstance(sources, list) or "src/index.ts" not in sources
+            or any(not isinstance(name, str) or not name.startswith("src/") or not name.endswith(".ts")
+                   for name in sources)):
+        raise BridgeError("expected explicit bridge source files in tsconfig.json")
+    names = [name.removeprefix("src/") for name in sources]
+    return {"manifests": manifests, "src": file_inventory(package / "src", names)}
 
 
 def bridge_scratch_root(*excluded: Path) -> Path:
@@ -492,33 +542,44 @@ def bridge_read_environment(*, include_audit_cache: bool = True) -> dict[str, st
     return env
 
 
-def installed_dependencies(package: Path) -> dict:
-    lock = json.loads((package / "package-lock.json").read_text(encoding="utf-8"))
+def read_bridge_json(package: Path, name: str):
+    try:
+        with open_regular(package / name) as source:
+            return json.loads(source.read().decode("utf-8"), parse_constant=reject_json_constant,
+                              object_pairs_hook=unique_json_object)
+    except (ValueError, RecursionError, BridgeError) as error:
+        raise BridgeError(f"invalid file: {bridge_label(name)}") from error
+
+
+def installed_dependencies(package: Path, names: Collection[str]) -> dict:
+    lock = read_bridge_json(package, "package-lock.json")
     if (not isinstance(lock, dict) or lock.get("lockfileVersion") != 3
             or not isinstance(lock.get("packages"), dict)):
-        raise BridgeError("unsupported npm lock format")
-    deps = tree_inventory(package / "node_modules", npm_links=True)
+        raise BridgeError("unsupported npm lock format: package-lock.json")
+    deps = file_inventory(package / "node_modules", names)
     for name, record in lock["packages"].items():
         if name == "":
             continue
         parts = name.split("/")
         if (parts[0] != "node_modules" or any(p in ("", ".", "..") for p in parts)
                 or not isinstance(record, dict) or not isinstance(record.get("version"), str)):
-            raise BridgeError("unsupported npm lock dependency")
+            raise BridgeError("unsupported npm lock dependency in package-lock.json")
+        path = name + "/package.json"
         if name[len("node_modules/"):] + "/package.json" not in deps:
-            raise BridgeError("missing locked npm dependency")
-        manifest = json.loads((package / name / "package.json").read_text(encoding="utf-8"))
+            raise BridgeError(f"missing locked npm dependency: {bridge_label(path)}")
+        manifest = read_bridge_json(package, path)
         if not isinstance(manifest, dict) or manifest.get("version") != record["version"]:
-            raise BridgeError("incorrect locked npm dependency version")
+            raise BridgeError(f"incorrect locked npm dependency version: {bridge_label(path)}")
     return deps
 
 
-def bridge_artifacts(package: Path) -> dict:
+def bridge_artifacts(package: Path, inputs: dict, dependencies: Collection[str]) -> dict:
     entry = package / "dist/index.js"
     if not stat.S_ISREG(entry.lstat().st_mode) or not executable(entry):
         raise BridgeError("dist/index.js must be a regular executable")
-    return {"dist": tree_inventory(package / "dist", exclude=BRIDGE_RECEIPT),
-            "dependencies": installed_dependencies(package)}
+    outputs = [name.removesuffix(".ts") + ".js" for name in inputs["src"]]
+    return {"dist": file_inventory(package / "dist", outputs),
+            "dependencies": installed_dependencies(package, dependencies)}
 
 
 def bridge_toolchain(package: Path, node: str, npm: str, read_env: dict[str, str]) -> dict:
@@ -537,40 +598,109 @@ def bridge_toolchain(package: Path, node: str, npm: str, read_env: dict[str, str
             "platform": sys.platform, "machine": platform.machine()}
 
 
+def bridge_file_error(package: Path, error: Exception) -> str:
+    if isinstance(error, BridgeError):
+        return str(error)
+    if not isinstance(error, OSError):
+        return "invalid build data"
+    reason = "missing" if isinstance(error, FileNotFoundError) else "cannot read"
+    if error.filename and Path(error.filename).is_relative_to(package):
+        return f"{reason} {bridge_label(Path(error.filename).relative_to(package).as_posix())}"
+    return f"{reason} build file"
+
+
+def receipt_sections(receipt: dict) -> dict[str, dict]:
+    return {"": receipt["inputs"]["manifests"], "src/": receipt["inputs"]["src"],
+            "dist/": receipt["dist"], "node_modules/": receipt["dependencies"],
+            "toolchain.": receipt["toolchain"]}
+
+
+def dependency_paths_digest(names: Collection[str]) -> str:
+    # Detect accidental truncation of the file list without rediscovering its neighbors.
+    return hashlib.sha256(json.dumps(sorted(names), ensure_ascii=True).encode("ascii")).hexdigest()
+
+
+def read_bridge_receipt(package: Path) -> dict:
+    saved = read_bridge_json(package, f"dist/{BRIDGE_RECEIPT}")
+    try:
+        sections = receipt_sections(saved)
+        if (type(saved["schema"]) is not int or saved["schema"] not in (1, 2)
+                or not all(isinstance(files, dict) for files in sections.values())):
+            raise TypeError
+    except (KeyError, TypeError):
+        raise BridgeError(f"invalid dist/{BRIDGE_RECEIPT}") from None
+    names = saved["dependencies"]
+    if any(not valid_inventory_path(name) for name in names):
+        raise BridgeError(f"invalid path in dist/{BRIDGE_RECEIPT}")
+    if saved["schema"] == 2 and saved.get("dependencyPathsSha256") != dependency_paths_digest(names):
+        raise BridgeError(f"damaged dependency list in dist/{BRIDGE_RECEIPT}")
+    return saved
+
+
+def receipt_drift(saved: dict, current: dict) -> str:
+    """Explain inequality, never use the diagnostic subset as the integrity gate."""
+    details = []
+    count = 0
+    previous = receipt_sections(saved)
+    for prefix, after in receipt_sections(current).items():
+        before = previous[prefix]
+        for name in sorted(before.keys() | after.keys()):
+            if name not in before:
+                change = "added"
+            elif name not in after:
+                change = "missing"
+            elif before[name] != after[name]:
+                change = "changed"
+            else:
+                continue
+            count += 1
+            if len(details) < 5:
+                details.append(f"{change} {prefix}{bridge_label(name)}")
+    if not details:
+        return f"invalid dist/{BRIDGE_RECEIPT}"
+    if count > len(details):
+        details.append(f"{count - len(details)} more")
+    return "; ".join(details)
+
+
 def bridge_build_gate(package: Path, *, deploy: bool, dry: bool, read_env: dict[str, str]) -> tuple[str, str]:
     if package.resolve(strict=True) != package or not package.is_dir():
         raise BridgeError("expected a package directory inside this checkout")
-    inputs = bridge_inputs(package)
     node, npm = shutil.which("node", path=read_env["PATH"]), shutil.which("npm", path=read_env["PATH"])
     if not node or not npm:
         raise BridgeError("Node 20 or later and npm are required on PATH")
     node, npm = str(Path(node).absolute()), str(Path(npm).absolute())
     launch = connector_command(node, package / "dist/index.js")
     if dry:
+        bridge_inputs(package)
         print("INTENT_BRIDGE: plan only — reuse verified build or run npm ci --include=dev and npm run build")
         return node, launch
 
     receipt_path = package / "dist" / BRIDGE_RECEIPT
     toolchain = bridge_toolchain(package, node, npm, read_env)
-    expected = {"schema": 1, "toolchain": toolchain, "inputs": inputs}
     try:
         if not stat.S_ISDIR(receipt_path.parent.lstat().st_mode):
             raise BridgeError("expected a regular dist directory")
-        with open_regular(receipt_path) as receipt:
-            saved = json.load(receipt)
-        current = {**expected, **bridge_artifacts(package)}
+        saved = read_bridge_receipt(package)
+        inputs = bridge_inputs(package, saved)
+        current = {"schema": saved["schema"], "toolchain": toolchain, "inputs": inputs,
+                   **bridge_artifacts(package, inputs, saved["dependencies"])}
+        if saved["schema"] == 2:
+            current["dependencyPathsSha256"] = saved["dependencyPathsSha256"]
         if saved == current:
             print("INTENT_BRIDGE: build verified (reused)")
             return node, launch
     except (BridgeError, OSError, ValueError, RecursionError) as error:
         if not deploy:
-            raise BridgeError("missing, damaged or stale build receipt, outputs or dependencies") from error
+            detail = bridge_file_error(package, error)
+            raise BridgeError(f"missing, damaged or stale build receipt, outputs or dependencies: {detail}") from error
         print("INTENT_BRIDGE: rebuilding because artifacts could not be verified")
     else:
         if not deploy:
-            raise BridgeError("stale build receipt, outputs or dependencies")
+            raise BridgeError(f"stale build receipt: {receipt_drift(saved, current)}")
         print("INTENT_BRIDGE: rebuilding because inputs or artifacts changed")
 
+    inputs = bridge_inputs(package)
     dist = package / "dist"
     for location in (dist, package / "node_modules"):
         if location.is_symlink():
@@ -597,9 +727,13 @@ def bridge_build_gate(package: Path, *, deploy: bool, dry: bool, read_env: dict[
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             except subprocess.CalledProcessError as error:
                 raise BridgeError(f"npm {' '.join(command)} failed (exit {error.returncode})") from None
+            if command[0] == "ci":
+                dependencies = npm_install_files(package / "node_modules")
     if bridge_inputs(package) != inputs:
         raise BridgeError("build inputs changed during npm execution")
-    current = {**expected, **bridge_artifacts(package)}
+    current = {"schema": 2, "toolchain": toolchain, "inputs": inputs,
+               "dependencyPathsSha256": dependency_paths_digest(dependencies),
+               **bridge_artifacts(package, inputs, dependencies)}
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=dist, delete=False) as receipt:
         temporary = Path(receipt.name)
         try:

@@ -10,7 +10,7 @@ Decision-caller over Meszaros's *xUnit Test Patterns*. Refs & companions: `refer
 ## Non-Negotiable Rules
 
 1. **Smell before edit**: trace Project → Behavior → Code smell via Five Whys (`references/test-smells.md`); **never mask *Erratic* or *Fragile* tests with retries or `sleep`s**.
-2. **Pre-coding Explicit Observable Oracle**: declare exact pass/fail return value, persisted state, event, or typed error before coding; ban oracle-less smoke runs, empty-loop asserts, and bare `assertNotNull`/exit-`0` checks.
+2. **Pre-coding Explicit Observable Oracle**: declare exact pass/fail return value, persisted state, event, or typed error before coding; ban oracle-less smoke runs, empty-loop asserts, and bare `assertNotNull`/exit-`0` checks. For an uncovered credible behavior change, extend the owning test first where suitable. Observe the intended failure on the pre-fix baseline before fixing, or report why that proof is blocked. Do not force a correct characterization red.
 3. **Linear `Single-Condition` `Four-Phase Test`**: `<= 10–15` statements, **zero `if/else/for/try`** in test bodies (*Conditional Test Logic* → *Neverfail Test*); use `Guard Assertion` before dereferences and `Unfinished Test Assertion` on stubs.
 4. **Fixtures**: default `Transient Fresh` + `Minimal Fixture`.
    - Varying inputs → `Delegated Setup` + `Creation Method` (`Anonymous` / `Parameterized` / `Named State Reaching`) + `Distinct Generated Value` (`Make Resource Unique` / `Database Sandbox` for *Test Run Wars*) + `Derived Value` / `One Bad Attribute`.

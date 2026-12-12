@@ -384,6 +384,41 @@ export function claimReportEvidence(content: string, token: string) {
   return hashed < 0 ? { state: "legacy_unhashed_present" as const } : { state: "unverifiable" as const };
 }
 
+// Offline owner-side evidence only. Never infer consumption from queueMessage.
+export function verifyDelivery(input: unknown) {
+  const identity = z.object({ workspaceId: z.string().min(1), noteId: scopedId });
+  const owned = identity.extend({ ownerAgentId: z.string().regex(AGENT_ID_RE) });
+  const { expected, claim, settlement, note, wake } = z.object({
+    expected: owned,
+    claim: z.object({ claimed: z.boolean(), claimToken: z.string().uuid(), handoff: owned }).optional(),
+    settlement: identity.extend({
+      ok: z.boolean(), status: z.string(), concurrentIntentEditWarning: z.unknown(),
+      report: identity.extend({ ok: z.boolean(), legacyUnverified: z.boolean().optional() }),
+    }).optional(),
+    note: identity.extend({ content: z.string(), full: z.boolean(), status: z.string() }).optional(),
+    wake: owned.extend({ received: z.boolean(), source: z.string() }).optional(),
+  }).parse(input);
+  validateNoteId(expected.noteId);
+  const same = (row: z.infer<typeof identity>) =>
+    row.workspaceId === expected.workspaceId && row.noteId === expected.noteId;
+  const matches = (row: z.infer<typeof owned>) => same(row) && row.ownerAgentId === expected.ownerAgentId;
+  const claimed = !!claim && claim.claimed && matches(claim.handoff);
+  const settled = !!settlement && same(settlement) && settlement.ok && settlement.status === "complete" &&
+    settlement.concurrentIntentEditWarning === undefined && same(settlement.report) &&
+    settlement.report.ok && !settlement.report.legacyUnverified;
+  const wakeReceived = !!wake && matches(wake) && wake.received && wake.source === "intent-bridge";
+  let reportVerified = false;
+  if (claimed && claim && note?.full && same(note) && note.status === "complete" &&
+      parseHandoffContent(note.content).frontmatter.ownerAgentId === expected.ownerAgentId) {
+    const evidence = claimReportEvidence(note.content, claim.claimToken);
+    reportVerified = evidence?.state === "confirmed" &&
+      hasReportMarker(note.content, claim.claimToken, evidence.sha256) &&
+      note.content.split("<!-- intent-bridge-claim: " + claim.claimToken).length === 2;
+  }
+  return { claimed, settled, reportVerified, wakeReceived,
+    verified: claimed && settled && reportVerified && wakeReceived };
+}
+
 export function peelClaimReport(content: string): string | null {
   const footer = /\n<!-- intent-bridge-claim: ([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?: sha256:([0-9a-f]{64}))? -->\n*$/.exec(content);
   if (!footer) return null;

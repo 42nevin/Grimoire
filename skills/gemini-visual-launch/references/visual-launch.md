@@ -1,17 +1,17 @@
-# Visual Gemini Task Walkthrough & Reconciliation
+# Gemini Task operator procedure
 
-Companion detail for [gemini-visual-launch](../SKILL.md).
+Companion to [gemini-visual-launch](../SKILL.md). The owner coordinates; one operator uses LCU; only Gemini claims. Never ask the Principal to paste a second copy.
 
-## 1. Parameters & Preflight Checks
+## Decide before spending desktop time
 
-- `<HANDOFF_NOTE_ID>`: exact eligible unclaimed `gemini-handoff` note (fenced if any unresolved Send exists on it).
-- `<OWNER_AGENT_ID>`: active same-workspace owner & wake recipient (`owner_agent_id`; named Lead for Spec seats).
-- `<WORKTREE_PATH>`: exact absolute task worktree path (never substitute an attached parent path in the trigger).
-- **Host checks**: (1) verified worker & launcher bindings + live `mcp__cua_repl.js`/`js` tool (`js_reset` resets session state only; macOS TCC grants Accessibility to *ChatGPT Computer Use* and Screen Recording to *ChatGPT*); an unrelated `lcu doctor` ChatGPT install/pairing warning blocks only if it impairs LCU runtime, Accessibility, screen recording, the launcher tool, or the Gemini window. (2) installed `lcu` binary `doctor`. (3) symlink-resolved Grimoire root `python3 tools/deploy_local.py check --intent-bridge-only` (stdlib-only, read-only: sealed build, `0600` policy, executable, live stdio v2 tool discovery, no tool calls; never the task checkout, never `deploy` to repair). (4) active Gemini **v2** connector (Hub or stdio—ignore `ws.mcp.listServers()`, `desktopControl`, and v1 original-tools connectors). (5) active time-limited Desktop Control grant + fresh Principal one-Send approval.
+| Requested result | Before typing | Done means |
+| --- | --- | --- |
+| Verified handoff (default for work) | Approved brief, active owner, eligible unspent note, installed server pass **and** named tools in the target Task | Owner verifies claim, complete settlement, full report and received wake |
+| Literal submission | Principal explicitly requested this exact line as the entire deliverable, host allows it, no outstanding dispatch | Observed submission only. No connector exploration or claims about execution |
 
-### Handoff note shape
+Both require a bounded grant, one operator, exact window and folders, protected draft and single spend. Never downgrade for convenience. A literal line referencing a handoff shares its existing dispatch key. For standalone text use a stable owner-assigned message ID instead of a note; never manufacture a new ID to retry.
 
-Factual title, deliverable and acceptance criteria, not launcher instructions; flat header closed before the body:
+**Owner first.** Resolve the selected deliverable; do not substitute earlier work. Create/read back the actual `gemini-handoff` tag, pending unclaimed task, active same-workspace wake recipient, exact worktree and approved evidence before dispatch. Example flat header (not a code fence in the actual note):
 
 ```text
 ---
@@ -22,23 +22,35 @@ workspace_folder: <WORKTREE_PATH>
 No repo writes.
 ```
 
-Grant only the exact case-sensitive note IDs needed; in a blind round, grant no peer material.
+Add a factual title, deliverable and acceptance criteria. Grant only required exact IDs. For blind seats the named Lead owns the handoff; common inputs only, no peer reads until reveal. Buffer peer-bearing wakes or freeze the Lead draft before dispatch if buffering is unproven.
 
-## 2. Six-Step Visual Sequence (Designated Disposable Gemini Window Only)
+**One question at most per missing decision.** Reuse a designated window or ask once for the named existing window and uncovered scope together. A single Principal approval can cover operator, Gemini.app window, task/message, New Chat → Task, approved folder selection, one Send and explicit start/end. A declared duration anchored to the approval timestamp is enough. No confirmation per step. “Send it” and PM deadlines do not extend the grant.
 
-1. **Focus**: stop & release immediately on wrong window, any unsent composer draft (never clear/overwrite/navigate away), auth wall, OS/permission modal (never dismiss), takeover, or grant expiry.
-2. **Task**: clean prior chat (empty composer, zero modals) → click **New Chat → Task** directly and confirm blank `Assign a task` composer (empty reply box in an existing thread != blank Task). On Principal-directed **Round-2 reuse**: verify same Round-1 Task + empty composer, keep fresh tagged note + fresh one-Send approval (never reopen Round-1 lease or ask repeat folder consent; changed count of other checked rows does not block reuse).
-3. **Folders gate**: scroll/inspect the **entire** Folders menu or AX tree:
-   - **All files**: ok if absent from fully inspected menu or visibly **off**; hold & release if on, indeterminate, or menu uninspectable (never toggle **All files**).
-   - **Coverage**: require a checked pre-approved row whose **full path** equals `<WORKTREE_PATH>` or an actual path-segment ancestor (basename/truncated label or sibling prefix like `/work/jobs/sample-copy` for `/work/jobs/sample/review` fails). Leave other checked rows in place. If uncovered on new launch, check exact `<WORKTREE_PATH>` if listed, else narrowest pre-approved ancestor—never open the OS folder picker or prompt for folder consent—then re-read full path + checkmark + **All files** off. Hold & release if uncovered. Keep screenshot inside `cua_repl` only; close menu.
-4. **Stage trigger** (verify focused-document ASCII input source; paste exact 1-line string):
-   `Use intent-bridge tools directly via MCP to claim and follow handoff <HANDOFF_NOTE_ID> in <WORKTREE_PATH>. No repo writes.`
-5. **Readback & 1 click**: re-verify full trigger text, folder coverage, **All files** off, and enabled **Send** → click **Send** once (never `Enter`).
-6. **Observe & release**: take 1 immediate Gemini-only screenshot (`observed` if submitted turn visible, else `uncertain`), stop all GUI actions, and release Desktop Control immediately (report last verified step + staged state on pre-Send abort).
+- **Host with a lease**: use only that host's documented request, inspect live state before each action, and release the matching lease on every exit. Require issuer, ID, scope and effective interval intersected with Principal consent. Refusal, missing required API, ambiguity or expiry stops action. No universal Intent grant/release RPC is assumed.
+- **LCU-only**: a bounded Principal grant is sufficient only where host policy explicitly accepts it; otherwise hold before asking for any toggle. Verify real LCU availability and target access. A successful read proves only that read. An inactive legacy flag neither denies nor grants access. Record last action and time stopped. Say “release acknowledged” only with matching host acknowledgement.
+- **First denial**: stop immediately on privacy denial (`errAEEventNotPermitted` included), no retry/reset/regrant. Report unexercised GUI and `[HOST_CU_TCC_BLOCKED]` via the host blocker flow if required. Stop on takeover, wrong window, auth, OS or permission modal; never dismiss it. No legacy desktop tools or shell UI wrappers.
 
-## 3. Bridge Settlement & Abort Matrix
+## Installed checks and client visibility
 
-- **Worker**: calls bridge MCP tools directly, never through Run Code / `run_code`; stop if direct tools are unavailable, request consent, or deny a call—no retry or transport switch. `read_handoff` first (exact note, owner, folder), then `claim_handoff(<HANDOFF_NOTE_ID>)` on the v2 route (stop if `claimed:false` or folder/owner mismatch). For a minimal receipt use `includeBody:false` with bundling off, then call `read_notes` once with the handoff ID and winning token; never fan out same-lease `read_note` calls with `Promise.all`. Alternatively opt in `includeApprovedReadNotes:true` for one claim-plus-read call; a `bundleError` still means the claim succeeded—do not claim again. `pause_handoff`/`resume_handoff` in the same chat rotate the token without touching Intent task status → `settle_handoff` once with the winning token, Markdown, `complete|blocked`, and review message (same deduplicated append as `post_report`; no second report or blind replay). Write no repo files; return results in the exact note.
-- **Owner**: never claims the note (`read_handoff`/`list_handoffs` reconcile uncertain Sends; no claim != no Send; never resend/switch routes). Before accepting/relaying, verify on **each** exact note: owner match, claim transition/receipt, `complete` status, canonical report + **full SHA-256 marker in the full Intent note** (`read_handoff` redacts markers), and **consumed matching wake** (queued wake != received), enforcing blind Commit-Before-Read barriers: buffer peer-bearing wakes and block peer reads until reveal; freeze the local Lead draft before dispatch if buffering is unproven. The adapter never publishes the Spec. Record launch (`observed`/`uncertain`/`not sent`) and bridge results (claim, report, status, wake) separately; never infer unobserved milestones.
-- **Abort signals**: legacy desktop field inactive or `ws.mcp.listServers()` omitting the bridge proves nothing either way—judge actual launcher tool and Gemini route. Legacy `mcp__computer_use__*` `bootstrapTimedOut` is not LCU health or a TCC denial; never retry that route. On `errAEEventNotPermitted` or confirmed host TCC denial stop after 1 probe (no reset/retry), mark host GUI `unexercised`, and report `[HOST_CU_TCC_BLOCKED]` via `ws.agent.reportBlocker` if live GUI is required. On ambiguity, takeover, or expired approval stop, release, and report the last verified step plus any staged draft or selection without clearing it.
-- **Unresolved effects**: if a Send may have happened, release control and check that handoff's claim/settlement state without claiming it (`read_handoff`, `list_handoffs`); follow the [bridge recovery procedure](../../../mcps/intent-bridge/README.md#operator-recovery-and-rollback) rather than resending, switching routes, or reposting.
+Use `ms show --meta -O json gemini-visual-launch` → `skill.origin_path` (not the archive). Resolve symlinks; from that checkout run `python3 tools/gemini_launch.py resolve`. Alternatively pass trusted absolute `--skill .../SKILL.md` and `--lcu .../lcu`. The helper prefers the installed current release over PATH. No shell enumeration. Run the returned executable with `doctor`; record its exit separately. Ignore unrelated pairing/install warnings unless target capability is impaired. Verify live `mcp__cua_repl.js` and actual launcher binding/effort.
+
+Verified only: from returned root run `python3 tools/deploy_local.py check --intent-bridge-only`. Preserve exit and failing stage: policy, executable, sealed inputs/outputs/dependencies, stdio discovery. No deploy/repair from a launch. Route actionable failures to the maintainer with the safe diagnostic, not a user relay. A discovery syntax error isn't a second failed Send.
+
+Use the [Task inventory check](../../../mcps/intent-bridge/README.md#task-tool-visibility). One supported read-only Task inventory if available; otherwise unknown. Direct stdio and Magpie Hub are equal when the named bridge tools are callable. A Hub listing alone proves nothing. Do not use Run Code, composer probes, Settings or attachment exploration. For unknown/blocked exposure, report the missing evidence once: “Expose named Intent Bridge MCP tools to this Task via Magpie Hub or stdio; no message sent.” Stop before typing. No recurring question.
+
+## Operator sequence
+
+1. Read the designated window and initial composer. An empty prior chat with no modal permits **New Chat → Task**. Verify blank “Assign a task”, not a reply box. Round 2 needs fresh note and grant; reuse only the verified settled Round-1 Task on explicit direction, same owner and empty composer. Log Chat and Task model/effort separately. Explicit “current settings” permits unknown Task effort; never infer Chat effort or override pinned model/effort. Rebind client evidence to the actual Task.
+2. Read the complete Folders menu or AX tree. All files must be off or absent after full inspection. Hold on partial, on or indeterminate. Match full paths by segments, not basename or prefix. For each required target keep approved checked coverage, else select listed pre-approved exact path or narrowest approved ancestor. Listing alone isn't approval. Never toggle All files, grant OS access or disturb other rows. Reopen and verify paths, checks and All files; close menu.
+3. Use the [attempt ledger](../../../mcps/intent-bridge/README.md#one-send-ledger) before typing. Protect **any** pre-existing draft: no edit, clearing or navigating away. Exception only for a previously recorded launcher-created lone `@` after an initially empty composer: same uninterrupted operator, attempt, window and Task, byte-identical fragment, no intervening input, explicit Principal authority to replace only it. Otherwise stop. Never create a diagnostic fragment.
+4. Verify actual focused document and input source. Stage only the approved literal or this single ASCII line (no newline, exact task path, not an attached ancestor):
+   `Use named intent-bridge MCP tools (direct or Magpie Hub, no run_code) to claim and follow handoff <HANDOFF_NOTE_ID> in <WORKTREE_PATH>. No repo writes.`
+5. Re-read the complete line, window, folder coverage, grant, enabled Send and live binding. Spend atomically. Only the winner with unchanged evidence clicks **Send** once, never Enter. If still authorized take one immediate Gemini-only screenshot in LCU. Submitted turn visible = observed; thinking alone never proves work. Lost reply, crash or ambiguous readback = uncertain. Stop immediately, release, no GUI waiting. Preserve staged text on abort.
+
+## Reconcile without replay
+
+Record attempt ID, event origin time, last stage, stop and release separately. Discard earlier attempts, older events and readiness/idle completions as delivery signals. Collapse duplicate updates. Resume unused preflight only after changed evidence under still-valid authority. After spend or takeover freeze the key, even if no claim appears. No automatic resend, route switch, fresh-chat retry or manual paste. Keep separate submission and settlement timestamps.
+
+Worker uses **named MCP only**, never `run_code`, CLI or shell. Read exact handoff, verify owner/folder, claim once, stop on mismatch, denial, consent or `claimed:false`. Use one `read_notes` batch or opt in to `includeApprovedReadNotes:true` on claim. No parallel same-lease reads. A bundle error still spends the claim. Same-chat pause/resume rotates the token. Settle once with winning token, report, truthful status and review message; no repository writes.
+
+Owner never claims. Lost receipts require read-only reconciliation, not a new claim. Separate submitted, claimed, settled, report verified and matching wake received. Check the [owner evidence](../../../mcps/intent-bridge/README.md#owner-evidence) against the full Intent note, not redacted `read_handoff`. Queued ≠ consumed. Respect blind barriers before relay. Escalate unresolved writes via [operator recovery](../../../mcps/intent-bridge/README.md#operator-recovery-and-rollback), never by replay.

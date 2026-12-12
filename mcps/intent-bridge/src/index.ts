@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
+import { readFileSync } from "node:fs";
+import { verifyDelivery } from "./handoff.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { assertConfigCurrent, loadConfig } from "./config.js";
 import { IntentdCliClient } from "./rpc.js";
@@ -7,6 +9,17 @@ import { createBridgeServer } from "./server.js";
 import { HandoffBridgeService } from "./service.js";
 
 async function main(): Promise<void> {
+  if (process.argv[2] === "verify-delivery") {
+    try {
+      const result = verifyDelivery(JSON.parse(readFileSync(0, "utf8")));
+      process.stdout.write(JSON.stringify(result) + "\n");
+      if (!result.verified) process.exitCode = 1;
+    } catch {
+      process.stderr.write("Invalid owner evidence; reconcile without replay.\n");
+      process.exitCode = 2;
+    }
+    return;
+  }
   const config = loadConfig(process.env);
   const client = new IntentdCliClient(config);
   const service = new HandoffBridgeService(client, config);

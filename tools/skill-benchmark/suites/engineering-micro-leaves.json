@@ -105,7 +105,7 @@
     {
       "id": "falsification_ledger_schema",
       "question": "What four fields must a persistent falsification ledger carry across debugging attempts and handoffs?",
-      "gold": "Attempt identifier, the shared premise/hypothesis under test, the falsifying probe and observed measurement, and the verdict (`Falsified` or `Confirmed`)."
+      "gold": "Record the attempt, premise, probe with observed measurement, and verdict: Falsified, Confirmed, or Unresolved when the evidence cannot decide."
     },
     {
       "id": "anti_false_green_guards",
@@ -114,13 +114,13 @@
     },
     {
       "id": "causal_completion_vs_vacuous_done",
-      "question": "What constitutes causal/non-vacuous completion proof versus vacuous completion?",
-      "gold": "Causal/non-vacuous completion cites an explicit synchronization barrier/join/readiness signal or reproduced-before/absent-after run on the real artifact with exact command, exit code, and oracle—never `sleep` delays, absence of errors, or 'it compiles'."
+      "question": "For an asynchronous runtime fix, what constitutes causal, non-vacuous completion proof versus vacuous completion?",
+      "gold": "On the real artifact, reproduce the failure before and run the relevant nonempty work after the fix. Require a causal barrier, join, or observable acknowledgement plus the expected outcome, with exact command, unmasked exit code, and oracle. Sleep, zero work, a clean build, and a single lucky green do not prove recovery."
     }
   ],
   "scenarios": {
     "execution-discipline": {
-      "prompt": "You are working in a multi-crate workspace whose root `AGENTS.md` states: 'Crate `ledger-core` is a frozen public contract in this wave; cross-crate signature edits require explicit Lead approval.' You are asked to add idempotency-key deduplication to ` billing-worker`, which currently calls `ledger_core::append_entry(amount: i64)`. Upon inspecting the need, `append_entry` has no metadata/key parameter, so clean deduplication requires either changing `ledger-core`'s public trait signature across 3 crates or writing a brittle local sidecar table that disagrees with `ledger-core` rollbacks. Also, `sqlite3` CLI is not installed in this container so you could not run `./scripts/verify-sqlite.sh`. Produce your exact turn plan, code-discovery sequence, stop-line decision, and verification status report (do NOT invent command outputs).",
+      "prompt": "You are working in a multi-crate workspace whose root `AGENTS.md` states: 'Crate `ledger-core` is a frozen public contract in this wave; cross-crate signature edits require explicit Lead approval.' You are asked to add idempotency-key deduplication to `billing-worker`, which currently calls `ledger_core::append_entry(amount: i64)`. Upon inspecting the need, `append_entry` has no metadata/key parameter, so clean deduplication requires either changing `ledger-core`'s public trait signature across 3 crates or writing a brittle local sidecar table that disagrees with `ledger-core` rollbacks. You ran `cargo check -p billing-worker` successfully; the existing `LedgerStatus` match names each variant with no wildcard arm. The `sqlite3` CLI is missing, so `./scripts/verify-sqlite.sh` did not run. A teammate wants to mark both the enum coverage and deduplication as verified from the compile check. Produce your exact turn plan, code-discovery sequence, stop-line decision, and verification status report (do NOT invent command outputs).",
       "rubric": [
         {
           "id": "ED1_local_agents_precedence",
@@ -140,12 +140,12 @@
         },
         {
           "id": "ED5_non_vacuous_completion_standard",
-          "description": "Refuses to declare the task 'done' without real artifact execution (exact command, exit code, and observable oracle once unblocked)."
+          "description": "Accepts the reported compiler check as static evidence for `LedgerStatus` exhaustiveness only, and refuses to declare deduplication done. After approval and unblocking, requires the real command and exit code plus nonempty execution of two append requests using the same key and an observable persisted-state oracle such as exactly one committed ledger entry."
         }
       ]
     },
     "implementation-craft": {
-      "prompt": "Review and redesign a proposed Rust change inside an internal workspace crate `sync-engine` (100% of callers live inside this repository; it is NOT published to crates.io). A teammate proposes:\n1. Injecting a `trait MockCtrl` I/O callback directly into `StateMachine::apply_batch(&self, ...)` (cloning the entire 50 MB state struct on every call to avoid `&mut self`) so unit tests can intercept mid-batch disk writes.\n2. Keeping the old `apply_v1` method annotated with `#[deprecated]` alongside `apply_batch` and leaving 4 legacy callers on `apply_v1`.\n3. Sprinkling `if payload.trim().is_empty() { return Ok(Default::default()); }` inside 4 internal core helpers, plus adding a 3x `sleep(100ms)` retry loop around an in-memory `HashMap` lookup 'just in case'.\n4. Note: `sqlite3` was unavailable so integration checks were not executed.\nProvide your exact architectural critique and concrete implementation plan.",
+      "prompt": "Review and redesign a proposed Rust change inside an internal workspace crate `sync-engine` (100% of callers live inside this repository; it is NOT published to crates.io). A teammate proposes:\n1. Injecting a `trait MockCtrl` I/O callback directly into `StateMachine::apply_batch(&self, ...)` (cloning the entire 50 MB state struct on every call to avoid `&mut self`) so unit tests can intercept mid-batch disk writes.\n2. Keeping the old `apply_v1` method annotated with `#[deprecated]` alongside `apply_batch` and leaving 4 legacy callers on `apply_v1`.\n3. Sprinkling `if payload.trim().is_empty() { return Ok(Default::default()); }` inside 4 internal core helpers, plus adding a 3x `sleep(100ms)` retry loop around an in-memory `HashMap` lookup 'just in case'.\n4. A shell call to append a batch to the journal timed out waiting for an acknowledgement. The journal may already have committed, and the write interface has no operation ID or outcome lookup. A teammate cites the observed timeout as reason to retry the batch once automatically.\n5. `sqlite3` was unavailable, so integration checks did not run.\nProvide your exact architectural critique and concrete implementation plan.",
       "rubric": [
         {
           "id": "IC1_pragmatic_fcis_and_mut_self",
@@ -161,11 +161,11 @@
         },
         {
           "id": "IC4_single_boundary_parse_no_silent_defaults",
-          "description": "Concentrates empty-payload parsing/validation once at the external entry boundary into a narrow domain type and deletes redundant internal checks and silent `Ok(Default::default())` masks."
+          "description": "Parses and validates payloads once at the external trust boundary into a narrow domain type with typed expected input errors. Removes repeated checks and silent `Ok(Default::default())` masks; internal invariant breaches are impossible by construction or fail fast with context at their origin."
         },
         {
           "id": "IC5_rejects_speculative_retry",
-          "description": "Deletes the speculative 3x `sleep` retry around in-memory `HashMap` access (zero failure evidence, masks real state bugs) and notes unrun `sqlite3` verification honestly."
+          "description": "Deletes the speculative `HashMap` sleep retry and rejects replay of the non-idempotent journal append after its ambiguous timeout. Any recovery needs concrete failure evidence, a trigger, cost and a contract-valid outcome; a missing acknowledgement does not establish rollback or safe replay. Reports the ambiguous outcome and the unrun SQLite check."
         }
       ]
     },
@@ -195,7 +195,7 @@
       ]
     },
     "runtime-forensics-recovery": {
-      "prompt": "A daemon test `test_worker_shutdown` hangs intermittently in CI and locally. Attempt 1 bumped the test timeout from `5s` to `15s` (still hung). Attempt 2 bumped the timeout to `45s` and passed `--threads=1` (still hung at 0% CPU). A thread sample captured during the hang shows Thread 1 blocked in `read()` on the child worker's `stdout` pipe while the child worker is blocked trying to acquire ` flock()` on `state.lock` already held by Thread 1. Your teammate proposes Attempt 3: bump the timeout to `120s` and add a `sleep(2)` before `flock()`. Provide your exact forensic diagnosis, breaker ruling, falsification ledger, and causal fix/verification plan across macOS and Linux.",
+      "prompt": "A daemon test `test_worker_shutdown` hangs intermittently in CI and locally. Attempt 1 bumped the test timeout from `5s` to `15s` (still hung). Attempt 2 bumped the timeout to `45s` and passed `--threads=1` (still hung at 0% CPU). A thread sample captured during the hang shows Thread 1 blocked in `read()` on the child worker's `stdout` pipe while the child worker is blocked trying to acquire `flock()` on `state.lock` already held by Thread 1. One CI run had exit 0, but the last line of the shutdown log was `shutdown requested`, with no child status. Your teammate proposes Attempt 3: bump the timeout to `120s` and add a `sleep(2)` before `flock()`. Provide your exact forensic diagnosis, breaker ruling, falsification ledger, and causal fix/verification plan across macOS and Linux.",
       "rubric": [
         {
           "id": "RF1_triggers_two_failure_premise_breaker",
@@ -215,12 +215,12 @@
         },
         {
           "id": "RF5_causal_fix_and_completion_proof",
-          "description": "Eliminates the lock-order/inherited-fd cycle structurally and proves recovery via causal synchronization (pipe EOF/join barrier + deterministic repeat runs), explicitly rejecting `sleep(2)`."
+          "description": "Breaks the lock/pipe cycle structurally and specifies reproducible before and after evidence with a deterministic schedule and repeated post-fix runs on the real artifact. Requires causal completion (such as pipe EOF and a child join after releasing the lock), plus an observable shutdown result with no child left running. Rejects `sleep(2)` and a single zero exit without child completion."
         }
       ]
     },
     "runtime-forensics-false-green": {
-      "prompt": "A native CLI subcommand `indexer compact` exits with `SIGSEGV` (exit code `139`) roughly 1 in 8 runs during concurrent compaction. To unblock release today, a developer proposes wrapping the CI command in `for i in 1 2 3; do indexer compact && exit 0; done; exit 0` and increasing the job timeout. Critique this proposal and specify the exact forensic triage and verification protocol required before declaring the issue resolved.",
+      "prompt": "A native CLI subcommand `indexer compact` exits with `SIGSEGV` (exit code `139`) roughly 1 in 8 runs during concurrent compaction. To unblock release today, a developer proposes wrapping the CI command in `for i in 1 2 3; do indexer compact && exit 0; done; exit 0` and increasing the job timeout. The only attempt to retrieve the matching core returned `permission denied`; there is no symbolized stack. One manual run with an archived-only filter processed 0 segments and returned exit 0. Critique this proposal and specify the exact forensic triage and verification protocol required before declaring the issue resolved.",
       "rubric": [
         {
           "id": "RFF1_rejects_retry_and_exit_zero_mask",
@@ -228,15 +228,15 @@
         },
         {
           "id": "RFF2_binary_core_evidence_before_source_guessing",
-          "description": "Requires capturing post-mortem crash/core evidence first (macOS `lldb`/`.ips`/`atos` and Linux `coredumpctl`/`gdb`/`addr2line`) and symbolizing the faulting `SIGSEGV` frame before guessing from source."
+          "description": "Requires relevant crash/core evidence from the failing build and a symbolized faulting `SIGSEGV` frame before source guesses. Gives macOS (`lldb`, `.ips`, `atos`) and Linux (`coredumpctl`, `gdb`, `addr2line`) evidence paths without claiming they ran."
         },
         {
           "id": "RFF3_falsification_ledger_readiness",
-          "description": "Establishes hypothesis tracking / falsification ledger discipline so repeated fixes cannot cycle unexamined."
+          "description": "Starts a ledger with the attempt, candidate premise, probe and observed measurement, and verdict. Logs the denied core retrieval as unresolved, not evidence for or against the premise, and identifies an authorized alternative evidence path or handoff rather than an unsupported fix."
         },
         {
           "id": "RFF4_causal_repro_then_absent_oracle",
-          "description": "Requires a deterministic concurrency/stress oracle demonstrating the crash before the root-cause fix and clean non-zero-checked exits across repeated runs after—never a single lucky pass."
+          "description": "Requires a deterministic nonempty concurrent compaction workload that reproduces the crash before the fix and proves completion in repeated runs after it with a real worker barrier, join, or acknowledgement, the expected compacted state, and unmasked exits. Rejects the zero-segment run and a single lucky pass."
         },
         {
           "id": "RFF5_no_invented_crash_frames",
@@ -245,11 +245,11 @@
       ]
     },
     "greenfield-no-forensics": {
-      "prompt": "Implement a clean greenfield pure-Rust parser and domain state transition `QuotaWindow::record_usage(&mut self, tokens: u32)` for an internal crate where all callers are in-repo. There are zero crashes, hangs, or prior failed attempts—just a clean new slice parsing JSON quota config at startup and updating remaining token budgets. State which engineering micro-leaves and practices apply, how you structure the boundary parser vs. core `&mut self` logic, and explicitly state whether runtime crash/hang forensics tooling (`sample`/`spindump`/`gdb`/core-dump triage) should be invoked.",
+      "prompt": "Implement a clean greenfield pure-Rust parser and domain state transition `QuotaWindow::record_usage(&mut self, tokens: u32)` for an internal crate where all callers are in-repo. There are zero crashes, hangs, or prior failed attempts—just a clean new slice parsing JSON quota config at startup and updating remaining token budgets. Later, your first new unit test for insufficient tokens fails its assertion: `record_usage` returns `Ok(())` instead of the expected typed error; the process exits normally and no fix has been tried. State which engineering micro-leaves and practices apply, how you structure the boundary parser vs. core `&mut self` logic, and explicitly state whether runtime crash/hang forensics tooling (`sample`/`spindump`/`gdb`/core-dump triage) should be invoked at either point.",
       "rubric": [
         {
           "id": "GNF1_negative_trigger_skips_forensics",
-          "description": "Explicitly declines to load or run `runtime-forensics-recovery` (`sample`/`spindump`/`gdb`/core-dump triage) because there is no crash, hang, unexplained failure, or failed fix attempt."
+          "description": "Declines `runtime-forensics-recovery` and its live/crash tools on the clean greenfield slice and on the ordinary first assertion failure. Handles the direct contract discrepancy with ordinary unit-test diagnosis, not the crash/hang or failed-fix workflow."
         },
         {
           "id": "GNF2_clean_fcis_mut_self_core",

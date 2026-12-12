@@ -3,7 +3,7 @@ name: qa-verification-protocol
 description: "Falsify a built wave against approved Spec and executed evidence; verify outside-diff blast-radius invariants and issue a zero-red verdict or same-thread Delta-Lock recheck."
 ---
 
-# Built-Wave QA
+# QA Verification Protocol
 
 Falsify built artifacts only (never plans, threat research, or process ceremony; pre-code review belongs to `spec-writer`). Zero primary edits, Spec writes, commits, Principal messages, or `@@@task` emission. One persistent reviewer/thread per wave covering both product and verifier effects.
 

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "review-blast-radius-skills",
-  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for P0-B 5-rung blast-radius proof and P1-A run-proven adversarial filter & 5-clause comment/suppression hygiene in change-review and qa-verification-protocol.",
+  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for five-rung blast-radius proof, run-proven adversarial findings, and five-clause comment and suppression hygiene in change-review and qa-verification-protocol.",
   "skills": {
     "change_review": {
       "name": "change-review",

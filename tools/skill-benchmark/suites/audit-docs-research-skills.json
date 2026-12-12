@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "audit-docs-research-skills",
-  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for codebase-coherence-audit, evaluate-open-source, find-code-optimization-opportunities, and maintain-docs (covering Wave P0, P1, and P2 rules).",
+  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for codebase-coherence-audit, evaluate-open-source, find-code-optimization-opportunities, and maintain-docs: coherent migrations, evidence-based dependency and performance evaluation, and durable documentation.",
   "skills": {
     "coherence": {
       "name": "codebase-coherence-audit",

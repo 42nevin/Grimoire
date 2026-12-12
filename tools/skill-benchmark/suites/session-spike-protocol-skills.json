@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "session-spike-protocol-skills",
-  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for Wave P1-C/D and Wave P2 enhancements across pm-self-rotation, maintenance-lanes, empirical-root-cause-spike, and spec-workflow.",
+  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for pm-self-rotation, maintenance-lanes, empirical-root-cause-spike, and spec-workflow: cold-start handoff, untrusted-transcript reflection, safe worktree cleanup, provenance, offline traces, and throwaway prototypes.",
   "skills": {
     "pm_rotation": {
       "name": "pm-self-rotation",

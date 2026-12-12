@@ -43,15 +43,17 @@ uv run --offline --no-project --with tiktoken python -m unittest discover -s too
 
 ### Available Declarative Suites (`tools/skill-benchmark/suites/`)
 
-- `engineering-micro-leaves.json`: `execution-discipline`, `implementation-craft`, `runtime-forensics-recovery` (orthogonal engineering micro-leaves + positive/negative trigger scenarios)
-- `review-blast-radius-skills.json`: `change-review`, `qa-verification-protocol` (P0-B 5-rung blast-radius proof ladder + P1-A run-proven adversarial filter & 5-clause comment/suppression hygiene)
-- `session-spike-protocol-skills.json`: `pm-self-rotation`, `maintenance-lanes`, `empirical-root-cause-spike`, `spec-workflow` (P1-C/D & P2 cold-start pause/pickup, untrusted-transcript reflection, safe worktree cleanup, git provenance, offline trace forensics & throwaway prototype spikes)
-- `ui-fact-run-verification-skills.json`: `local-verification-run`, `static-fact-pack`, `accessible-ui-verification`, `gui-e2e-verification` (P2 append-only TSV decision trails, safe worktree cleanup, git-blame provenance archaeology, experience-first visual parity & repo-local user-flow verifiers)
-- `engineering-four-skills.json`: `first-principles-axiomatic-design`, `proof-guided-implementation`, `xunit-test-patterns`, `verification-harness-design` (including P1-B caller-first 2-shape signature sketching & deterministic lever artifacts)
-- `engineering-router-skill.json`: `index-librorum-prohibitorum` (`/index`, need-to-know orthogonal multi-load router across Grimoire micro-leaves, deductive skills, domain routers, and `pstack`)
-- `audit-docs-research-skills.json`: `codebase-coherence-audit`, `evaluate-open-source`, `find-code-optimization-opportunities`, `maintain-docs` (covering Wave P0, P1, and P2 rules)
-- `workgraph-skills.json`: `workgraph-plan`, `workgraph-execute` (including P1-C session pickup/pause & P2 append-only TSV decision trails)
+- `engineering-micro-leaves.json`: six scenarios for three skills: `execution-discipline`, `implementation-craft`, and `runtime-forensics-recovery`.
+- `review-blast-radius-skills.json`: `change-review` and `qa-verification-protocol`. Covers the five-rung blast-radius ladder, run-proven adversarial findings, and five-clause comment and suppression hygiene.
+- `session-spike-protocol-skills.json`: `pm-self-rotation`, `maintenance-lanes`, `empirical-root-cause-spike`, and `spec-workflow`. Covers cold-start pause and pickup, untrusted-transcript reflection, safe worktree cleanup, Git provenance, offline trace forensics, and throwaway prototypes.
+- `ui-fact-run-verification-skills.json`: `local-verification-run`, `static-fact-pack`, `accessible-ui-verification`, and `gui-e2e-verification`. Covers append-only TSV decision trails, safe worktree cleanup, Git blame provenance, experience-first visual parity, and repo-local user-flow verifiers.
+- `engineering-four-skills.json`: `first-principles-axiomatic-design`, `proof-guided-implementation`, `xunit-test-patterns`, and `verification-harness-design`. Includes caller-first two-shape signature sketches and deterministic lever artifacts.
+- `engineering-router-skill.json`: `index-librorum-prohibitorum` (`/index`). Covers need-to-know routing across engineering skills, domain skills, and `pstack`.
+- `audit-docs-research-skills.json`: `codebase-coherence-audit`, `evaluate-open-source`, `find-code-optimization-opportunities`, and `maintain-docs`. Covers coherence, dependency evaluation, performance evidence, and documentation hygiene.
+- `workgraph-skills.json`: `workgraph-plan` and `workgraph-execute`. Covers segment DAGs, mission leases, cold-start pause and pickup, and append-only TSV decision trails.
 - `platform-domain-skills.json`: `apple-workflow`, `boltffi`, `loro`
+- `capability-protocol-skills.json`: offline inventory with tiered token counts and hygiene checks for protocol and support skills. Contains no behavior scenarios.
+- `specialist-workflow-v2.json`: specialist behavior probes for role authority, handoffs, and tool adapters. Uses specialist prompts rather than a capability inventory.
 
 ### 2. Run Empirical Recall & Blinded A/B Evaluation
 

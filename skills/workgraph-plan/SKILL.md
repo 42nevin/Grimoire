@@ -3,7 +3,7 @@ name: workgraph-plan
 description: "Decompose multi-segment Specs and parallel exploration-to-productization DAGs into model-neutral behavioral slices, mission contracts (foundation, prototype, integration, productization), and disjoint Intent task leases before specialist/binding assignment."
 ---
 
-# Workgraph Plan (Intent Multi-Segment DAGs)
+# Workgraph Plan
 
 Plan multi-segment milestones (`C0 -> C1 -> ... -> S`) combining parallel exploration prototypes, merge integration (`I`), and clean-base productization (`P`). Composes freely with [spec-workflow](../spec-workflow/SKILL.md) (Lead Spec), [delivery-authority](../delivery-authority/SKILL.md) (envelopes & leases), and domain/engineering skills. Emits a planning-only Segment Index note + disjoint `@@@task` mission blocks—never mutates Git, creates worktrees, or dispatches waves (`ready` != dispatch authorization; PM dispatches verified specialists). Templates: [references/segment-dag-and-task-templates.md](references/segment-dag-and-task-templates.md).
 

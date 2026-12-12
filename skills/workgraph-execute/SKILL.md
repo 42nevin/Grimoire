@@ -3,7 +3,7 @@ name: workgraph-execute
 description: "Execute one leased Intent task mission (foundation, prototype, integration, or productization) as its sole implementation-writing root with Git worktree hygiene, cold-start session pickup, and mission-specific merge/port evidence."
 ---
 
-# Workgraph Execute (Intent Mission Lane)
+# Workgraph Execute
 
 Execute **one assigned mission** (`foundation` | `prototype` | `integration` | `productization`) as **sole implementation-writing root** on an authorized Intent task lease. Composes freely with [delivery-authority](../delivery-authority/SKILL.md), [local-verification-run](../local-verification-run/SKILL.md), [pm-self-rotation](../pm-self-rotation/SKILL.md), [workgraph-plan](../workgraph-plan/SKILL.md), and any engineering or tech-stack skills relevant to the slice. Playbooks & handoff tables: [references/mission-playbooks.md](references/mission-playbooks.md).
 

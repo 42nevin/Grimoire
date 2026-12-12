@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "ui-fact-run-verification-skills",
-  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for Wave P2 enhancements across local-verification-run, static-fact-pack, accessible-ui-verification, and gui-e2e-verification.",
+  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for local-verification-run, static-fact-pack, accessible-ui-verification, and gui-e2e-verification: append-only decision trails, safe worktree cleanup, provenance, visual parity, and isolated user-flow verification.",
   "skills": {
     "local_run": {
       "name": "local-verification-run",

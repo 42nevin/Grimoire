@@ -1,0 +1,633 @@
+{
+  "schema_version": 1,
+  "upstream_id": "gacui",
+  "pinned_sha": "85947f21cf3dcf84d43ffc7fb80afa79fef9a13e",
+  "units": {
+    "guide:KnowledgeBase_Index": {
+      "kind": "guide",
+      "upstream_path": ".github/KnowledgeBase/Index.md",
+      "reviewed_sha256": "eb0f6f6a30689160e12d97921f2f34fce5c8b08cdd9122bc25e0c9552ad39355",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/maintain-docs/SKILL.md"
+      ],
+      "rationale": "Top-level 2-tier Knowledge Base index separating reusable library API/design contracts from app-specific SOPs and task records; distilled into maintain-docs."
+    },
+    "guide:coding-agent-context": {
+      "kind": "guide",
+      "upstream_path": ".github/KnowledgeBase/manual/coding-agent/context.md",
+      "reviewed_sha256": "56d81a4032557f86105bf98c9734eca95e2e3c8edb0afcc837655a80bd1665d7",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/execution-discipline/SKILL.md",
+        "skills/maintain-docs/SKILL.md"
+      ],
+      "rationale": "Overview of copying .github, AGENTS.md, CLAUDE.md, and Project.md context into consumer repos; covered by Grimoire AGENTS.md minimalism, execution-discipline, and deploy_local.py."
+    },
+    "guide:coding-agent-gacui-debugging": {
+      "kind": "guide",
+      "upstream_path": ".github/KnowledgeBase/manual/coding-agent/gacui-debugging.md",
+      "reviewed_sha256": "76dea5a17981e23edc1677a3dddd6f1eafc3c228f1edfe4937fbf9795845ca10",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/multi-surface-ui-verification/SKILL.md"
+      ],
+      "rationale": "Explains why localhost AutomationService avoids physical pointer takeover and why UI-thread-blocking native modals require immediate switch to out-of-process window enumeration; distilled into multi-surface-ui-verification."
+    },
+    "guide:coding-agent-installing-linux": {
+      "kind": "guide",
+      "upstream_path": ".github/KnowledgeBase/manual/coding-agent/installing/linux.md",
+      "reviewed_sha256": "fbbeaabf7a226d17c67b63e968b7cbb4693769413dee285b30fff70a078f41b3",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/index-librorum-prohibitorum/references/gacui-map.md"
+      ],
+      "rationale": "Linux toolchain installation notes for GacUI coding-agent setup; host setup reference."
+    },
+    "guide:coding-agent-installing-macos": {
+      "kind": "guide",
+      "upstream_path": ".github/KnowledgeBase/manual/coding-agent/installing/macos.md",
+      "reviewed_sha256": "28b6973ae6b41ad21c547b41680378b063a2268dae312375e97d4e5a96d49294",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/index-librorum-prohibitorum/references/gacui-map.md"
+      ],
+      "rationale": "macOS toolchain and Accessibility permission setup notes for GacUI coding-agent setup; host setup reference."
+    },
+    "guide:coding-agent-installing-windows": {
+      "kind": "guide",
+      "upstream_path": ".github/KnowledgeBase/manual/coding-agent/installing/windows.md",
+      "reviewed_sha256": "e5383eae49a29efb0ac9edc43c6ddaa769d50abca739306e9507d95257c6dcba",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/index-librorum-prohibitorum/references/gacui-map.md"
+      ],
+      "rationale": "Windows Visual Studio / CDB environment setup notes for GacUI coding-agent setup; host setup reference."
+    },
+    "guide:coding-agent-jobs": {
+      "kind": "guide",
+      "upstream_path": ".github/KnowledgeBase/manual/coding-agent/jobs.md",
+      "reviewed_sha256": "7f717a36ab16744b55c0a3e270076671f5b704adee647dcb5375b8681ee7da11",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/empirical-root-cause-spike/SKILL.md",
+        "skills/maintain-docs/SKILL.md"
+      ],
+      "rationale": "Summary of investigate (repro/continue/report) and document-only refine jobs; portable hypothesis-ledger and learning-distillation mechanics distilled into empirical-root-cause-spike and maintain-docs."
+    },
+    "guide:coding-agent-project-md": {
+      "kind": "guide",
+      "upstream_path": ".github/KnowledgeBase/manual/coding-agent/project-md.md",
+      "reviewed_sha256": "ee2d828dc7ae4ccfce75d54586256cb7a17cfe178897b952ec454843979bdabf",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/execution-discipline/SKILL.md"
+      ],
+      "rationale": "Canonical Project.md repository map pattern declaring build roots, ordered generator-to-consumer verification targets, protected generated/imported folders, codegen triggers, and unsupported platforms; distilled into codegen-and-platform-hygiene."
+    },
+    "guide:coding-agent-remoting": {
+      "kind": "guide",
+      "upstream_path": ".github/KnowledgeBase/manual/coding-agent/remoting.md",
+      "reviewed_sha256": "be822836cdf9fcf9250e1871f163c466eb3ed27d2c4edb8cc90e326aa33fe3da",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/multi-surface-ui-verification/SKILL.md"
+      ],
+      "rationale": "Guide selector for GacUI remote protocol and cross-language Workflow RPC view models, noting test transports must be replaced before production release; tracked as remoting reference."
+    },
+    "guide:gacui-coding-agent-automation-service": {
+      "kind": "guide",
+      "upstream_path": ".github/KnowledgeBase/manual/gacui/coding-agent/automation-service.md",
+      "reviewed_sha256": "a3d0bbbb7f86a989223950d311741e3a4b3b06fe9412fe7ddaca26a18d7e0410",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/multi-surface-ui-verification/SKILL.md",
+        "skills/implementation-craft/SKILL.md"
+      ],
+      "rationale": "Structured HTTP/IPC UI automation service architecture: Controls/Dom tree endpoints, synchronous /IO command parsing returning immediate '!' errors vs 'Queued' UI-thread posting, retained frozen DOM + ExitOnly '!Exit' on fatal errors, and filtering deferred-delete closed windows via GetOpening(); distilled into multi-surface-ui-verification and implementation-craft."
+    },
+    "guide:unittest-gacui": {
+      "kind": "guide",
+      "upstream_path": ".github/KnowledgeBase/manual/unittest/gacui.md",
+      "reviewed_sha256": "290f1d90db4cb116fb63537375c342688a80ac9266fdab8c205ff9de9341b61b",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/multi-surface-ui-verification/SKILL.md"
+      ],
+      "rationale": "Mock remote-protocol headless UI unit-test harness: deterministic JSON frame snapshots, visible-change-per-frame requirement, async InvokeInMainThread wrapping for blocking modals, and metadata-only image layout fixtures; distilled into multi-surface-ui-verification."
+    },
+    "guide:unittest-gacui_controls": {
+      "kind": "guide",
+      "upstream_path": ".github/KnowledgeBase/manual/unittest/gacui_controls.md",
+      "reviewed_sha256": "59d3a9a671c833d6c8618bcf0d05578608965317d76039fb84a93a06de3c7d13",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/multi-surface-ui-verification/SKILL.md"
+      ],
+      "rationale": "GacUI unit-test control lookup APIs (FindObjectByName, FindControlByText); framework-specific API reference."
+    },
+    "guide:unittest-gacui_frame": {
+      "kind": "guide",
+      "upstream_path": ".github/KnowledgeBase/manual/unittest/gacui_frame.md",
+      "reviewed_sha256": "ffd1be130e89a7d2cf60d1892bb59599f82e9a870992e6436830a28b169e9d61",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/multi-surface-ui-verification/SKILL.md"
+      ],
+      "rationale": "Frame-stepped UI test sequencing: Ready initial frame, titles naming prior frame's action, ban on assertion-only no-op frames, and async modal trigger rule; distilled into multi-surface-ui-verification."
+    },
+    "guide:unittest-gacui_io": {
+      "kind": "guide",
+      "upstream_path": ".github/KnowledgeBase/manual/unittest/gacui_io.md",
+      "reviewed_sha256": "90b9194afc79b644a1bc8c23f24c57877c72562780986d48c98ec77f3747c675",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/multi-surface-ui-verification/SKILL.md"
+      ],
+      "rationale": "GacUI UnitTestRemoteProtocol mouse/keyboard helper signatures; framework-specific API reference."
+    },
+    "guide:unittest-gacui_snapshots": {
+      "kind": "guide",
+      "upstream_path": ".github/KnowledgeBase/manual/unittest/gacui_snapshots.md",
+      "reviewed_sha256": "428e72b4748da3891910c04d4a13585ed421ffbd6380dcc2ac9ada14d02dc02f",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/multi-surface-ui-verification/SKILL.md"
+      ],
+      "rationale": "GacUI snapshot viewer usage for inspecting recorded JSON rendering frames; framework-specific tool reference."
+    },
+    "guide:unittest-vlpp": {
+      "kind": "guide",
+      "upstream_path": ".github/KnowledgeBase/manual/unittest/vlpp.md",
+      "reviewed_sha256": "7bd75f5db367fd95b92af5b32c34a4e1a4a23c12cd5d2c6956a84f93ff096ebc",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/xunit-test-patterns/SKILL.md"
+      ],
+      "rationale": "Vlpp TEST_FILE/TEST_CATEGORY/TEST_CASE/TEST_ASSERT/TEST_ERROR macro reference; general test structure and assertion discipline covered by xunit-test-patterns."
+    },
+    "guideline:Building": {
+      "kind": "guideline",
+      "upstream_path": ".github/Guidelines/Building.md",
+      "reviewed_sha256": "5d104ddf23bd53826b027eb7b7492bdf432cf037c8b78541b4ed0c905d539bfb",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/local-verification-run/SKILL.md",
+        "skills/verification-harness-design/SKILL.md"
+      ],
+      "rationale": "Wrapper-script build invocation, atomic Build.log.unfinished completion sentinel, full rebuild on native/Wasm target switch, and COOP/COEP + single wasm_main return-marker browser verification; distilled into codegen-and-platform-hygiene, local-verification-run, and verification-harness-design."
+    },
+    "guideline:Coding": {
+      "kind": "guideline",
+      "upstream_path": ".github/Guidelines/Coding.md",
+      "reviewed_sha256": "591be03c3c9ac3390856de7538e91ff843137885b3ace95ced00477c30af9220",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
+        "skills/runtime-forensics-recovery/SKILL.md",
+        "skills/codebase-coherence-audit/SKILL.md"
+      ],
+      "rationale": "DRY as authoritative information (not 3-line struct wrappers), >=3 duplication extraction bar, upstream root-cause repair without downstream leak, >=25 consecutive runs for intermittent native bugs, explicit positive #if/#elif platform guards (banning #ifdef/#else), and dual fn + exception-catching wasm_fn exports with synchronous explicit-length UTF adapters; portable rules distilled into codegen-and-platform-hygiene, implementation-craft, and runtime-forensics-recovery (Vlpp C++ dialectisms omitted)."
+    },
+    "guideline:Coding_MultiThreading": {
+      "kind": "guideline",
+      "upstream_path": ".github/Guidelines/Coding_MultiThreading.md",
+      "reviewed_sha256": "4b5ed431621577b64bc296db999443aa81aa785551d0fdd42f55d7163f3b2ff8",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/implementation-craft/SKILL.md",
+        "skills/implementation-craft/references/boundary-and-migration-patterns.md"
+      ],
+      "rationale": "Avoid speculative thread-safety, move/swap heavy containers out of short spinlocks before processing, prefer async event scheduling over polling, coalesce discardable intermediate inputs, and never block the UI thread on synchronous main-thread invoke-and-wait; distilled into implementation-craft."
+    },
+    "guideline:Debugging": {
+      "kind": "guideline",
+      "upstream_path": ".github/Guidelines/Debugging.md",
+      "reviewed_sha256": "25f35a13b456724264bbf9ecb49f1730349ea952c15707e0ebb12f1db58c75f5",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/runtime-forensics-recovery/SKILL.md",
+        "skills/runtime-forensics-recovery/references/native-crash-and-hang-triage.md"
+      ],
+      "rationale": "PTY-backed interactive CDB/WinDbg and LLDB session discipline (one round per turn, source-line mode, bounded output filtering, explicit timeout on one-shot runs, Ctrl-C + process kill + quit teardown); complements runtime-forensics-recovery."
+    },
+    "guideline:GacUIEazyLayout": {
+      "kind": "guideline",
+      "upstream_path": ".github/Guidelines/GacUIEazyLayout.md",
+      "reviewed_sha256": "84ad4d7c8f73a3ed93e1d7b3e27a8a871340de71207dabfb6c6a14ea6024de09",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/index-librorum-prohibitorum/references/gacui-map.md"
+      ],
+      "rationale": "GacUI XML ez:Layout DSL authoring reference; framework-specific syntax kept in read-only upstream mirror."
+    },
+    "guideline:GacUILayout": {
+      "kind": "guideline",
+      "upstream_path": ".github/Guidelines/GacUILayout.md",
+      "reviewed_sha256": "a5a325a9ae39cd10aa9525b795f0036e0f801a17f514d259e2e88a505bde0425",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/index-librorum-prohibitorum/references/gacui-map.md"
+      ],
+      "rationale": "GacUI GuiGraphicsComposition and template layout reference; framework-specific syntax kept in read-only upstream mirror."
+    },
+    "guideline:GacUIMVVM": {
+      "kind": "guideline",
+      "upstream_path": ".github/Guidelines/GacUIMVVM.md",
+      "reviewed_sha256": "821bb34d005dd5aff84e09ddcb33d8ec5204cfe5a9abb531671ccfb0fdb1b51c",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/index-librorum-prohibitorum/references/gacui-map.md"
+      ],
+      "rationale": "GacUI XML + Workflow MVVM binding conventions; framework-specific syntax kept in read-only upstream mirror."
+    },
+    "guideline:GacUIXmlResource": {
+      "kind": "guideline",
+      "upstream_path": ".github/Guidelines/GacUIXmlResource.md",
+      "reviewed_sha256": "ec06fe1022a3591edaf34ebecdc1ebd130b57a238d07dc31fa6d73df61cc36cc",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/index-librorum-prohibitorum/references/gacui-map.md"
+      ],
+      "rationale": "GacUI XML resource tag overview; framework-specific syntax kept in read-only upstream mirror."
+    },
+    "guideline:Running-CLI": {
+      "kind": "guideline",
+      "upstream_path": ".github/Guidelines/Running-CLI.md",
+      "reviewed_sha256": "bd39503a37663916edb6db4ee2b5df43f627325ba1256e83ce9a33510dc6c316",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/multi-surface-ui-verification/SKILL.md",
+        "skills/local-verification-run/SKILL.md"
+      ],
+      "rationale": "Async CLI execution with deadlock/modal suspicion -> debugger attach, inherited interactive console handles (-Interactive) for TUI targets, and strict separation of ConPTY replay from physical keyboard/mouse delivery and displayed terminal appearance; distilled into multi-surface-ui-verification and local-verification-run."
+    },
+    "guideline:Running-ComputerUse": {
+      "kind": "guideline",
+      "upstream_path": ".github/Guidelines/Running-ComputerUse.md",
+      "reviewed_sha256": "724cff03f98cd07760ad0dae5c177abf78f45f98b13e927a6b4ac638483026ac",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/multi-surface-ui-verification/SKILL.md",
+        "skills/multi-surface-ui-verification/references/modal-tui-and-remoting-playbooks.md",
+        "skills/gui-e2e-verification/SKILL.md"
+      ],
+      "rationale": "Out-of-process native modal unblocking across Windows (Win32 EnumWindows + BM_CLICK/WM_SETTEXT/CB_SELECTSTRING avoiding UIA lockups), macOS (System Events entire contents + single-probe TCC boundary), and Linux (AT-SPI GlobalShortcuts portal consent + unfocused chord verification); distilled into multi-surface-ui-verification."
+    },
+    "guideline:Running-GacUI": {
+      "kind": "guideline",
+      "upstream_path": ".github/Guidelines/Running-GacUI.md",
+      "reviewed_sha256": "abcae7ada64e371a7c96f60558c8ff5d43ee5499d1684e946ffb6a3b5f59b0a7",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/multi-surface-ui-verification/SKILL.md",
+        "skills/multi-surface-ui-verification/references/modal-tui-and-remoting-playbooks.md"
+      ],
+      "rationale": "Semantic Controls/Dom geometry before screenshots, explicit automation service lifecycle ordering, proactive MSVC runtime crash-dialog scanning on timeouts, and core-vs-renderer UI state equivalence; distilled into multi-surface-ui-verification."
+    },
+    "guideline:Running-UnitTest": {
+      "kind": "guideline",
+      "upstream_path": ".github/Guidelines/Running-UnitTest.md",
+      "reviewed_sha256": "46fd1b72a4d7c8ef002640c0a07f03f5cf9bcf5cc803f9b529d298d1a5dab749",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/local-verification-run/SKILL.md",
+        "skills/verification-harness-design/SKILL.md"
+      ],
+      "rationale": "Atomic Execute.log.unfinished sentinel monitoring, fail-fast /C missing-summary crash detection, post-summary Debug CRT memory-leak dump hard-failure gate, and scoped file-filter retention; distilled into local-verification-run and verification-harness-design."
+    },
+    "guideline:SourceFileManagement": {
+      "kind": "guideline",
+      "upstream_path": ".github/Guidelines/SourceFileManagement.md",
+      "reviewed_sha256": "e21ba06cee3debdc3314920173ccd39253513574c5e0e79c170841968f7c03c6",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/codegen-and-platform-hygiene/references/codegen-guards-and-abi-boundaries.md"
+      ],
+      "rationale": "Explicit source-inventory synchronization (no wildcards, regenerate derived makefiles rather than hand-editing), positive #if/#elif compiler/platform guards where inactive target files compile harmlessly, and Linux-shared POSIX reuse across macOS/Wasm; distilled into codegen-and-platform-hygiene."
+    },
+    "helper:copilotBuild": {
+      "kind": "helper",
+      "upstream_path": ".github/Scripts/copilotBuild.ps1",
+      "reviewed_sha256": "60166a2e7f3301696977dd10797f7e9d69e2d93766a536e553dc76a362583cab",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/local-verification-run/SKILL.md",
+        "skills/verification-harness-design/SKILL.md"
+      ],
+      "rationale": "PowerShell MSBuild wrapper writing to Build.log.unfinished and atomically renaming to Build.log on completion; atomic .unfinished sentinel pattern distilled into local-verification-run and verification-harness-design."
+    },
+    "helper:copilotExecute": {
+      "kind": "helper",
+      "upstream_path": ".github/Scripts/copilotExecute.ps1",
+      "reviewed_sha256": "593cc2c72e4a8340fca2a937a8b7bb54bbbccdd5451bf4f638ffc3eb1dcd488a",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/local-verification-run/SKILL.md",
+        "skills/verification-harness-design/SKILL.md",
+        "skills/multi-surface-ui-verification/SKILL.md"
+      ],
+      "rationale": "Execution wrapper appending post-run Debug CRT memory-leak output into Execute.log.unfinished before atomic rename to Execute.log, plus unredirected -Interactive console inheritance for TUI targets; distilled into local-verification-run, verification-harness-design, and multi-surface-ui-verification."
+    },
+    "helper:copilotRemember": {
+      "kind": "helper",
+      "upstream_path": ".github/Scripts/copilotRemember.ps1",
+      "reviewed_sha256": "fc103cee58726f4f3646a43d2f31281038091e570810585599a7099cbcea92d8",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/maintain-docs/SKILL.md"
+      ],
+      "rationale": "Archives completed investigation logs into timestamped Learning backup folders for chronological refine extraction; lifecycle concept covered by maintain-docs and local-verification-run records."
+    },
+    "helper:copilotShared": {
+      "kind": "helper",
+      "upstream_path": ".github/Scripts/copilotShared.ps1",
+      "reviewed_sha256": "44383d7d2f1ee7647ee7bce0d36cd7f384419f9d1731e7fb50661e7092bddc4d",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/index-librorum-prohibitorum/references/gacui-map.md"
+      ],
+      "rationale": "Shared PowerShell helper resolving Visual Studio .sln roots, latest built binaries, and .vcxproj.user /F: filter arguments; Windows MSBuild helper reference."
+    },
+    "helper:ubuntu-build": {
+      "kind": "helper",
+      "upstream_path": ".github/Ubuntu/build.sh",
+      "reviewed_sha256": "e69bdce29877c39c93f26ab1e850126781a8de47cee411d758454cbfae5a5077",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md"
+      ],
+      "rationale": "Linux/Wasm vmake -> makefile regeneration and Clang/GCC/Emscripten build wrapper; derived-manifest regeneration and target-switch full-rebuild rules distilled into codegen-and-platform-hygiene."
+    },
+    "instruction:copilot-instructions": {
+      "kind": "instruction",
+      "upstream_path": ".github/copilot-instructions.md",
+      "reviewed_sha256": "f02611c8bd8e638cd7bbe8a4f50a6676805fc754dc767ea74f8de7f01ee8b7f9",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/execution-discipline/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
+        "skills/maintain-docs/SKILL.md"
+      ],
+      "rationale": "Fail-fast internal invariants (no silent error-tolerance masks), wrapper-first build/run rules, and 2-tier Knowledge Base index structure (Choosing APIs vs Design Explanation) distilled into implementation-craft and maintain-docs; unconditional 'DO NOT ASK ANY QUESTION' overridden on cross-module contract shifts by execution-discipline and delivery-authority."
+    },
+    "job:DebugRemoteProtocolSop": {
+      "kind": "job",
+      "upstream_path": ".github/Jobs/DebugRemoteProtocolSop.md",
+      "reviewed_sha256": "00ef9cca0ed9c263d1ca4fad5e39ace6d675ffb431c391b384cc420ef256fc8c",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/multi-surface-ui-verification/SKILL.md",
+        "skills/multi-surface-ui-verification/references/modal-tui-and-remoting-playbooks.md"
+      ],
+      "rationale": "End-to-end split Core/Renderer & RPC verification rules: drive visible renderer surface, re-locate controls after every transition, distinguish local channel disconnect from pre-shutdown Core-authored !Error (Dom.fatalError + ExitOnly !Exit), verify state continuity + stale-renderer detachment across takeover vs Wasm Reload, and test both idle-next-call and pre-ack blocked RPC host loss; distilled into multi-surface-ui-verification."
+    },
+    "job:DebugRemoteProtocolWithGacJS": {
+      "kind": "job",
+      "upstream_path": ".github/Jobs/DebugRemoteProtocolWithGacJS.md",
+      "reviewed_sha256": "1d60b7d9c6638b91931322faab52c08bbdbacb0b3c85b3d80d3efe545400d14f",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/multi-surface-ui-verification/SKILL.md",
+        "skills/multi-surface-ui-verification/references/modal-tui-and-remoting-playbooks.md"
+      ],
+      "rationale": "Browser renderer & Wasm Cartesian test matrix setup, separate Playwright WebKit vs installed Safari accounting, real OS IME commit/cancel checks, and worker termination verification; distilled into multi-surface-ui-verification."
+    },
+    "job:DebugRemoteProtocolWithNativeRenderer": {
+      "kind": "job",
+      "upstream_path": ".github/Jobs/DebugRemoteProtocolWithNativeRenderer.md",
+      "reviewed_sha256": "1cdf3ce01388d15eb4f4d753f09b184f27921cd80385524aaee1ef112b164cee",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/multi-surface-ui-verification/SKILL.md",
+        "skills/multi-surface-ui-verification/references/modal-tui-and-remoting-playbooks.md"
+      ],
+      "rationale": "Native renderer Cartesian test matrix across Pipe/Http/MiniHttp/Cli, distinct automation ports (/AsPort), and Wayland GlobalShortcuts portal verification; distilled into multi-surface-ui-verification."
+    },
+    "job:DebugTuiControlTestSop": {
+      "kind": "job",
+      "upstream_path": ".github/Jobs/DebugTuiControlTestSop.md",
+      "reviewed_sha256": "bff3c1db0fb19d10a666e8d1270fbf534a0ebe9a8566d9e47e9f5a183cb31dd4",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/multi-surface-ui-verification/SKILL.md",
+        "skills/multi-surface-ui-verification/references/modal-tui-and-remoting-playbooks.md"
+      ],
+      "rationale": "Read-only SOP + blank Test Matrix Card pattern, legacy-terminal-first (Terminal.app / VTE) before Kitty with side-by-side comparison cards preserving legacy failures, CJK double-width cell clipping checks across viewport resizes, byte-replay vs physical-input separation, and normal-exit termios/shell restoration proof; distilled into multi-surface-ui-verification."
+    },
+    "job:job.rpWasm": {
+      "kind": "job",
+      "upstream_path": ".github/Jobs/job.rpWasm.prompt.md",
+      "reviewed_sha256": "c6a9b1182b273cfc45fa594086bd5c6bf8d34859a8768bd95a8f132331fa796f",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/multi-surface-ui-verification/SKILL.md"
+      ],
+      "rationale": "Wasm multi-target build/packaging parity (intact app.mjs/app.worker.js/app.wasm SHA-256 identity, COOP/COEP headers, OPFS fixture isolation, and Exit/Force Exit -> Reload lifecycle); distilled into codegen-and-platform-hygiene and multi-surface-ui-verification."
+    },
+    "job:job.rpWindows": {
+      "kind": "job",
+      "upstream_path": ".github/Jobs/job.rpWindows.prompt.md",
+      "reviewed_sha256": "7e0bed5b09475b278114cf36371f57a81c2dc1799e7e46c5198f415d31da52f6",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/multi-surface-ui-verification/SKILL.md"
+      ],
+      "rationale": "Windows native + browser remote-protocol and TUI matrix orchestration with live per-row TestMatrix card updates; portable matrix protocol distilled into multi-surface-ui-verification (auto-push excluded)."
+    },
+    "job:job.rpXPlat": {
+      "kind": "job",
+      "upstream_path": ".github/Jobs/job.rpXPlat.prompt.md",
+      "reviewed_sha256": "5f710c8e938aa4a4652ba35d18c8fff326ec5365ec6e2ea730cd256b84c7c4ab",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/multi-surface-ui-verification/SKILL.md",
+        "skills/codegen-and-platform-hygiene/SKILL.md"
+      ],
+      "rationale": "Cross-platform Linux/macOS verification SOP: fix only observed verification failures, provider-scoped matrix exclusions (native touch absence never excludes GacJS/Wasm on the same OS), standalone baseline before remote protocol, and upstream CodePack release -> downstream Import propagation; distilled into multi-surface-ui-verification and codegen-and-platform-hygiene (auto-push/rebase excluded)."
+    },
+    "job:job.updateScreenshots": {
+      "kind": "job",
+      "upstream_path": ".github/Jobs/job.updateScreenshots.prompt.md",
+      "reviewed_sha256": "34f1ae57f3b1d74b2e5c33130179017895ef643d4763dd83e9e0151a5be9daa1",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/multi-surface-ui-verification/SKILL.md",
+        "skills/multi-surface-ui-verification/references/modal-tui-and-remoting-playbooks.md"
+      ],
+      "rationale": "Cross-OS window-frame screenshot and TUI cell-buffer automation: unlocked-session preflight (IOConsoleLocked / ScreenSaver), cell-buffer coordinate math (0-based ConPTY + viewport offset vs 1-based SGR, wide-char width, never PNG pixel division), post-theme-refresh bounds restoration, and cursor-warped native frame capture (DwmGetWindowAttribute, Mutter ScreenCast RecordArea, CGWindowListCopyWindowInfo screencapture -l); distilled into multi-surface-ui-verification."
+    },
+    "learning:KnowledgeBase_Learning": {
+      "kind": "learning",
+      "upstream_path": ".github/KnowledgeBase/Learning.md",
+      "reviewed_sha256": "4ff8ce244c6d7dec2d91e7149e76fb63f797a4686dcf1eef53b4d811914a3998",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
+        "skills/empirical-root-cause-spike/SKILL.md",
+        "skills/local-verification-run/SKILL.md",
+        "skills/maintain-docs/SKILL.md"
+      ],
+      "rationale": "72 frequency-ranked cross-project lessons (up to [37]): proactive post-refactor dead-layer deletion, downstream consumer & round-trip codegen verification, upstream-over-Import fix routing, target-OS portability honesty, owning-state fixes, synchronous Start/Stop callback draining, pre-callback reentrant cursor commit, ASLR-safe key sorting, acyclic generator bootstrap, atomic deployment pre-checks, and post-pass Debug leak-dump gates; distilled across codegen-and-platform-hygiene, implementation-craft, empirical-root-cause-spike, local-verification-run, and maintain-docs."
+    },
+    "learning:Learning_Coding": {
+      "kind": "learning",
+      "upstream_path": ".github/Learning/Learning_Coding.md",
+      "reviewed_sha256": "7e23172513cf9b72f978684f919edd0413f3f0f7d141f0b13de9e9ec1b392da4",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/implementation-craft/SKILL.md",
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/multi-surface-ui-verification/SKILL.md"
+      ],
+      "rationale": "120+ repo-coding refinements: stopping transports before stack wrappers destruct, delivering Core-authored !Error before transport shutdown, generation-stamped startup message caching, demand-only UIA provider materialization, synchronous /IO syntax parsing before async UI queueing, and dual-architecture portable codegen; portable patterns distilled into implementation-craft, codegen-and-platform-hygiene, and multi-surface-ui-verification."
+    },
+    "learning:Learning_RpJob": {
+      "kind": "learning",
+      "upstream_path": ".github/Learning/Learning_RpJob.md",
+      "reviewed_sha256": "7e72e585163416f110c69537af1d218223bd66e943db2d758f568afbac451b2b",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/multi-surface-ui-verification/SKILL.md",
+        "skills/multi-surface-ui-verification/references/modal-tui-and-remoting-playbooks.md"
+      ],
+      "rationale": "Empirical Windows/Linux/macOS remote-protocol and TUI testing field lessons: consecutive-read settled bounds (rejecting 1px placeholders and moving modal OK buttons), 127.0.0.1 vs localhost IPv6/Host-header behavior, ConPTY handle inheritance, VT color-run inspection for space-rendered scrollbars, macOS PENDIN termios status bit, AppKit crash-reopen dialog dismissal, and killing actual stdio RPC host descendants; distilled into multi-surface-ui-verification."
+    },
+    "learning:Learning_Testing": {
+      "kind": "learning",
+      "upstream_path": ".github/Learning/Learning_Testing.md",
+      "reviewed_sha256": "56290de42ff29f8d4601413ab133ca5cd468d757cd1d740bbe0f037a86ff0824",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/multi-surface-ui-verification/SKILL.md",
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/verification-harness-design/SKILL.md"
+      ],
+      "rationale": "110+ verification refinements: geometry-before-screenshots, positive visible bounds inside realized viewport, non-vacuous single-change UI frames, per-frame control/UIA re-acquisition, keeping slow reads outside timed touch/double-click gestures, repeated 0-diff compiler determinism runs, and scheduling-sensitive snapshot byte parity; distilled into multi-surface-ui-verification, codegen-and-platform-hygiene, and verification-harness-design."
+    },
+    "prompt:ask": {
+      "kind": "prompt",
+      "upstream_path": ".github/prompts/ask.prompt.md",
+      "reviewed_sha256": "d148ced3a0098e7118f168dbd4f05c8d6dc150f0a49264ff508760e9da3eb00a",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/static-fact-pack/SKILL.md",
+        "specialists/scout.md"
+      ],
+      "rationale": "Read-only codebase and Knowledge Base analysis prompt without source edits; covered by scout specialist and static-fact-pack."
+    },
+    "prompt:investigate": {
+      "kind": "prompt",
+      "upstream_path": ".github/prompts/investigate.prompt.md",
+      "reviewed_sha256": "ea54a2a56364e2c1da9af799127f284dd4c7ee79818f5b8fb492517e8b2d4dc1",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/empirical-root-cause-spike/SKILL.md",
+        "skills/runtime-forensics-recovery/SKILL.md",
+        "skills/delivery-authority/SKILL.md"
+      ],
+      "rationale": "Write-before-run proposal documentation (confirm repro -> record proposal before executing -> log why DENIED -> revert source/test edits cleanly to baseline before trying next proposal) distilled into empirical-root-cause-spike and runtime-forensics-recovery; automatic git push and unattended git rebase after every Task X excluded under delivery-authority Tier-2 Principal gate."
+    },
+    "prompt:kb": {
+      "kind": "prompt",
+      "upstream_path": ".github/prompts/kb.prompt.md",
+      "reviewed_sha256": "1d490f27ae82327da48d6c23b63e89d6d0420d7b15bc8ece77d661b7c0665d6a",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/maintain-docs/SKILL.md"
+      ],
+      "rationale": "Staged research-to-draft KB workflow separating Choosing APIs (what symbol to pick) from Design Explanation (entry points, core flow, exhaustive branches, recursion) anchored to qualified symbol names rather than brittle line numbers or raw code dumps; distilled into maintain-docs."
+    },
+    "prompt:kb-refine": {
+      "kind": "prompt",
+      "upstream_path": ".github/prompts/kb-refine.prompt.md",
+      "reviewed_sha256": "a49de14d4724796ad41ee5340bfff8e7d2f4d4744929fbeb524332cc8d801c0f",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/maintain-docs/SKILL.md"
+      ],
+      "rationale": "Bounded drift synchronization updating existing enumerated lists (subclasses, enum variants, overloads, CLI options) against HEAD source and recent learning records without inventing unrequested feature docs; distilled into maintain-docs."
+    },
+    "prompt:refine": {
+      "kind": "prompt",
+      "upstream_path": ".github/prompts/refine.prompt.md",
+      "reviewed_sha256": "3caf33ec019d6efd6466535c1af3a9e37267b7950efa17397160f3552c181096",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/maintain-docs/SKILL.md",
+        "skills/maintenance-lanes/SKILL.md"
+      ],
+      "rationale": "Document-only post-task lesson mining with descending [counter] frequency deduplication (updating evolved preferences in place while preserving counter, and splitting cross-project vs repo-coding vs repo-testing ledgers); distilled into maintain-docs."
+    },
+    "prompt:review": {
+      "kind": "prompt",
+      "upstream_path": ".github/prompts/review.prompt.md",
+      "reviewed_sha256": "f4bfea3faf7ceb0865af4c1a4f65bc7ff99824e3be306925577bed4157c6d13b",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/maintain-docs/SKILL.md",
+        "skills/spec-workflow/SKILL.md"
+      ],
+      "rationale": "Pre-execution task spec review preserving original author prompt words intact, proactively filling derivable gaps in DETAILS and VERIFICATION sections, and raising REVIEW COMMENTS (with suggested solution and [CLOSED] hint retention) strictly for unresolvable ambiguities or interface/concurrency/error hazards; distilled into maintain-docs."
+    }
+  }
+}

@@ -1,6 +1,6 @@
 interface:
   display_name: "Index Librorum Prohibitorum"
   short_description: "Compose relevant engineering, workflow, and tech-stack skills cleanly."
-  default_prompt: "Use $index-librorum-prohibitorum (/index) to compose all relevant skills across Grimoire's micro-leaves, deductive engineering skills, workflow protocols, tech-stack skills, and pstack while deduplicating redundant copies and honoring harness portability."
+  default_prompt: "Use $index-librorum-prohibitorum (/index) to compose all relevant skills across Grimoire's micro-leaves (including codegen-and-platform-hygiene and multi-surface-ui-verification), deductive engineering skills, workflow protocols, tech-stack skills, pstack, and GacUI patterns while deduplicating redundant copies and honoring harness portability."
 policy:
   allow_implicit_invocation: false

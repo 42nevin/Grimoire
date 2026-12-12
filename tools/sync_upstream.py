@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Fail-closed read-only upstream sparse mirror & triage lock for Grimoire.
 
-Tracks an upstream repository subtree (default: `pstack/` from
-`https://github.com/cursor/plugins.git`) under `upstreams/<upstream-id>/`—strictly
+Tracks upstream repository subtrees (such as `pstack/` from
+`https://github.com/cursor/plugins.git` and `.github/` from
+`https://github.com/vczh-libraries/GacUI.git`) under `upstreams/<upstream-id>/`—strictly
 outside `skills/` so `meta_skill` (`ms`) never indexes raw upstream prompts:
 
   1. Sparse blobless fetch (`git init` + `git fetch --filter=blob:none --depth 1`
@@ -14,14 +15,15 @@ outside `skills/` so `meta_skill` (`ms`) never indexes raw upstream prompts:
   3. Cryptographic read-only manifest (`lock.json`) with per-file SHA-256,
      aggregate Merkle `tree_sha256`, and `0444` read-only file permissions on disk.
   4. Unit-level triage & drift gate (`mapping.json`) covering every upstream
-     skill, principle, playbook, and agent with `reviewed_sha256` tracking so
-     upstream changes after `--bump` fail closed until explicitly reviewed.
+     skill, principle, playbook, agent, prompt, guideline, job, learning ledger,
+     guide, and helper with `reviewed_sha256` tracking so upstream changes after
+     `--bump` fail closed until explicitly reviewed.
 
 Usage:
-  python3 tools/sync_upstream.py --bump [--ref main] [--allow-untriaged]
-  python3 tools/sync_upstream.py sync [--upstream cursor-plugins] [--ref main] [--source-url URL] [--dry-run]
-  python3 tools/sync_upstream.py verify [--repo REPO] [--upstream cursor-plugins]
-  python3 tools/sync_upstream.py report [--repo REPO] [--upstream cursor-plugins] [--output PATH]
+  python3 tools/sync_upstream.py --bump [--upstream cursor-plugins|gacui] [--ref REF] [--allow-untriaged]
+  python3 tools/sync_upstream.py sync [--upstream ID] [--ref REF] [--source-url URL] [--dry-run]
+  python3 tools/sync_upstream.py verify [--repo REPO] [--upstream ID]
+  python3 tools/sync_upstream.py report [--repo REPO] [--upstream ID] [--output PATH]
 """
 
 from __future__ import annotations
@@ -53,6 +55,12 @@ DEFAULT_EXCLUDE_PREFIXES = (
     "pstack/docs/guide/images/",
     "pstack/skills/statechart/scripts/test/",
 )
+GACUI_SOURCE_URL = "https://github.com/vczh-libraries/GacUI.git"
+GACUI_TRACKED_REF = "master"
+GACUI_SPARSE_ROOTS = (".github",)
+GACUI_EXCLUDE_PREFIXES = (
+    ".github/TaskLogs/",
+)
 DEFAULT_EXCLUDE_EXTENSIONS = (
     ".png",
     ".jpg",
@@ -73,6 +81,9 @@ DEFAULT_EXCLUDE_EXTENSIONS = (
 HEX_SHA1_RE = re.compile(r"^[0-9a-f]{40}$")
 HEX_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 UPSTREAM_ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+GITHUB_TREE_URL_RE = re.compile(
+    r"^https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?/tree/([^/]+)/(.+?)/?$"
+)
 
 ALLOWED_DISPOSITIONS = {
     "covered_by",          # Already fully satisfied or superseded by existing Grimoire skill(s)
@@ -83,11 +94,74 @@ ALLOWED_DISPOSITIONS = {
     "excluded",            # Explicitly rejected (host-coupled, Tier-2 gate violation, or cold-recalled prose)
 }
 ALLOWED_PRIORITIES = {"P0", "P1", "P2", "P3", "none"}
-ALLOWED_UNIT_KINDS = {"skill", "principle", "playbook", "agent", "helper"}
+REPORT_KIND_TITLES: tuple[tuple[str, str], ...] = (
+    ("skill", "Operational Skills"),
+    ("principle", "Engineering Principles"),
+    ("playbook", "Task Playbooks"),
+    ("agent", "Subagents"),
+    ("instruction", "Root Instructions"),
+    ("prompt", "Workflow Prompts"),
+    ("guideline", "Engineering & Execution Guidelines"),
+    ("job", "Verification Jobs & SOPs"),
+    ("learning", "Frequency-Ranked Learning Ledgers"),
+    ("guide", "Coding-Agent & Harness Guides"),
+    ("helper", "Build & Execution Wrapper Helpers"),
+)
+ALLOWED_UNIT_KINDS = {kind for kind, _ in REPORT_KIND_TITLES}
+
+
+@dataclass(frozen=True)
+class UpstreamPreset:
+    upstream_id: str
+    source_url: str
+    tracked_ref: str
+    sparse_roots: tuple[str, ...]
+    exclude_prefixes: tuple[str, ...]
+    exclude_extensions: tuple[str, ...] = DEFAULT_EXCLUDE_EXTENSIONS
+
+
+UPSTREAM_PRESETS: dict[str, UpstreamPreset] = {
+    "cursor-plugins": UpstreamPreset(
+        upstream_id="cursor-plugins",
+        source_url=DEFAULT_SOURCE_URL,
+        tracked_ref=DEFAULT_TRACKED_REF,
+        sparse_roots=DEFAULT_SPARSE_ROOTS,
+        exclude_prefixes=DEFAULT_EXCLUDE_PREFIXES,
+    ),
+    "gacui": UpstreamPreset(
+        upstream_id="gacui",
+        source_url=GACUI_SOURCE_URL,
+        tracked_ref=GACUI_TRACKED_REF,
+        sparse_roots=GACUI_SPARSE_ROOTS,
+        exclude_prefixes=GACUI_EXCLUDE_PREFIXES,
+    ),
+}
 
 
 class UpstreamError(Exception):
     """Fail-closed upstream sync or verification error."""
+
+
+def parse_github_tree_url(url: str) -> tuple[str, str, str] | None:
+    """Parse `https://github.com/<owner>/<repo>/tree/<ref>/<subpath>` into `(clone_url, ref, subpath)`."""
+    m = GITHUB_TREE_URL_RE.fullmatch(url.strip())
+    if not m:
+        return None
+    owner_repo, ref, subpath = m.group(1), m.group(2), m.group(3)
+    validate_rel_posix_path(subpath)
+    return f"https://github.com/{owner_repo}.git", ref, subpath
+
+
+def infer_upstream_id_from_url(source_url: str) -> str | None:
+    normalized = source_url.rstrip("/")
+    if not normalized.endswith(".git") and normalized.startswith("https://github.com/"):
+        normalized_git = normalized + ".git"
+    else:
+        normalized_git = normalized
+    for uid, preset in UPSTREAM_PRESETS.items():
+        if preset.source_url.lower() in (normalized.lower(), normalized_git.lower()):
+            return uid
+    return None
 
 
 def reject_json_constant(_value: str) -> Any:
@@ -201,41 +275,136 @@ class UpstreamUnit:
 
 
 def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[str, UpstreamUnit]:
-    """Identify every discrete skill, principle, playbook, and agent in the pstack mirror."""
+    """Identify every discrete trackable instruction unit in `pstack/` or `.github/` mirrors."""
     units: dict[str, UpstreamUnit] = {}
+
+    def register(kind: str, name: str, rel: str, sha: str) -> None:
+        uid = f"{kind}:{name}"
+        units[uid] = UpstreamUnit(unit_id=uid, kind=kind, rel_path=rel, sha256=sha)
+
     for rel in sorted(files_manifest):
         sha = str(files_manifest[rel]["sha256"])
+
+        # --- cursor-plugins / pstack patterns ---
         m_skill = re.fullmatch(r"pstack/skills/([A-Za-z0-9_.-]+)/SKILL\.md", rel)
         if m_skill:
             name = m_skill.group(1)
             kind = "principle" if name.startswith("principle-") else "skill"
-            uid = f"{kind}:{name}"
-            units[uid] = UpstreamUnit(unit_id=uid, kind=kind, rel_path=rel, sha256=sha)
+            register(kind, name, rel, sha)
             continue
 
         m_pb = re.fullmatch(r"pstack/skills/poteto-mode/playbooks/([A-Za-z0-9_.-]+)\.md", rel)
         if m_pb:
             name = m_pb.group(1)
             if name.lower() != "readme":
-                uid = f"playbook:{name}"
-                units[uid] = UpstreamUnit(unit_id=uid, kind="playbook", rel_path=rel, sha256=sha)
+                register("playbook", name, rel, sha)
             continue
 
         m_alt_pb = re.fullmatch(r"pstack/playbooks/([A-Za-z0-9_.-]+)\.md", rel)
         if m_alt_pb:
             name = m_alt_pb.group(1)
             if name.lower() != "readme":
-                uid = f"playbook:{name}"
-                units[uid] = UpstreamUnit(unit_id=uid, kind="playbook", rel_path=rel, sha256=sha)
+                register("playbook", name, rel, sha)
             continue
 
         m_agent = re.fullmatch(r"pstack/agents/([A-Za-z0-9_.-]+)\.md", rel)
         if m_agent:
             name = m_agent.group(1)
             if name.lower() != "readme":
-                uid = f"agent:{name}"
-                units[uid] = UpstreamUnit(unit_id=uid, kind="agent", rel_path=rel, sha256=sha)
+                register("agent", name, rel, sha)
             continue
+
+        # --- .github agent-harness patterns (GacUI & standard .github layouts) ---
+        m_gh_root = re.fullmatch(r"\.github/(copilot-instructions|AGENTS|CLAUDE)\.md", rel)
+        if m_gh_root:
+            register("instruction", m_gh_root.group(1), rel, sha)
+            continue
+
+        m_gh_skill = re.fullmatch(r"\.github/skills/([A-Za-z0-9_.-]+)/SKILL\.md", rel)
+        if m_gh_skill:
+            name = m_gh_skill.group(1)
+            kind = "principle" if name.startswith("principle-") else "skill"
+            register(kind, name, rel, sha)
+            continue
+
+        m_gh_agent = re.fullmatch(r"\.github/agents/([A-Za-z0-9_.-]+?)(?:\.agent)?\.md", rel)
+        if m_gh_agent:
+            name = m_gh_agent.group(1)
+            if name.lower() != "readme":
+                register("agent", name, rel, sha)
+            continue
+
+        m_gh_instr = re.fullmatch(r"\.github/instructions/([A-Za-z0-9_.-]+?)(?:\.instructions)?\.md", rel)
+        if m_gh_instr:
+            name = m_gh_instr.group(1)
+            if name.lower() != "readme":
+                register("instruction", name, rel, sha)
+            continue
+
+        m_gh_prompt = re.fullmatch(r"\.github/prompts/([A-Za-z0-9_.-]+?)(?:\.prompt)?\.md", rel)
+        if m_gh_prompt:
+            name = m_gh_prompt.group(1)
+            if name.lower() != "readme":
+                register("prompt", name, rel, sha)
+            continue
+
+        m_gh_guide = re.fullmatch(r"\.github/Guidelines/([A-Za-z0-9_.-]+)\.md", rel)
+        if m_gh_guide:
+            name = m_gh_guide.group(1)
+            if name.lower() != "readme":
+                register("guideline", name, rel, sha)
+            continue
+
+        m_gh_job = re.fullmatch(r"\.github/Jobs/([A-Za-z0-9_.-]+?)(?:\.prompt)?\.md", rel)
+        if m_gh_job:
+            name = m_gh_job.group(1)
+            if name.lower() != "readme":
+                register("job", name, rel, sha)
+            continue
+
+        m_gh_learning = re.fullmatch(r"\.github/Learning/([A-Za-z0-9_.-]+)\.md", rel)
+        if m_gh_learning:
+            register("learning", m_gh_learning.group(1), rel, sha)
+            continue
+
+        if rel == ".github/KnowledgeBase/Learning.md":
+            register("learning", "KnowledgeBase_Learning", rel, sha)
+            continue
+
+        if rel == ".github/KnowledgeBase/Index.md":
+            register("guide", "KnowledgeBase_Index", rel, sha)
+            continue
+
+        m_ca_manual = re.fullmatch(r"\.github/KnowledgeBase/manual/coding-agent/([A-Za-z0-9_./-]+)\.md", rel)
+        if m_ca_manual:
+            slug = m_ca_manual.group(1).replace("/", "-")
+            register("guide", f"coding-agent-{slug}", rel, sha)
+            continue
+
+        m_proj_ca = re.fullmatch(
+            r"\.github/KnowledgeBase/manual/([A-Za-z0-9_.-]+)/coding-agent/([A-Za-z0-9_./-]+)\.md",
+            rel,
+        )
+        if m_proj_ca:
+            proj = m_proj_ca.group(1)
+            slug = m_proj_ca.group(2).replace("/", "-")
+            register("guide", f"{proj}-coding-agent-{slug}", rel, sha)
+            continue
+
+        m_ut_manual = re.fullmatch(r"\.github/KnowledgeBase/manual/unittest/([A-Za-z0-9_.-]+)\.md", rel)
+        if m_ut_manual:
+            register("guide", f"unittest-{m_ut_manual.group(1)}", rel, sha)
+            continue
+
+        m_ps_helper = re.fullmatch(r"\.github/Scripts/(copilot[A-Za-z0-9_.-]+)\.ps1", rel)
+        if m_ps_helper:
+            register("helper", m_ps_helper.group(1), rel, sha)
+            continue
+
+        if rel == ".github/Ubuntu/build.sh":
+            register("helper", "ubuntu-build", rel, sha)
+            continue
+
     return units
 
 
@@ -447,7 +616,8 @@ def write_mirror_atomically(upstream_dir: Path, sparse_roots: tuple[str, ...], e
     upstream_dir.mkdir(parents=True, exist_ok=True)
     for sroot in sparse_roots:
         dest_root = upstream_dir / sroot
-        staging_root = upstream_dir / f".staging-{sroot}-{os.getpid()}"
+        safe_tag = sroot.strip("/.").replace("/", "-") or "root"
+        staging_root = upstream_dir / f".staging-{safe_tag}-{os.getpid()}"
         if staging_root.exists():
             make_tree_writable_for_replace(staging_root)
             shutil.rmtree(staging_root)
@@ -493,7 +663,8 @@ def verify_single_upstream(
         return [f"upstreams/{upstream_id}: invalid upstream id"]
 
     skills_dir = repo / "skills"
-    if (skills_dir / upstream_id).exists() or (skills_dir / "pstack").exists():
+    forbidden_skill_Leak_names = {upstream_id, "pstack", *UPSTREAM_PRESETS.keys()}
+    if any((skills_dir / name).exists() for name in forbidden_skill_Leak_names):
         issues.append("skills/ isolation breach: raw upstream directory found inside skills/")
 
     upstream_dir = repo / "upstreams" / upstream_id
@@ -624,7 +795,7 @@ def verify_single_upstream(
 
 
 def verify_upstream_mapping(repo: Path, upstream_id: str, lock: dict[str, Any]) -> list[str]:
-    """Ensure every upstream skill, principle, playbook, and agent is triaged and current."""
+    """Ensure every discovered upstream instruction unit is triaged and current."""
     issues: list[str] = []
     upstream_dir = repo / "upstreams" / upstream_id
     mapping_path = upstream_dir / "mapping.json"
@@ -718,7 +889,7 @@ def verify_repo_upstreams(repo: Path, *, require_present: bool = False) -> list[
     """Entry point called by `deploy_local.py check` and `deploy_local.py deploy`."""
     issues: list[str] = []
     skills_dir = repo / "skills"
-    if (skills_dir / "pstack").exists() or (skills_dir / DEFAULT_UPSTREAM_ID).exists():
+    if any((skills_dir / name).exists() for name in ("pstack", *UPSTREAM_PRESETS.keys())):
         issues.append("skills/ isolation breach: raw upstream directory found inside skills/")
 
     upstreams_root = repo / "upstreams"
@@ -746,7 +917,7 @@ def verify_repo_upstreams(repo: Path, *, require_present: bool = False) -> list[
 
 def render_markdown_report(lock: dict[str, Any], mapping: dict[str, Any]) -> str:
     units: dict[str, dict[str, Any]] = mapping["units"]
-    by_kind: dict[str, list[tuple[str, dict[str, Any]]]] = {k: [] for k in ("skill", "principle", "playbook", "agent")}
+    by_kind: dict[str, list[tuple[str, dict[str, Any]]]] = {k: [] for k, _ in REPORT_KIND_TITLES}
     by_disp: dict[str, int] = {}
     for uid, rec in sorted(units.items()):
         by_kind.setdefault(rec["kind"], []).append((uid, rec))
@@ -764,17 +935,14 @@ def render_markdown_report(lock: dict[str, Any], mapping: dict[str, Any]) -> str
         "",
     ]
 
-    for kind, title in (
-        ("skill", "1. Operational Skills"),
-        ("principle", "2. Engineering Principles"),
-        ("playbook", "3. Task Playbooks"),
-        ("agent", "4. Subagents"),
-    ):
+    section_no = 0
+    for kind, title in REPORT_KIND_TITLES:
         rows = by_kind.get(kind, [])
         if not rows:
             continue
+        section_no += 1
         lines.extend([
-            f"## {title} ({len(rows)})",
+            f"## {section_no}. {title} ({len(rows)})",
             "",
             "| Unit | Disposition | Priority | Grimoire Target(s) | Distillation / Exclusion Rationale |",
             "| --- | --- | :---: | --- | --- |",
@@ -792,22 +960,107 @@ def render_markdown_report(lock: dict[str, Any], mapping: dict[str, Any]) -> str
     return "\n".join(lines)
 
 
+def resolve_sync_parameters(
+    repo: Path,
+    args: argparse.Namespace,
+) -> tuple[str, str, str, tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
+    """Resolve `(upstream_id, source_url, ref, sparse_roots, exclude_prefixes, exclude_extensions)`."""
+    raw_url: str | None = getattr(args, "source_url", None)
+    parsed_tree = parse_github_tree_url(raw_url) if raw_url else None
+    url_clone, url_ref, url_sparse = parsed_tree if parsed_tree else (raw_url, None, None)
+
+    explicit_upstream: str | None = getattr(args, "upstream", None)
+    if explicit_upstream:
+        upstream_id = explicit_upstream
+    elif url_clone:
+        upstream_id = infer_upstream_id_from_url(url_clone) or DEFAULT_UPSTREAM_ID
+    else:
+        upstream_id = DEFAULT_UPSTREAM_ID
+
+    existing_lock: dict[str, Any] = {}
+    lock_path = repo / "upstreams" / upstream_id / "lock.json"
+    if lock_path.is_file():
+        try:
+            loaded = load_strict_json(lock_path)
+            if loaded.get("upstream_id") == upstream_id:
+                existing_lock = loaded
+        except (UpstreamError, ValueError, OSError):
+            existing_lock = {}
+
+    preset = UPSTREAM_PRESETS.get(upstream_id)
+
+    source_url = (
+        url_clone
+        or (str(existing_lock["source_url"]) if isinstance(existing_lock.get("source_url"), str) else None)
+        or (preset.source_url if preset else DEFAULT_SOURCE_URL)
+    )
+    ref = (
+        getattr(args, "ref", None)
+        or url_ref
+        or (str(existing_lock["tracked_ref"]) if isinstance(existing_lock.get("tracked_ref"), str) else None)
+        or (preset.tracked_ref if preset else DEFAULT_TRACKED_REF)
+    )
+
+    cli_sparse = getattr(args, "sparse_root", None) or []
+    if cli_sparse:
+        sparse_roots = tuple(cli_sparse)
+    elif url_sparse:
+        sparse_roots = (url_sparse,)
+    elif isinstance(existing_lock.get("sparse_roots"), list) and existing_lock["sparse_roots"]:
+        sparse_roots = tuple(str(x) for x in existing_lock["sparse_roots"])
+    elif preset:
+        sparse_roots = preset.sparse_roots
+    else:
+        sparse_roots = DEFAULT_SPARSE_ROOTS
+
+    cli_ex_pref = getattr(args, "exclude_prefix", None) or []
+    if cli_ex_pref:
+        exclude_prefixes = tuple(cli_ex_pref)
+    elif isinstance(existing_lock.get("exclude_prefixes"), list):
+        exclude_prefixes = tuple(str(x) for x in existing_lock["exclude_prefixes"])
+    elif preset:
+        exclude_prefixes = preset.exclude_prefixes
+    else:
+        exclude_prefixes = DEFAULT_EXCLUDE_PREFIXES
+
+    cli_ex_ext = getattr(args, "exclude_ext", None) or []
+    if cli_ex_ext:
+        exclude_extensions = tuple(cli_ex_ext)
+    elif isinstance(existing_lock.get("exclude_extensions"), list) and existing_lock["exclude_extensions"]:
+        exclude_extensions = tuple(str(x) for x in existing_lock["exclude_extensions"])
+    elif preset:
+        exclude_extensions = preset.exclude_extensions
+    else:
+        exclude_extensions = DEFAULT_EXCLUDE_EXTENSIONS
+
+    return upstream_id, source_url, ref, sparse_roots, exclude_prefixes, exclude_extensions
+
+
 def cmd_sync(args: argparse.Namespace) -> int:
     repo = discover_repo_root(args.repo)
-    upstream_id = args.upstream
+    try:
+        (
+            upstream_id,
+            source_url,
+            ref,
+            sparse_roots,
+            exclude_prefixes,
+            exclude_extensions,
+        ) = resolve_sync_parameters(repo, args)
+    except UpstreamError as exc:
+        print(f"UPSTREAM_SYNC: FAIL ({exc})")
+        return 1
+
     if not UPSTREAM_ID_RE.fullmatch(upstream_id):
         print(f"UPSTREAM_SYNC: FAIL (invalid upstream id {upstream_id!r})")
         return 1
 
-    sparse_roots = tuple(args.sparse_root) if args.sparse_root else DEFAULT_SPARSE_ROOTS
-    exclude_prefixes = tuple(args.exclude_prefix) if args.exclude_prefix else DEFAULT_EXCLUDE_PREFIXES
-    exclude_extensions = tuple(args.exclude_ext) if getattr(args, "exclude_ext", None) else DEFAULT_EXCLUDE_EXTENSIONS
     scratch_parent = scratch_parent_outside(repo)
 
     try:
         pinned_sha, commit_date, extracted = fetch_sparse_upstream(
-            source_url=args.source_url,
-            ref=args.ref,
+            source_url=source_url,
+            ref=ref,
             sparse_roots=sparse_roots,
             exclude_prefixes=exclude_prefixes,
             exclude_extensions=exclude_extensions,
@@ -815,8 +1068,8 @@ def cmd_sync(args: argparse.Namespace) -> int:
         )
         lock = build_lock_payload(
             upstream_id=upstream_id,
-            source_url=args.source_url,
-            tracked_ref=args.ref,
+            source_url=source_url,
+            tracked_ref=ref,
             pinned_sha=pinned_sha,
             pinned_commit_date=commit_date,
             sparse_roots=sparse_roots,
@@ -876,7 +1129,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
 
 def cmd_report(args: argparse.Namespace) -> int:
     repo = discover_repo_root(args.repo)
-    upstream_id = args.upstream
+    upstream_id = args.upstream or DEFAULT_UPSTREAM_ID
     issues = verify_single_upstream(repo, upstream_id, allow_untriaged=False)
     if issues:
         print(f"UPSTREAM_REPORT: FAIL (verify failed with {len(issues)} issue(s)):")
@@ -901,19 +1154,19 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Fail-closed read-only upstream sparse mirror & triage lock.")
     p.add_argument("--bump", action="store_true", help="Shortcut for `sync` pulling the latest tracked upstream ref.")
     p.add_argument("--repo", default=None, help="Grimoire repository root (default: auto-detected).")
-    p.add_argument("--upstream", default=DEFAULT_UPSTREAM_ID, help=f"Upstream identifier (default: {DEFAULT_UPSTREAM_ID}).")
-    p.add_argument("--source-url", default=DEFAULT_SOURCE_URL, help="Upstream git clone URL or local repo path.")
-    p.add_argument("--ref", default=DEFAULT_TRACKED_REF, help="Branch, tag, or 40-hex commit SHA to fetch.")
+    p.add_argument("--upstream", default=None, help=f"Upstream identifier (default: {DEFAULT_UPSTREAM_ID}).")
+    p.add_argument("--source-url", default=None, help="Upstream git clone URL, GitHub /tree/<ref>/<path> URL, or local repo path.")
+    p.add_argument("--ref", default=None, help="Branch, tag, or 40-hex commit SHA to fetch.")
     p.add_argument("--allow-untriaged", action="store_true", help="Allow missing/drifted mapping.json during initial bump.")
     p.add_argument("--dry-run", action="store_true", help="Fetch and scan in scratch space without writing upstreams/.")
 
-    sub = p.add_subparsers(dest="cmd", required=False)
+    sub = sub_parsers = p.add_subparsers(dest="cmd", required=False)
 
-    ps = sub.add_parser("sync", help="Fetch sparse upstream snapshot, scan untrusted text, and write lock.json.")
+    ps = sub_parsers.add_parser("sync", help="Fetch sparse upstream snapshot, scan untrusted text, and write lock.json.")
     ps.add_argument("--repo", default=None, help="Grimoire repository root.")
-    ps.add_argument("--upstream", default=DEFAULT_UPSTREAM_ID)
-    ps.add_argument("--source-url", default=DEFAULT_SOURCE_URL)
-    ps.add_argument("--ref", default=DEFAULT_TRACKED_REF)
+    ps.add_argument("--upstream", default=None)
+    ps.add_argument("--source-url", default=None)
+    ps.add_argument("--ref", default=None)
     ps.add_argument("--sparse-root", action="append", default=[])
     ps.add_argument("--exclude-prefix", action="append", default=[])
     ps.add_argument("--exclude-ext", action="append", default=[])

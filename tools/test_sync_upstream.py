@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import shutil
@@ -89,6 +90,40 @@ class TestSyncUpstream(unittest.TestCase):
         ).stdout.strip()
         return remote, sha
 
+    def _init_gacui_git_repo(self, root: Path) -> tuple[Path, str]:
+        remote = root / "upstream-gacui"
+        self._write(remote, "Source/GacUI.cpp", "// C++ source outside .github\n")
+        self._write(remote, ".github/copilot-instructions.md", "# General Instruction\nCrash early.\n")
+        self._write(remote, ".github/prompts/investigate.prompt.md", "# Investigate\nWrite proposal before run.\n")
+        self._write(remote, ".github/Guidelines/Running-ComputerUse.md", "# Computer Use\nOut-of-process modal unblock.\n")
+        self._write(remote, ".github/Jobs/DebugTuiControlTestSop.md", "# TUI SOP\nLegacy terminal first.\n")
+        self._write(remote, ".github/Jobs/job.rpXPlat.prompt.md", "# Cross-Platform\nCartesian test matrix card.\n")
+        self._write(remote, ".github/KnowledgeBase/Index.md", "# KB Index\n")
+        self._write(remote, ".github/KnowledgeBase/Learning.md", "# !!!LEARNING!!!\n- Verify generated artifacts [35]\n")
+        self._write(remote, ".github/KnowledgeBase/KB_GacUI_Design_PointInput.md", "# Point Input\n")
+        self._write(remote, ".github/KnowledgeBase/manual/coding-agent/project-md.md", "# Project.md\n")
+        self._write(remote, ".github/KnowledgeBase/manual/gacui/coding-agent/automation-service.md", "# AutomationService\n")
+        self._write(remote, ".github/KnowledgeBase/manual/unittest/gacui_frame.md", "# Snapshots and Frames\n")
+        self._write(remote, ".github/Learning/Learning_Coding.md", "# !!!LEARNING!!!\n")
+        self._write(remote, ".github/Scripts/copilotExecute.ps1", "param([string]$Mode)\n")
+        self._write(remote, ".github/Ubuntu/build.sh", "#!/usr/bin/env bash\n")
+        self._write(remote, ".github/TaskLogs/ThemeRefreshRequests.csv", "col1,col2\n1,2\n")
+
+        env = {
+            **os.environ,
+            "GIT_AUTHOR_NAME": "Test",
+            "GIT_AUTHOR_EMAIL": "test@example.com",
+            "GIT_COMMITTER_NAME": "Test",
+            "GIT_COMMITTER_EMAIL": "test@example.com",
+        }
+        subprocess.run(["git", "init", "-q", "-b", "master"], cwd=remote, env=env, check=True)
+        subprocess.run(["git", "add", "."], cwd=remote, env=env, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "init gacui upstream"], cwd=remote, env=env, check=True)
+        sha = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=remote, env=env, capture_output=True, text=True, check=True
+        ).stdout.strip()
+        return remote, sha
+
     def _make_grimoire_repo(self, root: Path) -> Path:
         repo = root / "grimoire"
         self._write(repo, "skills/change-review/SKILL.md", "---\nname: change-review\ndescription: Review\n---\n# Change Review\n")
@@ -130,6 +165,99 @@ class TestSyncUpstream(unittest.TestCase):
             "units": payload_units,
         }
         (up_dir / "mapping.json").write_text(json.dumps(mapping, indent=2) + "\n", encoding="utf-8")
+
+    def test_github_tree_url_normalization_and_gacui_preset(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = self._make_grimoire_repo(Path(td))
+            args = argparse.Namespace(
+                upstream=None,
+                source_url="https://github.com/vczh-libraries/GacUI/tree/master/.github",
+                ref=None,
+                sparse_root=[],
+                exclude_prefix=[],
+                exclude_ext=[],
+            )
+            uid, url, ref, roots, ex_pref, _ = su.resolve_sync_parameters(repo, args)
+            self.assertEqual(uid, "gacui")
+            self.assertEqual(url, "https://github.com/vczh-libraries/GacUI.git")
+            self.assertEqual(ref, "master")
+            self.assertEqual(roots, (".github",))
+            self.assertEqual(ex_pref, (".github/TaskLogs/",))
+
+    def test_gacui_dot_github_sparse_sync_discovery_bump_and_report(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            gac_remote, sha = self._init_gacui_git_repo(root)
+            repo = self._make_grimoire_repo(root)
+
+            proc = run_sync_cli(
+                "sync",
+                "--repo", str(repo),
+                "--upstream", "gacui",
+                "--source-url", str(gac_remote),
+                "--allow-untriaged",
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            up_dir = repo / "upstreams/gacui"
+            self.assertTrue((up_dir / "lock.json").is_file())
+            self.assertFalse((up_dir / "Source").exists())
+            self.assertFalse((up_dir / ".github/TaskLogs").exists())
+
+            instr = up_dir / ".github/copilot-instructions.md"
+            self.assertTrue(instr.is_file())
+            self.assertEqual(stat.S_IMODE(instr.stat().st_mode), 0o444)
+
+            lock = su.load_strict_json(up_dir / "lock.json")
+            self.assertEqual(lock["pinned_sha"], sha)
+            self.assertEqual(lock["tracked_ref"], "master")
+            self.assertEqual(lock["sparse_roots"], [".github"])
+
+            units = su.discover_trackable_units(lock["files"])
+            expected_uids = {
+                "instruction:copilot-instructions",
+                "prompt:investigate",
+                "guideline:Running-ComputerUse",
+                "job:DebugTuiControlTestSop",
+                "job:job.rpXPlat",
+                "guide:KnowledgeBase_Index",
+                "learning:KnowledgeBase_Learning",
+                "guide:coding-agent-project-md",
+                "guide:gacui-coding-agent-automation-service",
+                "guide:unittest-gacui_frame",
+                "learning:Learning_Coding",
+                "helper:copilotExecute",
+                "helper:ubuntu-build",
+            }
+            self.assertEqual(set(units.keys()), expected_uids)
+
+            self._write_valid_mapping(repo, upstream_id="gacui")
+            verify_ok = run_sync_cli("verify", "--repo", str(repo))
+            self.assertEqual(verify_ok.returncode, 0, verify_ok.stdout + verify_ok.stderr)
+
+            out_md = root / "GACUI_LEDGER.md"
+            rep = run_sync_cli("report", "--repo", str(repo), "--upstream", "gacui", "--output", str(out_md))
+            self.assertEqual(rep.returncode, 0, rep.stdout + rep.stderr)
+            md_text = out_md.read_text(encoding="utf-8")
+            self.assertIn("Root Instructions", md_text)
+            self.assertIn("Workflow Prompts", md_text)
+            self.assertIn("Frequency-Ranked Learning Ledgers", md_text)
+
+            # Lock-aware --bump --upstream gacui reuses locked source_url/ref/sparse_roots
+            self._write(gac_remote, ".github/prompts/ask.prompt.md", "# Analysis\nRead-only.\n")
+            env = {
+                **os.environ,
+                "GIT_AUTHOR_NAME": "Test",
+                "GIT_AUTHOR_EMAIL": "test@example.com",
+                "GIT_COMMITTER_NAME": "Test",
+                "GIT_COMMITTER_EMAIL": "test@example.com",
+            }
+            subprocess.run(["git", "add", "."], cwd=gac_remote, env=env, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "add ask prompt"], cwd=gac_remote, env=env, check=True)
+
+            bump = run_sync_cli("--bump", "--repo", str(repo), "--upstream", "gacui", "--allow-untriaged")
+            self.assertEqual(bump.returncode, 0, bump.stdout + bump.stderr)
+            issues = su.verify_repo_upstreams(repo, require_present=True)
+            self.assertTrue(any("UNTRIAGED_UPSTREAM_UNIT prompt:ask" in e for e in issues), issues)
 
     def test_sparse_sync_excludes_unrelated_and_locks_readonly_0444(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -269,11 +397,12 @@ class TestSyncUpstream(unittest.TestCase):
             self.assertIn("NEEDS_RE_TRIAGE skill:blast-radius", joined)
 
     def test_skills_directory_isolation_breach_fails_closed(self) -> None:
-        with tempfile.TemporaryDirectory() as td:
-            repo = self._make_grimoire_repo(Path(td))
-            self._write(repo, "skills/pstack/SKILL.md", "raw upstream leak\n")
-            issues = su.verify_repo_upstreams(repo)
-            self.assertTrue(any("isolation breach" in e for e in issues), issues)
+        for leak_dir in ("pstack", "gacui"):
+            with self.subTest(leak_dir=leak_dir), tempfile.TemporaryDirectory() as td:
+                repo = self._make_grimoire_repo(Path(td))
+                self._write(repo, f"skills/{leak_dir}/SKILL.md", "raw upstream leak\n")
+                issues = su.verify_repo_upstreams(repo)
+                self.assertTrue(any("isolation breach" in e for e in issues), issues)
 
     def test_deploy_local_check_and_deploy_enforce_upstream_readonly_lock(self) -> None:
         with tempfile.TemporaryDirectory() as td:

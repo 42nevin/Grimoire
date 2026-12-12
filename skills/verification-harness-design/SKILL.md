@@ -19,7 +19,7 @@ Audit `Run(T, E, τ, R) -> Pass | Fail | Inconclusive` across tree, env, concurr
 
 ### M3. Epistemic Soundness & Non-Vacuity (Anti-False-Green)
 - Fail closed on uncategorized non-doc files; mutate indirect deps (`build.rs`, `include_bytes!`, shaders, manifests, fixtures) to prove cache invalidation.
-- `set -euo pipefail`, ban `local x=$(cmd)` exit masking, reap every child PID, assert `executed_test_count > 0` + SUT-PID-bound observable oracles. Reuse verdicts only on identical `(binary, dynamic assets, env, OS/SDK)`.
+- `set -euo pipefail`, ban `local x=$(cmd)` exit masking, reap every child PID, assert `executed_test_count > 0` + SUT-PID-bound observable oracles. Stream wrapper logs to `<log>.unfinished` and rename atomically on exit; fail on missing terminal summary lines (mid-run crash under fail-fast) or trailing Debug memory-leak/sanitizer dumps appended after passing totals, and diff scheduling-sensitive golden snapshots byte-for-byte. Reuse verdicts only on identical `(binary, dynamic assets, env, OS/SDK)`.
 - **App/service verifier non-vacuity**: *ready* = usable from an empty data dir (migrations/seeds done, never a shallow port ping); drive real entry points via stable semantic handles (never internal setters); observe actual file/net/git touches of `--dry-run`; kill **only** owned PIDs/PGIDs (never by process name) so **proof artifacts survive cleanup**; mark stand-in env steps `unverified`.
 
 ### M4. Temporal-Causal Invariants & Resource Leases

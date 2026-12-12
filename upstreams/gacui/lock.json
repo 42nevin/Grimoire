@@ -1,0 +1,1389 @@
+{
+  "schema_version": 1,
+  "upstream_id": "gacui",
+  "source_url": "https://github.com/vczh-libraries/GacUI.git",
+  "tracked_ref": "master",
+  "pinned_sha": "85947f21cf3dcf84d43ffc7fb80afa79fef9a13e",
+  "pinned_commit_date": "2026-12-11T02:09:00-08:00",
+  "sparse_roots": [
+    ".github"
+  ],
+  "exclude_prefixes": [
+    ".github/TaskLogs/"
+  ],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 338,
+  "total_bytes": 2635483,
+  "tree_sha256": "f487c422e04a134f87a33d3cb1129a8a4542555a70af5eb95924e11995f892da",
+  "files": {
+    ".github/Guidelines/Building.md": {
+      "bytes": 4197,
+      "sha256": "5d104ddf23bd53826b027eb7b7492bdf432cf037c8b78541b4ed0c905d539bfb"
+    },
+    ".github/Guidelines/Coding.md": {
+      "bytes": 27490,
+      "sha256": "591be03c3c9ac3390856de7538e91ff843137885b3ace95ced00477c30af9220"
+    },
+    ".github/Guidelines/Coding_MultiThreading.md": {
+      "bytes": 4835,
+      "sha256": "4b5ed431621577b64bc296db999443aa81aa785551d0fdd42f55d7163f3b2ff8"
+    },
+    ".github/Guidelines/Debugging.md": {
+      "bytes": 5043,
+      "sha256": "25f35a13b456724264bbf9ecb49f1730349ea952c15707e0ebb12f1db58c75f5"
+    },
+    ".github/Guidelines/GacUIEazyLayout.md": {
+      "bytes": 16781,
+      "sha256": "84ad4d7c8f73a3ed93e1d7b3e27a8a871340de71207dabfb6c6a14ea6024de09"
+    },
+    ".github/Guidelines/GacUILayout.md": {
+      "bytes": 14786,
+      "sha256": "a5a325a9ae39cd10aa9525b795f0036e0f801a17f514d259e2e88a505bde0425"
+    },
+    ".github/Guidelines/GacUIMVVM.md": {
+      "bytes": 3264,
+      "sha256": "821bb34d005dd5aff84e09ddcb33d8ec5204cfe5a9abb531671ccfb0fdb1b51c"
+    },
+    ".github/Guidelines/GacUIXmlResource.md": {
+      "bytes": 12848,
+      "sha256": "ec06fe1022a3591edaf34ebecdc1ebd130b57a238d07dc31fa6d73df61cc36cc"
+    },
+    ".github/Guidelines/Running-CLI.md": {
+      "bytes": 3507,
+      "sha256": "bd39503a37663916edb6db4ee2b5df43f627325ba1256e83ce9a33510dc6c316"
+    },
+    ".github/Guidelines/Running-ComputerUse.md": {
+      "bytes": 21394,
+      "sha256": "724cff03f98cd07760ad0dae5c177abf78f45f98b13e927a6b4ac638483026ac"
+    },
+    ".github/Guidelines/Running-GacUI.md": {
+      "bytes": 6530,
+      "sha256": "abcae7ada64e371a7c96f60558c8ff5d43ee5499d1684e946ffb6a3b5f59b0a7"
+    },
+    ".github/Guidelines/Running-UnitTest.md": {
+      "bytes": 6494,
+      "sha256": "46fd1b72a4d7c8ef002640c0a07f03f5cf9bcf5cc803f9b529d298d1a5dab749"
+    },
+    ".github/Guidelines/SourceFileManagement.md": {
+      "bytes": 6785,
+      "sha256": "e21ba06cee3debdc3314920173ccd39253513574c5e0e79c170841968f7c03c6"
+    },
+    ".github/Jobs/DebugRemoteProtocolSop.md": {
+      "bytes": 55213,
+      "sha256": "00ef9cca0ed9c263d1ca4fad5e39ace6d675ffb431c391b384cc420ef256fc8c"
+    },
+    ".github/Jobs/DebugRemoteProtocolWithGacJS.md": {
+      "bytes": 20984,
+      "sha256": "1d60b7d9c6638b91931322faab52c08bbdbacb0b3c85b3d80d3efe545400d14f"
+    },
+    ".github/Jobs/DebugRemoteProtocolWithNativeRenderer.md": {
+      "bytes": 20211,
+      "sha256": "1cdf3ce01388d15eb4f4d753f09b184f27921cd80385524aaee1ef112b164cee"
+    },
+    ".github/Jobs/DebugTuiControlTestSop.md": {
+      "bytes": 48580,
+      "sha256": "bff3c1db0fb19d10a666e8d1270fbf534a0ebe9a8566d9e47e9f5a183cb31dd4"
+    },
+    ".github/Jobs/job.rpWasm.prompt.md": {
+      "bytes": 7386,
+      "sha256": "c6a9b1182b273cfc45fa594086bd5c6bf8d34859a8768bd95a8f132331fa796f"
+    },
+    ".github/Jobs/job.rpWindows.prompt.md": {
+      "bytes": 4607,
+      "sha256": "7e0bed5b09475b278114cf36371f57a81c2dc1799e7e46c5198f415d31da52f6"
+    },
+    ".github/Jobs/job.rpXPlat.prompt.md": {
+      "bytes": 13333,
+      "sha256": "5f710c8e938aa4a4652ba35d18c8fff326ec5365ec6e2ea730cd256b84c7c4ab"
+    },
+    ".github/Jobs/job.updateScreenshots.prompt.md": {
+      "bytes": 20416,
+      "sha256": "34f1ae57f3b1d74b2e5c33130179017895ef643d4763dd83e9e0151a5be9daa1"
+    },
+    ".github/KnowledgeBase/Index.md": {
+      "bytes": 23446,
+      "sha256": "eb0f6f6a30689160e12d97921f2f34fce5c8b08cdd9122bc25e0c9552ad39355"
+    },
+    ".github/KnowledgeBase/Index_GacUI.md": {
+      "bytes": 24864,
+      "sha256": "928ca08810c5c562a8416300936a376bc7921948d727ffe6f7309bc75cf1f1f1"
+    },
+    ".github/KnowledgeBase/Index_Vlpp.md": {
+      "bytes": 7570,
+      "sha256": "d99e1060b2fc75bc8eda0976a6d3fabe68175402dbf35b122be07f4bd85ab88b"
+    },
+    ".github/KnowledgeBase/Index_VlppOS.md": {
+      "bytes": 14404,
+      "sha256": "93751337da8ce2efe61e9e881a83b178391e0f0349ad07b8d5e6f705229c59a1"
+    },
+    ".github/KnowledgeBase/Index_VlppParser2.md": {
+      "bytes": 1894,
+      "sha256": "647a2955bc20fd469a2a20012545bad4212dc6df12c86b2bce87a63ef484b513"
+    },
+    ".github/KnowledgeBase/Index_VlppReflection.md": {
+      "bytes": 7980,
+      "sha256": "a56122cfc54f2cac2f681a7f29045482211a9676f43c5addca7f6d3ddbcc457f"
+    },
+    ".github/KnowledgeBase/Index_VlppRegex.md": {
+      "bytes": 3331,
+      "sha256": "e873264c974c9df36105f6162ba8e15ba81460bf1978e8746e778ec3a9776c3d"
+    },
+    ".github/KnowledgeBase/Index_Workflow.md": {
+      "bytes": 10190,
+      "sha256": "8de7a480ab1cc9848333aa3aae7bf707135ef58393ab1e6ad2e3033e78b2b1b6"
+    },
+    ".github/KnowledgeBase/KB_GacUI_Design_AddingNewControl.md": {
+      "bytes": 16663,
+      "sha256": "4862a58732962d0569f9f09f89e863ed2f0affd1f22277e4227be3d5def42692"
+    },
+    ".github/KnowledgeBase/KB_GacUI_Design_ControlFocusSwitchingAndTabAltHandling.md": {
+      "bytes": 16279,
+      "sha256": "0767860e555b38741e7a4e0597264c4842e1be4379645fa12566a064c327f70a"
+    },
+    ".github/KnowledgeBase/KB_GacUI_Design_GacGenAndGacBuild.md": {
+      "bytes": 34699,
+      "sha256": "6bee10560323cda11fac791eeb9b833d68d663afcaf8b98d990b3800a89f6e4d"
+    },
+    ".github/KnowledgeBase/KB_GacUI_Design_GitTui.md": {
+      "bytes": 3288,
+      "sha256": "e46b63dd475630380813adadcf7643578497505a3b1982b235fdd7f3dabc8122"
+    },
+    ".github/KnowledgeBase/KB_GacUI_Design_HostedModeWindowManagement.md": {
+      "bytes": 21052,
+      "sha256": "5dbad5aa13d05a3f65fd37ecb159eb9237073b788bfd7ac3787d1b66d6e36ae9"
+    },
+    ".github/KnowledgeBase/KB_GacUI_Design_ImplementingIGuiGraphicsElement.md": {
+      "bytes": 21813,
+      "sha256": "7b07af4dc3d7f95b1d274ed409b480e4d03aab177542254661396ca0d6627323"
+    },
+    ".github/KnowledgeBase/KB_GacUI_Design_LayoutAndGuiGraphicsComposition.md": {
+      "bytes": 25311,
+      "sha256": "776ce4ec8c15447c82bdd666e3cae00030309272e3dcdd819fe8508ff1ccefe6"
+    },
+    ".github/KnowledgeBase/KB_GacUI_Design_ListControlArchitecture.md": {
+      "bytes": 45570,
+      "sha256": "715599f476cebb6875045f9d5599fcf489690950e694428fcbe5d9086d42a3b7"
+    },
+    ".github/KnowledgeBase/KB_GacUI_Design_MainWindowModalWindow.md": {
+      "bytes": 9388,
+      "sha256": "4adeeb7acfefd9234a1c9a52bdab082afb49a1e6d314de091c11ae98d21af9e8"
+    },
+    ".github/KnowledgeBase/KB_GacUI_Design_PlatformInitialization.md": {
+      "bytes": 18407,
+      "sha256": "25e88104724b775c2db9d190787dceef0dd0517638ca3975bc02115c0a7d208e"
+    },
+    ".github/KnowledgeBase/KB_GacUI_Design_PointInput.md": {
+      "bytes": 27040,
+      "sha256": "869d31289f85dde74f095779a8402d1c026e6b5391ade0b01162cfc2c912fdc2"
+    },
+    ".github/KnowledgeBase/KB_GacUI_Design_RemoteProtocolCoreArchitecture.md": {
+      "bytes": 36369,
+      "sha256": "8d55f3e43c162e7949afb575283aebcc00b86a1ed082e6ebdfb40b6c52b8d4f9"
+    },
+    ".github/KnowledgeBase/KB_GacUI_Design_RemoteProtocolRendererAndSerialization.md": {
+      "bytes": 28484,
+      "sha256": "ccc8fc3acb50e267500884e9848e5b9504b5ef75968c09aa7d3a48ac29dae3eb"
+    },
+    ".github/KnowledgeBase/KB_GacUI_Design_TuiPlatformProvider.md": {
+      "bytes": 29178,
+      "sha256": "db61ddf81b4cf59e0ff705f79e4ce27fccaea089512418352a795ab41e05a15f"
+    },
+    ".github/KnowledgeBase/KB_GacUI_Design_UIAutomation.md": {
+      "bytes": 18447,
+      "sha256": "4ede65c0cd280e38710d110ce68d5839be9910107181d0ee7eb0ff66802a1dd9"
+    },
+    ".github/KnowledgeBase/KB_GacUI_Design_UiaList.md": {
+      "bytes": 19837,
+      "sha256": "615429cf3f8f273e1097af55ae2f85df4d9fcaaa35088ad822c8de43631cd99a"
+    },
+    ".github/KnowledgeBase/KB_GacUI_RemoteProtocolUnitTestFramework.md": {
+      "bytes": 23538,
+      "sha256": "a7765ed245d1ee85e78f6bc9798123b8d3913afa079221ba0e68e7a81561cc00"
+    },
+    ".github/KnowledgeBase/KB_VlppOS_AdditionalStreams.md": {
+      "bytes": 4501,
+      "sha256": "2a2b3316b49b683e10535cdf036e3083be8d5543d1a3d1bb4914c56b993b2573"
+    },
+    ".github/KnowledgeBase/KB_VlppOS_EncodingDecoding.md": {
+      "bytes": 5378,
+      "sha256": "5b7eef696c63c549ee7104f23b9dbf534bbb544da464f775e8187d669296e7ee"
+    },
+    ".github/KnowledgeBase/KB_VlppOS_FileSystemOperations.md": {
+      "bytes": 12814,
+      "sha256": "5ed4bebe606043d7c45fb6bc2939e769a248e8dc95e7aef299aefe34507e04da"
+    },
+    ".github/KnowledgeBase/KB_VlppOS_InterProcessAsyncSocketBasedMiniHttpApi.md": {
+      "bytes": 29118,
+      "sha256": "8a7526cce31c03408c87ce1aa840b1baa43f938824ffe57100384424a675a67d"
+    },
+    ".github/KnowledgeBase/KB_VlppOS_InterProcessNetworkProtocolsAndChannels.md": {
+      "bytes": 25135,
+      "sha256": "02a786a9829abb405834d5e4c40f4f8b6d44b197e24774be8cf459e7cf876faa"
+    },
+    ".github/KnowledgeBase/KB_VlppOS_LocaleSupport.md": {
+      "bytes": 6336,
+      "sha256": "4f7438e7cd1433a4655a78246dd37e7403d64143df87cd0a37e1e176fc5301f9"
+    },
+    ".github/KnowledgeBase/KB_VlppOS_MultiThreading.md": {
+      "bytes": 5040,
+      "sha256": "f40391adb26e0ebfb80449b6175ba60582720fef04af660dc6c4bfd54bed8975"
+    },
+    ".github/KnowledgeBase/KB_VlppOS_StreamOperations.md": {
+      "bytes": 6991,
+      "sha256": "ef70a60fca4332ed4d07f1e9b26feffd076a16765bf5262db886f3092b3a7b91"
+    },
+    ".github/KnowledgeBase/KB_VlppOS_SynchronizationPrimitives.md": {
+      "bytes": 7128,
+      "sha256": "40d2f39e0d62a947c883f16c2a7525a019ffb7340955dd1aadbb96be716a285e"
+    },
+    ".github/KnowledgeBase/KB_VlppOS_TerminalUserInterface.md": {
+      "bytes": 40808,
+      "sha256": "07b3b5fd4c9f4a41c34af8fdb45162f91a795cb4d578e70740f37cf0deac50dc"
+    },
+    ".github/KnowledgeBase/KB_VlppOS_WaitableObjects.md": {
+      "bytes": 7304,
+      "sha256": "62d5734448b90ac45a9ae1ac10881c69d5194fb5c06f85196d33697aa078627a"
+    },
+    ".github/KnowledgeBase/KB_VlppParser2_Design_CodePack.md": {
+      "bytes": 15011,
+      "sha256": "70ac5690a3edc34dae7dd4d06bfd313bcec6176cfccd44ee26942bda52e8c807"
+    },
+    ".github/KnowledgeBase/KB_VlppParser2_Design_GlrParserGen.md": {
+      "bytes": 20663,
+      "sha256": "f8b798d64fd543db5789c0fdf7a72dedf31327b74a5cb273c1c085043dc8e2a9"
+    },
+    ".github/KnowledgeBase/KB_VlppReflection_AttributeRegistration.md": {
+      "bytes": 7904,
+      "sha256": "501556693ec67b8fb0a0f31660af9d6f2e6454f3da74cb8cc65532fd550aa456"
+    },
+    ".github/KnowledgeBase/KB_VlppReflection_ClassInterfaceRegistration.md": {
+      "bytes": 9425,
+      "sha256": "489377b6efedfb99385114d4a3646e0de40bc88622fd9b6abcdc8d344b771ea0"
+    },
+    ".github/KnowledgeBase/KB_VlppReflection_CompilationLevels.md": {
+      "bytes": 2810,
+      "sha256": "471613394d352f815de52efda1d7f1e23c4b822817d28d28099a29fd6fe95d04"
+    },
+    ".github/KnowledgeBase/KB_VlppReflection_EnumRegistration.md": {
+      "bytes": 3724,
+      "sha256": "f688f68cf16d07e296a9ed15e01af2a50532556b4854766f0889011ea4920c1b"
+    },
+    ".github/KnowledgeBase/KB_VlppReflection_GenerateMetaonlyTypes.md": {
+      "bytes": 4701,
+      "sha256": "1d252306d5a0803abfda0ed841e1ec14983b2d5dee8000bc5720c4c731edf987"
+    },
+    ".github/KnowledgeBase/KB_VlppReflection_InterfaceProxy.md": {
+      "bytes": 5316,
+      "sha256": "a239b70e84410c120c2255ba646147333e7c5a253ecbd00e30b45635f829fa9c"
+    },
+    ".github/KnowledgeBase/KB_VlppReflection_StructRegistration.md": {
+      "bytes": 3904,
+      "sha256": "922304133ce425922f51628cb7ef1e23c1a16afd9129f48c36b96241938fd482"
+    },
+    ".github/KnowledgeBase/KB_VlppReflection_TypeMetadata.md": {
+      "bytes": 3269,
+      "sha256": "d34e4708cdc59e37510917b1417d88c699804cc5c6328cfd46a9831cd6871752"
+    },
+    ".github/KnowledgeBase/KB_VlppReflection_TypeRegistrationStructure.md": {
+      "bytes": 4491,
+      "sha256": "cdc1419a4cb78ba90b0728d69bf06f645c2d11257c9191de85636e252ec07d6c"
+    },
+    ".github/KnowledgeBase/KB_VlppRegex_IncrementalLexing.md": {
+      "bytes": 4620,
+      "sha256": "5ff08a62ba933aebd7508b76b29067fe37a2274bc6fd5c69877ee74b8602f9d5"
+    },
+    ".github/KnowledgeBase/KB_VlppRegex_LexerTokens.md": {
+      "bytes": 4302,
+      "sha256": "f6846cac98ecb09bffdc3a8a7dbcef8baea9c3d49eb9f0ea91cb287a9556996a"
+    },
+    ".github/KnowledgeBase/KB_VlppRegex_MatchFormatting.md": {
+      "bytes": 3669,
+      "sha256": "3925278ddfdb7475cf794a2029d69ed6ba81c0b5aa8b25d923a8ebb36b83a8dd"
+    },
+    ".github/KnowledgeBase/KB_VlppRegex_PatternMatching.md": {
+      "bytes": 6104,
+      "sha256": "373751675c28b0d0566f2f99333739342480cb36dffeef48ed2c8494cc703a35"
+    },
+    ".github/KnowledgeBase/KB_VlppRegex_TypeAliases.md": {
+      "bytes": 5463,
+      "sha256": "0649de768cb4a0cab117325cba165c51d9c13e9214cf083a918ae370bf11280f"
+    },
+    ".github/KnowledgeBase/KB_Vlpp_CollectionTypes.md": {
+      "bytes": 7620,
+      "sha256": "78eb8188e54f46218f513c9247e655b29992bd43f9662d3d0e54a9f7bc0ae298"
+    },
+    ".github/KnowledgeBase/KB_Vlpp_ConsoleOperations.md": {
+      "bytes": 8796,
+      "sha256": "e5b42cf6bd490f05e332ea1a96a79e8bc90a1e517804144b73120be7ae8af706"
+    },
+    ".github/KnowledgeBase/KB_Vlpp_DateTimeOperations.md": {
+      "bytes": 4633,
+      "sha256": "e2c97353278822f9c3eccdb7d90efb4b716027de360293d70582b5d1ce635263"
+    },
+    ".github/KnowledgeBase/KB_Vlpp_Design_ImplementingInjectableFeature.md": {
+      "bytes": 7759,
+      "sha256": "5997fd10de25c90e32e267ed6d8f6cfbeb34b7c946a4a8384f2287bb787cfcee"
+    },
+    ".github/KnowledgeBase/KB_Vlpp_ExceptionHandling.md": {
+      "bytes": 2616,
+      "sha256": "ee49db2192a5da3cacc35bcc7d996b3540595504a33fe6a2b6d1d16acfc57c22"
+    },
+    ".github/KnowledgeBase/KB_Vlpp_LambdaExpressions.md": {
+      "bytes": 3000,
+      "sha256": "9a2f11702f44cc916adfb342b577067bb55aee4bd18ba6cb0b49cb20b70b76ee"
+    },
+    ".github/KnowledgeBase/KB_Vlpp_LinqOperations.md": {
+      "bytes": 2487,
+      "sha256": "b9a7601b23e22ceda9d491cdc32ce46f6f8c2c723b69edcea51668b192691ce4"
+    },
+    ".github/KnowledgeBase/KB_Vlpp_MemoryLeakDetection.md": {
+      "bytes": 10709,
+      "sha256": "ffee7e912d1919ff09387ee52b6a2d9277c98a7572e4a4c258f61c4a8a78c059"
+    },
+    ".github/KnowledgeBase/KB_Vlpp_ObjectModel.md": {
+      "bytes": 6273,
+      "sha256": "107d63bc4a846bae3d1036a67839675eaaa0837d3f11521517512a83d0df033e"
+    },
+    ".github/KnowledgeBase/KB_Vlpp_PrimitiveTypes.md": {
+      "bytes": 7500,
+      "sha256": "50ab0d9cac84786058f10c558fe7c3e4d5fbfc6183c3152b87e25174c31072cf"
+    },
+    ".github/KnowledgeBase/KB_Vlpp_SortingOrdering.md": {
+      "bytes": 8647,
+      "sha256": "28ad38ef4f4b8a3bb6939175a77cb18569641dcbaab2fd399788a9052ff935dd"
+    },
+    ".github/KnowledgeBase/KB_Vlpp_StringTypes.md": {
+      "bytes": 8013,
+      "sha256": "1d5a15e7dd9a9021bdc8e2af192894cf7aa9d630ca829bb6e894105562920dc7"
+    },
+    ".github/KnowledgeBase/KB_Vlpp_UnitTesting.md": {
+      "bytes": 7295,
+      "sha256": "f2fa748f70e248bf22253c7244da944d7a120bc37e1d0c8d8561cfe05a9dbe4a"
+    },
+    ".github/KnowledgeBase/KB_Workflow_AstBuildingHelperFunctions.md": {
+      "bytes": 7631,
+      "sha256": "b5dc1195b2d13395828888cbc1e98cb8cf792754062765089812624fe8be7583"
+    },
+    ".github/KnowledgeBase/KB_Workflow_CompilerDriverAndCppGeneration.md": {
+      "bytes": 18382,
+      "sha256": "eca5d2785f749233fccfd56b58221c82fd93bcfe6c082d5fcb8f0588dab1dc97"
+    },
+    ".github/KnowledgeBase/KB_Workflow_Design_AttributeSystem.md": {
+      "bytes": 6544,
+      "sha256": "5dd6b71d9b3ef2a1c5c9c94db1735df9a8c7baa78f5cdc9f3a8d3e1d4676197d"
+    },
+    ".github/KnowledgeBase/KB_Workflow_Design_CompilerRebuildAndDesugaring.md": {
+      "bytes": 40775,
+      "sha256": "9f8f23d9bcc275fe90815b363ba6cfb11c9d1fd832b17376e6f92264b0eac435"
+    },
+    ".github/KnowledgeBase/KB_Workflow_Design_CppMerge.md": {
+      "bytes": 15548,
+      "sha256": "c95f03928a07f78cbec7cd5c28b10f0950233f75f8eb390a3a4629fe7da41f1b"
+    },
+    ".github/KnowledgeBase/KB_Workflow_Design_GeneratedRpcWrappers.md": {
+      "bytes": 12723,
+      "sha256": "2fae3284d9ec7427c7819a2aba92533e7158dfe09d73a09a70bf98d3c3311cb3"
+    },
+    ".github/KnowledgeBase/KB_Workflow_Design_JsonSerializationSchema.md": {
+      "bytes": 9803,
+      "sha256": "fc946e956d91a2f9146fa33069ed6f86731115f14b7b4869d0cb6de275724797"
+    },
+    ".github/KnowledgeBase/KB_Workflow_InterfaceBasedRpcDefinition.md": {
+      "bytes": 22740,
+      "sha256": "37c42a3fa5498b605b309c1602c6b2305d82865cd23f58456e3a8bf886561a10"
+    },
+    ".github/KnowledgeBase/KB_Workflow_JsonRequestRouting.md": {
+      "bytes": 19704,
+      "sha256": "827c490f475dbdc26cc1e7445775c0e8c57b0d7f2a38d94334083909a5f3b5e5"
+    },
+    ".github/KnowledgeBase/Learning.md": {
+      "bytes": 76070,
+      "sha256": "4ff8ce244c6d7dec2d91e7149e76fb63f797a4686dcf1eef53b4d811914a3998"
+    },
+    ".github/KnowledgeBase/manual/coding-agent/context.md": {
+      "bytes": 1932,
+      "sha256": "56d81a4032557f86105bf98c9734eca95e2e3c8edb0afcc837655a80bd1665d7"
+    },
+    ".github/KnowledgeBase/manual/coding-agent/gacui-debugging.md": {
+      "bytes": 2264,
+      "sha256": "76dea5a17981e23edc1677a3dddd6f1eafc3c228f1edfe4937fbf9795845ca10"
+    },
+    ".github/KnowledgeBase/manual/coding-agent/installing/linux.md": {
+      "bytes": 1400,
+      "sha256": "fbbeaabf7a226d17c67b63e968b7cbb4693769413dee285b30fff70a078f41b3"
+    },
+    ".github/KnowledgeBase/manual/coding-agent/installing/macos.md": {
+      "bytes": 58,
+      "sha256": "28b6973ae6b41ad21c547b41680378b063a2268dae312375e97d4e5a96d49294"
+    },
+    ".github/KnowledgeBase/manual/coding-agent/installing/windows.md": {
+      "bytes": 1695,
+      "sha256": "e5383eae49a29efb0ac9edc43c6ddaa769d50abca739306e9507d95257c6dcba"
+    },
+    ".github/KnowledgeBase/manual/coding-agent/jobs.md": {
+      "bytes": 2172,
+      "sha256": "7f717a36ab16744b55c0a3e270076671f5b704adee647dcb5375b8681ee7da11"
+    },
+    ".github/KnowledgeBase/manual/coding-agent/project-md.md": {
+      "bytes": 3104,
+      "sha256": "ee2d828dc7ae4ccfce75d54586256cb7a17cfe178897b952ec454843979bdabf"
+    },
+    ".github/KnowledgeBase/manual/coding-agent/remoting.md": {
+      "bytes": 2634,
+      "sha256": "be822836cdf9fcf9250e1871f163c466eb3ed27d2c4edb8cc90e326aa33fe3da"
+    },
+    ".github/KnowledgeBase/manual/gacui/advanced/alt.md": {
+      "bytes": 5480,
+      "sha256": "e906aab365aa0071c45681c19f1ef64c723248c36aaf12d289c0d1bd9ef4351e"
+    },
+    ".github/KnowledgeBase/manual/gacui/advanced/animations.md": {
+      "bytes": 5956,
+      "sha256": "809fda227ee29768fd2d4028c01b15a315e835b779cdb4c90d21ca54ee32966d"
+    },
+    ".github/KnowledgeBase/manual/gacui/advanced/bindings.md": {
+      "bytes": 5388,
+      "sha256": "5b4e27841bfdaffa4bcd8c4622b81f4579fb0ed16de1f8ef36f33d006576b5d3"
+    },
+    ".github/KnowledgeBase/manual/gacui/advanced/cxrr.md": {
+      "bytes": 5612,
+      "sha256": "82b022a26de3e8143be468d66d7bb00131d6e240f0628ee5614300652cb8756e"
+    },
+    ".github/KnowledgeBase/manual/gacui/advanced/home.md": {
+      "bytes": 3415,
+      "sha256": "af0b50d07684b055322a96e4a187292436c6e7cb02cf2282423cad3ee94c175c"
+    },
+    ".github/KnowledgeBase/manual/gacui/advanced/impllistcontrol.md": {
+      "bytes": 13488,
+      "sha256": "167f18085b762219d620a07f33547472f8000fccf623c35d046674fafceb4830"
+    },
+    ".github/KnowledgeBase/manual/gacui/advanced/implosprovider.md": {
+      "bytes": 70,
+      "sha256": "25a33167c16bfe42ec03b1bb61e5d170be1a194b385f58c12cd596d285b5ba23"
+    },
+    ".github/KnowledgeBase/manual/gacui/advanced/localization.md": {
+      "bytes": 3883,
+      "sha256": "c2a1c810c91c69f330eda8438419ad0727ae33984676443f40a83f486a14e1a7"
+    },
+    ".github/KnowledgeBase/manual/gacui/advanced/tab.md": {
+      "bytes": 1572,
+      "sha256": "58afe9b4adde6eb69a4c2be2c9de784658dda176d976cc63311ff16c7085e692"
+    },
+    ".github/KnowledgeBase/manual/gacui/advanced/vm.md": {
+      "bytes": 5799,
+      "sha256": "197ed1a8e47137c35108a1cff1432dbb2504e8f881d5b1ee8322e16d30a75d0c"
+    },
+    ".github/KnowledgeBase/manual/gacui/coding-agent/automation-service.md": {
+      "bytes": 11650,
+      "sha256": "a3d0bbbb7f86a989223950d311741e3a4b3b06fe9412fe7ddaca26a18d7e0410"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/components/colordialog.md": {
+      "bytes": 1156,
+      "sha256": "662322f40842f03970cecfe1cef1ee3ccf886640e1e00bd81316bcbd494a9006"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/components/fontdialog.md": {
+      "bytes": 1067,
+      "sha256": "e92f392bd77920e3e0aa4821828b8824e5bb5087b86d24a7bda333515b185b5a"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/components/home.md": {
+      "bytes": 868,
+      "sha256": "70c649cc69df6b01da1ba884917558ea08002d19643acb42470c02e9e587bfee"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/components/messagedialog.md": {
+      "bytes": 2316,
+      "sha256": "f5d4bd96770558f0b70aee0b57e5830f30b26357a821172ed91523c86a152846"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/components/momentumscrolling.md": {
+      "bytes": 4561,
+      "sha256": "79434e3026934f124a6e62cc00b5e2e23b237378a80610e3924694235c454a53"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/components/openfiledialog.md": {
+      "bytes": 2978,
+      "sha256": "01c3ebfd7167d16200118fd805f838b98e165818748c077373709bdefe937ac4"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/components/savefiledialog.md": {
+      "bytes": 311,
+      "sha256": "2b79b9d84508a5bc393c3d23fb6410a9af71b9f2c290e3c9c19d56a8f2a5c9d7"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/bounds.md": {
+      "bytes": 1341,
+      "sha256": "d5555c99a864117f44546d6bc363d4911eacc8c7d3e96f6441d50f8d5cc36f13"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/eazylayout.md": {
+      "bytes": 4130,
+      "sha256": "eebfb32bcee6da216b30ecd403df0d44da3f8cec4898a1f2a820515ca8eed890"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/events.md": {
+      "bytes": 21007,
+      "sha256": "2ceae713132fb2f4b050d452f823e9b5638741b482684eade80a378e5d33b12c"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/flow.md": {
+      "bytes": 3869,
+      "sha256": "30e11fcc906864162910785baf532d6490ea80e221754da4b09736add2e4a1dc"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/home.md": {
+      "bytes": 11108,
+      "sha256": "de5341e52fd6ccbfc16bfeaef00f94514a850cab1933b81a4cbdace270b84a5a"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/partialview.md": {
+      "bytes": 1915,
+      "sha256": "1fd5526697a969a05410659dc6ab7eba9ec4033a3fd876706cf5acddb6d4ed05"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/repeat.md": {
+      "bytes": 4997,
+      "sha256": "0186628981f11d342ee0d7f078e0eb0924ce96eeed47b8d27fde90227e87063e"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/repeat_nonvirtual.md": {
+      "bytes": 1819,
+      "sha256": "410cee1a5a629acd7bfacbaac78bb7fa1594438bae9ab3c9c644a3afa4dc50a7"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/repeat_virtual.md": {
+      "bytes": 3234,
+      "sha256": "e9ca9d1828ba31d0c78e944b9870cae1667a464bc2221789accdebb0b5b18db4"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/repeat_virtual_fixedheight.md": {
+      "bytes": 821,
+      "sha256": "8cd392ba48648684d5e3dae1a0210ab964139963d92b37ba97737a9db627c1a0"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/repeat_virtual_fixedheightmc.md": {
+      "bytes": 399,
+      "sha256": "1bfc303c22fe1bbf5f2418bb079d8f1b9ae347eeb0d53ec6bba832f07d9f84ab"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/repeat_virtual_fixedsizemc.md": {
+      "bytes": 246,
+      "sha256": "9832269226ac2e94b8780dd7457a169ab269b16ae06069dde3b7f3a3f100f643"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/repeat_virtual_freeheight.md": {
+      "bytes": 195,
+      "sha256": "937d07a524e65ad6969abf7a6ead22946ba539391b1515cfd078325aa14db5b2"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/responsive.md": {
+      "bytes": 8564,
+      "sha256": "4746b407ecfc33b7580646e53119269bf8137bcd1d8103c416191a03e1e5b5b6"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/responsive_container.md": {
+      "bytes": 1318,
+      "sha256": "edc01f04363f28edee4b383473f346a938ffc2e2a1e45aac3ca97d188ccb0596"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/responsive_fixed.md": {
+      "bytes": 752,
+      "sha256": "8ecd1cdca3bd525274c73b229e9d00222cfb163f6dbf7933d7a4060c9a4335d0"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/responsive_group.md": {
+      "bytes": 5930,
+      "sha256": "8bc42373e585e952467f1edc28bc60ccafe9363bb99a743952ee73531afd96cf"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/responsive_shared.md": {
+      "bytes": 1909,
+      "sha256": "e70577ef88bab9cbee9e16b076128ec658b9f2dca2c812945cf19777c9eba8a2"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/responsive_stack.md": {
+      "bytes": 3454,
+      "sha256": "7bcf5a9347ad977954e476a1dcfa865da2640b4bc8bc1a4e57be2b942aef421b"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/responsive_view.md": {
+      "bytes": 3117,
+      "sha256": "3d5eec025ff3a81388f3f2cc2c8f762ea3b057f3673ccc0fa00b1b163355ddc6"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/sharedsize.md": {
+      "bytes": 2359,
+      "sha256": "8bbac3592f4d522e8463e817daa26e79ba25b87bd48245410a3e6f1dc30a1d04"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/sidealigned.md": {
+      "bytes": 2109,
+      "sha256": "140f54bfee2b59dddf5d3a41e9a1a5c08041162ad679ab9554719c22e4a5b414"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/stack.md": {
+      "bytes": 3041,
+      "sha256": "08c94e02934a5125ee3380d6119e6414d896b2945f2fa71deae9fe4064f308ad"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/compositions/table.md": {
+      "bytes": 6253,
+      "sha256": "4e66463c4366c278afbee70ce2f63d26de66b0d2143cdb3cc17ba0d38137906e"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/basic/Button.md": {
+      "bytes": 1656,
+      "sha256": "fbc81143d47f92e4337fa9caf1dedd83b6b6616593411f4daa0c19d5d653d8dd"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/basic/customcontrol.md": {
+      "bytes": 1357,
+      "sha256": "03f4b2fb71fa203d828d7dcccfc334e1941f5718d25370be708f490e19190aed"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/basic/datecombobox.md": {
+      "bytes": 862,
+      "sha256": "1c1a807e151be5ee52ebb7ea12c81c94f4948f650f7d637991cb5580689e5681"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/basic/datepicker.md": {
+      "bytes": 2940,
+      "sha256": "5fa9227b3133b7fc5660d8c134e766ec0fc1a4a1168bb094b68f201219187d4e"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/basic/home.md": {
+      "bytes": 13561,
+      "sha256": "4f39fc70eff588dac2a14b2c4e341488bd5d35eac87113eeab9d8eaa292f9cfb"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/basic/label.md": {
+      "bytes": 1126,
+      "sha256": "d1e3edee16058511eefa3e193320f967812cc51904bb84a87fc299c2b0483633"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/basic/scroll.md": {
+      "bytes": 3002,
+      "sha256": "a61a164175f25a176642e9c18c3ee7dc121771daa73d259b9262366f3a7eee2e"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/basic/selectableButton.md": {
+      "bytes": 2810,
+      "sha256": "b9bf73b94666be7281a7a046cf300e64e2f61a52c3187209b9709734e0594fd5"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/basic/window.md": {
+      "bytes": 7323,
+      "sha256": "3128fd53b71e7cf71f2a4111c21989f22ba0c0a2cb95a80a8d90a82c30ed4d5d"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/container/groupbox.md": {
+      "bytes": 400,
+      "sha256": "28d8619b2bcf3c1ddd06c13bb6c88d4b81111166de43e9ddd2e291e73d55648b"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/container/home.md": {
+      "bytes": 1143,
+      "sha256": "9e0be97ef5bfdd70a49da9c2461a1fd5220d31119772b88a98e29e07461f0bfb"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/container/scrollcontainer.md": {
+      "bytes": 5979,
+      "sha256": "8cc904b2a503a6fea05eb41018ccd4a9e12aaaef28d726b16ebc95437e7ff724"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/container/tab.md": {
+      "bytes": 3585,
+      "sha256": "c25400fc28645a5948b51e03576c590ed79f2ece3e6411b2029a0ccfb45bff91"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/editor/documentlabel.md": {
+      "bytes": 1416,
+      "sha256": "91394d4c0c83f315ae0318df8380803ef3c57415c4adddaa3d425542b2a3a531"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/editor/documentviewer.md": {
+      "bytes": 1205,
+      "sha256": "f0fa398f5a8e2a1e9a0873ecdebf4c005732664d77cae349ae24c01aeb1c4b14"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/editor/home.md": {
+      "bytes": 15144,
+      "sha256": "9aa631b595dfdbb7b655830b6b8f2a2566bd86651995e8caf5bab334d7d99bf2"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/editor/multilinetextbox.md": {
+      "bytes": 651,
+      "sha256": "67bf167474e8427a61760dfc2e3dc3749ab6d6f70be052df1e9709c821ae6b3c"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/editor/singlelinetextbox.md": {
+      "bytes": 877,
+      "sha256": "76381c2cf5b558a8dcec34a6f4e381bf42ea270be4138fd148ecfe0f701ff463"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/home.md": {
+      "bytes": 3880,
+      "sha256": "f7d4f6a83c285ccf463e8224fd9296ab46e356922429148b955566db5e37f9dc"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/list/bindable.md": {
+      "bytes": 4776,
+      "sha256": "582de7589699a405454333328613870798b2b3c69609e39f961a0bd6f723931a"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/list/bindabledatagrid.md": {
+      "bytes": 5910,
+      "sha256": "18a2c82be7f191541786d052bca9b51421750ab350455420b20d9e41b2723577"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/list/bindablelistview.md": {
+      "bytes": 2372,
+      "sha256": "31f511c4d004a6c0539c72b86d2269aba8b303fdda5b54c1ac0487b6d792d224"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/list/bindabletextlist.md": {
+      "bytes": 1611,
+      "sha256": "cd9a5c8b324bdcb66323ffa672be2251daa992690617e84d66749b7a23e0b049"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/list/bindabletreeview.md": {
+      "bytes": 3048,
+      "sha256": "ad02c02222aea71de76d63c7a610abdd55f02a7e43cf883d820d98fff8ea14ae"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/list/combobox.md": {
+      "bytes": 2862,
+      "sha256": "fda8d6285748a0d22d8dda5631814049ed62604f7a5d71ddcfa12a29031624ce"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/list/datagrid_column.md": {
+      "bytes": 4503,
+      "sha256": "4274bac62e5970e698302398a3604c9a1859e353b66bf139d8c7e3021f83800c"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/list/datagrid_editor.md": {
+      "bytes": 2237,
+      "sha256": "fe1e0aabffe2c5c20bf4ebc2e783e2d9bd7b3d1205cf41d6ac5065833780a588"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/list/datagrid_filter.md": {
+      "bytes": 3514,
+      "sha256": "abba0a43b0920435a08c6ef5c6dcc26dd685c92cd58d80d431c38a4675211eeb"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/list/datagrid_sorter.md": {
+      "bytes": 2456,
+      "sha256": "e83fcbf5cc3bf0130befd8ca27bff425f2e997357529791f51ad20d1b0e06357"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/list/datagrid_visualizer.md": {
+      "bytes": 4261,
+      "sha256": "b5eefd1480f28f5e16ffb9287db261527d439a1ee6eda4f6cf0657d3b1595ee8"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/list/guilistcontrol.md": {
+      "bytes": 8135,
+      "sha256": "a2e8a63c549525a23765c4caf8a8f505bcc9ae3f00abbe2aa78604b00c077e21"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/list/home.md": {
+      "bytes": 5823,
+      "sha256": "e88608d0dae61f7d6c9593a23c25ff9831aee00f42a2d2a432602e4b4fd27621"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/list/itemprovider.md": {
+      "bytes": 9058,
+      "sha256": "32f0b18c92132eac0c7e713e22dc133b902691dc507d5d0c83333e59d121aeed"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/list/listview.md": {
+      "bytes": 4502,
+      "sha256": "e5c141a683f81653de2017f890dec9b0dc0ec10c2ede599f5237b66fd12cf924"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/list/textlist.md": {
+      "bytes": 1882,
+      "sha256": "f1aeca002643cbe4740cecb3a659c35b663196742b9881c33619fb78aa5d0e50"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/list/treeview.md": {
+      "bytes": 2125,
+      "sha256": "50e1f79f6f0ec4bbded7c0ff329aee565580cbf610d5e12e161541e0b953d1cb"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/ribbon/buttons.md": {
+      "bytes": 3120,
+      "sha256": "ac48438f663eff91680f5a4e2aa7390f80ac94826a6052b3fd6308d6b7978a03"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/ribbon/gallerylist.md": {
+      "bytes": 4623,
+      "sha256": "6fdd481173a2890ea62c0ef8a9321922ccf91f3986b0dea5d266b761f44d0ebb"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/ribbon/group.md": {
+      "bytes": 1658,
+      "sha256": "972f33bbdb3068d0917d063d9cff15805c3f1593c07846b79e758dba9788ee19"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/ribbon/grouping.md": {
+      "bytes": 593,
+      "sha256": "a08437e2012c959ada37f31fa546d4daf6845c968e1288ac6daa8e96e7f5e060"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/ribbon/header.md": {
+      "bytes": 433,
+      "sha256": "e26c7c5630995e952b351835b6611a5d380cfbb3a1127d90c85d39f9b98666f5"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/ribbon/home.md": {
+      "bytes": 2917,
+      "sha256": "b511cddf820a224d81397634c6cc41a94b589474a3a1ac02a01b2667b5714c89"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/ribbon/iconlabel.md": {
+      "bytes": 785,
+      "sha256": "1e3445a54ef399436ddf2ebefd07ab4ffcdfb495697dae2bd697e0be446abc70"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/ribbon/splitter.md": {
+      "bytes": 1407,
+      "sha256": "23acc3554fd9f1587c0effc4da9199b5b98840336dbcf3b97a1b888869cb9599"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/ribbon/tab.md": {
+      "bytes": 1216,
+      "sha256": "7e2de26748b63a1989f13dd722bf9769215fdcb63484d5db0aeaa9ba0f4d7199"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/ribbon/tabpage.md": {
+      "bytes": 1142,
+      "sha256": "e22b865c19ff851861d6b2fbf09966982908a3b83a9b8e7bd366e267516eef66"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/ribbon/toolstripbutton.md": {
+      "bytes": 1304,
+      "sha256": "43b3449df6da451d78cd75e9cff0739707f7753240c89903f4ff7a216e275e0f"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/ribbon/toolstrips.md": {
+      "bytes": 945,
+      "sha256": "07cf352c6e0f3a6fc70c197b89181a6d84e4741a230e43fad382622eb332cdf1"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/toolstrip/grouping.md": {
+      "bytes": 3160,
+      "sha256": "08ab698dfc4c7c8e1e3dcdaf5858fe5edaea2792ad84defdd5accd2edee901cc"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/toolstrip/home.md": {
+      "bytes": 3444,
+      "sha256": "5df19d6456e8b1d1ad7a6d110df34d5aca74cd82fa18db9b74a5c0f45f61f3ab"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/toolstrip/toolstripbutton.md": {
+      "bytes": 5661,
+      "sha256": "ab8afe019da73dea7b66931ee394915e04f825b8a6ec26080e2d6c9eca2f4146"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/toolstrip/toolstripmenu.md": {
+      "bytes": 797,
+      "sha256": "5282b6ea94e86b0c0e3e5074e98e521f01d2142f3bfdcd8407bfab96ee3cddb0"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/toolstrip/toolstripmenubar.md": {
+      "bytes": 749,
+      "sha256": "aa9811d804d085d53c8f051392c66c07866a56db6648e2fb6a72d0f20da5fddd"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/controls/toolstrip/toolstriptoolbar.md": {
+      "bytes": 1054,
+      "sha256": "15387bce4106b05a2960a401f97ed58fae8da07e509530918f538a19e37cfb62"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/ctemplates/commondatepickerlook.md": {
+      "bytes": 1920,
+      "sha256": "49a00d1df76640d429339412500bab6b1f6f72c8e3c216fd1592e73b88ccba37"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/ctemplates/commonscrollbehavior.md": {
+      "bytes": 3434,
+      "sha256": "1fec8024f5de0002204b53c6cc6c14c04fef5522c5675fa61ff61622f9c7de25"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/ctemplates/commonscrollviewlook.md": {
+      "bytes": 1998,
+      "sha256": "3e8946f92c1ad73e0f679f2fe2a2cffc7e946dca2c82b0c89d1c4439ff7a9f60"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/ctemplates/home.md": {
+      "bytes": 8356,
+      "sha256": "a7a0b6d82f0a74bc6be3c07981c94bcdfa6dc990cc5f870e0fea47316ce25ba0"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/elements/home.md": {
+      "bytes": 11763,
+      "sha256": "299de28d32dabba01995119c6ed937404d86676332cd271bc7e0e59a36c96b33"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/home.md": {
+      "bytes": 3861,
+      "sha256": "646c6c65fbc3d7108fe372ea423101649456024eebac26586829f315fe0e080c"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/itemplates/grideditortemplate.md": {
+      "bytes": 3515,
+      "sha256": "a1de4ffe90ec1958118c4cd57149c6695c63864a8050b35c3456c5390408ef0f"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/itemplates/gridvisualizertemplate.md": {
+      "bytes": 3477,
+      "sha256": "e84aa958883dd2cc022a57cfbe1566329280c325f829cb2fc9f55204a2bdc410"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/itemplates/home.md": {
+      "bytes": 3399,
+      "sha256": "5f12911d38beba2da68359d75c33848288a8ac6b822cc635232f59661afecbb8"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/itemplates/listitemtemplate.md": {
+      "bytes": 720,
+      "sha256": "eca70ad0861aaa8ea83a43ef483c66ea76bb09e27450519391370eab0985eeb8"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/itemplates/textlistitemtemplate.md": {
+      "bytes": 1201,
+      "sha256": "a58921197a17127eb798584f54de58fd1374054116a38bd1ea521827b1f5b139"
+    },
+    ".github/KnowledgeBase/manual/gacui/components/itemplates/treeitemtemplate.md": {
+      "bytes": 1042,
+      "sha256": "84f80aa0d039dd04aed1babbb0aaff73a5db6e1d2060737251db1b3e66e5dc98"
+    },
+    ".github/KnowledgeBase/manual/gacui/kb/application.md": {
+      "bytes": 7436,
+      "sha256": "cb744efe8ee95a43a932242e489f70b224811d1da84c3a06100942f04b3a71c1"
+    },
+    ".github/KnowledgeBase/manual/gacui/kb/compositions.md": {
+      "bytes": 2896,
+      "sha256": "b2979a271042d7a22acd92ac59b411fb56c88a8f2ed79f14231fbdf54cad63f5"
+    },
+    ".github/KnowledgeBase/manual/gacui/kb/controls.md": {
+      "bytes": 7110,
+      "sha256": "32519817054d0c46a72da55c45d7dbe26d76a1f9c836117c3bf0562152ba626b"
+    },
+    ".github/KnowledgeBase/manual/gacui/kb/ctemplates.md": {
+      "bytes": 11567,
+      "sha256": "2bef0e146d1a9daf0647f119035f405116700085a1cc35b783dea6bbaf3af2d4"
+    },
+    ".github/KnowledgeBase/manual/gacui/kb/dtemplates.md": {
+      "bytes": 7734,
+      "sha256": "3583f32b4c5f0909d088edbdd9e02a1865f88c6d54b98bf6c25162e50179fb1d"
+    },
+    ".github/KnowledgeBase/manual/gacui/kb/elements.md": {
+      "bytes": 2489,
+      "sha256": "6893d03a4c7aaac4e6bacb17b0153c17220ba6dbd915f1beac9346b1001b8587"
+    },
+    ".github/KnowledgeBase/manual/gacui/kb/gom.md": {
+      "bytes": 5935,
+      "sha256": "84b78c01edc4c53e3b020034a20730d6b41193283b4c4d25da386179d7dc5174"
+    },
+    ".github/KnowledgeBase/manual/gacui/kb/home.md": {
+      "bytes": 411,
+      "sha256": "0b32afdffe94fa242d04cff72430ddbe187a3c8eb65d579b3cdc8ae1dfd12480"
+    },
+    ".github/KnowledgeBase/manual/gacui/kb/itemplates.md": {
+      "bytes": 2509,
+      "sha256": "5791d77d91e2bc87fac35d12aeabdf4ea9e5786ae0975fdbd9b09df0e5e2fcc6"
+    },
+    ".github/KnowledgeBase/manual/gacui/kb/osprovider.md": {
+      "bytes": 6342,
+      "sha256": "3337d6fb9358312790d1d0622cb100de3b7dba09b84885fb5b14519543c5d64b"
+    },
+    ".github/KnowledgeBase/manual/gacui/modes/home.md": {
+      "bytes": 4611,
+      "sha256": "bbeaf039f4bf4366f472852a8e0cf967f3ad19ced7537c09a1c4444098626148"
+    },
+    ".github/KnowledgeBase/manual/gacui/modes/remote_client.md": {
+      "bytes": 6334,
+      "sha256": "5682164fcb2aa931fd6bed2744cffb9239c5eea3ce49a47f0f2a2045fd874d57"
+    },
+    ".github/KnowledgeBase/manual/gacui/modes/remote_communication.md": {
+      "bytes": 6558,
+      "sha256": "b0df8cac2795f3c3d26fb02055abbc407277ae845881357b1b5d19f33723b223"
+    },
+    ".github/KnowledgeBase/manual/gacui/modes/remote_core.md": {
+      "bytes": 7265,
+      "sha256": "c22294b945d4ca04807df99fe55a32ee9270faef20646e461ef79d47feee6841"
+    },
+    ".github/KnowledgeBase/manual/gacui/tui.md": {
+      "bytes": 8833,
+      "sha256": "d4453b4ee2695264f18e3ffeaec15b03424ca34c2d85463657b993ce7926ab3e"
+    },
+    ".github/KnowledgeBase/manual/gacui/xmlres/cgc.md": {
+      "bytes": 4314,
+      "sha256": "05cf857c7d9c4a4d58154d0027eb947807cdf0514c67d1b9b027940a08649ff0"
+    },
+    ".github/KnowledgeBase/manual/gacui/xmlres/cxrr.md": {
+      "bytes": 1743,
+      "sha256": "86475935c90866673b551e75d2d211a1d71262c2f86fe942344e4f6618b4ec9e"
+    },
+    ".github/KnowledgeBase/manual/gacui/xmlres/dom.md": {
+      "bytes": 5347,
+      "sha256": "00ea3ce96b1ca02f470ba6b4506b95b246b98501131e579916d25ac4d70a7089"
+    },
+    ".github/KnowledgeBase/manual/gacui/xmlres/home.md": {
+      "bytes": 2080,
+      "sha256": "70dc44a3c51e993870cf9f46af9dceeba3b2841b28d0e17f6b9d78a77550aa43"
+    },
+    ".github/KnowledgeBase/manual/gacui/xmlres/instance/child_instances.md": {
+      "bytes": 3531,
+      "sha256": "f7376e36de343c313033b7340bca2bd1512a7220a5759b044098a1bb201036e8"
+    },
+    ".github/KnowledgeBase/manual/gacui/xmlres/instance/events.md": {
+      "bytes": 1526,
+      "sha256": "c45575824a8f718049021b4e1598c9a44606529c32e5c5795f8b71f5e69b4ccc"
+    },
+    ".github/KnowledgeBase/manual/gacui/xmlres/instance/inheriting.md": {
+      "bytes": 980,
+      "sha256": "19c74022ff57758e38cf3d4fa1239cdb8b5ebc5c31f945bbdf657fb2bcfdbd61"
+    },
+    ".github/KnowledgeBase/manual/gacui/xmlres/instance/namespaces.md": {
+      "bytes": 3417,
+      "sha256": "fa3f6a5830a471f004c9febd0c8e5c8ef629a38e419cb2ae5b10177f939a179c"
+    },
+    ".github/KnowledgeBase/manual/gacui/xmlres/instance/properties.md": {
+      "bytes": 10679,
+      "sha256": "ea49cd57871aae90b8ec7a2d093e031a17376b71e0f0a5260cfdb9ca5e1c3c31"
+    },
+    ".github/KnowledgeBase/manual/gacui/xmlres/instance/root_instance.md": {
+      "bytes": 3657,
+      "sha256": "43ec1ebd5cb0f366adb2bea0df3165ce5e350670f52b45d481826a6927a68c1a"
+    },
+    ".github/KnowledgeBase/manual/gacui/xmlres/tag_animation.md": {
+      "bytes": 4770,
+      "sha256": "d4bf7e5a9bc3b40425c7d27423fa8a5272ddabd468f1886f9c12affb756acf38"
+    },
+    ".github/KnowledgeBase/manual/gacui/xmlres/tag_doc.md": {
+      "bytes": 9524,
+      "sha256": "b3258d531522fc0b7d336c8dfa4d2ec6629dbf2a862a9aef83831476f43917d0"
+    },
+    ".github/KnowledgeBase/manual/gacui/xmlres/tag_image.md": {
+      "bytes": 3964,
+      "sha256": "0528dcd8217cf996001de689cf032a2b4295bfc23af0865f3e38d5d76b365f54"
+    },
+    ".github/KnowledgeBase/manual/gacui/xmlres/tag_instance.md": {
+      "bytes": 4970,
+      "sha256": "ef66995e6bb0dff66165af0e5101ad7eb1d481397a76747bebf7a638811c131a"
+    },
+    ".github/KnowledgeBase/manual/gacui/xmlres/tag_instancestyle.md": {
+      "bytes": 4181,
+      "sha256": "0ca8c1e4e0275103ced9b29635c0514c9a1b8a004bf4a223039c3817703cffa0"
+    },
+    ".github/KnowledgeBase/manual/gacui/xmlres/tag_localizedstrings.md": {
+      "bytes": 5100,
+      "sha256": "9036f80e82ce2e9e53afe6b2ca84b2fd414cd2441c02790e6bcf7d7d33960430"
+    },
+    ".github/KnowledgeBase/manual/gacui/xmlres/tag_localizedstringsinjection.md": {
+      "bytes": 590,
+      "sha256": "c296ed235760c2d724a3b10605690d6d4866d8fc99f19ad4eb8ebb91ab26d882"
+    },
+    ".github/KnowledgeBase/manual/gacui/xmlres/tag_script.md": {
+      "bytes": 951,
+      "sha256": "c9e400dfadc9cb5d16512c92837dfd92469dc46f5da59153e4472df1421dc9ea"
+    },
+    ".github/KnowledgeBase/manual/gacui/xmlres/tag_text.md": {
+      "bytes": 3557,
+      "sha256": "e79c89de7586a5f3f25529d8f8be96fa5da70d757eef7fdfeca21ae6273df920"
+    },
+    ".github/KnowledgeBase/manual/gacui/xmlres/tag_xml.md": {
+      "bytes": 4238,
+      "sha256": "cb0248126f5d1e3e6074fe31746764ee145c5c61d3bf28781de68564bb2b808b"
+    },
+    ".github/KnowledgeBase/manual/unittest/gacui.md": {
+      "bytes": 7613,
+      "sha256": "290f1d90db4cb116fb63537375c342688a80ac9266fdab8c205ff9de9341b61b"
+    },
+    ".github/KnowledgeBase/manual/unittest/gacui_controls.md": {
+      "bytes": 1828,
+      "sha256": "59d3a9a671c833d6c8618bcf0d05578608965317d76039fb84a93a06de3c7d13"
+    },
+    ".github/KnowledgeBase/manual/unittest/gacui_frame.md": {
+      "bytes": 2837,
+      "sha256": "ffd1be130e89a7d2cf60d1892bb59599f82e9a870992e6436830a28b169e9d61"
+    },
+    ".github/KnowledgeBase/manual/unittest/gacui_io.md": {
+      "bytes": 2547,
+      "sha256": "90b9194afc79b644a1bc8c23f24c57877c72562780986d48c98ec77f3747c675"
+    },
+    ".github/KnowledgeBase/manual/unittest/gacui_snapshots.md": {
+      "bytes": 1461,
+      "sha256": "428e72b4748da3891910c04d4a13585ed421ffbd6380dcc2ac9ada14d02dc02f"
+    },
+    ".github/KnowledgeBase/manual/unittest/vlpp.md": {
+      "bytes": 2489,
+      "sha256": "7bd75f5db367fd95b92af5b32c34a4e1a4a23c12cd5d2c6956a84f93ff096ebc"
+    },
+    ".github/KnowledgeBase/manual/vlppos/using-inter-process.md": {
+      "bytes": 21116,
+      "sha256": "584e30dc3a6dcf5e79dc882c5e4db5d2ca2630cb500074d359ac0781719e3c8a"
+    },
+    ".github/KnowledgeBase/manual/vlppos/using-streams.md": {
+      "bytes": 2326,
+      "sha256": "f77fcb58a7e0dac38be44fba8fe5cac4207ac717dd21e13b8a28e41399afb7c8"
+    },
+    ".github/KnowledgeBase/manual/vlppos/using-threads.md": {
+      "bytes": 5934,
+      "sha256": "570ff7b5a427446db0bc5748dd951c9bb08eed1204b2892e20390385799ca36f"
+    },
+    ".github/KnowledgeBase/manual/vlppos/using-tui.md": {
+      "bytes": 3888,
+      "sha256": "b87bf16f9a434c3fcdc386d307c2f520632c0332cfd5c45f13d1cd1d7916590c"
+    },
+    ".github/KnowledgeBase/manual/vlppparser2/apis.md": {
+      "bytes": 3129,
+      "sha256": "57116d28320775f1595f964bd1940badf9a2e53d369ef5ef354921edb4a2e9b2"
+    },
+    ".github/KnowledgeBase/manual/vlppparser2/ast.md": {
+      "bytes": 1868,
+      "sha256": "5fd9c829120dfd53bf6c65e9617684e6e253af6c5163f47b6bdb7ab00dc0b6da"
+    },
+    ".github/KnowledgeBase/manual/vlppparser2/lexer.md": {
+      "bytes": 2402,
+      "sha256": "92a60d45f8204cbda55db4ccf376dc3aa4e71ddc5e77473435fbf45abb38bef7"
+    },
+    ".github/KnowledgeBase/manual/vlppparser2/syntax.md": {
+      "bytes": 8068,
+      "sha256": "31452c21e73dd3128cb728b6eb06f187a062a763cd05358a8efb930bb76dfe84"
+    },
+    ".github/KnowledgeBase/manual/vlppreflection/registration-macros.md": {
+      "bytes": 9417,
+      "sha256": "cbc2aebc29daefc2e29c558595420ce873d49eb6d0942eea0443286256173b6a"
+    },
+    ".github/KnowledgeBase/manual/vlppregex/extended-tokens.md": {
+      "bytes": 1698,
+      "sha256": "3fb0c3e1c2eeab219629c321cad8763a598e667bb0673584a51aaaf14fa2b283"
+    },
+    ".github/KnowledgeBase/manual/workflow/attributes.md": {
+      "bytes": 2478,
+      "sha256": "59493c966cefe1f7fed717896c0068dff41d89da34ff007ce4a3d1bffa77f54b"
+    },
+    ".github/KnowledgeBase/manual/workflow/codegen.md": {
+      "bytes": 5884,
+      "sha256": "d5b30f86345e3c3d158ddacd186c692b7cdd17cfcfbfc298cf7a9ec10c9cb69d"
+    },
+    ".github/KnowledgeBase/manual/workflow/ins.md": {
+      "bytes": 22095,
+      "sha256": "10dffc0ceeaee57459bd04a11bef25a2ab7180b8c87b2ec72414e047ca5e39f6"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang.md": {
+      "bytes": 415,
+      "sha256": "2cc7da49985207303e80f53c522292a26b3202a3708771adae327945462f99c6"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/bind.md": {
+      "bytes": 11282,
+      "sha256": "a65e30123c64e636671d4cdfd7d163f00848dc57297f430bde71cc58e42ec8b4"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/bind_observe.md": {
+      "bytes": 5252,
+      "sha256": "b32c914d191e0169a66328434dff53fa48d6fcafa8406c40992467a7540e70ee"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/class.md": {
+      "bytes": 2126,
+      "sha256": "5e9758f773930d0fe4aa23c7751b0b57e7911edf39a6fa98cd4b341bee14050f"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/class_inherit.md": {
+      "bytes": 2108,
+      "sha256": "8844bb904a97594e3a9e52ddd3f75259919f0454e1d5b2726677bffdaf3af7af"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/class_new.md": {
+      "bytes": 1458,
+      "sha256": "8a7596eb521a047892b4d6824943d46f47003554d3c32f94b2512924313ebfa1"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/class_prop.md": {
+      "bytes": 3017,
+      "sha256": "af3f7c4d241ce436376b5576a4f23a7a46fa1e02118ceaca69a5c57829c028ce"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/coroutine.md": {
+      "bytes": 2566,
+      "sha256": "ed71cdc5f5de5a846e0173d7b53b57bc6916d9fcf7aadd116cfee5c65ee76e3c"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/coroutine_async.md": {
+      "bytes": 10072,
+      "sha256": "50da5149723624f1b95313bced8d36ae765f5bc6b5296c5e91da2aa8b1c24300"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/coroutine_custom.md": {
+      "bytes": 7277,
+      "sha256": "3542834edb9bba4baf003a2a6a912300ebe09ecc903e65bac9008fcf81384c06"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/coroutine_enumerable.md": {
+      "bytes": 2002,
+      "sha256": "d93aed481d622452ec2a4b721327fdc3cde50fd7a35654532eec926abaab8bd3"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/coroutine_raw.md": {
+      "bytes": 3808,
+      "sha256": "90b1970ea12e84bb3961f7bd4a3447ed757139e28fd151fb166632cd3f70d8d2"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/enum.md": {
+      "bytes": 2922,
+      "sha256": "fd3afd960190dd1df3b8f655a8e621ae82e6204b29198ddc7ee93a52e130e82b"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/error.md": {
+      "bytes": 54045,
+      "sha256": "5806202406196feb75d1eed1d73240f71adf821b350936adbee9fc211dadfd05"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/expr.md": {
+      "bytes": 11983,
+      "sha256": "71ace1f6e720d4564bf7c8660060d58e6c9062cabb6ee8cf1a736e6505aac40a"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/expr_binary.md": {
+      "bytes": 4001,
+      "sha256": "3bb4f353cc1714775606b42ca6092bc0b9b023d9cf2c542a4de0df0dbb6e3e99"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/expr_precedences.md": {
+      "bytes": 1686,
+      "sha256": "d56bf3955423413515966be766dfb37dbb397e93d405dedb4adfa879947044a2"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/expr_unary.md": {
+      "bytes": 1641,
+      "sha256": "b36a8b04235232a2869f0fd5b82100ca3cb3cd550e3bbb07c7c535cec7af91c0"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/funcvar.md": {
+      "bytes": 3723,
+      "sha256": "6054a4c2c5fdb7a572cab252600307388319c4a1cf6996b08cdbc110cabf3b81"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/index.md": {
+      "bytes": 7689,
+      "sha256": "4b61cac31546e58d2443596eed5f473bc9ccfd2a5b7785576879149299ace177"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/interface.md": {
+      "bytes": 2749,
+      "sha256": "b2eb5248eec52ef5ca572800345c3c18f13eb3d545430d30134c0afac18c88f0"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/interface_inherit.md": {
+      "bytes": 1712,
+      "sha256": "7a606b8e7be545514aee233c814b5d590b0dc0f1d1420e5107f349ec508e0c88"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/interface_new.md": {
+      "bytes": 4011,
+      "sha256": "ccddeed735df47eea2c5b1e57673c929062a3478fa15cd00a73a9873c78f79c4"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/interface_prop.md": {
+      "bytes": 4713,
+      "sha256": "e1691b14d98c58154c1631fa231e15d866c730f923863ee824a15374b94226d7"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/interface_using.md": {
+      "bytes": 4817,
+      "sha256": "2b8b0c68915bb6cafbc2c89dfb1e254f9cb8aa2716560578302e1c084c24584b"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/module.md": {
+      "bytes": 3133,
+      "sha256": "bda036310cc5582241dcb04c43c081ab7469b60d38819fbfd5cc1f2b31ae260f"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/stat.md": {
+      "bytes": 2820,
+      "sha256": "896c31e110583f1f39c58e932a4fa72373cf493bc94d096b80c9d24e32d0eb3d"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/state.md": {
+      "bytes": 2833,
+      "sha256": "e667b966e329b7b02e06ff33f3307da3ac0a54694535028f8132d85c215f2c2a"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/state_calculator.md": {
+      "bytes": 3253,
+      "sha256": "0c2916a67a44b8abb3896eddb2956e42995bb0209971f9e62caf41ff15463456"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/state_input.md": {
+      "bytes": 2373,
+      "sha256": "23099251e410149a2eda6a910e144a3a93d7823d2ea0cdcb542855ffb1eb7b10"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/state_jump.md": {
+      "bytes": 2707,
+      "sha256": "01c73c677c8809265e2f819a44cd105c0aed1212aa6013e49c3783a408e3153c"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/state_switch.md": {
+      "bytes": 9724,
+      "sha256": "efc95d0827745cad79747839f44ba703da37b2824ff4acf85dc6a8c529bcba86"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/struct.md": {
+      "bytes": 1758,
+      "sha256": "ba3d0551195702e628e0d3feb4df65944e4819584676eacd1acd0cbcda4d20df"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/type.md": {
+      "bytes": 13206,
+      "sha256": "064d765b13badbcff8586aa6fe7a02fd6d992a1b8496be31dbc23cf3de828692"
+    },
+    ".github/KnowledgeBase/manual/workflow/lang/variant.md": {
+      "bytes": 9649,
+      "sha256": "1e32e6cc2cf26627dc95f1361e1f51245cf971c8302fbf858d1a678f6fb34b39"
+    },
+    ".github/KnowledgeBase/manual/workflow/rpc.md": {
+      "bytes": 7628,
+      "sha256": "8870e3ade4d4743d9b5b1390e192405010d54a183f5bbf8f096b61a1470bd7b8"
+    },
+    ".github/KnowledgeBase/manual/workflow/rpc/json-channel.md": {
+      "bytes": 13138,
+      "sha256": "72aaed25256ce91afed768a80944e4439ff9b81d80635660025c7a3e494ee57a"
+    },
+    ".github/KnowledgeBase/manual/workflow/running.md": {
+      "bytes": 1056,
+      "sha256": "ac3e4a77ec7a8b850105c4a1a5e16ccc0572416d06e4990519c5a7ea37030543"
+    },
+    ".github/KnowledgeBase/manual/workflow/running/debugging.md": {
+      "bytes": 3203,
+      "sha256": "a683f12d2e81e906dea9fa50d3e7dd7636e31f636363059f3ed8ef7124791605"
+    },
+    ".github/KnowledgeBase/manual/workflow/running/generating.md": {
+      "bytes": 3681,
+      "sha256": "ad28c50d79d02935e81eeb9cde5abef5ca04fe1ccf4c8db7cb117ce463f776f3"
+    },
+    ".github/KnowledgeBase/manual/workflow/running/invoking1.md": {
+      "bytes": 1938,
+      "sha256": "05ae4c91558d5216f14b3030e4f48b79b1401a344c9cd7bec0e5a232957e3606"
+    },
+    ".github/KnowledgeBase/manual/workflow/running/invoking2.md": {
+      "bytes": 1806,
+      "sha256": "8b382059057bc8023f7d5c674a5c1d3c01a6b00ef63c94a64630ce4f25d4b709"
+    },
+    ".github/KnowledgeBase/manual/workflow/running/invoking3.md": {
+      "bytes": 3453,
+      "sha256": "7e2d037f50f396254af6975e3a039637028fa9b4b691c5d31389460f6a49b73b"
+    },
+    ".github/KnowledgeBase/manual/workflow/running/running.md": {
+      "bytes": 2652,
+      "sha256": "e01172ab53b6decb958c5465374cde2e5107e6f09c89bcb35247f66eaaca78be"
+    },
+    ".github/KnowledgeBase/manual/workflow/running/serializing.md": {
+      "bytes": 1729,
+      "sha256": "8bcac9319d606d165791dff8b7cb124dbfc45a1cec0f336ef9959b0515aeed15"
+    },
+    ".github/Learning/Learning_Coding.md": {
+      "bytes": 95449,
+      "sha256": "7e23172513cf9b72f978684f919edd0413f3f0f7d141f0b13de9e9ec1b392da4"
+    },
+    ".github/Learning/Learning_RpJob.md": {
+      "bytes": 41512,
+      "sha256": "7e72e585163416f110c69537af1d218223bd66e943db2d758f568afbac451b2b"
+    },
+    ".github/Learning/Learning_Testing.md": {
+      "bytes": 92216,
+      "sha256": "56290de42ff29f8d4601413ab133ca5cd468d757cd1d740bbe0f037a86ff0824"
+    },
+    ".github/Scripts/.gitignore": {
+      "bytes": 90,
+      "sha256": "60cfc54d66d9b2ad05de421ad40fafe6b73186f8fa0a1c8783a448097355e8df"
+    },
+    ".github/Scripts/copilotBuild.ps1": {
+      "bytes": 2047,
+      "sha256": "60166a2e7f3301696977dd10797f7e9d69e2d93766a536e553dc76a362583cab"
+    },
+    ".github/Scripts/copilotExecute.ps1": {
+      "bytes": 3522,
+      "sha256": "593cc2c72e4a8340fca2a937a8b7bb54bbbccdd5451bf4f638ffc3eb1dcd488a"
+    },
+    ".github/Scripts/copilotRemember.ps1": {
+      "bytes": 1350,
+      "sha256": "fc103cee58726f4f3646a43d2f31281038091e570810585599a7099cbcea92d8"
+    },
+    ".github/Scripts/copilotShared.ps1": {
+      "bytes": 3843,
+      "sha256": "44383d7d2f1ee7647ee7bce0d36cd7f384419f9d1731e7fb50661e7092bddc4d"
+    },
+    ".github/Ubuntu/build.sh": {
+      "bytes": 940,
+      "sha256": "e69bdce29877c39c93f26ab1e850126781a8de47cee411d758454cbfae5a5077"
+    },
+    ".github/Ubuntu/vl/cmd/makefile": {
+      "bytes": 448,
+      "sha256": "2758e159278514e2bd9670fd1ba7dceedcba8b72c8103074d329e40f18c20e82"
+    },
+    ".github/Ubuntu/vl/cmd/vbuild": {
+      "bytes": 4621,
+      "sha256": "76d03f5af5b3074ecc4480c801aacda51b566b723051dc74598346c739e5aa42"
+    },
+    ".github/Ubuntu/vl/cmd/vmake": {
+      "bytes": 543,
+      "sha256": "526ab6c8f6cdd3c33947658b69b85023ba899a2e29258718030a95dfcbf75a95"
+    },
+    ".github/Ubuntu/vl/cmd/vt4": {
+      "bytes": 3240,
+      "sha256": "31535f4a27e9dd821ecb4e87d5cc16433fb004ad940ec74ea53f23e28ad90e9e"
+    },
+    ".github/Ubuntu/vl/cmd/vutil_CppFromVcxproj": {
+      "bytes": 683,
+      "sha256": "c7d0e4bea38e6f1a5d164c0208621d65c32fff62b97731c9c8ed1e52a2ef4d37"
+    },
+    ".github/Ubuntu/vl/makefile-cpp": {
+      "bytes": 4020,
+      "sha256": "af061967af590bd32a8a644ffc7d04348a3884522fb43ec52ba419b8d9647ef6"
+    },
+    ".github/Ubuntu/vl/vmake-cpp": {
+      "bytes": 3174,
+      "sha256": "9549de4019402cc85948307b6c4efbb67f596016d1dbae02ad16f430533b5c68"
+    },
+    ".github/Ubuntu/vl/wasm-unittest/app.html": {
+      "bytes": 6684,
+      "sha256": "a07587744ae6b232b58e28c95586414071b75b7e19f902d3f92df18d6822aff2"
+    },
+    ".github/Ubuntu/vl/wasm-unittest/app.js": {
+      "bytes": 5726,
+      "sha256": "d1807edea988435c5521230adfc7108e4fbcfb600808dfd0dd2a0f1851440065"
+    },
+    ".github/Ubuntu/vl/wasm-unittest/app.sh": {
+      "bytes": 464,
+      "sha256": "9bf7563dcdd39f28eff1914dd1c1c73ee24064691f0461cfb12404c87452af05"
+    },
+    ".github/Ubuntu/vl/wasm.sh": {
+      "bytes": 732,
+      "sha256": "6070d98e7f3021e2c97134297013cc2cd2667ea7cb8249be01965c8533d7db4f"
+    },
+    ".github/copilot-instructions.md": {
+      "bytes": 11240,
+      "sha256": "f02611c8bd8e638cd7bbe8a4f50a6676805fc754dc767ea74f8de7f01ee8b7f9"
+    },
+    ".github/prompts/ask.prompt.md": {
+      "bytes": 377,
+      "sha256": "d148ced3a0098e7118f168dbd4f05c8d6dc150f0a49264ff508760e9da3eb00a"
+    },
+    ".github/prompts/investigate.prompt.md": {
+      "bytes": 16110,
+      "sha256": "ea54a2a56364e2c1da9af799127f284dd4c7ee79818f5b8fb492517e8b2d4dc1"
+    },
+    ".github/prompts/kb-refine.prompt.md": {
+      "bytes": 2708,
+      "sha256": "a49de14d4724796ad41ee5340bfff8e7d2f4d4744929fbeb524332cc8d801c0f"
+    },
+    ".github/prompts/kb.prompt.md": {
+      "bytes": 11158,
+      "sha256": "1d490f27ae82327da48d6c23b63e89d6d0420d7b15bc8ece77d661b7c0665d6a"
+    },
+    ".github/prompts/refine.prompt.md": {
+      "bytes": 4901,
+      "sha256": "3caf33ec019d6efd6466535c1af3a9e37267b7950efa17397160f3552c181096"
+    },
+    ".github/prompts/review.prompt.md": {
+      "bytes": 5318,
+      "sha256": "f4bfea3faf7ceb0865af4c1a4f65bc7ff99824e3be306925577bed4157c6d13b"
+    }
+  }
+}

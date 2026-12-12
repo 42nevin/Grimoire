@@ -7,12 +7,15 @@
       "name": "index-librorum-prohibitorum",
       "files": [
         "skills/index-librorum-prohibitorum/SKILL.md",
-        "skills/index-librorum-prohibitorum/references/pstack-map.md"
+        "skills/index-librorum-prohibitorum/references/pstack-map.md",
+        "skills/index-librorum-prohibitorum/references/gacui-map.md"
       ],
       "companion_skills": [
         "execution-discipline",
         "implementation-craft",
+        "codegen-and-platform-hygiene",
         "runtime-forensics-recovery",
+        "multi-surface-ui-verification",
         "first-principles-axiomatic-design",
         "proof-guided-implementation",
         "xunit-test-patterns",

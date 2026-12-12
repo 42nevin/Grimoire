@@ -22,6 +22,31 @@ An empty allowlist permits none; `{"mode":"unrestricted"}` explicitly permits al
 
 The bridge invokes `intentd call METHOD --params JSON` directly. It defaults to the macOS Intent-bundled executable and the normal Intent data directory. For a nondefault installation, set optional absolute `intentdBin` and `intentdDataDir` in the shared policy, not in individual connectors. If disconnected, start Intent and check those bindings.
 
+## Task tool visibility
+
+Local stdio discovery tests the server, not the tools Gemini exposes to a particular Task. Both **direct stdio** and **Magpie Hub** are supported. Either must expose named MCP tools. A generic Hub listing, a code broker's internal catalog, Intent's server list and a successful server check are not Task inventories. Never invoke `run_code`, a shell or the daemon to do the worker's job.
+
+From the installed root, `python3 tools/gemini_launch.py client` reads one JSON snapshot on stdin. Use only the current Task's trusted read-only tool listing, including directly callable deferred tools. This is an evidence reader, not a Gemini API or a registration probe. Supply the expected session separately from the listing. If the host does not expose a listing, omit `client`; never infer or type a positive result. Synthetic example:
+
+```json
+{"session":"demo","client":{"app":"Gemini.app","session":"demo","route":"hub","status":"active","version":2,"direct":["intent_bridge__read_handoff","intent_bridge__claim_handoff","intent_bridge__read_notes","intent_bridge__settle_handoff"]}}
+```
+
+`direct` means callable by name, not a transport. Supply only the selected bridge's names. For `stdio` the same names can be unprefixed. Hub prefixes may include the MCP server namespace. Keep one namespace; do not combine sessions or routes. Version 2 refers to the bridge workflow, not the npm version or MCP wire date. Never supply credentials. The reader returns only route, version, namespace, required/missing names and status:
+
+- `ready` (exit 0): all four worker tools in one current active v2 surface. Server preflight also checks `read_note` and `append_note` for other roles.
+- `unknown`: hidden, incomplete visibility or wrong session. `broker-only`: Run Code but no named bridge tools. `missing-tools`: visible inventory lacks required names. None proves the connector is unregistered.
+- `not-registered`, `disabled`, `disconnected` require explicit client evidence. `wrong-version` requires an observed version mismatch. Non-ready exits 1; invalid input exits 2. Hold verified delivery once. Do not open settings or type a probe.
+
+## One-Send ledger
+
+One operator on one host. From the installed root, run `python3 tools/gemini_launch.py <operation>` with a JSON object on stdin. The helper never controls the desktop. All participants must share the same private local ledger under `~/.local/state/grimoire/`; it cannot prevent an independent person from clicking. If exclusive control or the prior dispatch history is uncertain, stop. Do not remove or reset records to retry.
+
+1. The owner records the approved binding and attempt ID before dispatch. Check `status` with `workspace` and `note` against this record. No local reservation does not prove no previous Send. The [operator procedure](../../skills/gemini-visual-launch/references/visual-launch.md) defines the evidence to collect. Do not ask the user to fill out JSON.
+2. `stage` takes the [synthetic fixture's shape](../../tools/test_gemini_launch.py) with actual observations. Include workspace, note, round, owner, attempt, operator, window, session, mode (`verified` or explicitly approved `literal`), exact line and worktree, optional `additionalWorktrees`, grant, UI and preflight evidence. Grant times are Unix seconds; use the shortest effective authority interval. Flags are evidence supplied by the operator, **not** new permissions. `bounded-lcu` requires explicit host support; `lease` also requires a live host lease ID. First writer reserves the note and prompt digest. No raw prompt is persisted.
+3. After staging, `spend` takes the same binding with fresh observations and entire composer readback. Only a successful `click-once` result permits the bound operator's immediate single click, subject to continuing authority. The transaction records spent/uncertain **before** returning. A crash can cost an unused click; it cannot justify another one. On takeover stop actions first, then fence a reservation with `takeover` (workspace and note). A spent row stays spent.
+4. `event` takes workspace, note, attempt, `origin` (Unix nanoseconds at observation, not receipt), and `stage`: `observed` with evidence `submitted-turn`, `stopped`, then `released` only with matching `leaseId` and evidence `host-ack`. Stale and duplicate updates have no effect. `status` is not a click permit. Record any pre-reservation blocker and last action in the owner's attempt record. No second stage on an existing reservation.
+
 ## Prepare a handoff in Intent
 
 Create a note with the actual **note tag** `gemini-handoff` (not a hashtag in the body). Prefer a task note with initial task status `not_started`. Replace the owner placeholder with the Intent agent's full ID in the same workspace:
@@ -42,13 +67,13 @@ The target folder defaults to the Intent worktree (or repository folder for a pl
 
 ## Run and review
 
-For a visual launch, follow the [Gemini visual launch skill](../../skills/gemini-visual-launch/SKILL.md). Use direct MCP only. In Gemini's folder menu, select already-approved entries for every required worktree. Prefer exact paths, then the narrowest approved ancestors. Leave other approved rows checked. Verify the full paths and checkmarks as the skill describes; do not add OS grants.
+For a visual launch, follow the [Gemini visual launch skill](../../skills/gemini-visual-launch/SKILL.md). Use named MCP tools through direct stdio or Magpie Hub. Never use Run Code / `run_code`, even inside Hub. In Gemini's folder menu, select already-approved entries for every required worktree. Prefer exact paths, then the narrowest approved ancestors. Leave other approved rows checked. Verify the full paths and checkmarks as the skill describes; do not add OS grants.
 
-1. After a successful `read_handoff`, check the exact note, owner and folder before claiming. Never invoke the bridge through Run Code / `run_code`. Stop if direct tools are unavailable, request consent, or deny a call. Do not retry a denial with different text or transport.
+1. After a successful `read_handoff`, check the exact note, owner and folder before claiming. Use one route throughout. No shell, CLI, generic code runner or raw daemon calls. Stop if the selected tools are unavailable, request consent, or deny a call. Do not retry a denial with different text or transport.
 2. Claim a specific note with **claim_handoff**, or use **claim_next_handoff** with a workspace ID or absolute folder to take the oldest available task. **Stop if `claimed:false`.** Check the returned folder and owner before editing. If a prerequisite can be fixed in the same chat, **pause_handoff** then **resume_handoff** leaves Intent status unchanged and returns a fresh token. Do not try to reopen a blocked task through the bridge.
 3. Finish with **settle_handoff** (`noteId`, `claimToken`, `markdown`, `status: "complete" | "blocked"`, optional `message`). It appends first, then sets the task status, then optionally queues a review request. For existing non-visual legacy clients, pass the same note ID and winning token to **post_report → set_status → notify_agent**. Claimed `set_status` refuses to finish without a report unless explicitly passed `allowWithoutReport: true`. The compound tool never takes that option.
 4. For read-only inspection, **list_handoffs** defaults to `filter:"claimable"` (open/not_started). Use `in_progress` for running work, `open` for all nonterminal work including blocked, or `all` for history. Explicit `filter` overrides legacy `includeCompleted`. **read_handoff** does not claim and redacts old and new report markers.
-5. For a separately approved one-time Send, follow the [visual Gemini launch walkthrough](../../skills/gemini-visual-launch/references/visual-launch.md). Stage only `Use intent-bridge tools directly via MCP to claim and follow handoff <HANDOFF_NOTE_ID> in <WORKTREE_PATH>. No repo writes.` An extra chat is not a second claim.
+5. For a separately approved one-time Send, follow the [visual Gemini launch walkthrough](../../skills/gemini-visual-launch/references/visual-launch.md). Stage only `Use named intent-bridge MCP tools (direct or Magpie Hub, no run_code) to claim and follow handoff <HANDOFF_NOTE_ID> in <WORKTREE_PATH>. No repo writes.` An extra chat is not a second claim.
 
 ### Optional owner-approved workspace notes
 
@@ -85,6 +110,16 @@ There is no note discovery, create, delete, or overwrite through these tools. Pa
 - One report per claim. The bridge hashes the trimmed, LF-normalized Markdown as UTF-8 in a full SHA-256 marker, and records the confirmed hash privately. Retry with the same Markdown, not a revised report. While the append is uncertain, even a **full** note without the marker is not proof of no append. Do not repost manually or switch routes. A matching full marker can confirm the effect; a truncated read cannot. A confirmed hash can be replayed even if the note is now truncated.
 - `concurrentIntentEditWarning` means the post-write revision/status could not prove a clean finish. The daemon's unconditional status write may already have replaced a late hold. Inspect Intent and restore the hold there if needed; the bridge does not undo the status or remove the report. An `observedRev` of `null` means the revision could not be read or classified. A hold already visible before the finish read is not overwritten. The first settlement notification requires the same status and revision proved by the finish readback. No first message is queued after a warning or a newer hold; a saved delivery receipt can still replay without sending another message.
 - `notification.status` can be `notified` (queued, not reviewed), `not_requested`, `owner_retired`, `not_sent`, or `uncertain`. None rolls back the report or task status. An uncertain send stays fenced across restart; inspect the owner's queue before taking manual action. A proven pre-spawn CLI failure did not submit a request; fix the executable and retry on the same route. Timeouts, buffer errors and unproven submissions are not safe retries. Tokenless legacy writes have no retry guarantee.
+
+### Owner evidence
+
+Record UI submission separately. For a verified handoff the owner compares the winning claim, exact note and owner, complete settlement, canonical report with full SHA-256 marker, and an actually consumed matching wake. `notification.status: notified` means queued only. Do not relay on a missing receipt, status-only update, blocked finish or warning. Reconcile without a new claim.
+
+Optional offline check for the owner only: `node dist/index.js verify-delivery` reads private JSON on stdin, never calls Intent and emits only booleans. It checks consistency, not the provenance of observations. Use independently collected evidence; do not request tokens in chat or put private data in command arguments, notes or logs.
+
+- `expected`: approved `workspaceId`, `noteId`, `ownerAgentId`. `claim` and `settlement`: winning claim and settlement results for that attempt.
+- `note`: actual workspaceId, noteId, live status, `full:true` and unredacted Intent content including owner header and report frame. A redacted worker read cannot substitute.
+- `wake`: workspaceId, noteId, receiving ownerAgentId, `source:"intent-bridge"` and `received:true` only after consumption. Omit unavailable evidence. Exit 0 means consistent complete evidence, 1 incomplete or mismatched, 2 invalid. See the [synthetic cases](test/delivery.test.ts).
 
 ### Operator recovery and rollback
 

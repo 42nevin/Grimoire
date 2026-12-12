@@ -331,7 +331,8 @@ BRIDGE_PROBE_REAP_TIMEOUT_S = 1
 BRIDGE_PROBE_GROUP_TIMEOUT_S = 1
 BRIDGE_PROBE_MAX_FRAME = 1024 * 1024
 BRIDGE_MCP_PROTOCOL = "2025-11-25"
-BRIDGE_V2_TOOLS = frozenset({"claim_handoff", "settle_handoff", "read_note", "read_notes", "append_note"})
+BRIDGE_WORKER_TOOLS = frozenset({"read_handoff", "claim_handoff", "read_notes", "settle_handoff"})
+BRIDGE_V2_TOOLS = BRIDGE_WORKER_TOOLS | {"read_note", "append_note"}
 BRIDGE_MANIFESTS = ("package.json", "package-lock.json", "tsconfig.json")
 DEFAULT_INTENTD = "/Applications/Intent.app/Contents/Resources/intentd/intentd"
 IO_CHUNK_BYTES = 1024 * 1024
@@ -415,6 +416,7 @@ def bridge_policy(home: Path) -> str:
             raise ValueError
     except (BridgeError, OSError, ValueError, RecursionError):
         raise BridgeError("invalid or missing v1 policy (expected a regular 0600 config.json)") from None
+    print("INTENT_BRIDGE: policy verified")
     intentd = config.get("intentdBin", DEFAULT_INTENTD if sys.platform == "darwin" else None)
     if not intentd or not executable(Path(intentd)):
         raise BridgeError("policy requires an executable absolute intentdBin")
@@ -998,6 +1000,7 @@ def run_bridge_gates(repo: Path, read_env: dict[str, str], *, deploy: bool = Fal
     try:
         home = Path.home()
         bridge_policy(home)
+        print("INTENT_BRIDGE: intentd executable verified")
         node, launch = bridge_build_gate(package, deploy=deploy, dry=dry, read_env=read_env)
         if not deploy:
             probe_bridge_stdio(node, package, home, read_env)
@@ -1007,6 +1010,7 @@ def run_bridge_gates(repo: Path, read_env: dict[str, str], *, deploy: bool = Fal
         return ["intent-bridge: package inputs, toolchain or npm build could not be verified"]
     if not deploy:
         print("INTENT_BRIDGE: stdio v2 tools verified: " + ", ".join(sorted(BRIDGE_V2_TOOLS)))
+        print("INTENT_BRIDGE: server only; Gemini Task exposure not tested")
     print("Intent Bridge stdio command:")
     print(launch)
     return []

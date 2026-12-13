@@ -87,12 +87,12 @@ test("buildSanitizedChildEnv strips unrelated and secret env vars", () => {
   assert.equal("INTENTD_DATA_DIR" in withoutDataDir, false);
 });
 
-test("the larger JSON allowance is specific to read_notes and respects a smaller connector limit", () => {
+test("standalone approved reads respect a smaller connector limit without raising receipt limits", () => {
   const home = policyFixture();
   assert.equal(loadPolicy({}, home).maxOutputChars, 48_000);
-  assert.equal(loadPolicy({}, home).maxBatchOutputChars, 208_000);
+  assert.equal(loadPolicy({}, home).maxBatchOutputChars, 480_000);
   assert.equal(loadPolicy({ INTENT_BRIDGE_MAX_OUTPUT_CHARS: "42000" }, home).maxBatchOutputChars, 42_000);
-  assert.equal(loadPolicy({ INTENT_BRIDGE_MAX_OUTPUT_CHARS: "999999" }, home).maxBatchOutputChars, 208_000);
+  assert.equal(loadPolicy({ INTENT_BRIDGE_MAX_OUTPUT_CHARS: "999999" }, home).maxBatchOutputChars, 480_000);
 });
 
 test("config.json binds policy, including empty scope, and ignores legacy binding overrides", () => {

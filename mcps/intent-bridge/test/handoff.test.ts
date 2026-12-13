@@ -31,10 +31,19 @@ test("plan-reads respects raw and selection limits and rejects incomplete or uns
   const notes = Array.from({ length: 65 }, (_, i) => ({ noteId: "id-" + i, content: "x" }));
   assert.deepEqual(planReads({ notes }, 48000).map(b => b.noteIds.length), [64, 1]);
   assert.deepEqual(planReads({ notes: notes.slice(0, 3), totalMaxChars: 2 }, 48000).map(b => b.noteIds.length), [2, 1]);
-  assert.throws(() => planReads({ notes: [{ noteId: "a", content: "x".repeat(12001) }] }, 48000));
+  assert.throws(() => planReads({ notes: [{ noteId: "a", content: "x".repeat(400_001) }] }, 480_000));
+  assert.throws(() => planReads({ notes, maxCharsPerNote: 42 }, 480_000));
   assert.throws(() => planReads({ notes: notes.slice(0, 1) }, 12));
   assert.throws(() => planReads({ notes: [notes[0], notes[0]] }, 48000));
   assert.throws(() => planReads({ notes: [{ ...notes[0], contentTruncated: true }] }, 48000));
+});
+
+test("one note can use the entire raw budget, with JSON still enforced independently", () => {
+  const first = { noteId: "a", content: "文".repeat(400_000) };
+  const second = { noteId: "b", content: "!" };
+  const batches = planReads({ notes: [first, second] }, 480_000);
+  assert.deepEqual(batches.map(b => b.rawChars), [400_000, 1]);
+  assert.throws(() => planReads({ notes: [{ ...first, content: '"'.repeat(240_000) }] }, 480_000));
 });
 
 test("note grants are exact, disjoint, and only taken from the closed leading header", () => {

@@ -9,8 +9,8 @@ export const DEFAULT_TIMEOUT_MS = 15_000;
 export const MIN_TIMEOUT_MS = 1_000;
 export const DEFAULT_MAX_NOTE_BYTES = 128 * 1024;
 export const DEFAULT_MAX_OUTPUT_CHARS = 48_000;
-// Standalone read_notes: allow two-unit Markdown escapes plus 64 rows of metadata.
-export const DEFAULT_MAX_BATCH_OUTPUT_CHARS = 208_000;
+// Compact JSON for standalone approved reads, including metadata and escapes.
+export const DEFAULT_MAX_BATCH_OUTPUT_CHARS = 480_000;
 export const DEFAULT_MAX_REPORT_CHARS = 32_000;
 export const DEFAULT_MAX_MESSAGE_CHARS = 8_000;
 export const DEFAULT_MAX_LIST_PAGES = 20;

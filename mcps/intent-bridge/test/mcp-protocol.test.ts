@@ -118,7 +118,7 @@ function parseFirstText(result: unknown): Record<string, unknown> {
   return JSON.parse(first.text) as Record<string, unknown>;
 }
 
-async function readBatch(approved: Map<string, string>, limits = {}) {
+async function readApproved(approved: Map<string, string>, limits = {}, name = "read_notes") {
   const service = new HandoffBridgeService(createInMemoryClient(undefined, approved), loadConfig());
   const server = createBridgeServer(service, () => {});
   const client = new Client({ name: "batch-budget", version: "1" });
@@ -127,7 +127,7 @@ async function readBatch(approved: Map<string, string>, limits = {}) {
   try {
     const claim = await client.callTool({ name: "claim_handoff", arguments: { noteId: "handoff-1" } });
     const { claimToken } = parseFirstText(claim);
-    const result = await client.callTool({ name: "read_notes", arguments: { handoffId: "handoff-1", claimToken, ...limits } });
+    const result = await client.callTool({ name, arguments: { handoffId: "handoff-1", claimToken, ...limits } });
     assert.equal(result.isError, undefined);
     return parseFirstText(result);
   } finally {
@@ -136,7 +136,7 @@ async function readBatch(approved: Map<string, string>, limits = {}) {
   }
 }
 
-test("read_notes delivers all nine Markdown tails even with the original raw limits", async () => {
+test("read_notes delivers all nine Markdown tails with a 48k raw batch budget", async () => {
   const lengths = [5964, 5116, 5116, 5116, 5116, 5116, 5116, 5114, 5904];
   const notes = lengths.map((size, i) => ({
     noteId: "00000000-0000-4000-8000-00000000000" + i,
@@ -145,17 +145,34 @@ test("read_notes delivers all nine Markdown tails even with the original raw lim
   }));
   assert.equal(lengths.reduce((a, b) => a + b), 47_678);
   assert.equal(JSON.stringify({ notes }).length, 48_682);
-  const result = await readBatch(new Map(notes.map(n => [n.noteId, n.content])),
-    { maxCharsPerNote: 6000, totalMaxChars: 48000 });
+  const result = await readApproved(new Map(notes.map(n => [n.noteId, n.content])), { totalMaxChars: 48000 });
   assert.deepEqual(result, { notes });
 });
 
-test("read_notes admits a full expanded batch of escaped text by default", async () => {
+test("read_notes admits a batch of escaped text by default", async () => {
   const notes = Array.from({ length: 8 }, (_, i) => ({
     noteId: "item-" + i, content: '"\\\n'.repeat(4000), truncated: false,
   }));
-  const result = await readBatch(new Map(notes.map(n => [n.noteId, n.content])));
+  const result = await readApproved(new Map(notes.map(n => [n.noteId, n.content])));
   assert.deepEqual(result, { notes });
+});
+
+test("both MCP reads deliver a single full-budget note without a per-note ceiling", async () => {
+  const content = "文".repeat(399_998) + "😀";
+  const approved = new Map([["spec", content]]);
+  const expected = { noteId: "spec", content, truncated: false };
+  const single = await readApproved(approved, { noteId: "spec" }, "read_note");
+  assert.equal(single.truncated, false);
+  assert.deepEqual(single, expected);
+  const batch = await readApproved(approved, { totalMaxChars: 400_000 });
+  assert.deepEqual(batch, { notes: [expected] });
+});
+
+test("read_notes clips escaped output at the serialized budget, not the raw budget", async () => {
+  const result = await readApproved(new Map([["spec", '"'.repeat(240_000)]]));
+  const size = JSON.stringify(result).length;
+  assert.ok(size >= 479_998 && size <= 480_000, String(size));
+  assert.ok(Array.isArray(result.notes) && result.notes[0].truncated === true);
 });
 
 test("MCP server exposes handoff tools and preserves the manual workflow over MCP", async () => {
@@ -286,6 +303,7 @@ test("scoped note MCP tools require strict inputs and return bounded, redacted r
       assert.deepEqual(parseFirstText(await call("read_note", { ...base, noteId: "spec" })),
         { noteId: "spec", content: "Approved note.", truncated: false });
       const batchTool = tools.find((entry) => entry.name === "read_notes");
+      assert.ok(batchTool?.inputSchema.properties && !("maxCharsPerNote" in batchTool.inputSchema.properties));
       assert.deepEqual(batchTool?.annotations,
         { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
       await expectError("read_notes", { ...base, noteIds: ["spec", "spec"] }, "BAD_INPUT");

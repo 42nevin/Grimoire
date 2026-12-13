@@ -423,8 +423,8 @@ test("read_notes rejects malformed selections before any backend access", async 
     { noteIds: ["spec", "spec"] },
     { noteIds: Array.from({ length: 65 }, (_, i) => `note-${i}`) },
     { noteIds: ["spec\n"] },
-    { maxCharsPerNote: 12001 }, { maxCharsPerNote: 0 },
-    { totalMaxChars: 96001 }, { totalMaxChars: 1.5 },
+    { maxCharsPerNote: 6000 },
+    { totalMaxChars: 400_001 }, { totalMaxChars: 1.5 },
   ]) await assert.rejects(f.service.readNotes({ ...f.access, ...input }, currentPolicy), /^Error: BAD_INPUT/);
   assert.deepEqual(f.calls, []);
 });
@@ -474,7 +474,8 @@ test("read_notes clips each row at a code point and accounts for escapes and ups
   assert.doesNotMatch(redacted.notes[0]!.content, /intent-bridge-(claim|report-start)|[0-9a-f]{64}/);
   ordinary.content = "x";
   ordinary.contentTruncated = true;
-  const batch = await f.service.readNotes({ ...f.access, maxCharsPerNote: 2, totalMaxChars: 3 }, currentPolicy);
+  spec.content = "🙃🙃";
+  const batch = await f.service.readNotes({ ...f.access, totalMaxChars: 3 }, currentPolicy);
   assert.deepEqual(batch, { notes: [
     { noteId: "spec", content: "🙃", truncated: true },
     { noteId: "note-untagged", content: "x", truncated: true },
@@ -488,8 +489,30 @@ test("read_notes clips each row at a code point and accounts for escapes and ups
   assert.ok(bounded.notes[1]!.content.length > 0 && bounded.notes[1]!.truncated);
   assert.ok(JSON.stringify(bounded).length <= limit);
   assert.doesNotMatch(bounded.notes[1]!.content, /[\uD800-\uDFFF]/u);
-  assert.ok(f.calls.some((c) => c.method === "note.get" && c.params?.noteId === "spec" &&
-    c.params?.maxContentBytes === 128 * 1024));
+});
+
+test("approved reads request enough UTF-8 bytes for a batch of three-byte characters", async () => {
+  const f = await approvedNoteFixture();
+  const spec = f.notesByWorkspace["ws-active"]!.find(n => n.id === "spec")!;
+  const content = "文".repeat(400_000);
+  spec.content = content + "!";
+  const row = await f.service.readNote({ ...f.access, noteId: "spec" }, currentPolicy);
+  assert.equal(row.content.length, content.length);
+  assert.equal(row.truncated, true);
+  const batch = await f.service.readNotes({ ...f.access, noteIds: ["spec"] }, currentPolicy);
+  assert.deepEqual(batch.notes, [row]);
+  const fetches = f.calls.filter(c => c.method === "note.get" && c.params?.noteId === "spec");
+  assert.deepEqual(fetches.map(c => c.params?.maxContentBytes), [Buffer.byteLength(content), Buffer.byteLength(content)]);
+});
+
+test("the default raw budget is shared in caller order, not reset per row", async () => {
+  const f = await approvedNoteFixture();
+  const notes = f.notesByWorkspace["ws-active"]!;
+  notes.find(n => n.id === "spec")!.content = "a".repeat(399_998);
+  notes.find(n => n.id === "note-untagged")!.content = "😀!";
+  const batch = await f.service.readNotes(f.access, currentPolicy);
+  assert.equal(batch.notes[0]?.truncated, false);
+  assert.deepEqual(batch.notes[1], { noteId: "note-untagged", content: "😀", truncated: true });
 });
 
 function unclaimedBatchFixture(read = "spec") {
@@ -692,7 +715,7 @@ test("read_note strips old and framed markers, caps the serialized result, and p
   ordinary.contentTruncated = false;
   const longBody = '"🙃\n'.repeat(1000);
   ordinary.content = longBody;
-  const limited = new HandoffBridgeService(f.client, { ...f.config, maxOutputChars: 250 });
+  const limited = new HandoffBridgeService(f.client, { ...f.config, maxBatchOutputChars: 250 });
   const capped = await limited.readNote(input, currentPolicy);
   assert.equal(capped.truncated, true);
   assert.ok(capped.content.length > 0 && longBody.startsWith(capped.content));

@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { DEFAULT_MAX_NOTE_BYTES } from "./config.js";
 
 export const HANDOFF_TAG = "gemini-handoff";
 export const HANDOFF_STATUSES = ["in_progress", "complete", "blocked"] as const;
@@ -29,18 +28,18 @@ export const noteAppendSchema = (maxChars: number) => noteAccessSchema.extend({
 });
 export type NoteAccessInput = z.infer<typeof noteAccessSchema>;
 
-export const MAX_BATCH_NOTE_CHARS = 12_000;
-export const MAX_BATCH_TOTAL_CHARS = 96_000;
+export const MAX_BATCH_TOTAL_CHARS = 400_000;
+// A UTF-16 code unit takes at most three UTF-8 bytes (a pair takes four).
+export const MAX_READ_FETCH_BYTES = 3 * MAX_BATCH_TOTAL_CHARS;
 const MAX_BATCH_IDS = 64;
 export const noteBatchSchema = noteAccessSchema.omit({ noteId: true }).extend({
   noteIds: z.array(scopedId).max(MAX_BATCH_IDS, scopedInputError)
     .refine((ids) => new Set(ids).size === ids.length, scopedInputError).optional(),
-  maxCharsPerNote: z.number().int().positive().max(MAX_BATCH_NOTE_CHARS).optional(),
   totalMaxChars: z.number().int().positive().max(MAX_BATCH_TOTAL_CHARS).optional(),
 }).strict(scopedInputError);
 export type NoteBatchInput = z.infer<typeof noteBatchSchema>;
 
-const planSchema = noteBatchSchema.pick({ maxCharsPerNote: true, totalMaxChars: true }).extend({
+const planSchema = noteBatchSchema.pick({ totalMaxChars: true }).extend({
   notes: z.array(z.object({
     noteId: scopedId, content: z.string(), contentTruncated: z.literal(false).optional(),
   }).strict()).min(1),
@@ -49,7 +48,7 @@ const planSchema = noteBatchSchema.pick({ maxCharsPerNote: true, totalMaxChars: 
 
 /** Partition frozen inputs in grant order. Never emit note bodies or authorize access. */
 export function planReads(input: unknown, outputLimit: number) {
-  const { notes, maxCharsPerNote = MAX_BATCH_NOTE_CHARS, totalMaxChars = MAX_BATCH_TOTAL_CHARS,
+  const { notes, totalMaxChars = MAX_BATCH_TOTAL_CHARS,
     maxOutputChars = outputLimit } = planSchema.parse(input);
   const cap = Math.min(maxOutputChars, outputLimit);
   const seen = new Set<string>();
@@ -61,8 +60,8 @@ export function planReads(input: unknown, outputLimit: number) {
     seen.add(noteId);
     const content = redactClaimMarkers(note.content);
     const row = JSON.stringify({ noteId, content, truncated: false }).length;
-    if (Buffer.byteLength(note.content) > DEFAULT_MAX_NOTE_BYTES ||
-        content.length > Math.min(maxCharsPerNote, totalMaxChars) || envelope + row > cap)
+    if (Buffer.byteLength(note.content) > MAX_READ_FETCH_BYTES ||
+        content.length > totalMaxChars || envelope + row > cap)
       throw Error("Note cannot fit in one read");
     let batch = batches.at(-1);
     if (!batch || batch.noteIds.length === MAX_BATCH_IDS ||

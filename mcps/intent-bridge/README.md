@@ -137,20 +137,21 @@ Absent or empty lists grant nothing. No wildcards, links, body declarations, quo
 | Tool | Arguments and behavior |
 | --- | --- |
 | `read_note` | `handoffId`, `noteId`, `claimToken`. Reads one explicitly approved, nonarchived note; returns `{noteId,content,truncated}` with bounded content and bridge claim/report markers redacted. Reading `spec` needs an explicit grant. |
-| `read_notes` | `handoffId`, `claimToken`, optional `noteIds` (at most 64 distinct IDs), `maxCharsPerNote` and `totalMaxChars`. Omitted IDs use declaration order; explicit IDs use caller order, including an empty list. Checks all grants before fetching under one lease lock and rechecks live authority before returning `{notes:[{noteId,content,truncated}]}`. A denied/missing/archived/unreadable row, expiry or revocation fails the whole batch without returning partial text. |
+| `read_notes` | `handoffId`, `claimToken`, optional `noteIds` (at most 64 distinct IDs) and optional `totalMaxChars`. Omitted IDs use declaration order; explicit IDs use caller order, including an empty list. Checks all grants before fetching under one lease lock and rechecks live authority before returning `{notes:[{noteId,content,truncated}]}`. A denied/missing/archived/unreadable row, expiry or revocation fails the whole batch without returning partial text. |
 | `append_note` | `handoffId`, `noteId`, `claimToken` and bounded `markdown`. Appends only to an explicitly approved, nonarchived ordinary note and returns `{noteId,appended:true}`. Never writes to `spec` or handoff-tagged notes. Bridge markers and task-creation directives are rejected. |
 
 ### Plan approved reads before Send
 
-Standalone `read_notes` has separate budgets, measured in UTF-16 code units:
+Standalone `read_note` and `read_notes` use the same two budgets per call, measured in UTF-16 code units. One note may use the entire budget.
 
 | Budget | Default and maximum |
 | --- | ---: |
-| Redacted body per note (`maxCharsPerNote`) | 12,000 |
-| Sum of redacted bodies (`totalMaxChars`) | 96,000 |
-| Compact JSON text including IDs, flags, punctuation and escapes | 208,000 |
+| Sum of redacted bodies | 400,000 |
+| Compact JSON text including IDs, flags, punctuation and escapes | 480,000 |
 
-A newline, quote or backslash costs two units in JSON. Some controls cost six. The bridge still caps each upstream fetch at 128 KiB and clips at code-point boundaries. `INTENT_BRIDGE_MAX_OUTPUT_CHARS` can lower the serialized limit. Other tools retain their 48,000-unit ceiling, including the **entire** `claim_handoff` receipt with any bundled notes. Use standalone reads for planned batches.
+A newline, quote or backslash costs two units in JSON. Some controls cost six. The bridge clips at code-point boundaries and flags upstream truncation. `INTENT_BRIDGE_MAX_OUTPUT_CHARS` can lower the serialized limit. Other tools retain their 48,000-unit ceiling, including the **entire** `claim_handoff` receipt with any bundled notes. Use standalone reads for planned batches.
+
+Remove `maxCharsPerNote` from existing calls and plans. Both reject this obsolete parameter. To request a smaller raw batch, pass `totalMaxChars` to `read_notes` and the planner.
 
 Before dispatch, the owner pipes the complete frozen inputs in grant order to this offline command from the installed checkout:
 
@@ -160,7 +161,7 @@ node mcps/intent-bridge/dist/index.js plan-reads <<'JSON'
 JSON
 ```
 
-Pass real inputs privately on stdin, not in command arguments or the trigger. Include any lower `maxCharsPerNote`, `totalMaxChars` or effective `maxOutputChars` at the top level. Use the running connector's limits, not a newer build's, until it reloads. The planner counts the bridge's JSON text, not outer transport frames or model tokens. It neither fetches notes nor accesses leases.
+Pass real inputs privately on stdin, not in command arguments or the trigger. Include any lower `totalMaxChars` or effective `maxOutputChars` at the top level. Use the running connector's limits, not a newer build's, until it reloads. The planner counts the bridge's JSON text, not outer transport frames or model tokens. It neither fetches notes nor accesses leases.
 
 - Exit 0 returns ordered `batches` with `noteIds`, `rawChars` and `outputChars`, never bodies. Check exact ID coverage and put the ordered groups in the handoff. Replan if inputs or limits change.
 - Exit 2: hold before Send. Check for duplicate IDs, incomplete sources or a note that cannot fit alone. Split oversized notes at the source and renew the approved ID list. Smaller groups cannot repair a single oversized note.

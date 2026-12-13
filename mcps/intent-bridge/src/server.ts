@@ -220,7 +220,7 @@ export function createBridgeServer(
     },
     async (input) => {
       try {
-        return jsonResult(await service.readNote(input, assertPolicyCurrent), maxOutputChars);
+        return jsonResult(await service.readNote(input, assertPolicyCurrent), service.config.maxBatchOutputChars);
       } catch (err) {
         return safeNoteError(err);
       }

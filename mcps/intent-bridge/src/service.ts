@@ -17,8 +17,8 @@ import {
   parseApprovedNotes,
   noteAccessSchema,
   noteBatchSchema,
-  MAX_BATCH_NOTE_CHARS,
   MAX_BATCH_TOTAL_CHARS,
+  MAX_READ_FETCH_BYTES,
   type NoteBatchInput,
   noteAppendSchema,
   isNoteAppendMarkdown,
@@ -187,6 +187,14 @@ type WriteInput = { noteId: string; claimToken?: string };
 type ClaimBinding = Pick<ReadHandoffResult, "noteId" | "workspaceId" | "status" | "targetFolder" | "ownerAgentId">;
 type ClaimOptions = { noteId: string; takeoverStale?: boolean; includeApprovedReadNotes?: boolean; includeBody?: boolean };
 type NoteBatchRow = { noteId: string; content: string; truncated: boolean };
+
+// Reserve metadata up front: false is one unit longer than true.
+function readBudget(envelope: NoteBatchRow | { notes: NoteBatchRow[] }, output: number, raw = MAX_BATCH_TOTAL_CHARS) {
+  const serialized = output - JSON.stringify(envelope).length;
+  if (serialized < 0) throw new ScopedNoteError("RPC_ERROR");
+  return { raw, serialized };
+}
+
 const BUNDLE_ERROR = "The approved note bundle could not be read.";
 type ClaimResult<H = ReadHandoffResult | ClaimBinding> =
   | { claimed: false; reason: string }
@@ -405,27 +413,28 @@ export class HandoffBridgeService {
     return this.describe(await this.resolveHandoffNote(input.noteId));
   }
 
+  private async fillApprovedRow(workspaceId: string, row: NoteBatchRow, budget: ReturnType<typeof readBudget>) {
+    const note = await this.getApprovedTarget(workspaceId, row.noteId, MAX_READ_FETCH_BYTES);
+    if (typeof note.content !== "string") throw new ScopedNoteError("RPC_ERROR");
+    const content = redactClaimMarkers(note.content);
+    let chars = 0;
+    for (const point of content) {
+      const encoded = JSON.stringify(point).length - 2;
+      if (point.length > budget.raw || encoded > budget.serialized) break;
+      budget.raw -= point.length;
+      budget.serialized -= encoded;
+      chars += point.length;
+    }
+    row.content = content.slice(0, chars);
+    row.truncated = note.contentTruncated === true || chars < content.length;
+  }
+
   async readNote(input: NoteAccessInput, assertPolicyCurrent: () => void) {
     if (!noteAccessSchema.safeParse(input).success) throw new ScopedNoteError("BAD_INPUT");
     return this.withApprovedNote(input, "read", assertPolicyCurrent, async (workspaceId) => {
-      const note = await this.getApprovedTarget(workspaceId, input.noteId);
-      if (typeof note.content !== "string") throw new ScopedNoteError("RPC_ERROR");
-      const bytes = Buffer.from(redactClaimMarkers(note.content));
-      let end = Math.min(bytes.length, this.config.maxNoteBytes);
-      while (end < bytes.length && (bytes[end]! & 0xc0) === 0x80) end--;
-      const content = bytes.toString("utf8", 0, end);
-      const result = { noteId: input.noteId, content, truncated: note.contentTruncated === true || end < bytes.length };
-      if (JSON.stringify(result).length <= this.config.maxOutputChars) return result;
-      const truncated = { noteId: input.noteId, content: "", truncated: true };
-      let remaining = this.config.maxOutputChars - JSON.stringify(truncated).length;
-      if (remaining < 0) throw new ScopedNoteError("RPC_ERROR");
-      let chars = 0;
-      for (const point of content) {
-        remaining -= JSON.stringify(point).length - 2;
-        if (remaining < 0) break;
-        chars += point.length;
-      }
-      return { ...truncated, content: content.slice(0, chars) };
+      const row = { noteId: input.noteId, content: "", truncated: false };
+      await this.fillApprovedRow(workspaceId, row, readBudget(row, this.config.maxBatchOutputChars));
+      return row;
     });
   }
 
@@ -470,30 +479,10 @@ export class HandoffBridgeService {
     const ids = input.noteIds ?? [...grants];
     if (ids.some((id) => !grants.has(id))) throw new ScopedNoteError("DENIED");
     const notes = ids.map((noteId) => ({ noteId, content: "", truncated: false }));
-    // Reserve every row's metadata, including the longer boolean representation.
-    let serialized = maxOutputChars - JSON.stringify({ notes }).length;
-    let total = input.totalMaxChars ?? MAX_BATCH_TOTAL_CHARS;
-    if (serialized < 0) throw new ScopedNoteError("RPC_ERROR");
+    const budget = readBudget({ notes }, maxOutputChars, input.totalMaxChars);
     for (const row of notes) {
       assertLease();
-      const note = await this.getApprovedTarget(workspace.id, row.noteId);
-      if (typeof note.content !== "string") throw new ScopedNoteError("RPC_ERROR");
-      const redacted = redactClaimMarkers(note.content);
-      let chars = 0;
-      let bytes = 0;
-      const limit = Math.min(total, input.maxCharsPerNote ?? MAX_BATCH_NOTE_CHARS);
-      for (const point of redacted) {
-        const encoded = JSON.stringify(point).length - 2;
-        const pointBytes = Buffer.byteLength(point);
-        if (chars + point.length > limit || encoded > serialized ||
-            bytes + pointBytes > this.config.maxNoteBytes) break;
-        chars += point.length;
-        bytes += pointBytes;
-        serialized -= encoded;
-      }
-      row.content = redacted.slice(0, chars);
-      row.truncated = note.contentTruncated === true || chars < redacted.length;
-      total -= chars;
+      await this.fillApprovedRow(workspace.id, row, budget);
     }
 
     const finalGrants = await liveGrants();
@@ -575,10 +564,10 @@ export class HandoffBridgeService {
     }
   }
 
-  private async getApprovedTarget(workspaceId: string, noteId: string): Promise<NoteRecord> {
+  private async getApprovedTarget(workspaceId: string, noteId: string, maxContentBytes = this.config.maxNoteBytes): Promise<NoteRecord> {
     let res: { note?: NoteRecord };
     try {
-      res = await this.client.call("note.get", { workspaceId, noteId, maxContentBytes: this.config.maxNoteBytes });
+      res = await this.client.call("note.get", { workspaceId, noteId, maxContentBytes });
     } catch (err) {
       if (err instanceof IntentdRpcError && err.code !== -32601 && definiteRefusal(err, noteId))
         throw new ScopedNoteError("DENIED");

@@ -15,11 +15,22 @@ else:
     import gemini_launch as launch
 
 
+def listed_client():
+    return dict(app="Gemini.app", session="s1", route="hub", status="active", version=2,
+                direct=["list_mcp", "execute_mcp"],
+                list_mcp=dict(session="s1", server="magpie", ok=True, tools=[
+                    "intent-bridge__read_handoff", "intent-bridge__claim_handoff",
+                    "intent-bridge__read_notes", "intent-bridge__settle_handoff", "run_code"]))
+
+
 def sample():
     now = int(time.time())
     return dict(workspace="demo", note="sample", round="one", owner="lead", operator="tester",
                 attempt="a", window="window-1", session="s1", worktree="/work/jobs/demo",
-                mode="verified", line="Use named intent-bridge MCP tools (direct or Magpie Hub, no run_code) to claim and follow handoff sample in /work/jobs/demo. No repo writes.",
+                mode="verified", line=(
+                    "On magpie use named MCP tools: read_handoff, claim_handoff, read_notes, settle_handoff. "
+                    "Read, verify owner and folder, claim once and follow handoff sample in /work/jobs/demo. "
+                    "Stop on missing tools, denial or failed claim. No run_code, CLI, shell or repo writes."),
                 eligible=True, briefApproved=True, ownerActive=True, serverPassed=True,
                 grant=dict(issuer="principal", hostPolicy="bounded-lcu", app="Gemini.app",
                            operator="tester", window="window-1", scope="one-send", start=now-2, expires=now+90),
@@ -75,10 +86,129 @@ class SyntheticLaunch(unittest.TestCase):
         c.update(hubTools=["intent_bridge__"+name for name in c["direct"]], direct=["run_code"])
         self.blocked()
 
+    def test_native_discovery_is_not_a_missing_registration_or_a_send_permit(self):
+        client = listed_client()
+        client["hubTools"] = client.pop("list_mcp")["tools"]
+        result = launch.client_status(client, "s1")
+        self.assertEqual(result["status"], "discovery-required")
+        self.assertEqual(result["next"], "list_mcp")
+        self.blocked(client=client)
+
+    def test_client_prefixed_pair_is_not_mixed_with_bare_handles(self):
+        client = dict(listed_client(), direct=["client:list_mcp", "client:execute_mcp"])
+        result = launch.client_status(client, "s1")
+        self.assertEqual(result["status"], "ready")
+        line = launch.verified_trigger(self.d, result)
+        self.assertIn("client:list_mcp", line)
+        self.assertIn("client:execute_mcp", line)
+        client["direct"] = ["client:list_mcp", "execute_mcp"]
+        self.assertNotEqual(launch.client_status(client, "s1")["status"], "ready")
+
+    def test_discovery_timeout_stops_without_asking_for_another_call(self):
+        client = listed_client()
+        client["list_mcp"].update(ok=False, reason="timeout")
+        result = launch.client_status(client, "s1")
+        self.assertEqual(result["status"], "discovery-failed")
+        self.assertNotIn("next", result)
+        with self.assertRaises(launch.Hold):
+            launch.verified_trigger(self.d, result)
+
+    def test_pending_discovery_does_not_guess_a_protocol_version(self):
+        client = listed_client()
+        del client["version"], client["list_mcp"]
+        result = launch.client_status(client, "s1")
+        self.assertEqual(result["status"], "discovery-required")
+        self.assertNotIn("version", result)
+
+    def test_untrusted_catalog_cannot_be_used_to_generate_a_trigger(self):
+        client = listed_client()
+        client["hubTools"] = client.pop("list_mcp")["tools"]
+        proc = subprocess.run([sys.executable, launch.__file__, "trigger"],
+                              input=json.dumps(dict(self.d, client=client)), capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 1)
+        self.assertNotIn("line", json.loads(proc.stdout))
+
+    def test_native_hub_roundtrip_pins_exact_exposed_names(self):
+        self.d["client"] = listed_client()
+        proc = subprocess.run([sys.executable, launch.__file__, "trigger"],
+                              input=json.dumps(self.d), capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        line = json.loads(proc.stdout)["line"]
+        self.assertTrue(line.isascii() and line.isprintable())
+        self.assertLess(line.index("list_mcp"), line.index("execute_mcp"))
+        self.assertIn("magpie", line)
+        self.assertIn("intent-bridge__read_handoff", line)
+        self.assertIn("intent-bridge__claim_handoff", line)
+        self.assertIn("intent-bridge__read_notes", line)
+        self.assertIn("intent-bridge__settle_handoff", line)
+        self.assertIn("No run_code", line)
+        self.d["line"] = line
+        self.stage()
+        self.assertEqual(self.run_step("spend")["action"], "click-once")
+
+    def test_native_stdio_stays_on_its_own_server(self):
+        client = listed_client()
+        client["route"] = "stdio"
+        client["list_mcp"].update(server="intent-bridge", tools=self.d["client"]["direct"])
+        result = launch.client_status(client, "s1")
+        self.assertEqual(result["status"], "ready")
+        self.assertEqual(result["namespace"], "")
+        self.assertEqual(result["invoker"], "execute_mcp")
+
+    def test_native_listing_cannot_be_reused_across_server_session_or_denial(self):
+        client = listed_client()
+        for change in (dict(session="old"), dict(server="other"), dict(ok=False), dict(ok=1),
+                       dict(tools=None), dict(tools=self.d["client"]["direct"]), dict(tools=["run_code"])):
+            with self.subTest(change=change):
+                observed = dict(client, list_mcp=dict(client["list_mcp"], **change))
+                self.assertNotEqual(launch.client_status(observed, "s1")["status"], "ready")
+
+    def test_native_listing_requires_native_executor_not_a_code_runner(self):
+        client = dict(listed_client(), direct=["list_mcp", "run_code"])
+        self.assertNotEqual(launch.client_status(client, "s1")["status"], "ready")
+
+    def test_explicit_wrong_server_cannot_be_relabeled_as_magpie(self):
+        client = dict(self.d["client"], server="other")
+        self.assertNotEqual(launch.client_status(client, "s1")["status"], "ready")
+
+    def test_trigger_never_converts_literal_delivery_into_a_claim_instruction(self):
+        result = launch.client_status(listed_client(), "s1")
+        with self.assertRaises(launch.Hold):
+            launch.verified_trigger(dict(self.d, mode="literal", literalApproved=True), result)
+
+    def test_trigger_rejects_substituted_note_and_multiline_path(self):
+        result = launch.client_status(listed_client(), "s1")
+        with self.assertRaises(launch.Hold):
+            launch.verified_trigger(dict(self.d, note="spec"), result)
+        with self.assertRaises(launch.Hold):
+            launch.verified_trigger(dict(self.d, worktree="/work/jobs/demo\nother"), result)
+
+    def test_partial_native_result_does_not_borrow_from_direct_or_an_alias(self):
+        client = listed_client()
+        client["direct"].append("intent-bridge__read_handoff")
+        client["list_mcp"]["tools"][0] = "intent_bridge__read_handoff"
+        result = launch.client_status(client, "s1")
+        self.assertEqual(result["status"], "missing-tools")
+        self.assertEqual(result["missing"], ["read_handoff"])
+
+    def test_wrong_route_or_spelling_cannot_spend_a_reservation(self):
+        client = listed_client()
+        self.d["client"] = client
+        self.d["line"] = launch.verified_trigger(self.d, launch.client_status(client, "s1"))
+        self.blocked(line=self.d["line"].replace("intent-bridge__", "intent_bridge__"))
+        self.stage()
+        exposed = client["list_mcp"]["tools"]
+        direct = dict(client, direct=exposed)
+        del direct["list_mcp"]
+        self.blocked("spend", client=direct)
+        self.blocked("spend", client=dict(self.d["client"], route="stdio"))
+        self.assertFalse(self.run_step("status")["spent"])
+
     def test_magpie_namespaced_tools_do_not_require_run_code(self):
         c = self.d["client"]
         c.update(direct=["mcp__magpie__intent_bridge__"+name for name in c["direct"]])
         self.assertEqual(launch.client_status(c,"s1")["status"], "ready")
+        self.d["line"] = launch.verified_trigger(self.d, launch.client_status(c, "s1"))
         self.stage()
         self.assertEqual(self.run_step("spend")["action"], "click-once")
 
@@ -90,6 +220,7 @@ class SyntheticLaunch(unittest.TestCase):
     def test_hub_with_named_tools_and_broker_uses_only_names(self):
         c = self.d["client"]
         c.update(direct=["run_code"]+["intent-bridge__"+name for name in c["direct"]])
+        self.d["line"] = launch.verified_trigger(self.d, launch.client_status(c, "s1"))
         self.stage()
         self.assertEqual(self.run_step("status")["binding"]["namespace"], "intent-bridge__")
 

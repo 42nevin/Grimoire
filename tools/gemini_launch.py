@@ -42,10 +42,25 @@ def resolve(skill, binary):
     return {"root": str(root), "lcu": str(exe.resolve(strict=True))}
 
 
+def tool_names(value):
+    if isinstance(value, list) and all(isinstance(name, str) for name in value):
+        return set(value)
+    return None
+
+
+def native_pair(names):
+    for prefix in ("", "client:"):
+        discover, invoke = prefix + "list_mcp", prefix + "execute_mcp"
+        if discover in names and invoke in names:
+            return discover, invoke
+    return None, None
+
+
 def client_status(client, session):
     """Project a trusted Task inventory, not the server's own tools/list."""
     unknown = {"status": "unknown"}
-    if not isinstance(client, dict) or not session or client.get("app") != "Gemini.app" or client.get("session") != session:
+    if (not isinstance(client, dict) or not isinstance(session, str) or not session.strip()
+            or client.get("app") != "Gemini.app" or client.get("session") != session):
         return unknown
     route = client.get("route")
     status = client.get("status")
@@ -54,26 +69,67 @@ def client_status(client, session):
         return dict(out, status=status)
     if status != "active" or out["route"] == "unknown":
         return dict(out, **unknown)
-    version = client.get("version")
-    if type(version) is not int:
+    server = "magpie" if route == "hub" else "intent-bridge"
+    if client.get("server", server) != server:
         return dict(out, **unknown)
-    if version != 2:
+    version = client.get("version")
+    if version is not None and type(version) is not int:
+        return dict(out, **unknown)
+    if version is not None and version != 2:
         return dict(out, status="wrong-version")
-    direct = client.get("direct")
-    if not isinstance(direct, list) or not all(isinstance(t, str) for t in direct):
+    direct = tool_names(client.get("direct"))
+    if direct is None:
         return dict(out, **unknown)
     # One callable namespace, never a union of partial routes or a broker's catalog.
     prefixes = ["", "intent-bridge__", "intent_bridge__", "mcp__intent_bridge__", "mcp__intent-bridge__"]
     if route == "hub":
         prefixes.extend(["mcp__magpie__intent_bridge__", "mcp__magpie__intent-bridge__"])
-    names = set(direct)
+    names = direct
+    discover, invoke = native_pair(direct)
+    invoker = "direct"
+    # Gemini can expose the named tools only through its native MCP pair.
+    # A result belongs to one Task and one server; never fill gaps from direct.
+    if "list_mcp" in client:
+        listing = client["list_mcp"]
+        if (not invoke or not isinstance(listing, dict) or type(listing.get("ok")) is not bool
+                or listing.get("session") != session or listing.get("server") != server):
+            return dict(out, **unknown)
+        if not listing["ok"]:
+            return dict(out, status="discovery-failed", server=server)
+        names = tool_names(listing.get("tools"))
+        if names is None:
+            return dict(out, **unknown)
+        prefixes = ["intent-bridge__", "intent_bridge__"] if route == "hub" else [""]
+        invoker = invoke
     prefix = max(prefixes, key=lambda p: sum(p + t in names for t in BRIDGE_WORKER_TOOLS))
     missing = sorted(t for t in BRIDGE_WORKER_TOOLS if prefix + t not in names)
+    if missing and discover and "list_mcp" not in client:
+        return dict(out, status="discovery-required", next=discover, server=server)
+    if version is None:
+        return dict(out, **unknown)
     status = "missing-tools" if missing else "ready"
     if len(missing) == len(BRIDGE_WORKER_TOOLS) and names.intersection({"run_code", "mcp__magpie__run_code"}):
         status = "broker-only"
-    return dict(out, version=2, namespace=prefix, workerTools=sorted(BRIDGE_WORKER_TOOLS),
-                missing=missing, status=status)
+    return dict(out, version=2, server=server, discovery=discover, invoker=invoker, namespace=prefix,
+                workerTools=sorted(BRIDGE_WORKER_TOOLS), missing=missing, status=status)
+
+
+def verified_trigger(data, status):
+    """Compile the one allowed line from verified names. No send or reservation."""
+    require(data.get("mode", "verified") == "verified", "literal mode must keep the exact approved line")
+    require(status["status"] == "ready", "Gemini Task MCP tools: " + status["status"])
+    note, worktree = data["note"], data["worktree"]
+    require(re.fullmatch(r"[A-Za-z0-9._-]{1,128}", note) and note.lower() != "spec"
+            and worktree.isascii() and worktree.isprintable() and Path(worktree).is_absolute()
+            and ".." not in Path(worktree).parts, "invalid handoff note or worktree")
+    prefix = status["namespace"]
+    method = "named MCP tools" if status["invoker"] == "direct" else "native " + status["invoker"]
+    discovery = (f"Before file access, call Gemini {status['discovery']} once unless all four tools are visible. "
+                 if status["discovery"] else "")
+    return (f"{discovery}On {status['server']} use {method}: {prefix}read_handoff, {prefix}claim_handoff, "
+            f"{prefix}read_notes, {prefix}settle_handoff. Read, verify owner and folder, "
+            f"claim once and follow handoff {note} in {worktree}. "
+            "Stop on missing tools, denial or failed claim. No run_code, CLI, shell or repo writes.")
 
 
 def folder(ui, worktree):
@@ -113,10 +169,7 @@ def validate(d, now):
     else:
         require(d["mode"] == "verified" and d.get("serverPassed") is True, "verified server preflight required")
         status = client_status(d.get("client"), d["session"])
-        require(status["status"] == "ready", "Gemini Task MCP tools: " + status["status"])
-        require(re.fullmatch(r"[A-Za-z0-9._-]{1,128}", d["note"]) and line.isascii() and line ==
-                f'Use named intent-bridge MCP tools (direct or Magpie Hub, no run_code) to claim and follow handoff {d["note"]} in {d["worktree"]}. No repo writes.',
-                "trigger differs from bound note or worktree")
+        require(line == verified_trigger(d, status), "trigger differs from bound MCP route, note or worktree")
     ui = d["ui"]
     require(ui.get("healthy") is True and ui.get("takeover") is False and ui.get("modal") is False
             and ui.get("task") is True and ui.get("window") == d["window"], "stop desktop actions")
@@ -205,7 +258,7 @@ def transition(path, op, data):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("op", choices=["resolve", "client", "stage", "spend", "status", "event", "takeover"])
+    parser.add_argument("op", choices=["resolve", "client", "trigger", "stage", "spend", "status", "event", "takeover"])
     parser.add_argument("--skill")
     parser.add_argument("--lcu")
     args = parser.parse_args()
@@ -214,8 +267,10 @@ def main():
             result = resolve(args.skill, args.lcu)
         else:
             data = json.load(sys.stdin, object_pairs_hook=unique_json_object)
-            if args.op == "client":
+            if args.op in ("client", "trigger"):
                 result = client_status(data.get("client"), data["session"])
+                if args.op == "trigger":
+                    result = {"line": verified_trigger(data, result)}
             else:
                 os.umask(0o077)
                 folder_path = Path.home() / ".local/state/grimoire"

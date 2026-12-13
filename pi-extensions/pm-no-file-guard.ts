@@ -1,4 +1,5 @@
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext, ToolResultEvent } from "@earendil-works/pi-coding-agent";
+import type { Capture } from "./puck-pre-capture.ts";
 
 // Matches fallback specialist header ONLY inside Intent's injected <specialist_role> block
 // so PM remains guarded even if the HTML comment sentinel is accidentally dropped.
@@ -22,9 +23,15 @@ const BLOCKED_TOOL_NAMES = new Set([
   "acp_delegate",
   "acp_delegate_wait",
   "acp_delegate_cancel",
+  "ctx_execute", "ctx_batch", "ctx_index", "ctx_purge", "ctx_upgrade", "ctx_doctor",
 ]);
 
-const BLOCKED_TOOL_PREFIXES = ["lcu", "utm__", "ctx_"];
+const BLOCKED_TOOL_PREFIXES = ["lcu", "utm__"];
+const PM_CONTEXT = [
+  'Recall only this session: ctx_search({queries:[...], source, scope:"session"}) or ctx_resume.',
+  "Aim for ≤2 workspace_api calls per wake: one Promise.all delta read, then batch notes, dispatch and status writes.",
+  "After dispatch/send succeeds, do not immediately poll status/snapshot. Avoid digging through scripts, logs or long notes; ask the worker or route missing facts to scout/sherlock.",
+].join("\n");
 const WORKSPACE_MCP_TOOL = "mcp__workspace_mcp__workspace_api";
 const BLOCKED_MCP_SERVERS = new Set([
   "cua_repl", "computer_use", "lcu",
@@ -594,6 +601,14 @@ function rotationState(branch: Branch, sessionId: string): RotationState {
 type WireResult = {
   isError: boolean; structuredContent?: unknown; content: Array<{ type: string; text?: string }>;
 };
+// The PM guard must also load standalone, without the optional Pi package.
+const rawKey = Symbol.for("grimoire.pi.raw-result.v1");
+function receiptWire(event: ToolResultEvent): WireResult {
+  const host: typeof globalThis & { [rawKey]?: Map<string, WeakMap<ToolResultEvent, Capture>> } = globalThis;
+  const raw = host[rawKey]?.get(event.toolCallId)?.get(event);
+  if (!raw) return event;
+  return { ...event, content: raw.single ? [{ type: "text", text: raw.text }] : [] };
+}
 function wireText(event: WireResult) {
   const part = event.content.length === 1 ? event.content[0] : undefined;
   return part?.type === "text" ? part.text?.trim() : undefined;
@@ -778,6 +793,7 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
     syncTools(ctx);
     const sections = event.systemPromptOptions?.sections;
     if (!sections) return;
+    sections.context_mode = PM_CONTEXT;
     const tier = tierFor(ctx, branch, rotationState(branch, sessionId), prompt);
     if (tier) sections.pm_rotation = SECTIONS[tier];
     else delete sections.pm_rotation;
@@ -788,6 +804,16 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
     active ||= isGuardedPmSession(ctx);
     if (!active) return;
     const { toolName, toolCallId } = event;
+    if (toolName === "ctx_search") {
+      const input = event.input;
+      if (!object(input) || (input.scope !== undefined && input.scope !== "session")) {
+        return reject('Use ctx_search only with scope:"session".');
+      }
+      // Pi passes these same validated arguments to the tool's execute().
+      input.scope = "session";
+      return;
+    }
+    if (toolName === "ctx_resume") return;
     if (isBlockedToolName(toolName)) {
       return reject(`Product Manager cannot call "${toolName}". Coordinate through workspace_api; delegate reads to scout/test-runner and edits to implementor.`);
     }
@@ -806,7 +832,8 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
       if (tier === 3) return reject("Red handoff allows only retirement coordination through workspace_api.");
       return;
     }
-    const scan = scanWorkspaceCode(typeof event.input?.code === "string" ? event.input.code : "");
+    const code = "code" in event.input ? event.input.code : undefined;
+    const scan = scanWorkspaceCode(typeof code === "string" ? code : "");
     if (!scan) return reject(DISPATCH_RULE);
     const parsed = workspaceCalls(scan.executable);
     const violation = baselineViolation(scan, parsed);
@@ -849,9 +876,10 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
     const receipt = receipts.get(event.toolCallId);
     if (!receipt) return;
     receipts.delete(event.toolCallId); // A result may be replayed, but must not count twice.
+    const wire = receiptWire(event);
     const state = rotationState(branch, sessionId);
     if (receipt === "retire") {
-      const { busy, retired, retireBusyStreak } = reduceRetireReceipt(event, state);
+      const { busy, retired, retireBusyStreak } = reduceRetireReceipt(wire, state);
       if (!busy && !retired) return;
       pi.appendEntry(STATE_ENTRY, { ...state, retireBusyStreak, lastBlockers: busy });
       if (busy && retireBusyStreak === 1) pi.sendMessage({
@@ -862,7 +890,7 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
       return;
     }
 
-    const result = wireValue(event);
+    const result = wireValue(wire);
     const successorId = receipt === "list" ? listSuccessor(result, sessionId) :
       object(result) && result.ok === true && validId(result.id) && result.acpSessionId !== sessionId &&
       (result.agentId === undefined || result.agentId === result.id) &&

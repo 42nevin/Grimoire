@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { LeaseFile } from "../src/leases.js";
-import { claimMarker, formatReportAppend } from "../src/handoff.js";
+import { claimMarker, formatReportAppend, planReads } from "../src/handoff.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadConfig } from "./config.js";
@@ -399,14 +399,32 @@ test("read_notes validates all grants before reads and returns rows in caller or
   assert.deepEqual(await f.service.readNotes({ ...base, noteIds: [] }, currentPolicy), { notes: [] });
 });
 
+test("planned read_notes batches fit a narrow connector sequentially under one claim", async () => {
+  const f = await approvedNoteFixture();
+  const cap = 1_000;
+  const service = new HandoffBridgeService(f.client, { ...f.config, maxBatchOutputChars: cap });
+  const notes = ["spec", "note-untagged"].map(noteId => {
+    const note = f.notesByWorkspace["ws-active"]!.find(n => n.id === noteId)!;
+    note.content = noteId + "\n".repeat(300);
+    return { noteId, content: note.content };
+  });
+  const plan = planReads({ notes }, cap);
+  assert.equal(plan.length, 2);
+  for (const batch of plan) {
+    const result = await service.readNotes({ ...f.access, noteIds: batch.noteIds }, currentPolicy);
+    assert.equal(JSON.stringify(result).length, batch.outputChars);
+    assert.equal(result.notes[0]?.truncated, false);
+  }
+});
+
 test("read_notes rejects malformed selections before any backend access", async () => {
   const f = await approvedNoteFixture();
   for (const input of [
     { noteIds: ["spec", "spec"] },
     { noteIds: Array.from({ length: 65 }, (_, i) => `note-${i}`) },
     { noteIds: ["spec\n"] },
-    { maxCharsPerNote: 6001 }, { maxCharsPerNote: 0 },
-    { totalMaxChars: 48001 }, { totalMaxChars: 1.5 },
+    { maxCharsPerNote: 12001 }, { maxCharsPerNote: 0 },
+    { totalMaxChars: 96001 }, { totalMaxChars: 1.5 },
   ]) await assert.rejects(f.service.readNotes({ ...f.access, ...input }, currentPolicy), /^Error: BAD_INPUT/);
   assert.deepEqual(f.calls, []);
 });
@@ -464,7 +482,7 @@ test("read_notes clips each row at a code point and accounts for escapes and ups
   spec.content = "short";
   ordinary.content = '"\n🙃'.repeat(100);
   const limit = 135;
-  const limited = new HandoffBridgeService(f.client, { ...f.config, maxOutputChars: limit });
+  const limited = new HandoffBridgeService(f.client, { ...f.config, maxBatchOutputChars: limit });
   const bounded = await limited.readNotes(f.access, currentPolicy);
   assert.equal(bounded.notes.length, 2);
   assert.ok(bounded.notes[1]!.content.length > 0 && bounded.notes[1]!.truncated);

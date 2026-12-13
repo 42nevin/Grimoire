@@ -140,7 +140,33 @@ Absent or empty lists grant nothing. No wildcards, links, body declarations, quo
 | `read_notes` | `handoffId`, `claimToken`, optional `noteIds` (at most 64 distinct IDs), `maxCharsPerNote` and `totalMaxChars`. Omitted IDs use declaration order; explicit IDs use caller order, including an empty list. Checks all grants before fetching under one lease lock and rechecks live authority before returning `{notes:[{noteId,content,truncated}]}`. A denied/missing/archived/unreadable row, expiry or revocation fails the whole batch without returning partial text. |
 | `append_note` | `handoffId`, `noteId`, `claimToken` and bounded `markdown`. Appends only to an explicitly approved, nonarchived ordinary note and returns `{noteId,appended:true}`. Never writes to `spec` or handoff-tagged notes. Bridge markers and task-creation directives are rejected. |
 
-Use one `read_notes` call, not parallel `read_note` calls on the same lease. Batch defaults and maxima are 6,000 UTF-16 units per note and 48,000 total. The 128 KiB fetch ceiling and configured serialized output limit still bind, including metadata and JSON escapes. Markers are redacted before clipping at code-point boundaries; `truncated` includes upstream truncation.
+### Plan approved reads before Send
+
+Standalone `read_notes` has separate budgets, measured in UTF-16 code units:
+
+| Budget | Default and maximum |
+| --- | ---: |
+| Redacted body per note (`maxCharsPerNote`) | 12,000 |
+| Sum of redacted bodies (`totalMaxChars`) | 96,000 |
+| Compact JSON text including IDs, flags, punctuation and escapes | 208,000 |
+
+A newline, quote or backslash costs two units in JSON. Some controls cost six. The bridge still caps each upstream fetch at 128 KiB and clips at code-point boundaries. `INTENT_BRIDGE_MAX_OUTPUT_CHARS` can lower the serialized limit. Other tools retain their 48,000-unit ceiling, including the **entire** `claim_handoff` receipt with any bundled notes. Use standalone reads for planned batches.
+
+Before dispatch, the owner pipes the complete frozen inputs in grant order to this offline command from the installed checkout:
+
+```sh
+node mcps/intent-bridge/dist/index.js plan-reads <<'JSON'
+{"notes":[{"noteId":"facts","content":"First line\nSecond line"},{"noteId":"brief","content":"Review scope"}]}
+JSON
+```
+
+Pass real inputs privately on stdin, not in command arguments or the trigger. Include any lower `maxCharsPerNote`, `totalMaxChars` or effective `maxOutputChars` at the top level. Use the running connector's limits, not a newer build's, until it reloads. The planner counts the bridge's JSON text, not outer transport frames or model tokens. It neither fetches notes nor accesses leases.
+
+- Exit 0 returns ordered `batches` with `noteIds`, `rawChars` and `outputChars`, never bodies. Check exact ID coverage and put the ordered groups in the handoff. Replan if inputs or limits change.
+- Exit 2: hold before Send. Check for duplicate IDs, incomplete sources or a note that cannot fit alone. Split oversized notes at the source and renew the approved ID list. Smaller groups cannot repair a single oversized note.
+- Gemini claims once. Issue one `read_notes` per group with the same `handoffId` and winning `claimToken`, **sequentially**, never concurrently. Verify IDs, order and `truncated:false` on every row before continuing. On missing or truncated evidence, stop work and report blocked; never resend or re-claim.
+
+### Claim bundles
 
 `claim_handoff` defaults to `includeBody:true` and `includeApprovedReadNotes:false`. After reviewing the full handoff and verifying its owner/folder, use `includeBody:false` for a receipt with the winning token, lease expiry, and note/workspace/owner IDs, target folder and status only. This does not skip full-body validation. With `includeApprovedReadNotes:true`, the receipt also includes the scoped note text under `notes`, even if the handoff body is omitted. A losing claim returns no token or notes. After a durable claim, a failed bundle produces the successful receipt with a sanitized `bundleError` and no partial notes. No mode guarantees client delivery: if the receipt is lost, stop and ask the owner to reconcile; never re-claim.
 

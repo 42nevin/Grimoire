@@ -9,6 +9,8 @@ export const DEFAULT_TIMEOUT_MS = 15_000;
 export const MIN_TIMEOUT_MS = 1_000;
 export const DEFAULT_MAX_NOTE_BYTES = 128 * 1024;
 export const DEFAULT_MAX_OUTPUT_CHARS = 48_000;
+// Standalone read_notes: allow two-unit Markdown escapes plus 64 rows of metadata.
+export const DEFAULT_MAX_BATCH_OUTPUT_CHARS = 208_000;
 export const DEFAULT_MAX_REPORT_CHARS = 32_000;
 export const DEFAULT_MAX_MESSAGE_CHARS = 8_000;
 export const DEFAULT_MAX_LIST_PAGES = 20;
@@ -23,6 +25,7 @@ export interface BridgeConfig {
   readonly timeoutMs: number;
   readonly maxNoteBytes: number;
   readonly maxOutputChars: number;
+  readonly maxBatchOutputChars: number;
   readonly maxReportChars: number;
   readonly maxMessageChars: number;
   readonly maxListPages: number;
@@ -48,6 +51,10 @@ function boundedInt(raw: string | undefined, min: number, max: number): number {
   return Number.isSafeInteger(value) && raw?.trim()
     ? Math.min(max, Math.max(min, value))
     : max;
+}
+
+export function batchOutputLimit(env: NodeJS.ProcessEnv): number {
+  return boundedInt(env.INTENT_BRIDGE_MAX_OUTPUT_CHARS, 1_000, DEFAULT_MAX_BATCH_OUTPUT_CHARS);
 }
 
 function readPolicy(path: string) {
@@ -89,6 +96,7 @@ export function loadConfig(
     timeoutMs: boundedInt(env.INTENT_BRIDGE_TIMEOUT_MS, MIN_TIMEOUT_MS, DEFAULT_TIMEOUT_MS),
     maxNoteBytes: DEFAULT_MAX_NOTE_BYTES,
     maxOutputChars: boundedInt(env.INTENT_BRIDGE_MAX_OUTPUT_CHARS, 1_000, DEFAULT_MAX_OUTPUT_CHARS),
+    maxBatchOutputChars: batchOutputLimit(env),
     maxReportChars: DEFAULT_MAX_REPORT_CHARS,
     maxMessageChars: DEFAULT_MAX_MESSAGE_CHARS,
     maxListPages: DEFAULT_MAX_LIST_PAGES,

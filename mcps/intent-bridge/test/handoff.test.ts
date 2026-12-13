@@ -7,6 +7,7 @@ import {
   mergeAcceptanceCriteria,
   parseHandoffContent,
   parseApprovedNotes,
+  planReads,
   peelClaimReport,
   resolveOwnerAgent,
   resolveWorkspaceFolder,
@@ -14,6 +15,27 @@ import {
   validateAgentId,
   validateNoteId,
 } from "../src/handoff.js";
+
+test("plan-reads counts compact JSON in UTF-16 and splits at one escaped unit over budget", () => {
+  const notes = [{ noteId: "a", content: "😀\n" }, { noteId: "b", content: '"\\\u0001' }];
+  const size = (rows: typeof notes) => JSON.stringify({ notes: rows.map(n => ({ ...n, truncated: false })) }).length;
+  const exact = size(notes);
+  assert.deepEqual(planReads({ notes }, exact), [{ noteIds: ["a", "b"], rawChars: 6, outputChars: exact }]);
+  assert.deepEqual(planReads({ notes }, exact - 1), [
+    { noteIds: ["a"], rawChars: 3, outputChars: size(notes.slice(0, 1)) },
+    { noteIds: ["b"], rawChars: 3, outputChars: size(notes.slice(1)) },
+  ]);
+});
+
+test("plan-reads respects raw and selection limits and rejects incomplete or unshippable notes", () => {
+  const notes = Array.from({ length: 65 }, (_, i) => ({ noteId: "id-" + i, content: "x" }));
+  assert.deepEqual(planReads({ notes }, 48000).map(b => b.noteIds.length), [64, 1]);
+  assert.deepEqual(planReads({ notes: notes.slice(0, 3), totalMaxChars: 2 }, 48000).map(b => b.noteIds.length), [2, 1]);
+  assert.throws(() => planReads({ notes: [{ noteId: "a", content: "x".repeat(12001) }] }, 48000));
+  assert.throws(() => planReads({ notes: notes.slice(0, 1) }, 12));
+  assert.throws(() => planReads({ notes: [notes[0], notes[0]] }, 48000));
+  assert.throws(() => planReads({ notes: [{ ...notes[0], contentTruncated: true }] }, 48000));
+});
 
 test("note grants are exact, disjoint, and only taken from the closed leading header", () => {
   const parsed = parseApprovedNotes("---\r\nowner_agent_id: owner\r\napproved_read_notes: spec, Facts\r\n" +

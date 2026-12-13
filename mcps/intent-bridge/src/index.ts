@@ -1,14 +1,25 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
 import { readFileSync } from "node:fs";
-import { verifyDelivery } from "./handoff.js";
+import { json } from "node:stream/consumers";
+import { planReads, verifyDelivery } from "./handoff.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { assertConfigCurrent, loadConfig } from "./config.js";
+import { assertConfigCurrent, batchOutputLimit, loadConfig } from "./config.js";
 import { IntentdCliClient } from "./rpc.js";
 import { createBridgeServer } from "./server.js";
 import { HandoffBridgeService } from "./service.js";
 
 async function main(): Promise<void> {
+  if (process.argv[2] === "plan-reads") {
+    try {
+      const batches = planReads(await json(process.stdin), batchOutputLimit(process.env));
+      process.stdout.write(JSON.stringify({ batches }) + "\n");
+    } catch {
+      process.stderr.write("Cannot plan complete reads. Check IDs, frozen content and limits; split oversized notes before Send.\n");
+      process.exitCode = 2;
+    }
+    return;
+  }
   if (process.argv[2] === "verify-delivery") {
     try {
       const result = verifyDelivery(JSON.parse(readFileSync(0, "utf8")));

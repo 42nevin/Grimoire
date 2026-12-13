@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFile, spawn } from "node:child_process";
+import { execFile, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { chmod, copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -15,6 +15,18 @@ const entry = resolve("dist/index.js");
 const exec = promisify(execFile);
 const noteId = "race";
 const workspaceId = "demo";
+
+test("plan-reads consumes a large pipe through EOF without policy, lease or body output", () => {
+  const notes = Array.from({ length: 8 }, (_, i) => ({ noteId: String(i), content: "😀\n".repeat(4000) }));
+  const result = spawnSync(process.execPath, [entry, "plan-reads"], {
+    input: JSON.stringify({ notes }), encoding: "utf8", env: { HOME: "/nonexistent" },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), { batches: [{
+    noteIds: notes.map(n => n.noteId), rawChars: 96000,
+    outputChars: JSON.stringify({ notes: notes.map(n => ({ ...n, truncated: false })) }).length,
+  }] });
+});
 
 async function fixture(t) {
   const dir = await mkdtemp(join(tmpdir(), "stdio-race-"));

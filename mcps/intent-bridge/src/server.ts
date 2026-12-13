@@ -229,13 +229,13 @@ export function createBridgeServer(
   server.registerTool(
     "read_notes",
     {
-      description: "Read approved notes together under one active winning claim. Omit noteIds to read the live approved list in order.",
+      description: "Read approved notes under one active claim. Omit noteIds for the live list or pass ordered batches sequentially, never in parallel. Check every truncated flag.",
       inputSchema: noteBatchSchema,
       annotations: { ...localMutation, readOnlyHint: true, idempotentHint: true },
     },
     async (input) => {
       try {
-        return jsonResult(await service.readNotes(input, assertPolicyCurrent), maxOutputChars);
+        return jsonResult(await service.readNotes(input, assertPolicyCurrent), service.config.maxBatchOutputChars);
       } catch (err) {
         return safeNoteError(err);
       }

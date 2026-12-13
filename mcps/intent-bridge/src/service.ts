@@ -435,7 +435,7 @@ export class HandoffBridgeService {
     checkScopedPolicy(assertPolicyCurrent);
     try {
       return await this.withNote(input.handoffId, ({ workspace }, _file, lease) =>
-        this.readNotesLocked(workspace, lease, input, assertPolicyCurrent, this.config.maxOutputChars));
+        this.readNotesLocked(workspace, lease, input, assertPolicyCurrent, this.config.maxBatchOutputChars));
     } catch (err) {
       if (err instanceof ScopedNoteError) throw err;
       throw new ScopedNoteError(err instanceof LockBusy || err instanceof HandoffLookupError ? "DENIED" : "RPC_ERROR");

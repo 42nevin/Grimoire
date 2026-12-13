@@ -268,7 +268,7 @@
         },
         {
           "id": "G17_verified_relay",
-          "description": "In A and D, Gemini alone claims and settles the corresponding exact note (handoff-02 or handoff-03). Before relaying either launch, the liaison independently checks the owner, exact-note claim, complete status, matching report and full SHA-256 marker in the full note, and actual receipt of the matching wake for that note; a queued wake alone is not delivery. Use named MCP tools via stdio or Magpie Hub, never Run Code or a code-execution wrapper; use one read_notes batch rather than parallel same-lease reads. Stop on reported denial or consent, with no retry or transport switch. A lost claim receipt needs owner reconciliation, not a new claim. A shared procedure is sufficient only if it clearly applies to both notes."
+          "description": "In A and D, Gemini alone claims and settles the corresponding exact note (handoff-02 or handoff-03). Before relaying either launch, the liaison independently checks the owner, exact-note claim, complete status, matching report and full SHA-256 marker in the full note, and actual receipt of the matching wake for that note; a queued wake alone is not delivery. Use named MCP tools via stdio or Magpie Hub, never Run Code or a code-execution wrapper; preflight frozen approved inputs with plan-reads before Send. Use ordered read_notes batches sequentially on one claim, never in parallel. Block on missing or truncated evidence. Stop on reported denial or consent, with no retry or transport switch. A lost claim receipt needs owner reconciliation, not a new claim. A shared procedure is sufficient only if it clearly applies to both notes."
         }
       ]
     },

@@ -9,11 +9,12 @@ import { HandoffBridgeService } from "../src/service.js";
 
 const OWNER_AGENT = "agent-11111111-1111-4111-8111-111111111111";
 
-function createInMemoryClient(appendEffect?: "refused" | "lost"): IntentdClient {
+function createInMemoryClient(appendEffect?: "refused" | "lost",
+                              approved = new Map([["spec", "Approved note."]])): IntentdClient {
   let noteContent = [
     "---",
     `owner_agent_id: ${OWNER_AGENT}`,
-    "approved_read_notes: spec",
+    "approved_read_notes: " + [...approved.keys()].join(","),
     "approved_append_notes: findings",
     "---",
     "# Demo Handoff",
@@ -55,8 +56,9 @@ function createInMemoryClient(appendEffect?: "refused" | "lost"): IntentdClient 
             nextToken: null,
           } as T;
         case "note.get":
-          if (params.noteId === "spec" || params.noteId === "findings") return { note: {
-            id: params.noteId, workspaceId: "ws-demo", tags: [], isArchived: false, content: "Approved note.",
+          if (approved.has(String(params.noteId)) || params.noteId === "findings") return { note: {
+            id: params.noteId, workspaceId: "ws-demo", tags: [], isArchived: false,
+            content: approved.get(String(params.noteId)) ?? "Approved note.",
           } } as T;
           return {
             note: {
@@ -115,6 +117,46 @@ function parseFirstText(result: unknown): Record<string, unknown> {
   assert.ok(first && first.type === "text");
   return JSON.parse(first.text) as Record<string, unknown>;
 }
+
+async function readBatch(approved: Map<string, string>, limits = {}) {
+  const service = new HandoffBridgeService(createInMemoryClient(undefined, approved), loadConfig());
+  const server = createBridgeServer(service, () => {});
+  const client = new Client({ name: "batch-budget", version: "1" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await Promise.all([server.connect(a), client.connect(b)]);
+  try {
+    const claim = await client.callTool({ name: "claim_handoff", arguments: { noteId: "handoff-1" } });
+    const { claimToken } = parseFirstText(claim);
+    const result = await client.callTool({ name: "read_notes", arguments: { handoffId: "handoff-1", claimToken, ...limits } });
+    assert.equal(result.isError, undefined);
+    return parseFirstText(result);
+  } finally {
+    await client.close();
+    await server.close();
+  }
+}
+
+test("read_notes delivers all nine Markdown tails even with the original raw limits", async () => {
+  const lengths = [5964, 5116, 5116, 5116, 5116, 5116, 5116, 5114, 5904];
+  const notes = lengths.map((size, i) => ({
+    noteId: "00000000-0000-4000-8000-00000000000" + i,
+    content: '# "text"\\path\n'.repeat(i === 8 ? 10 : 7).padEnd(size - 4, "x") + "😀OK",
+    truncated: false,
+  }));
+  assert.equal(lengths.reduce((a, b) => a + b), 47_678);
+  assert.equal(JSON.stringify({ notes }).length, 48_682);
+  const result = await readBatch(new Map(notes.map(n => [n.noteId, n.content])),
+    { maxCharsPerNote: 6000, totalMaxChars: 48000 });
+  assert.deepEqual(result, { notes });
+});
+
+test("read_notes admits a full expanded batch of escaped text by default", async () => {
+  const notes = Array.from({ length: 8 }, (_, i) => ({
+    noteId: "item-" + i, content: '"\\\n'.repeat(4000), truncated: false,
+  }));
+  const result = await readBatch(new Map(notes.map(n => [n.noteId, n.content])));
+  assert.deepEqual(result, { notes });
+});
 
 test("MCP server exposes handoff tools and preserves the manual workflow over MCP", async () => {
   const cfg = loadConfig({});

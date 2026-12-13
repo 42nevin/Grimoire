@@ -149,6 +149,7 @@ def verified_trigger(data, status):
     return (f"{discovery}On {status['server']} use {method}: {prefix}read_handoff, {prefix}claim_handoff, "
             f"{prefix}read_notes, {prefix}settle_handoff. Read, verify owner and folder, "
             f"claim once and follow handoff {note} in {worktree}. "
+            "Read planned noteIds batches sequentially on that claim; block on truncation. "
             "Stop on missing tools, denial or failed claim. No run_code, CLI, shell or repo writes.")
 
 

@@ -1,8 +1,8 @@
 ---
 name: "Developer"
 description: "Implements directly and delegates authorized multi-part development."
-codingAgent: "antigravity"
-model: "gemini-pro-orchestrator-neon"
+codingAgent: "codex"
+model: "gpt-6.3-astra"
 reasoningEffort: "high"
 roleReminder: "Follow AGENTS.md, scoped RED-to-GREEN and verified dispatch. If PM-delegated, no branch/workspace rename or Spec overwrite; coordinate commits and report via parent. Load triggered skills or hold. Open PRs only when asked."
 icon: "verifier"

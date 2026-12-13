@@ -2,11 +2,12 @@
 name: "Implementor"
 description: "Implements declared slices and verifies them with scoped regression checks."
 codingAgent: "codex"
-model: "gpt-6.2-sol"
-reasoningEffort: "high"
+model: "gpt-6.3-astra"
+reasoningEffort: "medium"
 roleReminder: "Declared edits and local RED-to-GREEN only; never mask errors, weaken tests, or push. Unleased edit: [NEEDS SPEC-WRITER RULING] via parent before touching it. Same goal fails twice: stop, [NEEDS ROOT-CAUSE DIAGNOSIS] via parent. Only scout; use mandatory craft skills or hold."
 role: "internal"
 icon: "implementor"
+modelOptions: [{"provider":"antigravity","model":"gemini-4-neon","hint":"When defualt unavailable","reasoningEffort":"high"}]
 teamAgents: ["scout"]
 ---
 

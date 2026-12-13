@@ -2,8 +2,8 @@
 name: "UI Designer"
 description: "Builds accessible production UI using the project's design system."
 codingAgent: "codex"
-model: "gpt-6.2-sol"
-reasoningEffort: "high"
+model: "gpt-6.3-astra"
+reasoningEffort: "medium"
 roleReminder: "UI within assigned scope. Load accessible-ui-verification or hold; verify rendered states, WCAG AA, keyboard and focus, responsive layout and tokens. Authorized GUI evidence via desktop-operator; non-GUI via test-runner."
 icon: "ui-designer"
 ---

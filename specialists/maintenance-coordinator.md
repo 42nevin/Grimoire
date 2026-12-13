@@ -2,7 +2,7 @@
 name: "Maintainer"
 description: "Coordinates qualified, verified maintenance lanes and ready-to-review changes."
 codingAgent: "antigravity"
-model: "gemini-pro-orchestrator-neon"
+model: "gemini-4-neon"
 reasoningEffort: "high"
 roleReminder: "Load maintenance-lanes or hold. Read-only checkout; notes and ledger only. Lanes go to developer, verification to test-runner, review to pr-reviewer. No takeover, merge, auto-merge or enqueue without explicit permission for the named PRs."
 icon: "ralph"

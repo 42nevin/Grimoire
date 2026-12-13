@@ -260,20 +260,23 @@ function stripHeredocBodies(cmd: string): string {
   return kept.join("\n");
 }
 
-const VERIFIER_POLL_LOOP_RE = /(?:^|[;&|\n])\s*(?:while|until)\b[\s\S]{0,400}?\bsleep\s+\d+/m;
+const VERIFIER_POLL_LOOP_RE = /(?:^|[;&|\n])\s*(?:while|until|for)\b[\s\S]{0,400}?\bsleep\s+\d+/m;
 const VERIFIER_LONG_SLEEP_RE = /(?:^|[;&|\n])\s*sleep\s+(?:(?:[2-9]\d|\d{3,})s?|[1-9]\d*[mhd])\b/m;
 
 const SCOUT_GATE_PATTERNS: Array<{ re: RegExp; label: string }> = [
   { re: /(?:^|[;&|\n])\s*cargo\s+(?:test|clippy|check|build|nextest|bench|run)\b/m, label: "cargo gate/build" },
   { re: /(?:^|[;&|\n])\s*(?:pytest|uv\s+run\s+pytest)\b/m, label: "pytest" },
-  { re: /(?:^|[;&|\n])\s*python3?\s+-m\s+unittest\b/m, label: "python unittest" },
-  { re: /(?:^|[;&|\n])\s*(?:npm|pnpm|yarn|bun)\s+(?:test|run\s+(?:test|build|lint|typecheck|check))\b/m, label: "JS/TS test/build gate" },
+  { re: /(?:^|[;&|\n])\s*python3?\s+-m\s+(?:pytest|unittest)\b/m, label: "python tests" },
+  { re: /(?:^|[;&|\n])\s*(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:test|build|lint|typecheck|check)\b/m, label: "JS/TS test/build gate" },
+  { re: /(?:^|[;&|\n])\s*(?:make|ninja|cmake\s+--build|go\s+(?:test|build)|swift\s+(?:test|build)|node\s+--test|(?:npx\s+)?(?:jest|vitest))\b/m, label: "build/test gate" },
   {
     re: /(?:^|[;&|\n])\s*(?:bash\s+|sh\s+|python3?\s+)?(?:\S*\/)?scripts\/(?:test|verify|check|qualify|build|lint|run[_-][\w-]*tests?|record[_-]run)(?:[_-][\w-]+)?\.(?:sh|py)\b/m,
     label: "verification gate script",
   },
+];
+const MUTATIONS = [
   {
-    re: /(?:^|[;&|\n])\s*git\s+(?:-C\s+\S+\s+)?(?:commit|checkout|switch|reset|rebase|merge(?!-tree)|cherry-pick|push|add|rm|mv|stash\s+(?:push|pop|apply|drop)|clean)\b/m,
+    re: /(?:^|[;&|\n])\s*git\s+(?:-C\s+\S+\s+)?(?:commit|checkout|switch|reset|restore|rebase|merge(?!-tree)|cherry-pick|push|pull|apply|revert|add|rm|mv|stash(?!\s+(?:list|show)\b)|clean)\b/m,
     label: "mutating git command",
   },
   {
@@ -281,6 +284,79 @@ const SCOUT_GATE_PATTERNS: Array<{ re: RegExp; label: string }> = [
     label: "mutating ast-grep rewrite",
   },
 ];
+
+type ActiveRole = Exclude<GuardedRole, null>;
+const RUN_IN_BASH = "Run build/test gates via bash so headless-run wraps long suites; do not poll with sleep.";
+
+function writeViolation(role: ActiveRole, target: string, cwd: string) {
+  const path = target.trim().replace(/^(['"])(.*)\1$/, "$2")
+    .replace(/^\$(?:TMPDIR|\{TMPDIR\})(?=\/)/, os.tmpdir());
+  if (path === "/dev/null") return null;
+  if (/[$\x60]/.test(path)) return "[role-guard] Use literal records/ or scratch write targets.";
+  return checkFileWriteForRole(role, "write", path, cwd);
+}
+
+function shellWrites(role: ActiveRole, code: string, cwd: string) {
+  // Skip quoted search strings containing >, not quoted redirection targets.
+  for (const m of code.matchAll(/"[^"]*"|'[^']*'|>>?(?![>&])\s*("[^"]*"|'[^']*'|[^\s;&|]+)/g)) {
+    if (!m[1]) continue;
+    const violation = writeViolation(role, m[1], cwd);
+    if (violation) return violation;
+  }
+  for (const m of code.matchAll(/(?:^|[;&|\n])\s*(tee|touch|rm|mv|cp|mkdir|truncate|unlink|sed|perl)\s+([^;&|\n]+)/g)) {
+    const [, cmd, args] = m;
+    const inPlace = cmd === "sed" || cmd === "perl";
+    if (inPlace && !/(?:^|\s)-(?:[a-zA-Z]*i|-in-place)/.test(args)) continue;
+    const paths = (args.match(/"[^"]*"|'[^']*'|[^\s]+/g) ?? []).filter(x => !x.startsWith("-"));
+    for (const target of cmd === "cp" || inPlace ? paths.slice(-1) : paths) {
+      const violation = writeViolation(role, target, cwd);
+      if (violation) return violation;
+    }
+  }
+}
+
+function scriptWrites(role: ActiveRole, code: string, cwd: string) {
+  // Require a literal destination for recognized write calls; computed paths
+  // cannot establish that a write stays under the allowed roots.
+  const writes = /\b(open(?:Sync)?|(?:writeFile|appendFile|unlink|rm|mkdir|truncate)(?:Sync)?|createWriteStream|writeTextFile|remove|rmdir|File\.write)\s*\(\s*([^,\n)]+)(?:,\s*([^,\n)]+))?/g;
+  for (const [, method, arg, mode] of code.matchAll(writes)) {
+    if (method.startsWith("open") && (!mode || !/['"][rwaxbt+]*[wax+][rwaxbt+]*['"]/.test(mode))) continue;
+    const literal = /^(['"])(.*)\1$/.exec(arg.trim());
+    const violation = writeViolation(role, literal?.[2] ?? "", cwd);
+    if (violation) return violation;
+  }
+  for (const m of code.matchAll(/(?:\bPath\(\s*(['"])([^'"\n]*)\1\s*\))?\.(?:write_text|write_bytes|touch|unlink|open(?=\(\s*['"][rwaxbt+]*[wax+]))\s*\(/g)) {
+    const violation = writeViolation(role, m[2] ?? "", cwd);
+    if (violation) return violation;
+  }
+  if (/\b(?:rename(?:Sync)?|replaceFile|move|copyFile(?:Sync)?|copyfile)\s*\(/.test(code)) {
+    return "[role-guard] Use direct writes to designated records/ or scratch instead of moving files.";
+  }
+}
+
+function checkContextCode(role: ActiveRole, code: string, shell: boolean, cwd: string) {
+  if (role === "verifier" && /\b(?:sleep|setInterval|setTimeout|delay)\s*\(/.test(code)) return RUN_IN_BASH;
+  const writes = scriptWrites(role, code, cwd);
+  if (writes) return writes;
+  // Project common subprocess argv forms onto the same command checks as
+  // shell, including execSync("…"), run(["…", "…"]) and spawn("…", ["…"]).
+  const commands = shell ? [stripHeredocBodies(code)] : [];
+  for (const m of code.matchAll(/\b(?:exec(?:File)?(?:Sync)?|spawn(?:Sync)?|system|popen|Popen|run|call|check_call|check_output|Command)\s*\(\s*\[?\s*((?:"[^"\n]*"|'[^'\n]*'|\x60[^\x60\n]*\x60)(?:\s*,\s*\[?\s*(?:"[^"\n]*"|'[^'\n]*'))*)/g)) {
+    commands.push(m[1].replace(/['"]\s*,\s*\[?\s*['"]/g, " ").slice(1, -1));
+  }
+  if (/\b(?:pytest\.main|unittest\.main)\s*\(/.test(code)) commands.push("pytest");
+  for (const command of commands) {
+    const top = command
+      .replace(/(^|[;&|\n])\s*(?:(?:headless-run|env|[A-Za-z_]\w*=\S+)\s+)+/g, "$1")
+      .replace(/(^|[;&|\n])\s*(?:bash|sh|zsh|dash|ksh|fish)\s+-\w*c\s+(['"])(.*?)\2/g, "$1$3");
+    const violation = checkBashCommandForRole(role, top) || shellWrites(role, top, cwd);
+    if (violation) return violation;
+    if (role === "verifier") {
+      if (MUTATIONS.some(({ re }) => re.test(top))) return "[role-guard] Mutating commands are forbidden.";
+      if (SCOUT_GATE_PATTERNS.some(({ re }) => re.test(top))) return RUN_IN_BASH;
+    }
+  }
+}
 
 export function checkBashCommandForRole(role: Exclude<GuardedRole, null>, command: string): string | null {
   const top = stripHeredocBodies(command);
@@ -293,7 +369,7 @@ export function checkBashCommandForRole(role: Exclude<GuardedRole, null>, comman
   }
 
   // Scout: block build/test gate execution and mutating git commands.
-  for (const { re, label } of SCOUT_GATE_PATTERNS) {
+  for (const { re, label } of [...SCOUT_GATE_PATTERNS, ...MUTATIONS]) {
     if (re.test(top)) {
       return `[role-guard:scout] [ROUTE GATE EXECUTION TO VERIFIER] Scout is a 100% read-only static mapper; blocked ${label}. Return static file:line evidence without running gates or mutating git state.`;
     }
@@ -384,6 +460,19 @@ export default function roleGuard(pi: ExtensionAPI) {
       const violation = checkFileWriteForRole(role, toolName, targetPath, ctx.cwd ?? process.cwd());
       if (violation) {
         return { block: true, reason: violation };
+      }
+      return;
+    }
+
+    if (toolName === "ctx_execute" || toolName === "ctx_batch") {
+      const commands = toolName === "ctx_batch" ? input.commands : [input.code];
+      const shell = toolName === "ctx_batch" || /^(?:shell|bash|sh|zsh|dash|ksh|fish|powershell|pwsh)$/i.test(String(input.language));
+      if (!Array.isArray(commands)) return { block: true, reason: "Expected shell commands." };
+      for (const command of commands) {
+        const code = typeof command === "string" ? command : command?.command;
+        if (typeof code !== "string") return { block: true, reason: "Expected a command string." };
+        const violation = checkContextCode(role, code, shell, ctx.cwd);
+        if (violation) return { block: true, reason: violation };
       }
       return;
     }

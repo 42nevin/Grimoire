@@ -102,6 +102,7 @@ async function mockPiSession(install, marker, fixture = {}) {
     for (const handler of events.get(name) ?? []) {
       const result = await handler(event, ctx);
       if (result !== undefined) results.push(result);
+      if (name === "tool_result" && result) Object.assign(event, result);
     }
     return results;
   };
@@ -438,7 +439,7 @@ async function probeMeter(install) {
   await r.start("Human", first);
   await r.start("Human", second);
   assert.equal(JSON.stringify(first), JSON.stringify(second));
-  assert.deepEqual(Object.keys(first), ["other", "pm_rotation"]);
+  assert.deepEqual(Object.keys(first), ["other", "context_mode", "pm_rotation"]);
   assert.doesNotMatch(first.pm_rotation, /\b(?:750|1000|210)\b/);
 
   const cache = await rotation(install);
@@ -885,6 +886,190 @@ async function probeReasoningDedupe(install) {
   assert.deepEqual(await send({ reasoning_content: summary }), { reasoning_content: summary }, "new assistant message");
 }
 
+async function probePmContext(install) {
+  const denied = ["ctx_execute", "ctx_batch", "ctx_index", "ctx_purge", "ctx_upgrade", "ctx_doctor"];
+  const allowed = ["ctx_search", "ctx_resume"];
+  const r = await rotation(install, PM_MARKER, { activeTools: [...denied, ...allowed] });
+  assert.deepEqual(r.activeTools, allowed);
+  const input = { queries: ["receipt"], source: "s42" };
+  assert.equal(await r.call("ctx_search", input), undefined);
+  assert.equal(input.scope, "session");
+  assert.equal(await r.call("ctx_search", { ...input }), undefined);
+  assert.equal(await r.call("ctx_resume", {}), undefined);
+  for (const scope of ["worktree", "project", "", null]) {
+    assert.ok((await r.call("ctx_search", { ...input, scope }))?.block, String(scope));
+  }
+  for (const name of denied) assert.ok((await r.call(name, {}))?.block, name);
+  const sections = { context_mode: "use ctx_execute" };
+  await r.start("Continue", sections);
+  assert.match(sections.context_mode, /ctx_search.*scope:"session".*ctx_resume/);
+  assert.match(sections.context_mode, /Promise\.all/);
+  assert.doesNotMatch(sections.context_mode, /ctx_execute/);
+  await r.begin("return await Promise.all([ws.script.list(),ws.script.status('x')]);");
+}
+
+async function probeRoleContext(install) {
+  const scout = await mockPiSession(install, "<!-- intent-guard:scout-readonly -->");
+  const runner = await mockPiSession(install, "<!-- intent-guard:test-runner-readonly -->");
+  const legacy = await mockPiSession(install, "<!-- intent-guard:verifier-readonly -->");
+  const exec = (p, language, code) => p.call("ctx_execute", { language, code });
+  for (const [p, language, code] of [
+    [scout, "shell", "cargo test"], [scout, "zsh", "git add src/x"], [scout, "sh", "echo bad > src/x"],
+    [scout, "python", 'subprocess.run(["npm", "test"])'], [scout, "javascript", 'execSync("git commit -am x")'],
+    [scout, "typescript", 'spawnSync("cargo", ["build"])'], [scout, "bash", "sed -i s/x/y/ src/file"],
+    [runner, "bash", "while true; do sleep 1; done"], [runner, "python", 'open("src/x","w").write("x")'],
+    [runner, "python", 'Path("src/x").write_text("x")'], [runner, "python", "while True: time.sleep(1)"],
+    [legacy, "typescript", 'await fs.promises.writeFile("src/x", data)'],
+    [runner, "javascript", "while (true) await new Promise(r => setTimeout(r, 500))"],
+    [runner, "shell", "echo x | tee src/x"], [runner, "python", 'os.system("git reset --hard")'],
+    [runner, "python", 'Path("src/x").open("w")'], [scout, "ruby", 'File.write("src/x", text)'],
+    [runner, "shell", "for i in 1 2; do sleep 1; done"], [scout, "shell", "bash -lc 'cargo test'"],
+    [scout, "shell", "git -C . restore src/x"], [scout, "shell", "echo x > records/../src/x"],
+    [scout, "typescript", 'await fs.writeFile(path, data)'], [runner, "javascript", 'fs.writeFileSync("src/x", "x")'],
+    [scout, "python", 'subprocess.run(["git", "add", "src/x"])'],
+  ]) assert.ok((await exec(p, language, code))?.block, code);
+  for (const [p, command] of [[scout, "npm run build"], [runner, "sleep 60"], [legacy, "rm src/a"]]) {
+    assert.ok((await p.call("ctx_batch", { commands: ["git status", command] }))?.block, command);
+  }
+  assert.match((await exec(runner, "shell", "cargo test"))?.reason ?? "", /bash.*headless-run/);
+  assert.equal(await runner.call("bash", { command: "cargo test" }), undefined);
+  assert.equal(await scout.call("ctx_batch", { commands: ["git status", "cat src/x"] }), undefined);
+  assert.equal(await exec(scout, "python", 'print(open("src/x").read())'), undefined);
+  assert.equal(await exec(runner, "python", 'Path("records/test.log").write_text("ok")'), undefined);
+  assert.equal(await exec(runner, "shell", 'echo ok > "$TMPDIR/test.log"'), undefined);
+  assert.equal(await exec(runner, "javascript", 'console.log(fs.readFileSync("src/x"))'), undefined);
+  assert.equal(await exec(scout, "shell", 'rg "=>|>" src'), undefined);
+  assert.equal(await exec(scout, "python", 'subprocess.run(["git", "status"])'), undefined);
+  assert.equal(await exec(scout, "javascript", 'fs.writeFileSync("records/out.txt", text)'), undefined);
+}
+
+// Mirror Pi's ordered tool_result pipeline: later handlers see earlier patches.
+const footer = (n) => 'Cut, ' + n + ' B. Call ctx_search({queries:["result"], source:"s4z"}) ([""] in order)';
+const parts = (text) => [{ type: "text", text }];
+function cut(pi) {
+  pi.on("tool_result", (event) => {
+    const bytes = Buffer.byteLength(event.content[0].text);
+    if (bytes > 4096) return { content: parts("digest\n" + footer(bytes)) };
+  });
+}
+const puck = { id: "group/puck", provider: "magpie" };
+const tool = (toolCallId, text, toolName = "workspace_api") =>
+  ({ role: "toolResult", toolCallId, toolName, content: parts(text), isError: false });
+const turn = (id, args = {}, name = "workspace_api") =>
+  ({ role: "assistant", content: [{ type: "toolCall", id, name, arguments: args }] });
+const context = async (p, messages) => (await p.emit("context", { messages }))[0]?.messages ?? messages;
+async function probeShape(install) {
+  const fixture = { model: puck };
+  const p = await mockPiSession(install, "", fixture);
+  for (const size of [4096, 4097]) {
+    const boundary = tool("size" + size, "x".repeat(size), "read");
+    await p.emit("tool_result", boundary);
+    assert.equal(boundary.content[0].text.length, size);
+  }
+  const raw = "界".repeat(8192);
+  const e = tool("a", raw);
+  await p.emit("tool_result", e);
+  assert.deepEqual(e.content, parts(raw), "24 KiB inclusive");
+  const messages = [turn("a"), e, turn("b"), tool("b", "ok")];
+  assert.deepEqual(await context(p, messages), messages);
+  const old = [...messages, turn("c"), tool("c", "ok")];
+  const folded = (await context(p, old))[1].content[0].text;
+  assert.ok(folded.length < 512 && folded.endsWith(footer(24576)));
+  assert.deepEqual(e.content, parts(raw), "history remains intact");
+  const wake = [...messages, { role: "user", content: "again" }];
+  assert.equal((await context(p, wake))[1].content[0].text, folded);
+  const big = tool("d", "head" + raw + "tail");
+  await p.emit("tool_result", big);
+  const preview = big.content[0].text;
+  assert.ok(Buffer.byteLength(preview) > 3500 && Buffer.byteLength(preview) <= 4096);
+  assert.ok(preview.includes("head") && preview.includes("tail") && !preview.includes("�"));
+  assert.ok(preview.endsWith(footer(24584)));
+  for (const id of ["group/hob", "other/group/puck", undefined]) {
+    fixture.model = { id };
+    assert.deepEqual(await p.emit("context", { messages: old }), []);
+    const cached = tool("a", raw);
+    await p.emit("tool_result", cached);
+    assert.deepEqual(cached.content, parts("digest\n" + footer(24576)));
+    const sections = {};
+    await p.emit("before_agent_start", { systemPromptOptions: { sections } });
+    assert.deepEqual(sections, {});
+  }
+}
+
+async function probeSnapshots(install) {
+  const p = await mockPiSession(install, "", { model: { id: "group/gwion" } });
+  const note = { code: 'return await ws.note.read("spec");' };
+  for (const [name, args] of [["read", { path: "src/x" }], ["workspace_api", note],
+    ...["list", "snapshot", "listSpecialists"].map(method => ["workspace_api", { code: "return await ws.agent." + method + "();" }])]) {
+    const pair = [turn("a", args, name), tool("a", "first", name), turn("b", args, name), tool("b", "last", name)];
+    const shaped = await context(p, pair);
+    assert.match(shaped[1].content[0].text, /superseded by later call/);
+    assert.deepEqual(shaped[3], pair[3]);
+    assert.equal(pair[1].content[0].text, "first");
+  }
+  const other = { code: 'return await ws.note.read("other");' };
+  const mixed = { code: 'await ws.note.add("spec","note"); return await ws.note.read("spec");' };
+  const keep = [turn("a", note), tool("a", "first"), turn("b", other), tool("b", "other"),
+    turn("c", mixed), tool("c", "mixed"), turn("d", note), { ...tool("d", "failed"), isError: true }];
+  assert.deepEqual(await context(p, keep), keep);
+  const ranges = [turn("a", { path: "src/x", offset: 1 }, "read"), tool("a", "first", "read"),
+    turn("b", { path: "src/x", offset: 20 }, "read"), tool("b", "last", "read")];
+  assert.deepEqual(await context(p, ranges), ranges);
+  const reused = [turn("a", note), tool("a", "first"), turn("a", other), tool("a", "other")];
+  assert.deepEqual(await context(p, reused), reused, "call IDs may repeat across turns");
+  const sections = {};
+  await p.emit("before_agent_start", { systemPromptOptions: { sections }, systemPrompt: "" });
+  assert.match(Object.values(sections).join(" "), /ctx_execute.*ctx_batch[\s\S]*Promise\.all[\s\S]*ctx_search/);
+}
+
+async function probeCutReceipts(install) {
+  const pad = " ".repeat(30000);
+  const r = await rotation(install, PM_MARKER, { model: puck });
+  await r.run(create, JSON.stringify({ ok: true, id: NEXT, pad }));
+  assert.equal(r.state()?.successorId, NEXT);
+  await r.run(retire, trace(childCause([A])) + pad, true);
+  assert.equal(r.state()?.retireBusyStreak, 1);
+  const l = await rotation(install, PM_MARKER, { model: { id: "group/hob" } });
+  await l.rows(top, [selfRow, { ...nextRow, name: "Standby" + pad }]);
+  assert.equal(l.state()?.successorId, NEXT);
+  const sections = {};
+  await r.start(PM_MARKER, sections);
+  assert.doesNotMatch(Object.values(sections).join(" "), /ctx_execute/);
+}
+
+async function probeCaptureIsolation(pre, post) {
+  const fixture = { model: puck };
+  const first = await mockPiSession(pre, "", fixture);
+  const last = await mockPiSession(post, "", fixture);
+  const a = tool("shared", "a".repeat(5000));
+  const b = tool("shared", "b".repeat(5000));
+  await first.emit("tool_result", a);
+  await first.emit("tool_result", b);
+  a.content = parts(footer(5000));
+  b.content = parts("unrelated replacement");
+  await last.emit("tool_result", a);
+  await last.emit("tool_result", b);
+  assert.deepEqual(a.content, parts("a".repeat(5000)));
+  assert.deepEqual(b.content, parts("unrelated replacement"));
+  const missing = tool("shared", footer(5000));
+  assert.deepEqual(await last.emit("tool_result", missing), [], "no capture for this event");
+}
+
+const byName = Object.fromEntries(extensions.map(({ file, install }) => [file, install]));
+const pmGuard = byName["pm-no-file-guard.ts"];
+const roleGuard = byName["role-guard.ts"];
+// Isolated single-extension audit fixtures do not include the full workflow.
+if (pmGuard && roleGuard) {
+  const pre = byName["puck-pre-capture.ts"];
+  const post = byName["puck-context-shaper.ts"];
+  const pipeline = (pi) => { pre(pi); cut(pi); pmGuard(pi); post(pi); };
+  await probeRoleContext(roleGuard);
+  await probeCaptureIsolation(pre, post);
+  await probeShape(pipeline);
+  await probeSnapshots(pipeline);
+  await probeCutReceipts(pipeline);
+}
+
 const handled = new Set();
 const edit = { path: "src/role-guard-probe.ts" };
 for (const { file, install } of extensions) {
@@ -899,6 +1084,7 @@ for (const { file, install } of extensions) {
     await probePm(file, install);
     await probePmMcp(install);
     await probePmSkills(install);
+    await probePmContext(install);
     await probeRotation(install);
   }
   if (file === "plain-language-rewrite.ts") await probePlainLanguage(install);

@@ -5,6 +5,8 @@ the matching specialist headings for older, resumed sessions.
 
 | Extension | Sentinel | Behavior |
 | --- | --- | --- |
+| `puck-pre-capture.ts` | None | Captures large text before context-mode replaces it. Load first as described below. |
+| `puck-context-shaper.ts` | None | Restores or previews indexed results and folds stale snapshots for Puck and Gwion. Requires the capture and PM guard modules alongside it. |
 | `pm-no-file-guard.ts` | `<!-- intent-guard:pm-no-file-access -->` | Guards a fixed set of PM activities: selected native file/shell/code/GUI tools, explicitly denylisted MCP targets, forbidden direct workspace calls, out-of-team dispatch, and rotation interlocks. |
 | `role-guard.ts` | `<!-- intent-guard:test-runner-readonly -->`, `<!-- intent-guard:verifier-readonly -->` (legacy) | Limits direct edits to designated records/scratch, blocks shell polling, and checks QuickJS calls for common unsupported APIs. |
 | `role-guard.ts` | `<!-- intent-guard:scout-readonly -->` | Blocks direct edits, allows writes only to designated records/scratch, and rejects recognized build/test gates and mutating Git commands. Also checks QuickJS calls. |
@@ -17,6 +19,67 @@ repository root) or install it into your Pi agent's `extensions/` directory
 (`~/.pi/agent/extensions/` by default) and restart Pi. Do not load both a
 local copy and the repository copy in the same session.
 
+## Install with context-mode
+
+Check for local specialist edits first. A full deploy replaces local
+specialist definitions, including model choices, and refreshes the skills index.
+To keep those settings, stage the specialist copies separately:
+
+```sh
+stage=$(mktemp -d) &&
+python3 tools/deploy_local.py deploy --sync-pi-extensions --skip-ms-index --specialists-dir "$stage" &&
+python3 tools/deploy_local.py check --require-pi-extensions --specialists-dir "$stage"
+```
+
+Run from the stable checkout registered in the skills index.
+In Pi's `settings.json`, insert the local package immediately before
+`npm:context-mode`. Preserve all other packages and settings:
+
+```json
+{
+  "packages": [
+    "./extensions/puck-pre-capture.ts",
+    "npm:context-mode"
+  ]
+}
+```
+
+Remove only `workspace_api` from `contextMode.excludeTools` so context-mode
+can index those receipts. Restart Pi. Pi resolves the package relative to
+the agent directory and deduplicates the same file during extension discovery.
+Leave the shaper and guards in normal discovery, **after** context-mode.
+The check compares installed files but does not validate package order or exclusions.
+
+## Context and role behavior
+
+Only `group/puck` and `group/gwion` opt into prompt shaping. All other
+models, including `group/hob`, keep context-mode's result and history.
+For a recognized context-mode cut with a source handle:
+
+- Results over 4 KiB through 24 KiB return inline. After two newer tool
+  turns or a user wake, the outgoing prompt substitutes a summary and the
+  original search footer. Larger results get a 4 KiB head and tail with that footer.
+- A newer successful direct read supersedes older reads of the same note
+  or file range. The same rule covers no-argument agent lists, snapshots
+  and specialist lists. Mixed calls and failed refreshes do not supersede reads.
+- Folding never edits stored messages. Raw captures are weakly held for up
+  to 64 call IDs. The last 512 restore records are session-local; missing
+  metadata leaves the result unchanged. Search depends on context-mode's index.
+
+Non-PM Puck and Gwion sessions get a batching cue. PMs can use
+`ctx_resume` and `ctx_search` only for their session. The guard supplies
+missing search scope and rejects other scopes, execution, indexing and
+maintenance tools. Rotation checks read the original workspace receipt
+even on cached models. Script listing and status remain available;
+the two-call routing target is guidance, not a quota.
+
+Scout and Test Runner checks cover shell and common scripting forms in
+`ctx_execute` and each `ctx_batch` command. Use literal scratch or records
+paths for writes. Route builds and tests to Test Runner via `bash` for
+headless wrapping. These source checks cannot interpret arbitrary scripts.
+
+## Verification and limits
+
 Use `python3 tools/deploy_local.py check` to audit sentinel coverage and
 compare installed copies byte-for-byte. `deploy --dry-run` also reports
 installed drift, as a warning. Missing copies are optional; unrelated installed
@@ -25,8 +88,8 @@ a Pi installation. Sentinel audits require Node.js with
 native TypeScript stripping and load the extensions from the checkout, so run
 them only on trusted code.
 The mock Pi probe checks each declared marker against a source edit, exercises PM
-dispatch and MCP allow/deny cases, and tests the prompt rewrite and reasoning
-deduplication hooks.
+dispatch, MCP and context-mode cases, and tests prompt shaping, rewrite
+and reasoning deduplication hooks.
 
 **MCP is default-allow.** The guard hides direct tools from explicitly
 denylisted file, shell/terminal, and GUI/desktop server IDs (such as

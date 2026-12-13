@@ -173,6 +173,12 @@ Pass real inputs privately on stdin, not in command arguments or the trigger. In
 
 There is no note discovery, create, delete, or overwrite through these tools. Paused, expired, superseded, or settled claims do not authorize them. Append uses one target metadata precheck followed by one end-position append. **This is not atomic:** the live daemon does not enforce a conditional append here, so a concurrent retag or other metadata change can race the precheck. Keep the target stable while it is in use. On `APPEND_UNCERTAIN`, inspect the target in Intent and never automatically retry; the first append may already have landed. Errors do not echo raw daemon responses.
 
+### Report size
+
+`post_report`, `settle_handoff` and `append_note` accept up to 128,000 UTF-16 units of `markdown`. The bridge rejects oversized input rather than clipping it. The tool result limit applies to the receipt, not the submitted Markdown.
+
+The host may reject a smaller write: `intentd call --params` passes serialized JSON as one argument. UTF-8 encoding and escaping affect its byte size. A confirmed pre-spawn `E2BIG` means that call did not submit the write. Shorten the input rather than splitting a settlement into several appends. If the outcome is uncertain, reconcile first.
+
 ### What a retry can and cannot do
 
 - Use one private local lease directory per daemon across every route (shared policy `leaseDir`, default `~/Library/Application Support/intent-bridge/claims/`). A per-note lock serializes bridge writers, not humans in Intent. An expired claim cannot write; a stale running task requires explicit `takeoverStale:true` and a prior eligible lease. An expired lease still owns a running task: tokenless status changes do not bypass it. A manual status change after a verified Intent reopen removes the superseded lease *before* writing, even if Intent refuses or the reply is lost. Active uncertainty is not cleared by expiry or reopening.

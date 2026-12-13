@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile, spawn, spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { chmod, copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -10,6 +10,7 @@ import { promisify } from "node:util";
 import test from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { prepareReportAppend } from "../dist/handoff.js";
 
 const entry = resolve("dist/index.js");
 const exec = promisify(execFile);
@@ -26,6 +27,23 @@ test("plan-reads consumes a large pipe through EOF without policy, lease or body
     noteIds: notes.map(n => n.noteId), rawChars: 96000,
     outputChars: JSON.stringify({ notes: notes.map(n => ({ ...n, truncated: false })) }).length,
   }] });
+});
+
+test("verify-delivery reads full-size report evidence from a pipe without echoing it", () => {
+  const expected = { workspaceId, noteId, ownerAgentId: "agent-" + randomUUID() };
+  const claimToken = randomUUID();
+  const report = prepareReportAppend("文".repeat(128_000), 128_000, new Date(), claimToken);
+  const content = "---\nowner_agent_id: " + expected.ownerAgentId + "\n---\nBrief" + report.formatted;
+  const input = JSON.stringify({
+    expected, claim: { claimed: true, claimToken, handoff: expected },
+    settlement: { ...expected, ok: true, status: "complete", report: { ...expected, ok: true } },
+    note: { ...expected, content, full: true, status: "complete" },
+    wake: { ...expected, received: true, source: "intent-bridge" },
+  });
+  const result = spawnSync(process.execPath, [entry, "verify-delivery"], { input, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout),
+    { claimed: true, settled: true, reportVerified: true, wakeReceived: true, verified: true });
 });
 
 async function fixture(t) {
@@ -65,6 +83,24 @@ function payload(reply) {
   return JSON.parse(reply.content[0].text);
 }
 const claimTool = { name: "claim_handoff", arguments: { noteId } };
+
+test("stdio settles a full-size report exactly once and advertises the new budget", async (t) => {
+  const f = await fixture(t);
+  const client = await connect(f.env, "large-report");
+  t.after(() => client.close());
+  const { tools } = await client.listTools();
+  const limits = tools.filter(tool => ["post_report", "settle_handoff", "append_note"].includes(tool.name))
+    .map(tool => tool.inputSchema.properties.markdown.maxLength);
+  assert.deepEqual(limits, [128_000, 128_000, 128_000]);
+  const { claimToken } = payload(await client.callTool(claimTool));
+  // Keep the single JSON argument below 128 KiB even on hosts with a per-argument limit.
+  const markdown = "文".repeat(1_000).padEnd(128_000, "x");
+  const request = { name: "settle_handoff", arguments: { noteId, claimToken, markdown, status: "complete" } };
+  assert.equal(payload(await client.callTool(request)).status, "complete");
+  assert.equal(payload(await client.callTool(request)).report.alreadyPosted, true);
+  assert.equal(await readFile(join(f.dir, "append-attempts"), "utf8"), "append\n");
+  assert.ok(JSON.parse(await readFile(join(f.dir, "note.json"), "utf8")).content.includes(markdown));
+});
 
 test("two shipped stdio servers share canonical policy despite a valid alternate file", { timeout: 10_000 }, async (t) => {
   const f = await fixture(t);

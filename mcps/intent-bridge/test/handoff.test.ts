@@ -236,6 +236,12 @@ test("formatReportAppend formats dated heading and rejects invalid inputs", () =
   assert.throws(() => formatReportAppend("x".repeat(101), 100, now), /exceeds/i);
 });
 
+test("default report formatting accepts 128k UTF-16 units and never clips a report", () => {
+  const markdown = "文".repeat(127_998) + "😀";
+  assert.ok(formatReportAppend(markdown).endsWith(markdown + "\n"));
+  assert.throws(() => formatReportAppend(markdown + "!"), /exceeds/);
+});
+
 test("truncateText preserves short strings and cleanly truncates long ones", () => {
   assert.deepEqual(truncateText("hello", 10), {
     text: "hello",
@@ -258,5 +264,5 @@ test("claimed report framing does not peel edited Markdown and does not alias in
   assert.equal(peelClaimReport(task + report), task);
   assert.equal(peelClaimReport(task + report.replace('Hi "there"', "Edited")), null);
   assert.throws(() => formatReportAppend("\ud800"), /valid Unicode/);
-  assert.throws(() => formatReportAppend("😀".repeat(16_001)), /maximum allowed length/);
+  assert.throws(() => formatReportAppend("😀".repeat(64_001)), /maximum allowed length/);
 });

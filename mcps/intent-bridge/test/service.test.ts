@@ -7,6 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadConfig } from "./config.js";
 import {
+  IntentdArgumentSizeError,
   IntentdCliClient,
   IntentdRpcError,
   type AllowedRpcMethod,
@@ -1405,6 +1406,35 @@ async function settlementFixture() {
   });
   return { ...f, args, effects };
 }
+
+test("an oversized CLI argument restores the prior claim without appending or finishing", async () => {
+  const f = await settlementFixture();
+  const before = await f.file.read();
+  const worker = f.service({
+    async call<T>(method: AllowedRpcMethod, params?: Record<string, unknown>) {
+      if (method === "note.add") throw new IntentdArgumentSizeError(Error("spawn E2BIG"));
+      return f.client.call<T>(method, params);
+    },
+  });
+  await assert.rejects(worker.settleHandoff(f.args), /E2BIG.*Nothing was submitted/);
+  assert.deepEqual(await f.file.read(), before);
+  assert.deepEqual(f.effects(), { append: 0, status: 0, queue: 0 });
+});
+
+test("full-size settlement preserves the report marker and replays only the receipt", async () => {
+  const f = await settlementFixture();
+  const markdown = "文".repeat(127_998) + "😀";
+  await assert.rejects(f.service().settleHandoff({ ...f.args, markdown: markdown + "!" }), /exceeds/);
+  assert.deepEqual(f.effects(), { append: 0, status: 0, queue: 0 });
+  const result = await f.service().settleHandoff({ ...f.args, markdown });
+  assert.equal(result.status, "complete");
+  assert.ok(String(f.note.content).includes(markdown));
+  const readback = f.calls.filter(c => c.method === "note.get" && c.params?.noteId === f.noteId).at(-1);
+  assert.ok(Number(readback?.params?.maxContentBytes) >= Buffer.byteLength(String(f.note.content)));
+  const replay = await f.service().settleHandoff({ ...f.args, markdown });
+  assert.equal(replay.report.alreadyPosted, true);
+  assert.deepEqual(f.effects(), { append: 1, status: 1, queue: 1 });
+});
 
 test("settlement stages durable full SHA-256 and replays without an append, status write or send", async () => {
   const f = await settlementFixture();

@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
-import { readFileSync } from "node:fs";
 import { json } from "node:stream/consumers";
 import { planReads, verifyDelivery } from "./handoff.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -22,7 +21,7 @@ async function main(): Promise<void> {
   }
   if (process.argv[2] === "verify-delivery") {
     try {
-      const result = verifyDelivery(JSON.parse(readFileSync(0, "utf8")));
+      const result = verifyDelivery(await json(process.stdin));
       process.stdout.write(JSON.stringify(result) + "\n");
       if (!result.verified) process.exitCode = 1;
     } catch {

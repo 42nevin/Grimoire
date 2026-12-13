@@ -27,7 +27,7 @@ import {
   resolveWorkspaceFolder,
   validateNoteId,
 } from "./handoff.js";
-import { IntentdPreSpawnError, IntentdRpcError, type IntentdClient } from "./rpc.js";
+import { IntentdArgumentSizeError, IntentdPreSpawnError, IntentdRpcError, type IntentdClient } from "./rpc.js";
 
 interface WorkspaceRecord {
   id: string;
@@ -266,6 +266,7 @@ const noteErrors = {
   BAD_INPUT: "Invalid scoped note request.",
   DENIED: "The active claim does not authorize this note operation.",
   RPC_ERROR: "The scoped note operation could not be completed.",
+  INPUT_TOO_LARGE: "The OS rejected the argument size (E2BIG). No append was submitted.",
   APPEND_UNCERTAIN: "The append may have landed. Inspect the target in Intent; do not retry automatically.",
 } as const;
 export class ScopedNoteError extends Error {
@@ -514,6 +515,7 @@ export class HandoffBridgeService {
         } catch (err) {
           if (definiteRefusal(err, input.noteId)) {
             mayHaveAppended = false;
+            if (err instanceof IntentdArgumentSizeError) throw new ScopedNoteError("INPUT_TOO_LARGE");
             throw new ScopedNoteError("RPC_ERROR");
           }
           throw err;
@@ -1459,7 +1461,8 @@ export class HandoffBridgeService {
       const res = await this.client.call<{ note: NoteRecord }>("note.get", {
         workspaceId: workspace.id,
         noteId,
-        maxContentBytes: this.config.maxNoteBytes,
+        // Reconciliation needs the original handoff, a full UTF-8 report and its framing markers.
+        maxContentBytes: this.config.maxNoteBytes + 3 * this.config.maxReportChars + 1024,
       });
       const note = res.note;
       if (!note || note.id !== noteId || (note.workspaceId !== undefined && note.workspaceId !== workspace.id) ||

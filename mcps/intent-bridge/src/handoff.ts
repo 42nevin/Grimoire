@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { DEFAULT_MAX_REPORT_CHARS } from "./config.js";
 
 export const HANDOFF_TAG = "gemini-handoff";
 export const HANDOFF_STATUSES = ["in_progress", "complete", "blocked"] as const;
@@ -377,7 +378,7 @@ export function prepareReportAppend(markdown: string, maxChars: number, now: Dat
   return { sha256, formatted };
 }
 
-export const formatReportAppend = (markdown: string, maxChars = 32_000, now = new Date(), claimToken?: string) =>
+export const formatReportAppend = (markdown: string, maxChars = DEFAULT_MAX_REPORT_CHARS, now = new Date(), claimToken?: string) =>
   prepareReportAppend(markdown, maxChars, now, claimToken).formatted;
 
 const reportHeading = (iso: string) => `\n\n## Gemini Handoff Report (${iso})\n\n`;

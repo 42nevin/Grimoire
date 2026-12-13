@@ -259,8 +259,16 @@ test("pre-spawn: real absent executable is definite no-submission", async (t) =>
     err instanceof IntentdPreSpawnError && err.definiteNoSubmission);
 });
 
+test("synchronous E2BIG is a definite refusal, not an ambiguous append", async () => {
+  const client = new IntentdCliClient(loadConfig({}), () => {
+    throw Object.assign(Error("spawn E2BIG"), { code: "E2BIG", syscall: "spawn" });
+  });
+  await assert.rejects(client.call("note.add", { content: "private" }), err =>
+    err instanceof IntentdPreSpawnError && /E2BIG/.test(err.message) && !err.message.includes("private"));
+});
+
 test("pre-spawn: only the clean uv_spawn signature is definite", async () => {
-  for (const code of ["ENOENT", "ENOTDIR", "ENOEXEC", "EACCES"]) {
+  for (const code of ["ENOENT", "ENOTDIR", "ENOEXEC", "EACCES", "E2BIG"]) {
     const client = new IntentdCliClient(loadConfig({}), (_file, _args, _opts, callback) =>
       callback(Object.assign(Error("spawn failed"), { code, syscall: "spawn /fixture" }), "", ""));
     await assert.rejects(client.call("workspace.list"), IntentdPreSpawnError);
@@ -277,6 +285,7 @@ test("pre-spawn: only the clean uv_spawn signature is definite", async () => {
     { code: 2 },
     { code: 2, signal: "SIGKILL", stderr: rpcRefusal },
     { spawnEvent: true },
+    { spawnEvent: true, code: "E2BIG" },
   ];
   for (const { stdout = "", stderr = "", spawnEvent, ...details } of outcomes) {
     const client = new IntentdCliClient(loadConfig({}), (_file, _args, _opts, callback) => {

@@ -44,7 +44,13 @@ export class IntentdPreSpawnError extends IntentdUnavailableError {
   }
 }
 
-const UV_SPAWN_CODES: ReadonlySet<string> = new Set(["ENOENT", "ENOTDIR", "ENOEXEC", "EACCES"]);
+export class IntentdArgumentSizeError extends IntentdPreSpawnError {
+  constructor(cause: Error) {
+    super("Intent CLI arguments exceed the OS byte limit (E2BIG). Nothing was submitted; shorten the input.", cause);
+  }
+}
+
+const UV_SPAWN_CODES: ReadonlySet<string> = new Set(["ENOENT", "ENOTDIR", "ENOEXEC", "EACCES", "E2BIG"]);
 
 /** Raised when intentd returns a structured JSON-RPC error envelope. */
 export class IntentdRpcError extends Error {
@@ -159,7 +165,7 @@ export class IntentdCliClient implements IntentdClient {
 
     return new Promise<T>((resolve, reject) => {
       let spawned = false;
-      const child = this.execFileFn(
+      const child = this.start(
         this.config.intentdBin,
         args,
         {
@@ -174,6 +180,10 @@ export class IntentdCliClient implements IntentdClient {
             if (!spawned && nodeErr.spawned !== true && !nodeErr.killed && nodeErr.signal == null &&
                 stdout === "" && stderr === "" && typeof nodeErr.code === "string" && UV_SPAWN_CODES.has(nodeErr.code) &&
                 (nodeErr.syscall === undefined || nodeErr.syscall.startsWith("spawn"))) {
+              if (nodeErr.code === "E2BIG") {
+                reject(new IntentdArgumentSizeError(error));
+                return;
+              }
               reject(
                 new IntentdPreSpawnError(
                   nodeErr.code === "ENOENT"
@@ -239,5 +249,16 @@ export class IntentdCliClient implements IntentdClient {
         child.once("spawn", () => { spawned = true; });
       }
     });
+  }
+
+  // Node can throw E2BIG synchronously. Apply the same pre-spawn checks as for callback errors.
+  private start(file: string, args: readonly string[], options: ExecFileOptions, done: Parameters<ExecFileFn>[3]) {
+    try {
+      return this.execFileFn(file, args, options, done);
+    } catch (err) {
+      if (err instanceof Error && "code" in err && err.code === "E2BIG" &&
+          "syscall" in err && err.syscall === "spawn") return done(err, "", "");
+      throw err;
+    }
   }
 }

@@ -48,11 +48,17 @@ def tool_names(value):
     return None
 
 
-def native_pair(names):
-    for prefix in ("", "client:"):
-        discover, invoke = prefix + "list_mcp", prefix + "execute_mcp"
-        if discover in names and invoke in names:
-            return discover, invoke
+def discovery_pair(names, server, source):
+    """Match both handles on the selected connector, never across discovery protocols."""
+    if server != "intent-bridge" and source in (None, "find_tools"):
+        prefix = server + ":" if server.startswith("custom_local_mcp__") else ""
+        if prefix + "find_tools" in names and prefix + "call_tool" in names:
+            return prefix + "find_tools", prefix + "call_tool"
+    if source in (None, "list_mcp"):
+        for prefix in ("", "client:"):
+            discover, invoke = prefix + "list_mcp", prefix + "execute_mcp"
+            if discover in names and invoke in names:
+                return discover, invoke
     return None, None
 
 
@@ -69,8 +75,12 @@ def client_status(client, session):
         return dict(out, status=status)
     if status != "active" or out["route"] == "unknown":
         return dict(out, **unknown)
-    server = "magpie" if route == "hub" else "intent-bridge"
-    if client.get("server", server) != server:
+    server = client.get("server", "magpie" if route == "hub" else "intent-bridge")
+    if route == "hub":
+        if not isinstance(server, str) or not re.fullmatch(
+                r"magpie(?:-hub)?|custom_local_mcp__magpie(?:-hub)?-[a-z0-9]{6}", server):
+            return dict(out, **unknown)
+    elif server != "intent-bridge":
         return dict(out, **unknown)
     version = client.get("version")
     if version is not None and type(version) is not int:
@@ -85,12 +95,15 @@ def client_status(client, session):
     if route == "hub":
         prefixes.extend(["mcp__magpie__intent_bridge__", "mcp__magpie__intent-bridge__"])
     names = direct
-    discover, invoke = native_pair(direct)
+    listings = [key for key in ("find_tools", "list_mcp") if key in client]
+    if len(listings) > 1:
+        return dict(out, **unknown)
+    source = listings[0] if listings else None
+    discover, invoke = discovery_pair(direct, server, source)
     invoker = "direct"
-    # Gemini can expose the named tools only through its native MCP pair.
     # A result belongs to one Task and one server; never fill gaps from direct.
-    if "list_mcp" in client:
-        listing = client["list_mcp"]
+    if source:
+        listing = client[source]
         if (not invoke or not isinstance(listing, dict) or type(listing.get("ok")) is not bool
                 or listing.get("session") != session or listing.get("server") != server):
             return dict(out, **unknown)
@@ -103,15 +116,15 @@ def client_status(client, session):
         invoker = invoke
     prefix = max(prefixes, key=lambda p: sum(p + t in names for t in BRIDGE_WORKER_TOOLS))
     missing = sorted(t for t in BRIDGE_WORKER_TOOLS if prefix + t not in names)
-    if missing and discover and "list_mcp" not in client:
+    if missing and discover and not source:
         return dict(out, status="discovery-required", next=discover, server=server)
     if version is None:
         return dict(out, **unknown)
     status = "missing-tools" if missing else "ready"
     if len(missing) == len(BRIDGE_WORKER_TOOLS) and names.intersection({"run_code", "mcp__magpie__run_code"}):
         status = "broker-only"
-    return dict(out, version=2, server=server, discovery=discover, invoker=invoker, namespace=prefix,
-                workerTools=sorted(BRIDGE_WORKER_TOOLS), missing=missing, status=status)
+    return dict(out, version=2, server=server, discovery=discover if source else None, invoker=invoker,
+                namespace=prefix, workerTools=sorted(BRIDGE_WORKER_TOOLS), missing=missing, status=status)
 
 
 def verified_trigger(data, status):
@@ -123,9 +136,16 @@ def verified_trigger(data, status):
             and worktree.isascii() and worktree.isprintable() and Path(worktree).is_absolute()
             and ".." not in Path(worktree).parts, "invalid handoff note or worktree")
     prefix = status["namespace"]
-    method = "named MCP tools" if status["invoker"] == "direct" else "native " + status["invoker"]
-    discovery = (f"Before file access, call Gemini {status['discovery']} once unless all four tools are visible. "
-                 if status["discovery"] else "")
+    discover = status["discovery"]
+    if not discover:
+        discovery, method = "", "named MCP tools"
+    elif discover.endswith("find_tools"):
+        discovery = (f"Before file access, reuse this Task's {discover} result for {prefix.removesuffix('__')} "
+                     "or call it once if absent. Stop on failure or missing names; no retry or route switch. ")
+        method = f"only {status['invoker']}(name, arguments) for these MCP tools"
+    else:
+        discovery = f"Before file access, call Gemini {discover} once unless all four tools are visible. "
+        method = "native " + status["invoker"]
     return (f"{discovery}On {status['server']} use {method}: {prefix}read_handoff, {prefix}claim_handoff, "
             f"{prefix}read_notes, {prefix}settle_handoff. Read, verify owner and folder, "
             f"claim once and follow handoff {note} in {worktree}. "

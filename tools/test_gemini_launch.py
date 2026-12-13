@@ -23,6 +23,15 @@ def listed_client():
                     "intent-bridge__read_notes", "intent-bridge__settle_handoff", "run_code"]))
 
 
+def on_demand_client(server="magpie"):
+    client = listed_client()
+    client["server"] = server
+    prefix = server + ":" if server.startswith("custom_local_mcp__") else ""
+    client["direct"] = [prefix + "find_tools", prefix + "call_tool", prefix + "run_code"]
+    client["find_tools"] = dict(client.pop("list_mcp"), server=server)
+    return client
+
+
 def sample():
     now = int(time.time())
     return dict(workspace="demo", note="sample", round="one", owner="lead", operator="tester",
@@ -85,6 +94,97 @@ class SyntheticLaunch(unittest.TestCase):
         c = self.d["client"]
         c.update(hubTools=["intent_bridge__"+name for name in c["direct"]], direct=["run_code"])
         self.blocked()
+
+    def test_hub_pair_is_a_discovery_step_not_a_send_permit(self):
+        client = on_demand_client()
+        client["hubTools"] = client.pop("find_tools")["tools"]
+        result = launch.client_status(client, "s1")
+        self.assertEqual(result["status"], "discovery-required")
+        self.assertEqual(result["next"], "find_tools")
+        self.blocked(client=client)
+
+    def test_hub_on_demand_uses_named_calls_without_gemini_native_discovery(self):
+        client = on_demand_client("magpie-hub")
+        result = launch.client_status(client, "s1")
+        self.assertEqual(result["status"], "ready")
+        self.assertEqual((result["discovery"], result["invoker"]), ("find_tools", "call_tool"))
+        line = launch.verified_trigger(self.d, result)
+        self.assertTrue(line.isascii() and line.isprintable())
+        self.assertLess(line.index("find_tools"), line.index("call_tool"))
+        self.assertIn("call_tool(name, arguments)", line)
+        self.assertNotIn("list_mcp", line)
+        self.assertNotIn("execute_mcp", line)
+        self.assertIn("No run_code", line)
+
+    def test_local_hub_trigger_and_one_spend_pin_the_connector_instance(self):
+        server = "custom_local_mcp__magpie-hub-a1b2c3"
+        self.d["client"] = on_demand_client(server)
+        proc = subprocess.run([sys.executable, launch.__file__, "trigger"],
+                              input=json.dumps(self.d), capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        line = self.d["line"] = json.loads(proc.stdout)["line"]
+        self.assertIn(server + ":find_tools", line)
+        self.assertIn(server + ":call_tool", line)
+        self.assertIn("intent-bridge__read_handoff, intent-bridge__claim_handoff, "
+                      "intent-bridge__read_notes, intent-bridge__settle_handoff", line)
+        self.stage()
+        self.blocked("spend", client=on_demand_client(server.replace("a1b2c3", "d4e5f6")))
+        self.assertEqual(self.run_step("spend")["action"], "click-once")
+        self.blocked("spend")
+
+    def test_hub_pair_cannot_cross_connector_instances(self):
+        client = on_demand_client("custom_local_mcp__magpie-hub-a1b2c3")
+        client["direct"][1] = client["direct"][1].replace("a1b2c3", "d4e5f6")
+        self.assertEqual(launch.client_status(client, "s1")["status"], "unknown")
+
+    def test_hub_denial_cannot_fall_back_to_visible_names_or_native_discovery(self):
+        client = on_demand_client()
+        client["direct"].extend(self.d["client"]["direct"] + ["list_mcp", "execute_mcp"])
+        client["find_tools"]["ok"] = False
+        result = launch.client_status(client, "s1")
+        self.assertEqual(result["status"], "discovery-failed")
+        self.assertNotIn("next", result)
+        self.blocked(client=client)
+
+    def test_hub_result_cannot_borrow_a_name_from_direct_or_another_prefix(self):
+        client = on_demand_client()
+        client["direct"].append("intent-bridge__read_notes")
+        client["find_tools"]["tools"][2] = "intent_bridge__read_notes"
+        result = launch.client_status(client, "s1")
+        self.assertEqual(result["status"], "missing-tools")
+        self.assertEqual(result["missing"], ["read_notes"])
+
+    def test_hub_finder_does_not_mix_with_native_discovery(self):
+        client = on_demand_client()
+        self.assertEqual(launch.client_status(client, "s1")["status"], "ready")
+        client["direct"] += ["list_mcp", "execute_mcp"]
+        self.assertEqual(launch.client_status(client, "s1")["invoker"], "call_tool")
+        client["list_mcp"] = listed_client()["list_mcp"]
+        self.assertEqual(launch.client_status(client, "s1")["status"], "unknown")
+
+    def test_direct_names_need_no_probe_even_when_both_pairs_are_present(self):
+        client = self.d["client"]
+        client["direct"].extend(["list_mcp", "execute_mcp", "find_tools", "call_tool"])
+        self.stage()
+        self.assertEqual(self.run_step("spend")["action"], "click-once")
+
+    def test_hub_listing_cannot_authorize_other_sessions_servers_or_executors(self):
+        client = on_demand_client()
+        listing = client["find_tools"]
+        self.assert_no_trigger(dict(client, route="stdio", server="intent-bridge",
+                                    find_tools=dict(listing, server="intent-bridge", tools=self.d["client"]["direct"])))
+        self.assert_no_trigger(on_demand_client("other"))
+        self.assert_no_trigger(dict(client, direct=["find_tools", "run_code"]))
+        self.assert_no_trigger(dict(client, direct=["find_tools", "execute_mcp"]))
+        self.assert_no_trigger(dict(client, find_tools=dict(listing, server="magpie-hub")))
+        self.assert_no_trigger(dict(client, find_tools=dict(listing, session="old")))
+        self.assert_no_trigger(dict(client, find_tools=dict(listing, ok=1)))
+        self.assert_no_trigger(dict(client, find_tools=dict(listing, tools=None)))
+        self.assert_no_trigger(dict(client, find_tools=dict(listing, tools=self.d["client"]["direct"])))
+
+    def assert_no_trigger(self, client):
+        with self.subTest(client=client), self.assertRaises(launch.Hold):
+            launch.verified_trigger(self.d, launch.client_status(client, "s1"))
 
     def test_native_discovery_is_not_a_missing_registration_or_a_send_permit(self):
         client = listed_client()

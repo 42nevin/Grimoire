@@ -6,7 +6,7 @@ An Intent agent prepares a tagged task. Gemini does the work in its authorized c
 
 From a stable Grimoire checkout with Node.js 20+ and npm, run `python3 tools/deploy_local.py deploy --intent-bridge`. Use the absolute executable and entrypoint printed under **Intent Bridge stdio command**. Choose one registration:
 
-- **Existing Magpie Hub**: enable `intent-bridge` for the relevant agent in Magpie Library. On hosts using Antigravity's `~/.gemini/config/mcp_config.json`, check the `magpie` registration with `agy mcp list`. Gemini's Installed UI alone cannot rule out this route. Do not duplicate it in Local MCP.
+- **Magpie Hub**: enable `intent-bridge` in Magpie Library and route it through the Hub, not as a separate Direct entry. Reuse a working connector. For Gemini Local MCP, register the Hub once as `magpie-hub` and manage downstream tools in Magpie. For [tools on demand](https://usemagpie.ai/docs/mcp-router), use the Other apps URL ending in `/mcp/magpie/hub?tools=on-demand` only if the wider Library scope is approved. Antigravity's `agy mcp list`, a JSON entry or a Gemini `@` suggestion does not prove Task access.
 - **Direct stdio**: register `intent-bridge` in the trusted client with the printed command. Do not broaden file access.
 
 For launch preflight, use `python3 tools/deploy_local.py check --intent-bridge-only` from that checkout. It verifies the policy, executable and sealed build, then initializes the live stdio server and lists its v2 tools without invoking any tool, writing state or using a GUI. A passing check does not establish that any particular client is registered or that a handoff was delivered.
@@ -27,16 +27,28 @@ The bridge invokes `intentd call METHOD --params JSON` directly. It defaults to 
 
 ## Task tool visibility
 
-**Gemini worker:** the initial active and deferred tool list may omit dynamically discovered tools. If the four names are not visible, call Gemini's built-in `list_mcp` once before file access. Use the existing result if this Task already listed them. On `magpie`, look for:
+**Gemini worker:** use only the connector and dispatch method named in the trigger. Before file access, reuse this Task's current result or run the selected discovery once. Require all four worker tools in one namespace. For example, Magpie may return:
 
 - `intent-bridge__read_handoff`
 - `intent-bridge__claim_handoff`
 - `intent-bridge__read_notes`
 - `intent-bridge__settle_handoff`
 
-Keep the returned spelling. Do not guess an underscore in place of a hyphen. Gemini's native `execute_mcp` dispatches a named call to the selected server. It is **not** Magpie's `run_code`. Never pass code, call `run_code`, scan files for configuration, or use shell, CLI or daemon fallbacks. On timeout, denial or missing tools, stop and report the failed step; do not re-register or replay.
+| Task exposes | How to call |
+| --- | --- |
+| All four named tools directly | Invoke them directly. No discovery call needed. |
+| Magpie `find_tools` and `call_tool` | Scope `find_tools` to Intent Bridge. Pass each returned `name` and its `arguments` to that connector's `call_tool`. No `list_mcp` required. |
+| Gemini `list_mcp` and `execute_mcp` | List the selected server with `list_mcp`. Dispatch its exact names through `execute_mcp`. |
 
-**Maintainer:** separate registration, server health and Task exposure. To check the configured Hub without sending a task, use an approved MCP client's `initialize` and `tools/list` only. A Hub catalog, cached tool files or successful stdio check do not establish Task availability. A log with no `list_mcp` call does not prove a disconnected server.
+For example, with the spelling above, the first Magpie `call_tool` input for a synthetic note is:
+
+```json
+{"name":"intent-bridge__read_handoff","arguments":{"noteId":"sample"}}
+```
+
+Do not guess an underscore in place of a hyphen. Never pass code, call `run_code` (even through `call_tool`), scan files for configuration, or use shell, CLI or daemon fallbacks. On timeout, denial or missing tools, stop and report the failed step; do not switch methods, re-register or replay.
+
+**Maintainer:** separate registration, server health and Task exposure. To check the configured Hub without sending a task, use an approved MCP client's `initialize` and `tools/list` only. On-demand catalogs can omit worker names. Neither a server catalog nor a successful call to an unrelated tool proves that this Task can reach the bridge.
 
 **Operator:** `python3 tools/gemini_launch.py client` reads normalized evidence on stdin. It does not call Gemini or perform discovery. Supply the expected session independently. Omit `client` if the host cannot expose trustworthy Task evidence. Never send a probe or assume success. Synthetic example (not a wire format):
 
@@ -45,9 +57,9 @@ Keep the returned spelling. Do not guess an underscore in place of a hyphen. Gem
   "session": "demo", "note": "sample", "worktree": "/work/jobs/demo",
   "client": {
     "app": "Gemini.app", "session": "demo", "route": "hub", "status": "active", "version": 2,
-    "direct": ["list_mcp", "execute_mcp"],
-    "list_mcp": {
-      "session": "demo", "server": "magpie", "ok": true,
+    "server": "magpie-hub", "direct": ["find_tools", "call_tool"],
+    "find_tools": {
+      "session": "demo", "server": "magpie-hub", "ok": true,
       "tools": ["intent-bridge__read_handoff", "intent-bridge__claim_handoff",
                 "intent-bridge__read_notes", "intent-bridge__settle_handoff"]
     }
@@ -55,10 +67,16 @@ Keep the returned spelling. Do not guess an underscore in place of a hyphen. Gem
 }
 ```
 
-`direct` lists the Task's callable handles, including deferred tools. If bridge tools are callable directly, put their exact names there and omit `list_mcp`. Otherwise supply the native pair (both bare or both `client:`-prefixed) and its same-Task listing for one server. Use `ok:false` for failed discovery. On `stdio`, the server is `intent-bridge` and the native listing uses bare names. Never pool partial lists. Version 2 means the bridge workflow, not npm or the MCP wire date. Never supply credentials.
+`direct` lists the Task's callable handles, including deferred tools. Version 2 means the bridge workflow, not npm or the MCP wire date. Never supply credentials.
+
+- **Direct:** supply the four exact callable names and omit both discovery results.
+- **Magpie on demand:** use `route:"hub"` and the observed server (`magpie` or `magpie-hub`). For qualified handles, use the full observed connector ID in both `server` fields, e.g. `custom_local_mcp__magpie-hub-a1b2c3`. Keep that exact prefix and colon on both `direct` handles, not on the returned worker names. Do not reuse an ID after re-registration.
+- **Gemini native:** replace the pair with `list_mcp` and `execute_mcp` (both bare or both `client:`-prefixed). Use `list_mcp` instead of `find_tools` as the result key. On `stdio`, use server `intent-bridge` and bare worker names.
+
+Supply only the selected discovery result. Use `ok:false` for failure. Never combine partial results, even within one Task.
 
 - `ready` (exit 0): all four worker tools in one current active v2 surface. Server preflight also checks `read_note` and `append_note` for other roles.
-- `discovery-required`: the native pair exists, but the four names are not yet verified. `next` names the read-only operation, not permission to send a message. `discovery-failed`: stop; no retry.
+- `discovery-required`: a matching pair exists, but the four names are not yet verified. `next` names the read-only operation, not permission to send a message. `discovery-failed`: stop; no retry.
 - `unknown`: hidden, incomplete visibility or wrong session. `broker-only`: Run Code but no named bridge tools. `missing-tools`: visible inventory lacks required names. None proves the connector is unregistered.
 - `not-registered`, `disabled`, `disconnected` require explicit client evidence. `wrong-version` requires an observed version mismatch. Non-ready exits 1; invalid input exits 2. Hold verified delivery once. Do not open settings or type a probe.
 

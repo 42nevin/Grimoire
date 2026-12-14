@@ -426,7 +426,7 @@ function freshSnapshot(sampledAt: number): boolean {
   return age >= -1000 && age <= DRAIN_WINDOW_MS;
 }
 function drainSnapshot(value: unknown): DrainSnapshot | undefined {
-  if (!object(value)) return;
+  if (!object(value) || value.ok === false || value.truncated === true || "error" in value) return;
   const sampledAt = instant(value.time);
   if (!freshSnapshot(sampledAt)) return;
   const { activeSubAgents, runningSubAgents } = value;
@@ -543,6 +543,15 @@ const RED_CALLS = new Set([
   "script.list", "script.status", "help",
 ]);
 const ORANGE_DISPATCH = new Set(["agent.delegate", "agent.wakeOrCreate", "agent.sendToTask"]);
+const CHILD_ACTIVITY_CALLS = new Set([
+  "agent.create", "agent.delegate", "agent.wakeOrCreate", "agent.send", "agent.sendToTask",
+  "agent.stop", "agent.delete", "agent.retire", "script.start", "script.restart", "hook.runNow",
+]);
+function standaloneSnapshot(code: string, call: WorkspaceCall): boolean {
+  return call.method === "agent.snapshot" && call.parts.length === 0 &&
+    /^\s*return\s+await\s+$/.test(code.slice(0, call.offset)) &&
+    /^\s*;?\s*$/.test(code.slice(call.end));
+}
 function topLevelCreate(call: WorkspaceCall, strings: string[]) {
   const opts = call.method === "agent.create" && dispatchOptions("create", call.parts, strings);
   return !!opts && literalString(opts.get("specialist") ?? "", strings) === "product-manager" &&
@@ -729,21 +738,28 @@ export function reduceRetireReceipt(event: WireResult,
   return { busy, retired, retireBusyStreak };
 }
 
-type Receipt = "create" | "list" | "retire";
+type Receipt =
+  | { kind: "create" | "list" | "retire" }
+  | { kind: "snapshot"; sessionId: string; epoch: number };
 export default function pmNoFileGuard(pi: ExtensionAPI) {
   let active = false;
   let sessionId = "";
   let drain: DrainSnapshot | undefined;
+  let drainEpoch = 0;
   const cache = new Map<string, MeterEntry>();
   const receipts = new Map<string, Receipt>();
   const hiddenBili = new Set<string>();
+  const invalidateDrain = () => {
+    drain = undefined;
+    drainEpoch++;
+  };
 
   function branchFor(ctx: ExtensionContext) {
     const id = ctx.sessionManager?.getSessionId?.() ?? "";
     if (id !== sessionId) {
       sessionId = id;
       active = false;
-      drain = undefined;
+      invalidateDrain();
       cache.clear();
       receipts.clear();
     }
@@ -770,7 +786,7 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
   const reject = (reason: string) => ({ block: true, reason: "[pm-no-file-guard] " + reason });
   const attach = (_event: unknown, ctx: ExtensionContext) => {
     branchFor(ctx);
-    drain = undefined;
+    invalidateDrain();
     receipts.clear();
     active ||= isGuardedPmSession(ctx);
     syncTools(ctx);
@@ -789,6 +805,7 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
     const prompt = event.messageType === "user" ? event.prompt : undefined;
     active ||= isGuardedPmSession(ctx, event.systemPrompt, prompt);
     if (!active) return;
+    drainEpoch++;
     drain = prompt === undefined ? undefined : inbound(prompt).snapshot;
     syncTools(ctx);
     const sections = event.systemPromptOptions?.sections;
@@ -846,6 +863,9 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
         return reject("Drain Lock: no new work dispatch. Finish or hand off the work already running.");
       }
       if (calls.some(topPm)) {
+        if (indirect || calls.length !== 1) {
+          return reject("Drain Lock: create one standalone sibling PM per zero-running snapshot; never combine create with other calls or GO.");
+        }
         if (!drain || !freshSnapshot(drain.sampledAt)) return reject("Drain Lock: confirm zero running children in a current-turn snapshot before creating a successor PM.");
         if (drain.running > 0) return reject("Drain Lock: children are still running. Wait for zero before creating a successor PM.");
       }
@@ -861,12 +881,18 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
       }
     }
 
+    if (calls.some((c) => c.method === "agent.snapshot" || CHILD_ACTIVITY_CALLS.has(c.method))) {
+      invalidateDrain();
+    }
+
     if (!toolCallId || event.parentToolCallId || !sessionId) return;
     if (calls.some(({ method }) => method === "agent.retire")) {
-      receipts.set(toolCallId, "retire");
+      receipts.set(toolCallId, { kind: "retire" });
+    } else if (calls.length === 1 && !indirect && standaloneSnapshot(scan.executable, calls[0])) {
+      receipts.set(toolCallId, { kind: "snapshot", sessionId, epoch: drainEpoch });
     } else if (calls.length === 1 && returnsReceipt(scan.executable, calls[0])) {
-      if (calls[0].method === "agent.list") receipts.set(toolCallId, "list");
-      else if (topPm(calls[0])) receipts.set(toolCallId, "create");
+      if (calls[0].method === "agent.list") receipts.set(toolCallId, { kind: "list" });
+      else if (topPm(calls[0])) receipts.set(toolCallId, { kind: "create" });
     }
   });
 
@@ -877,8 +903,15 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
     if (!receipt) return;
     receipts.delete(event.toolCallId); // A result may be replayed, but must not count twice.
     const wire = receiptWire(event);
+    if (receipt.kind === "snapshot") {
+      if (receipt.sessionId !== sessionId || receipt.epoch !== drainEpoch) return;
+      const parsed = drainSnapshot(wireValue(wire));
+      if (parsed) drain = parsed;
+      else invalidateDrain();
+      return;
+    }
     const state = rotationState(branch, sessionId);
-    if (receipt === "retire") {
+    if (receipt.kind === "retire") {
       const { busy, retired, retireBusyStreak } = reduceRetireReceipt(wire, state);
       if (!busy && !retired) return;
       pi.appendEntry(STATE_ENTRY, { ...state, retireBusyStreak, lastBlockers: busy });
@@ -891,7 +924,7 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
     }
 
     const result = wireValue(wire);
-    const successorId = receipt === "list" ? listSuccessor(result, sessionId) :
+    const successorId = receipt.kind === "list" ? listSuccessor(result, sessionId) :
       object(result) && result.ok === true && validId(result.id) && result.acpSessionId !== sessionId &&
       (result.agentId === undefined || result.agentId === result.id) &&
       (result.specialist === undefined || result.specialist === "product-manager") &&

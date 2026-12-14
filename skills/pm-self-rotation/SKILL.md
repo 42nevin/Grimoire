@@ -9,7 +9,7 @@ Notes + direct `ws.agent.*` API only—zero file/shell/GUI tools, aliases, dynam
 
 ## Capacity & Pause Cues
 
-Use guard cues, never derive tiers. Yellow: no new long waves; drain to zero running. Drain Lock: no dispatch/wakes/task sends. Require a current-turn injected zero (max active/running, ≤60 s old, ≤1 s future); wait for wake, never poll. Red: retirement only; send/watch only verified successor.
+Use guard cues, never derive tiers. Yellow: no new long waves; drain to zero running. Drain Lock: no dispatch/wakes/task sends. Require a current-turn zero snapshot—injected or standalone `return await ws.agent.snapshot();` (max active/running, ≤60 s old, ≤1 s future)—for one sibling PM create; wait for wake, never poll. Red: retirement only; send/watch only verified successor.
 
 - **Pause vs continuation**: rotate/pause **only** on guard cues or an explicit stop instruction—never pause on `"keep going"`, `"going to bed, keep going"`, or `"don't stop"`. Take zero unauthorized Tier-2 actions (no unapproved push/PR) to pause/rotate.
 

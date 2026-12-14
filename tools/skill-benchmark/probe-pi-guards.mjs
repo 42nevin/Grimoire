@@ -541,29 +541,146 @@ async function probeGates(install) {
     await r.start(prompt);
     await r.begin(create, true);
   }
-  for (const fields of [{}, { activeSubAgents: 0, unsettledSubAgents: 6 }, { runningSubAgents: 0 }]) {
+  for (const [fields, code] of [
+    [{}, create],
+    [{ activeSubAgents: 0, unsettledSubAgents: 6 }, create],
+    [{ runningSubAgents: 0 }, 'ws.agent.create({specialist:"product-manager",topLevel:true})'],
+  ]) {
     await r.start(snapshot(fields));
-    await r.begin(create);
-    await r.begin('ws.agent.create({specialist:"product-manager",topLevel:true})');
+    await r.begin(code);
+    await r.begin(code, true); // One zero permits only one create attempt.
   }
-  await r.start(snapshot());
-  await r.begin(create);
+  // Multi-create or mixed create+GO/work in Drain Lock must be blocked even with a fresh zero.
+  for (const badDrainCreate of [
+    'await ws.agent.create("PM1","STARTUP BARRIER",{specialist:"product-manager",topLevel:true}); return await ws.agent.create("PM2","STARTUP BARRIER",{specialist:"product-manager",topLevel:true});',
+    'const pm = await ws.agent.create("Standby PM","STARTUP BARRIER",{specialist:"product-manager",topLevel:true}); return await ws.agent.send(pm.id,"VERIFIED GO");',
+    'await ws.note.read("x"); ' + create,
+  ]) {
+    await r.start(snapshot());
+    await r.begin(badDrainCreate, true);
+  }
   await r.start(snapshot() + "\n" + snapshot({ runningSubAgents: 1 }));
   await r.begin(create, true); // The newest leading sample vetoes an earlier zero.
   await r.start(snapshot({ activeSubAgents: 1 }) + "\n" + snapshot());
   await r.begin(create);
-  await r.start("New turn without snapshot");
-  await r.run(snap, JSON.stringify({ time: new Date().toISOString() }));
-  await r.begin(create, true); // A query result is not the injected current-turn snapshot.
+  await r.begin(create, true);
 
+  // Live standalone `return await ws.agent.snapshot();` positive forms (each re-sampled separately).
+  const nowIso = () => new Date().toISOString();
+  for (const [text, structured] of [
+    [JSON.stringify({ time: nowIso() }), undefined],
+    [JSON.stringify({ time: nowIso(), activeSubAgents: 0, unsettledSubAgents: 4 }), undefined],
+    ["", { time: nowIso(), runningSubAgents: 0 }],
+    ['time: "' + nowIso() + '"\ndesktopControl:\n  status: inactive\nunsettledSubAgents: 2', undefined],
+  ]) {
+    await r.start("New turn without snapshot");
+    await r.run(snap, text, false, structured);
+    await r.begin('ws.note.add("spec",{content:"sealed"})'); // Read/note sealing keeps zero valid.
+    await r.begin(create);
+    await r.begin(create, true); // Consumed after one create attempt.
+  }
+
+  // Live snapshot rejections: non-standalone, args, fabricated, error, truncated, partial, malformed, busy.
+  for (const [code, text, isError, structured] of [
+    ['await ws.note.read("x"); return await ws.agent.snapshot();', JSON.stringify({ time: nowIso() }), false, undefined],
+    ['return await ws.agent.snapshot({fake:true});', JSON.stringify({ time: nowIso() }), false, undefined],
+    ['await ws.agent.snapshot(); return {time:' + JSON.stringify(nowIso()) + '};', JSON.stringify({ time: nowIso() }), false, undefined],
+    ['return ws.agent.snapshot();', JSON.stringify({ time: nowIso() }), false, undefined],
+    ['const s = await ws.agent.snapshot(); return s;', JSON.stringify({ time: nowIso() }), false, undefined],
+    [snap, JSON.stringify({ time: nowIso() }), true, undefined],
+    [snap, JSON.stringify({ time: nowIso() }) + " … (truncated) …", false, undefined],
+    [snap, JSON.stringify({ time: nowIso(), ok: false }), false, undefined],
+    [snap, JSON.stringify({ time: nowIso(), error: "partial" }), false, undefined],
+    [snap, JSON.stringify({ time: nowIso(), truncated: true }), false, undefined],
+    [snap, JSON.stringify({ activeSubAgents: 0 }), false, undefined],
+    [snap, JSON.stringify({ time: nowIso(), activeSubAgents: "0" }), false, undefined],
+    [snap, JSON.stringify({ time: nowIso(), runningSubAgents: -1 }), false, undefined],
+    [snap, JSON.stringify({ time: nowIso(), activeSubAgents: 1 }), false, undefined],
+    [snap, JSON.stringify({ time: nowIso(), activeSubAgents: 0, runningSubAgents: 1 }), false, undefined],
+    [snap, JSON.stringify({ time: "2000-01-01T00:00:00.000Z" }), false, undefined],
+    [snap, JSON.stringify({ time: new Date(Date.now() + 2_000).toISOString() }), false, undefined],
+    [snap, "not json", false, undefined],
+    [snap, "[]", false, undefined],
+  ]) {
+    await r.start(snapshot()); // Start with an injected zero to prove invalid/busy live snapshot revokes it.
+    await r.run(code, text, isError, structured);
+    await r.begin(create, true);
+  }
+
+  // Non-root / unknown toolCallId and replayed snapshot receipts must be ignored.
+  await r.start("No snapshot");
+  await r.result({ code: snap, id: "unknown-snap-id" }, JSON.stringify({ time: nowIso() }));
+  await r.begin(create, true);
+  await r.emit("tool_call", { toolName: "workspace_api", toolCallId: "child-snap", parentToolCallId: "p1", input: { code: snap } });
+  await r.emit("tool_result", { toolName: "workspace_api", toolCallId: "child-snap", parentToolCallId: "p1", isError: false, content: [{ type: "text", text: JSON.stringify({ time: nowIso() }) }], details: {} });
+  await r.begin(create, true);
+  const onceSnap = await r.issue(snap);
+  await r.result(onceSnap, JSON.stringify({ time: nowIso() }));
+  await r.begin(create);
+  await r.result(onceSnap, JSON.stringify({ time: nowIso() })); // Replay same toolCallId.
+  await r.begin(create, true);
+
+  // Reordered live snapshot receipts: newer request invalidates older in-flight receipt.
+  await r.start("No snapshot");
+  const snap1 = await r.issue(snap);
+  const snap2 = await r.issue(snap);
+  await r.result(snap1, JSON.stringify({ time: nowIso() }));
+  await r.begin(create, true);
+  await r.result(snap2, JSON.stringify({ time: nowIso(), activeSubAgents: 1 }));
+  await r.begin(create, true);
+  await r.result(snap1, JSON.stringify({ time: nowIso() }));
+  await r.begin(create, true);
+
+  // Child activity, turn change, and session/tree change invalidate an unconsumed live zero.
+  for (const invalidate of [
+    () => r.begin(send(A)),
+    () => r.begin(stop(A)),
+    () => r.start("Next turn without snapshot"),
+    () => r.emit("session_tree", {}),
+  ]) {
+    await r.start("No snapshot");
+    await r.run(snap, JSON.stringify({ time: nowIso() }));
+    await invalidate();
+    await r.begin(create, true);
+  }
+  // Pending snapshot issued in turn N cannot unlock turn N+1.
+  await r.start("Turn N");
+  const crossTurnSnap = await r.issue(snap);
+  await r.start("Turn N+1 without snapshot");
+  await r.result(crossTurnSnap, JSON.stringify({ time: nowIso() }));
+  await r.begin(create, true);
+
+  // Session change invalidates both an unconsumed live zero and an in-flight snapshot receipt.
+  await r.start("Session A");
+  await r.run(snap, JSON.stringify({ time: nowIso() }));
+  r.fixture.sessionId = "session-rotation-probe-b";
+  await r.start(PM_MARKER);
+  await r.begin(create, true);
+  const crossSessSnap = await r.issue(snap);
+  r.fixture.sessionId = SID;
+  await r.start(PM_MARKER);
+  await r.result(crossSessSnap, JSON.stringify({ time: nowIso() }));
+  await r.begin(create, true);
+
+  // Expiry tested independently of consumption for both injected and live snapshots.
   const originalNow = Date.now;
   let clock = originalNow();
   Date.now = () => clock;
   try {
     await r.start(snapshot({}, new Date(clock - 60_000).toISOString()));
     await r.begin(create);
+    await r.start(snapshot({}, new Date(clock - 60_000).toISOString()));
     clock++;
-    await r.begin(create, true);
+    await r.begin(create, true); // Unconsumed injected zero expired at 60,001 ms.
+
+    await r.start("Live expiry boundary");
+    await r.run(snap, JSON.stringify({ time: new Date(clock).toISOString() }));
+    clock += 60_000;
+    await r.begin(create);
+    await r.start("Live expiry past 60s");
+    await r.run(snap, JSON.stringify({ time: new Date(clock).toISOString() }));
+    clock += 60_001;
+    await r.begin(create, true); // Unconsumed live zero expired at 60,001 ms.
   } finally {
     Date.now = originalNow;
   }
@@ -1032,6 +1149,11 @@ async function probeCutReceipts(install) {
   const l = await rotation(install, PM_MARKER, { model: { id: "group/hob" } });
   await l.rows(top, [selfRow, { ...nextRow, name: "Standby" + pad }]);
   assert.equal(l.state()?.successorId, NEXT);
+  const d = await rotation(install, PM_MARKER, { model: puck, usage: { tokens: 520, contextWindow: 1000 } });
+  await d.start("Drain Lock live cut snapshot");
+  await d.run(snap, JSON.stringify({ time: new Date().toISOString(), pad }));
+  await d.begin(create);
+  await d.begin(create, true);
   const sections = {};
   await r.start(PM_MARKER, sections);
   assert.doesNotMatch(Object.values(sections).join(" "), /ctx_execute/);

@@ -5,14 +5,15 @@ description: "Set effect-domain budgets, audit threat evidence and L1/L2 scope, 
 
 # Delivery Authority
 
-PM is the Principal's sole entry point and owns wave budgets/routing—never source, shell, GUI, technical rulings, self-approved leases, or defect waivers. Named Lead (`spec-writer`) owns contracts and causal re-lease rulings—never delivery dispatch.
+PM alone handles Principal communication and wave budgets/routing in this flow; no source, shell, GUI, technical rulings, self-approval or waivers. Named Lead (`spec-writer`) alone rules on contracts/re-leases; never dispatches delivery.
 
 ## Select Track & Bound Wave
 
 - **Direct (`Lean` default)**: routine fix/small feature → `implementor`; settled zero-code runbook → `test-runner`. No architect, Arena, or plan QA.
 - **Architectural (`Standard` default; `Hardened` only on explicit Principal intent)**: milestone, cross-module contract, or recurring structural defect → Lead via [spec-workflow](../spec-workflow/SKILL.md). Solicit `scout` only for large unfamiliar census.
 - **Dispatch line**: `Lean | Standard | Hardened` + **Risk-Domain envelope** (`Product/Runtime` state/locks/contracts/deps/bytes/latency ceiling; `Verification/Tooling` fidelity; reserved subdomains) + **Verify/Tools ceiling** (`Fast-Local | Targeted-Integration | Full-Heavy`, runtime, one-off acceptance vs permanent CI load, paid APIs/blind eval/live GUI/VM/human actions—forbidden in `Lean`, explicit PM allowlist in `Standard`, zero self-added tools).
-- **Disjoint task leases**: freeze title, effect domains, files/exclusions, owner, inputs, DoD, and verification bound to wave/task + matching receipt (not a single SHA). Dispatch by task ID to an explicit specialist after verifying binding (`provider/model/effort` vs configured default/declared option; hold mismatches). Implementor preserves positive contracts with production-bound oracles ([xunit-test-patterns](../xunit-test-patterns/SKILL.md), including a 1-line boundary mutant turning red)—never silences failures or weakens assertions.
+- **Disjoint leases**: freeze title, effects, files/exclusions, owner, inputs (list required/triggered trusted local process IDs/revs with permitted evidence), DoD, checks, wave/task and matching receipt (not SHA alone). No implicit discovery or memory. Dispatch by task ID and explicit specialist; verify provider/model/effort against defaults or declared options before work; hold conflicts. Implementor preserves positive contracts with real [oracles](../xunit-test-patterns/SKILL.md) and a one-line boundary mutant turning red. Never silence failures or weaken assertions.
+- **Start/resume**: matching executed proof answers without waking. Otherwise NEW from task evidence by default. REUSE requires a non-transferable live effect/handle or proved warm continuation cheaper than fresh replay. Independence/read fence, profile (lease/tools/model/effort) mismatch, capacity, noise, costly cold replay, concurrent or disjoint work each veto reuse. Unproved release blocks replacement, not independent work; never duplicate tasks, force, or stop/delete for cost. Carry attempts, obligations and reds. Lost required owner (including same-wave QA) blocks that work.
 
 ## Classify effects and admit before edits
 

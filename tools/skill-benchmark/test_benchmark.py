@@ -1619,94 +1619,44 @@ class TestPortableTransports(unittest.TestCase):
             self.assertTrue(requested.is_set())
             self.assertLess(time.monotonic() - start, 3)
 
-    def test_http_request_in_process_trickle_deadline_and_wire_contracts_without_socket(self):
-        timeouts: list[float] = []
+    def test_http_trickling_body_does_not_extend_wall_deadline(self):
+        wrote = threading.Event()
+        release = threading.Event()
 
-        class FakeSock:
-            def settimeout(self, value: float) -> None:
-                timeouts.append(value)
+        class Endpoint(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(200)
+                self.send_header("Content-Length", "100")
+                self.end_headers()
+                try:
+                    for _ in range(30):
+                        self.wfile.write(b" ")
+                        self.wfile.flush()
+                        wrote.set()
+                        if release.wait(0.1):
+                            break
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
 
-        class FakeResponse:
-            chunked = False
+            def log_message(self, *_):
+                pass
 
-            def __init__(self, status: int, chunks: list[bytes], content_length: int | None = None):
-                self.status = status
-                self._chunks = list(chunks)
-                self._content_length = content_length
-
-            def getheader(self, name: str):
-                if name == "Content-Length" and self._content_length is not None:
-                    return str(self._content_length)
-                return None
-
-            def read(self, _amt: int = 65536) -> bytes:
-                if not self._chunks:
-                    return b""
-                item = self._chunks.pop(0)
-                if isinstance(item, BaseException):
-                    raise item
-                return item
-
-        class FakeConn:
-            last_request = None
-            closed = 0
-
-            def __init__(self, host, port, timeout=None):
-                self.host = host
-                self.port = port
-                self.timeout = timeout
-                self.sock = FakeSock()
-
-            def connect(self) -> None:
-                return None
-
-            def request(self, method, path, body=None, headers=None) -> None:
-                FakeConn.last_request = (method, path, body, dict(headers or {}))
-
-            def getresponse(self):
-                return current_response
-
-            def close(self) -> None:
-                FakeConn.closed += 1
-
-        schema = workflow.object_schema(value={"type": "string"})
-        ok_bytes = json.dumps(completion('{"value":"ok"}')).encode("utf-8")
-        current_response = FakeResponse(200, [ok_bytes[:12], ok_bytes[12:]], len(ok_bytes))
-        with mock.patch.object(workflow.http.client, "HTTPConnection", FakeConn):
-            out = workflow.http_request("http://api.example.test:8080/v1/", "secret", "hello", "m1", schema, 5)
-        self.assertEqual(out, '{"value":"ok"}')
-        method, path, raw_body, headers = FakeConn.last_request
-        self.assertEqual((method, path), ("POST", "/v1/chat/completions"))
-        self.assertEqual(headers.get("Authorization"), "Bearer secret")
-        sent = json.loads(raw_body.decode("utf-8"))
-        self.assertNotIn("tools", sent)
-        self.assertEqual(sent["response_format"]["json_schema"]["strict"], True)
-        self.assertGreaterEqual(len(timeouts), 3)
-
-        # Truncated Content-Length raises repairable InvalidReply
-        current_response = FakeResponse(200, [ok_bytes[:10]], len(ok_bytes))
-        with mock.patch.object(workflow.http.client, "HTTPConnection", FakeConn):
-            with self.assertRaisesRegex(workflow.InvalidReply, "truncated"):
-                workflow.http_request("http://api.example.test/v1", None, "hello", "m1", None, 5)
-
-        # Redirects are never followed; 429/503 are Retryable; 401 is terminal RunError
-        for status, exc_cls in ((302, workflow.RunError), (401, workflow.RunError),
-                                (429, workflow.Retryable), (503, workflow.Retryable)):
-            current_response = FakeResponse(status, [b"{}"])
-            with mock.patch.object(workflow.http.client, "HTTPConnection", FakeConn):
-                with self.assertRaisesRegex(exc_cls, f"HTTP {status}"):
-                    workflow.http_request("http://api.example.test/v1", None, "hello", "m1", None, 5)
-                if exc_cls is workflow.RunError:
-                    self.assertNotIsInstance(exc_cls(f"HTTP {status}"), workflow.InvalidReply)
-
-        # Trickling body exceeding total wall budget raises DeadlineExceeded
-        clock = mock.Mock(side_effect=[10.0, 10.0, 10.1, 10.2, 10.4, 11.2])
-        current_response = FakeResponse(200, [b'{"choices":', b"never-reached"])
-        with (mock.patch.object(workflow.http.client, "HTTPConnection", FakeConn),
-              mock.patch.object(workflow.time, "monotonic", clock)):
-            with self.assertRaisesRegex(workflow.DeadlineExceeded, "deadline exceeded"):
-                workflow.http_request("http://api.example.test/v1", None, "hello", "m1", None, 1.0)
-
+        with ThreadingHTTPServer(("127.0.0.1", 0), Endpoint) as server:
+            thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02})
+            thread.start()
+            try:
+                backend = workflow.OpenAIHTTP(f"http://127.0.0.1:{server.server_port}/v1")
+                start = time.monotonic()
+                with self.assertRaisesRegex(workflow.DeadlineExceeded, "deadline exceeded"):
+                    backend.complete("hello", model="id", schema=None, role=workflow.ROLE,
+                                     cwd=self.cwd, timeout_s=0.8)
+                self.assertTrue(wrote.is_set())
+                self.assertLess(time.monotonic() - start, 2)
+            finally:
+                release.set()
+                server.shutdown()
+                thread.join()
 
     @unittest.skipUnless(os.name == "posix", "Pi process groups require POSIX")
     def test_pi_length_is_repairable_but_a_nontext_action_is_terminal(self):

@@ -21,11 +21,13 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import ctypes
 import hashlib
 import importlib.util
 import io
 import json
 import os
+import platform
 import re
 import selectors
 import shutil
@@ -47,45 +49,16 @@ if __package__:
         from tools import sync_upstream
     except ModuleNotFoundError:  # standalone copy: only --intent-bridge-only needs no upstream module
         sync_upstream = None
-    try:
-        from tools._common import reject_json_constant, strict_json, unique_json_object
-    except ModuleNotFoundError:
-        strict_json = None  # type: ignore[assignment]
 else:
     try:
         import sync_upstream
     except ModuleNotFoundError:
         sync_upstream = None
-    try:
-        from _common import reject_json_constant, strict_json, unique_json_object  # type: ignore[no-redef]
-    except ModuleNotFoundError:
-        strict_json = None  # type: ignore[assignment]
-
-if strict_json is None:
-    def reject_json_constant(_value: str) -> Any:
-        raise ValueError("non-JSON numeric constant")
-
-    def unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-        obj = dict(pairs)
-        if len(obj) != len(pairs):
-            raise ValueError("duplicate JSON property")
-        return obj
-
-    def strict_json(raw: str) -> Any:
-        return json.loads(
-            raw,
-            parse_constant=reject_json_constant,
-            object_pairs_hook=unique_json_object,
-        )
 
 
 UPSTREAM_MODULE_ISSUE = "upstream lock: tools/sync_upstream.py is required next to deploy_local.py"
 MODEL_ROUTING_KEYS = ("codingAgent", "model", "reasoningEffort", "modelOptions")
 _BENCHMARK_MOD_CACHE: dict[tuple[str, int], Any] = {}
-
-
-class BridgeError(Exception):
-    """A safe diagnostic: fixed text and bounded, escaped package-relative labels only."""
 
 
 def discover_repo_root(explicit: str | None, *, allow_cwd: bool = True) -> Path:
@@ -304,34 +277,41 @@ def merge_preserved_specialist_models(repo_text: str, local_text: str) -> str:
     repo_lines, repo_after = repo_parts
     local_lines, _ = local_parts
 
-    local_model_lines: dict[str, str] = {}
-    for line in local_lines:
-        m = re.match(r"^([A-Za-z][A-Za-z0-9_]*)\s*:", line)
-        if m and m.group(1) in MODEL_ROUTING_KEYS:
-            local_model_lines[m.group(1)] = line
+    key_pattern = re.compile(r"^([A-Za-z][A-Za-z0-9_]*)\s*:")
 
-    if not local_model_lines:
+    def blocks(lines: list[str]):
+        start = 0
+        while start < len(lines):
+            line = lines[start]
+            match = key_pattern.match(line)
+            key = match.group(1) if match else None
+            end = start + 1
+            if key in MODEL_ROUTING_KEYS:
+                # A top-level YAML key can own a multiline value.
+                while end < len(lines) and lines[end].startswith((" ", "\t", "- ")):
+                    end += 1
+            yield key, lines[start:end]
+            start = end
+
+    local_models = {key: block for key, block in blocks(local_lines) if key in MODEL_ROUTING_KEYS}
+    if not local_models:
         return repo_text
 
     merged_lines: list[str] = []
     seen_keys: set[str] = set()
-    last_model_idx = -1
-    for line in repo_lines:
-        m = re.match(r"^([A-Za-z][A-Za-z0-9_]*)\s*:", line)
-        key = m.group(1) if m else None
+    insert_at = 0
+    for key, block in blocks(repo_lines):
         if key in MODEL_ROUTING_KEYS:
             seen_keys.add(key)
-            if key in local_model_lines:
-                merged_lines.append(local_model_lines[key])
-            else:
-                merged_lines.append(line)
-            last_model_idx = len(merged_lines) - 1
+            merged_lines.extend(local_models.get(key, block))
+            insert_at = len(merged_lines)
         else:
-            merged_lines.append(line)
+            merged_lines.extend(block)
 
-    extras = [local_model_lines[k] for k in MODEL_ROUTING_KEYS if k in local_model_lines and k not in seen_keys]
+    extras = [line for key in MODEL_ROUTING_KEYS if key not in seen_keys for line in local_models.get(key, [])]
     if extras:
-        insert_at = last_model_idx + 1 if last_model_idx >= 0 else len(merged_lines)
+        if not seen_keys:
+            insert_at = len(merged_lines)
         merged_lines[insert_at:insert_at] = extras
 
     return "---\n" + "\n".join(merged_lines) + "\n---" + repo_after
@@ -399,20 +379,6 @@ def report_pi_extensions(repo: Path, configured_dir: str) -> list[str]:
     return drift
 
 
-def ensure_no_symlink_ancestors(path: Path) -> None:
-    for candidate in (path, *path.parents):
-        if candidate.is_symlink():
-            raise ValueError(f"symlink forbidden in target path: {candidate}")
-
-
-def read_regular_bytes(path: Path) -> bytes:
-    st = path.lstat()
-    if not stat.S_ISREG(st.st_mode):
-        raise BridgeError("expected a regular file")
-    with open_regular(path) as handle:
-        return handle.read()
-
-
 def atomic_write_regular_file(directory: Path, name: str, data: bytes, mode: int = 0o644) -> None:
     target = directory / name
     if target.is_symlink() or (target.exists() and not stat.S_ISREG(target.lstat().st_mode)):
@@ -430,58 +396,93 @@ def atomic_write_regular_file(directory: Path, name: str, data: bytes, mode: int
             tmp_path.unlink(missing_ok=True)
 
 
-def require_or_sync_pi_extensions(
-    repo: Path,
-    configured_dir: str,
-    *,
-    sync: bool = False,
-    dry: bool = False,
-) -> list[str]:
+@contextmanager
+def pi_target_directory(path: Path, *, create: bool):
+    """Walk by directory descriptors; no configured component may redirect writes."""
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    fd = os.open(path.anchor, flags)
+    try:
+        for component in path.parts[1:]:
+            try:
+                child = os.open(component, flags, dir_fd=fd)
+            except FileNotFoundError:
+                if not create:
+                    yield None
+                    return
+                os.mkdir(component, dir_fd=fd)
+                child = os.open(component, flags, dir_fd=fd)
+            os.close(fd)
+            fd = child
+        yield fd
+    finally:
+        os.close(fd)
+
+
+def pi_target_bytes(fd: int | None, name: str) -> bytes | None:
+    if fd is None:
+        return None
+    try:
+        target = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
+    except FileNotFoundError:
+        return None
+    with os.fdopen(target, "rb") as installed:
+        if not stat.S_ISREG(os.fstat(installed.fileno()).st_mode):
+            raise ValueError(f"{name}: expected a regular file")
+        return installed.read()
+
+
+def replace_pi_extension(fd: int, name: str, data: bytes) -> None:
+    scratch = f".pi-sync-{uuid4().hex}"
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+    dest = os.open(scratch, flags, 0o644, dir_fd=fd)
+    published = False
+    try:
+        with os.fdopen(dest, "wb") as f:
+            f.write(data)
+        os.replace(scratch, name, src_dir_fd=fd, dst_dir_fd=fd)
+        published = True
+    finally:
+        if not published:
+            os.unlink(scratch, dir_fd=fd)
+
+
+def require_or_sync_pi_extensions(repo: Path, configured_dir: str, *, sync: bool = False,
+                                  dry: bool = False) -> list[str]:
     path = Path(os.path.abspath(Path(configured_dir).expanduser()))
     sources = sorted((repo / "pi-extensions").glob("*.ts"))
     if not sources:
         return ["Pi extensions: no repo-owned .ts sources found"]
+    if not all(hasattr(os, flag) for flag in ("O_NOFOLLOW", "O_DIRECTORY", "O_NONBLOCK")):
+        return ["Pi extensions: safe no-follow directory access is unavailable"]
     try:
-        ensure_no_symlink_ancestors(path)
-        if path.exists() and not stat.S_ISDIR(path.lstat().st_mode):
-            raise ValueError(f"expected directory at {path}")
-        source_bytes = {source.name: read_regular_bytes(source) for source in sources}
-        changes: list[tuple[str, bytes, bool]] = []
-        for name, data in source_bytes.items():
-            target = path / name
-            if not target.exists() and not target.is_symlink():
-                installed = None
-            else:
-                st = target.lstat()
-                if not stat.S_ISREG(st.st_mode):
-                    raise ValueError(f"{name}: expected a regular file")
-                installed = read_regular_bytes(target)
-            if installed != data:
-                changes.append((name, data, installed is None))
-        if not sync:
-            return [
-                f"Pi extensions: {'MISSING' if missing else 'DRIFTED'}: {path / name}"
-                for name, _, missing in changes
-            ]
-        if changes and not dry:
-            path.mkdir(parents=True, exist_ok=True)
-            ensure_no_symlink_ancestors(path)
-        for name, data, missing in changes:
-            action = "CREATE" if missing else "UPDATE"
-            print(f"  [{action}{'/DRY' if dry else ''}] {path / name}")
-            if not dry:
-                atomic_write_regular_file(path, name, data, 0o644)
-        print(
-            f"Pi extensions sync: {'planned' if dry else 'written'}={len(changes)}, "
-            f"unchanged={len(sources) - len(changes)}"
-        )
-        return []
+        source_bytes = {}
+        for source in sources:
+            with open_regular(source) as regular:
+                source_bytes[source.name] = regular.read()
+        with pi_target_directory(path, create=sync and not dry) as fd:
+            changes = []
+            for name, data in source_bytes.items():
+                installed = pi_target_bytes(fd, name)
+                if installed != data:
+                    changes.append((name, data, installed is None))
+            if not sync:
+                return [f"Pi extensions: {'MISSING' if missing else 'DRIFTED'}: {path / name}"
+                        for name, _, missing in changes]
+            for name, data, missing in changes:
+                action = "CREATE" if missing else "UPDATE"
+                print(f"  [{action}{'/DRY' if dry else ''}] {path / name}")
+                if not dry:
+                    assert fd is not None
+                    replace_pi_extension(fd, name, data)
+            print(f"Pi extensions sync: {'planned' if dry else 'written'}={len(changes)}, "
+                  f"unchanged={len(sources) - len(changes)}")
+            return []
     except (OSError, ValueError, BridgeError) as error:
         return [f"Pi extensions: cannot safely access {path}: {error}"]
 
 
 BRIDGE_NAME = "intent-bridge"
-BRIDGE_STAMP = ".build-stamp.json"
+BRIDGE_RECEIPT = ".deploy-receipt.json"
 BRIDGE_PROBE_TIMEOUT_S = 10
 BRIDGE_PROBE_REAP_TIMEOUT_S = 1
 BRIDGE_PROBE_GROUP_TIMEOUT_S = 1
@@ -491,15 +492,16 @@ BRIDGE_WORKER_TOOLS = frozenset({"read_handoff", "claim_handoff", "read_notes", 
 BRIDGE_V2_TOOLS = BRIDGE_WORKER_TOOLS | {"read_note", "append_note"}
 BRIDGE_MANIFESTS = ("package.json", "package-lock.json", "tsconfig.json")
 DEFAULT_INTENTD = "/Applications/Intent.app/Contents/Resources/intentd/intentd"
+IO_CHUNK_BYTES = 1024 * 1024
+
+
+class BridgeError(Exception):
+    """A safe diagnostic: fixed text and bounded, escaped package-relative labels only."""
 
 
 def valid_inventory_path(name: str) -> bool:
-    return (
-        "\\" not in name
-        and "\0" not in name
-        and not re.match(r"^[A-Za-z]:", name)
-        and all(part not in ("", ".", "..") for part in name.split("/"))
-    )
+    return ("\\" not in name and "\0" not in name and not re.match(r"^[A-Za-z]:", name)
+            and all(part not in ("", ".", "..") for part in name.split("/")))
 
 
 def bridge_label(name: str) -> str:
@@ -514,15 +516,12 @@ def absolute_path(value: object) -> bool:
 
 
 def executable(path: Path) -> bool:
-    try:
-        st = path.lstat()
-    except OSError:
-        return False
-    return stat.S_ISREG(st.st_mode) and os.access(path, os.X_OK)
+    return path.is_file() and os.access(path, os.X_OK)
 
 
 @contextmanager
 def open_regular(path: Path):
+    # O_NOFOLLOW closes the lstat/open race at the final component.
     if not hasattr(os, "O_NOFOLLOW"):
         raise BridgeError("this platform does not support safe no-follow file access")
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
@@ -532,58 +531,42 @@ def open_regular(path: Path):
         yield source
 
 
-def hash_regular_file(path: Path) -> str:
-    with open_regular(path) as source:
-        st = os.fstat(source.fileno())
-        digest = hashlib.sha256(source.read()).hexdigest()
-        return f"{stat.S_IMODE(st.st_mode):o}:{digest}"
+def reject_json_constant(_value: str):
+    raise ValueError("non-JSON numeric constant")
 
 
-def read_bridge_json(package: Path, name: str) -> Any:
-    if not valid_inventory_path(name):
-        raise BridgeError("invalid path in package inventory")
-    try:
-        with open_regular(package / name) as source:
-            return strict_json(source.read().decode("utf-8"))
-    except (ValueError, RecursionError, BridgeError) as error:
-        raise BridgeError(f"invalid file: {bridge_label(name)}") from error
+def unique_json_object(pairs: list[tuple[str, object]]) -> dict:
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("duplicate JSON property")
+    return obj
 
 
 def bridge_policy(home: Path) -> str:
-    """Fast fail-closed preflight check on `~/.config/intent-bridge/config.json` and `intentdBin`."""
     try:
         if "INTENT_BRIDGE_WORKSPACE_ALLOWLIST" in os.environ:
             raise ValueError
         with open_regular(home / ".config" / BRIDGE_NAME / "config.json") as source:
             if stat.S_IMODE(os.fstat(source.fileno()).st_mode) != 0o600:
                 raise ValueError
-            config = strict_json(source.read().decode("utf-8"))
+            config = json.loads(source.read().decode("utf-8"), parse_constant=reject_json_constant,
+                                object_pairs_hook=unique_json_object)
         keys = {"schemaVersion", "workspaceScope", "intentdBin", "intentdDataDir", "leaseDir"}
-        if (
-            not isinstance(config, dict)
-            or config.keys() - keys
-            or isinstance(config.get("schemaVersion"), bool)
-            or config.get("schemaVersion") != 1
-            or any(
-                not absolute_path(config[key])
-                for key in ("intentdBin", "intentdDataDir", "leaseDir")
-                if key in config
-            )
-        ):
+        if (not isinstance(config, dict) or config.keys() - keys
+                or isinstance(config.get("schemaVersion"), bool) or config.get("schemaVersion") != 1
+                or any(not absolute_path(config[key]) for key in
+                       ("intentdBin", "intentdDataDir", "leaseDir") if key in config)):
             raise ValueError
         scope = config.get("workspaceScope")
         if not isinstance(scope, dict):
             raise ValueError
         if scope.get("mode") == "allowlist":
             ids = scope.get("workspaceIds")
+            # Match JavaScript String.trim() in the bridge's strict schema.
             whitespace = " \t\v\f\r\n\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
-            if (
-                scope.keys() != {"mode", "workspaceIds"}
-                or not isinstance(ids, list)
-                or any(
-                    not isinstance(item, str) or not item or "\0" in item or item.strip(whitespace) != item
-                    for item in ids
-                )
+            if scope.keys() != {"mode", "workspaceIds"} or not isinstance(ids, list) or any(
+                not isinstance(item, str) or not item or "\0" in item or item.strip(whitespace) != item
+                for item in ids
             ):
                 raise ValueError
         elif scope != {"mode": "unrestricted"}:
@@ -597,114 +580,171 @@ def bridge_policy(home: Path) -> str:
     return scope["mode"]
 
 
+def file_digest(source, copy=None) -> str:
+    digest = hashlib.sha256()
+    for data in iter(lambda: source.read(IO_CHUNK_BYTES), b""):
+        digest.update(data)
+        if copy is not None:
+            copy.write(data)
+    return digest.hexdigest()
+
+
+def hash_file(path: Path) -> str:
+    with open_regular(path) as source:
+        return file_digest(source)
+
+
+def npm_install_files(root: Path) -> set[str]:
+    """Capture npm's output once, immediately after a clean ci, never on preflight."""
+    if not stat.S_ISDIR(root.lstat().st_mode):
+        raise BridgeError("expected a regular node_modules directory")
+
+    def visit(folder: Path):
+        for path in folder.iterdir():
+            if stat.S_ISDIR(path.lstat().st_mode):
+                yield from visit(path)
+            else:
+                yield path.relative_to(root).as_posix()
+
+    return set(visit(root))
+
+
+def file_inventory(root: Path, names: Collection[str]) -> dict[str, str]:
+    """Read only declared paths. Receipt keys cannot redirect reads through parent links."""
+    files = {}
+    if not stat.S_ISDIR(root.lstat().st_mode):
+        raise BridgeError(f"expected a regular directory: {root.name}")
+    checked = {root}
+    for name in sorted(names):
+        if not valid_inventory_path(name):
+            raise BridgeError(f"invalid path in {root.name} inventory")
+        folder = root
+        for part in name.split("/")[:-1]:
+            folder = folder / part
+            if folder not in checked:
+                if not stat.S_ISDIR(folder.lstat().st_mode):
+                    label = bridge_label(folder.relative_to(root.parent).as_posix())
+                    raise BridgeError(f"expected a regular directory: {label}")
+                checked.add(folder)
+        path = root / name
+        mode = path.lstat().st_mode
+        if stat.S_ISREG(mode):
+            files[name] = f"{stat.S_IMODE(mode):o}:{hash_file(path)}"
+        elif root.name == "node_modules" and stat.S_ISLNK(mode) and path.parent == root / ".bin":
+            problem = f"invalid npm executable link: node_modules/{bridge_label(name)}"
+            try:
+                target = path.resolve(strict=True)
+            except (OSError, RuntimeError) as error:
+                raise BridgeError(problem) from error
+            if (not target.is_relative_to(root) or target.relative_to(root).as_posix() not in names
+                    or not executable(target)):
+                raise BridgeError(problem)
+            files[name] = "link:" + os.readlink(path)
+        else:
+            raise BridgeError(f"unexpected non-regular file: {root.name}/{bridge_label(name)}")
+    return files
+
+
+def bridge_inputs(package: Path, saved: dict | None = None) -> dict:
+    manifests = {name: hash_file(package / name) for name in BRIDGE_MANIFESTS}
+    npm_config = package / ".npmrc"
+    if npm_config.exists() or npm_config.is_symlink():
+        manifests[npm_config.name] = hash_file(npm_config)
+    config = read_bridge_json(package, "tsconfig.json")
+    if not isinstance(config, dict):
+        raise BridgeError("invalid tsconfig.json")
+    sources = config.get("files")
+    if saved is not None and saved["schema"] == 1:
+        # Pre-manifest builds already recorded their exact source paths.
+        if sources is not None or config.get("include") != ["src/**/*.ts"]:
+            raise BridgeError(f"obsolete dist/{BRIDGE_RECEIPT} for tsconfig.json")
+        sources = ["src/" + name for name in saved["inputs"]["src"]]
+    if (not isinstance(sources, list) or "src/index.ts" not in sources
+            or any(not isinstance(name, str) or not name.startswith("src/") or not name.endswith(".ts")
+                   for name in sources)):
+        raise BridgeError("expected explicit bridge source files in tsconfig.json")
+    names = [name.removeprefix("src/") for name in sources]
+    return {"manifests": manifests, "src": file_inventory(package / "src", names)}
+
+
+def bridge_scratch_root(*excluded: Path) -> Path:
+    # tempfile's default-directory discovery can probe with a write before
+    # returning a path. Select a safe parent before asking it to create anything.
+    forbidden = tuple(path.resolve() for path in excluded)
+    candidates = [os.environ.get(name) for name in ("TMPDIR", "TEMP", "TMP")]
+    for value in (*candidates, "/tmp", "/var/tmp"):
+        if absolute_path(value):
+            root = Path(value).resolve()
+            if (root.is_dir() and os.access(root, os.W_OK | os.X_OK)
+                    and not any(root.is_relative_to(path) for path in forbidden)):
+                return root
+    raise BridgeError("no writable private scratch parent outside the checkout")
+
+
 def bridge_read_environment(*, include_audit_cache: bool = True) -> dict[str, str]:
+    # No inherited temp discovery, package-manager logging or preload environment.
     disabled = f"{os.devnull}/grimoire-read-only"
     env = {
         "PATH": os.environ.get("PATH", os.defpath),
-        "HOME": disabled,
-        "TMPDIR": disabled,
-        "TEMP": disabled,
-        "TMP": disabled,
-        "XDG_CACHE_HOME": disabled,
-        "XDG_CONFIG_HOME": disabled,
-        "XDG_DATA_HOME": disabled,
-        "PYTHONDONTWRITEBYTECODE": "1",
-        "PYTHONNOUSERSITE": "1",
-        "PYTHONIOENCODING": "utf-8",
+        "HOME": disabled, "TMPDIR": disabled, "TEMP": disabled, "TMP": disabled,
+        "XDG_CACHE_HOME": disabled, "XDG_CONFIG_HOME": disabled, "XDG_DATA_HOME": disabled,
+        "PYTHONDONTWRITEBYTECODE": "1", "PYTHONNOUSERSITE": "1", "PYTHONIOENCODING": "utf-8",
         "NODE_DISABLE_COMPILE_CACHE": "1",
-        "NPM_CONFIG_CACHE": disabled,
-        "NPM_CONFIG_USERCONFIG": os.devnull,
+        "NPM_CONFIG_CACHE": disabled, "NPM_CONFIG_USERCONFIG": os.devnull,
         "NPM_CONFIG_GLOBALCONFIG": f"{disabled}/npmrc",
-        "NPM_CONFIG_LOGS_MAX": "0",
-        "NPM_CONFIG_UPDATE_NOTIFIER": "false",
+        "NPM_CONFIG_LOGS_MAX": "0", "NPM_CONFIG_UPDATE_NOTIFIER": "false",
     }
     if include_audit_cache:
+        # Audits validate warm encoding data by hash; the bridge itself never needs it.
         cache = os.environ.get("TIKTOKEN_CACHE_DIR", os.environ.get("DATA_GYM_CACHE_DIR", "/tmp/data-gym-cache"))
         env["TIKTOKEN_CACHE_DIR"] = str(Path(cache).resolve()) if cache else ""
     return env
 
 
-def bridge_sources_and_manifests(package: Path) -> tuple[dict[str, str], dict[str, str]]:
-    manifests = {name: hash_regular_file(package / name) for name in BRIDGE_MANIFESTS}
-    npmrc = package / ".npmrc"
-    if npmrc.exists() or npmrc.is_symlink():
-        manifests[".npmrc"] = hash_regular_file(npmrc)
-    config = read_bridge_json(package, "tsconfig.json")
-    sources = config.get("files") if isinstance(config, dict) else None
-    if (
-        not isinstance(sources, list)
-        or "src/index.ts" not in sources
-        or any(
-            not isinstance(name, str)
-            or not valid_inventory_path(name)
-            or not name.startswith("src/")
-            or not name.endswith(".ts")
-            for name in sources
-        )
-    ):
-        raise BridgeError("expected explicit bridge source files in tsconfig.json")
-    src_dir = package / "src"
-    if not stat.S_ISDIR(src_dir.lstat().st_mode):
-        raise BridgeError("expected a regular directory: src")
-    src_hashes: dict[str, str] = {}
-    for rel in sorted(sources):
-        short = rel.removeprefix("src/")
-        src_hashes[short] = hash_regular_file(package / rel)
-    return manifests, src_hashes
+def read_bridge_json(package: Path, name: str):
+    try:
+        with open_regular(package / name) as source:
+            return json.loads(source.read().decode("utf-8"), parse_constant=reject_json_constant,
+                              object_pairs_hook=unique_json_object)
+    except (ValueError, RecursionError, BridgeError) as error:
+        raise BridgeError(f"invalid file: {bridge_label(name)}") from error
 
 
-def verify_locked_node_modules(package: Path) -> None:
-    nm = package / "node_modules"
-    if not nm.exists() or not stat.S_ISDIR(nm.lstat().st_mode):
-        raise BridgeError("missing regular node_modules directory")
+def installed_dependencies(package: Path, names: Collection[str]) -> dict:
     lock = read_bridge_json(package, "package-lock.json")
-    if (
-        not isinstance(lock, dict)
-        or lock.get("lockfileVersion") != 3
-        or not isinstance(lock.get("packages"), dict)
-    ):
+    if (not isinstance(lock, dict) or lock.get("lockfileVersion") != 3
+            or not isinstance(lock.get("packages"), dict)):
         raise BridgeError("unsupported npm lock format: package-lock.json")
-    for pkg_rel, record in lock["packages"].items():
-        if pkg_rel == "":
+    deps = file_inventory(package / "node_modules", names)
+    for name, record in lock["packages"].items():
+        if name == "":
             continue
-        parts = pkg_rel.split("/")
-        if (
-            parts[0] != "node_modules"
-            or any(p in ("", ".", "..") for p in parts)
-            or not isinstance(record, dict)
-            or not isinstance(record.get("version"), str)
-        ):
+        parts = name.split("/")
+        if (parts[0] != "node_modules" or any(p in ("", ".", "..") for p in parts)
+                or not isinstance(record, dict) or not isinstance(record.get("version"), str)):
             raise BridgeError("unsupported npm lock dependency in package-lock.json")
-        folder = package
-        for part in parts:
-            folder = folder / part
-            if not folder.exists() or not stat.S_ISDIR(folder.lstat().st_mode):
-                raise BridgeError(f"missing locked npm dependency: {bridge_label(pkg_rel)}")
-        manifest_rel = f"{pkg_rel}/package.json"
-        manifest = read_bridge_json(package, manifest_rel)
+        path = name + "/package.json"
+        if name[len("node_modules/"):] + "/package.json" not in deps:
+            raise BridgeError(f"missing locked npm dependency: {bridge_label(path)}")
+        manifest = read_bridge_json(package, path)
         if not isinstance(manifest, dict) or manifest.get("version") != record["version"]:
-            raise BridgeError(f"incorrect locked npm dependency version: {bridge_label(manifest_rel)}")
+            raise BridgeError(f"incorrect locked npm dependency version: {bridge_label(path)}")
+    return deps
 
 
-def verify_dist_outputs(package: Path, src_hashes: dict[str, str]) -> dict[str, str]:
-    dist_dir = package / "dist"
-    if not dist_dir.exists() or not stat.S_ISDIR(dist_dir.lstat().st_mode):
-        raise BridgeError("expected a regular dist directory")
-    entry = dist_dir / "index.js"
-    if not executable(entry):
+def bridge_artifacts(package: Path, inputs: dict, dependencies: Collection[str]) -> dict:
+    entry = package / "dist/index.js"
+    if not stat.S_ISREG(entry.lstat().st_mode) or not executable(entry):
         raise BridgeError("dist/index.js must be a regular executable")
-    dist_hashes: dict[str, str] = {}
-    for src_name in sorted(src_hashes):
-        js_name = src_name.removesuffix(".ts") + ".js"
-        dist_hashes[js_name] = hash_regular_file(dist_dir / js_name)
-    return dist_hashes
+    outputs = [name.removesuffix(".ts") + ".js" for name in inputs["src"]]
+    return {"dist": file_inventory(package / "dist", outputs),
+            "dependencies": installed_dependencies(package, dependencies)}
 
 
-def bridge_toolchain(package: Path, node: str, npm: str, read_env: dict[str, str]) -> dict[str, str]:
+def bridge_toolchain(package: Path, node: str, npm: str, read_env: dict[str, str]) -> dict:
     def version(command: list[str]) -> str:
-        result = subprocess.run(
-            command, cwd=package, env=read_env, capture_output=True, text=True, check=True, timeout=10
-        )
+        result = subprocess.run(command, cwd=package, env=read_env, capture_output=True, text=True,
+                                check=True, timeout=10)
         return result.stdout.strip()
 
     node_version = version([node, "--version"]).removeprefix("v")
@@ -713,7 +753,8 @@ def bridge_toolchain(package: Path, node: str, npm: str, read_env: dict[str, str
     npm_version = version([npm, "--version", "--logs-max=0", "--update-notifier=false"])
     if not re.fullmatch(r"\d+\.\d+\.\d+(?:[-+][\w.+-]+)?", npm_version):
         raise BridgeError("npm version could not be verified")
-    return {"node": node_version, "npm": npm_version}
+    return {"node": node_version, "npm": npm_version,
+            "platform": sys.platform, "machine": platform.machine()}
 
 
 def bridge_file_error(package: Path, error: Exception) -> str:
@@ -727,64 +768,104 @@ def bridge_file_error(package: Path, error: Exception) -> str:
     return f"{reason} build file"
 
 
+def receipt_sections(receipt: dict) -> dict[str, dict]:
+    return {"": receipt["inputs"]["manifests"], "src/": receipt["inputs"]["src"],
+            "dist/": receipt["dist"], "node_modules/": receipt["dependencies"],
+            "toolchain.": receipt["toolchain"]}
+
+
+def dependency_paths_digest(names: Collection[str]) -> str:
+    # Detect accidental truncation of the file list without rediscovering its neighbors.
+    return hashlib.sha256(json.dumps(sorted(names), ensure_ascii=True).encode("ascii")).hexdigest()
+
+
+def read_bridge_receipt(package: Path) -> dict:
+    saved = read_bridge_json(package, f"dist/{BRIDGE_RECEIPT}")
+    try:
+        sections = receipt_sections(saved)
+        if (type(saved["schema"]) is not int or saved["schema"] not in (1, 2)
+                or not all(isinstance(files, dict) for files in sections.values())):
+            raise TypeError
+    except (KeyError, TypeError):
+        raise BridgeError(f"invalid dist/{BRIDGE_RECEIPT}") from None
+    names = saved["dependencies"]
+    if any(not valid_inventory_path(name) for name in names):
+        raise BridgeError(f"invalid path in dist/{BRIDGE_RECEIPT}")
+    if saved["schema"] == 2 and saved.get("dependencyPathsSha256") != dependency_paths_digest(names):
+        raise BridgeError(f"damaged dependency list in dist/{BRIDGE_RECEIPT}")
+    return saved
+
+
+def receipt_drift(saved: dict, current: dict) -> str:
+    """Explain inequality, never use the diagnostic subset as the integrity gate."""
+    details = []
+    count = 0
+    previous = receipt_sections(saved)
+    for prefix, after in receipt_sections(current).items():
+        before = previous[prefix]
+        for name in sorted(before.keys() | after.keys()):
+            if name not in before:
+                change = "added"
+            elif name not in after:
+                change = "missing"
+            elif before[name] != after[name]:
+                change = "changed"
+            else:
+                continue
+            count += 1
+            if len(details) < 5:
+                details.append(f"{change} {prefix}{bridge_label(name)}")
+    if not details:
+        return f"invalid dist/{BRIDGE_RECEIPT}"
+    if count > len(details):
+        details.append(f"{count - len(details)} more")
+    return "; ".join(details)
+
+
 def bridge_build_gate(package: Path, *, deploy: bool, dry: bool, read_env: dict[str, str]) -> tuple[str, str]:
     if package.resolve(strict=True) != package or not package.is_dir():
         raise BridgeError("expected a package directory inside this checkout")
-    node = shutil.which("node", path=read_env["PATH"])
-    npm = shutil.which("npm", path=read_env["PATH"])
+    node, npm = shutil.which("node", path=read_env["PATH"]), shutil.which("npm", path=read_env["PATH"])
     if not node or not npm:
         raise BridgeError("Node 20 or later and npm are required on PATH")
     node, npm = str(Path(node).absolute()), str(Path(npm).absolute())
     launch = connector_command(node, package / "dist/index.js")
     if dry:
-        bridge_sources_and_manifests(package)
-        print("INTENT_BRIDGE: plan only — reuse verified build or run incremental npm build")
+        bridge_inputs(package)
+        print("INTENT_BRIDGE: plan only — reuse verified build or run npm ci --include=dev and npm run build")
         return node, launch
 
+    receipt_path = package / "dist" / BRIDGE_RECEIPT
     toolchain = bridge_toolchain(package, node, npm, read_env)
-    stamp_rel = f"dist/{BRIDGE_STAMP}"
-
-    need_npm_ci = True
     try:
-        manifests, src_hashes = bridge_sources_and_manifests(package)
-        verify_locked_node_modules(package)
-        saved = read_bridge_json(package, stamp_rel)
-        if not isinstance(saved, dict):
-            raise BridgeError(f"invalid {stamp_rel}")
-        saved_manifests = saved.get("manifests")
-        if (
-            isinstance(saved_manifests, dict)
-            and saved_manifests.get("package.json") == manifests["package.json"]
-            and saved_manifests.get("package-lock.json") == manifests["package-lock.json"]
-            and saved_manifests.get(".npmrc") == manifests.get(".npmrc")
-        ):
-            need_npm_ci = False
-        dist_hashes = verify_dist_outputs(package, src_hashes)
-        expected_stamp = {
-            "schema": 1,
-            "toolchain": toolchain,
-            "manifests": manifests,
-            "src": src_hashes,
-            "dist": dist_hashes,
-        }
-        if saved == expected_stamp:
+        if not stat.S_ISDIR(receipt_path.parent.lstat().st_mode):
+            raise BridgeError("expected a regular dist directory")
+        saved = read_bridge_receipt(package)
+        inputs = bridge_inputs(package, saved)
+        current = {"schema": saved["schema"], "toolchain": toolchain, "inputs": inputs,
+                   **bridge_artifacts(package, inputs, saved["dependencies"])}
+        if saved["schema"] == 2:
+            current["dependencyPathsSha256"] = saved["dependencyPathsSha256"]
+        if saved == current:
             print("INTENT_BRIDGE: build verified (reused)")
             return node, launch
-        if not deploy:
-            raise BridgeError("stale build stamp (run deploy --intent-bridge to rebuild)")
-        print("INTENT_BRIDGE: rebuilding because inputs or outputs changed")
-    except (BridgeError, OSError, ValueError) as error:
+    except (BridgeError, OSError, ValueError, RecursionError) as error:
         if not deploy:
             detail = bridge_file_error(package, error)
-            raise BridgeError(f"missing, damaged or stale build state: {detail}") from error
-        print("INTENT_BRIDGE: rebuilding because build state could not be verified")
+            raise BridgeError(f"missing, damaged or stale build receipt, outputs or dependencies: {detail}") from error
+        print("INTENT_BRIDGE: rebuilding because artifacts could not be verified")
+    else:
+        if not deploy:
+            raise BridgeError(f"stale build receipt: {receipt_drift(saved, current)}")
+        print("INTENT_BRIDGE: rebuilding because inputs or artifacts changed")
 
-    manifests, src_hashes = bridge_sources_and_manifests(package)
+    inputs = bridge_inputs(package)
     dist = package / "dist"
     for location in (dist, package / "node_modules"):
         if location.is_symlink():
             raise BridgeError("build directories must not be symlinks")
-
+    # Start with no old receipt or stray output. Publish only after both commands
+    # and post-build verification succeed.
     mode = dist.lstat().st_mode if dist.exists() else None
     if mode is not None and stat.S_ISREG(mode):
         dist.unlink()
@@ -792,50 +873,41 @@ def bridge_build_gate(package: Path, *, deploy: bool, dry: bool, read_env: dict[
         shutil.rmtree(dist)
     elif mode is not None:
         raise BridgeError("dist must be a regular directory or stale regular file")
-
-    env = {
-        key: value
-        for key, value in os.environ.items()
-        if key.upper() not in {"NODE_OPTIONS", "NODE_PATH", "NPM_CONFIG_NODE_OPTIONS"}
-    }
-    options = ["--prefix", str(package), "--logs-max=0", "--update-notifier=false"]
-    commands: list[list[str]] = []
-    if need_npm_ci:
-        commands.append(["ci", "--include=dev"])
-    commands.append(["run", "build"])
-
-    for command in commands:
-        try:
-            subprocess.run(
-                [npm, *command, *options],
-                cwd=package,
-                env=env,
-                check=True,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-        except subprocess.CalledProcessError as error:
-            raise BridgeError(f"npm {' '.join(command)} failed (exit {error.returncode})") from None
-
-    verify_locked_node_modules(package)
-    post_manifests, post_src = bridge_sources_and_manifests(package)
-    if post_manifests != manifests or post_src != src_hashes:
+    scratch_root = bridge_scratch_root(package.parents[1])
+    env = {key: value for key, value in os.environ.items() if key.upper() not in {
+        "NODE_OPTIONS", "NODE_PATH", "NPM_CONFIG_NODE_OPTIONS",
+    }}
+    with tempfile.TemporaryDirectory(prefix="grimoire-bridge-npm-", dir=scratch_root) as cache:
+        options = ["--prefix", str(package), "--cache", cache,
+                   "--logs-max=0", "--update-notifier=false"]
+        for command in (["ci", "--include=dev"], ["run", "build"]):
+            try:
+                subprocess.run([npm, *command, *options], cwd=package, env=env, check=True,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except subprocess.CalledProcessError as error:
+                raise BridgeError(f"npm {' '.join(command)} failed (exit {error.returncode})") from None
+            if command[0] == "ci":
+                dependencies = npm_install_files(package / "node_modules")
+    if bridge_inputs(package) != inputs:
         raise BridgeError("build inputs changed during npm execution")
-    dist_hashes = verify_dist_outputs(package, src_hashes)
-    stamp = {
-        "schema": 1,
-        "toolchain": toolchain,
-        "manifests": manifests,
-        "src": src_hashes,
-        "dist": dist_hashes,
-    }
-    atomic_write_regular_file(dist, BRIDGE_STAMP, json.dumps(stamp, sort_keys=True).encode("utf-8"), 0o600)
+    current = {"schema": 2, "toolchain": toolchain, "inputs": inputs,
+               "dependencyPathsSha256": dependency_paths_digest(dependencies),
+               **bridge_artifacts(package, inputs, dependencies)}
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=dist, delete=False) as receipt:
+        temporary = Path(receipt.name)
+        try:
+            json.dump(current, receipt, sort_keys=True)
+            receipt.flush()
+            os.fsync(receipt.fileno())
+            receipt.close()
+            temporary.replace(receipt_path)
+        finally:
+            temporary.unlink(missing_ok=True)
     print("INTENT_BRIDGE: build verified (rebuilt)")
     return node, launch
 
 
 def exchange_bridge_stdio(child: subprocess.Popen, reader: selectors.BaseSelector, deadline: float) -> None:
-    assert child.stdin is not None and child.stdout is not None
     reader.register(child.stdout, selectors.EVENT_READ)
     buffered = bytearray()
 
@@ -845,15 +917,15 @@ def exchange_bridge_stdio(child: subprocess.Popen, reader: selectors.BaseSelecto
             raise BridgeError("stdio probe timed out")
         return os.read(child.stdout.fileno(), 65536)
 
-    def send(method: str, params: dict[str, Any], request_id: int | None = None) -> None:
-        message: dict[str, Any] = {"jsonrpc": "2.0", "method": method, "params": params}
+    def send(method: str, params: dict, request_id: int | None = None):
+        message = {"jsonrpc": "2.0", "method": method, "params": params}
         if request_id is not None:
             message["id"] = request_id
         frame = (json.dumps(message) + "\n").encode("utf-8")
         if child.stdin.write(frame) != len(frame):
             raise BridgeError("incomplete stdio MCP request write")
 
-    def result(request_id: int) -> dict[str, Any]:
+    def result(request_id: int) -> dict:
         while b"\n" not in buffered:
             chunk = read_chunk()
             if not chunk:
@@ -862,57 +934,36 @@ def exchange_bridge_stdio(child: subprocess.Popen, reader: selectors.BaseSelecto
             if len(buffered) > BRIDGE_PROBE_MAX_FRAME:
                 raise BridgeError("stdio bridge returned an oversized frame")
         end = buffered.index(b"\n")
-        message = strict_json(buffered[:end].decode("utf-8"))
-        del buffered[: end + 1]
-        if (
-            not isinstance(message, dict)
-            or message.keys() != {"jsonrpc", "id", "result"}
-            or message["jsonrpc"] != "2.0"
-            or type(message["id"]) is not int
-            or message["id"] != request_id
-            or not isinstance(message["result"], dict)
-        ):
+        message = json.loads(buffered[:end].decode("utf-8"),
+                             object_pairs_hook=unique_json_object, parse_constant=reject_json_constant)
+        del buffered[:end + 1]
+        if (not isinstance(message, dict) or message.keys() != {"jsonrpc", "id", "result"}
+                or message["jsonrpc"] != "2.0" or type(message["id"]) is not int
+                or message["id"] != request_id or not isinstance(message["result"], dict)):
             raise BridgeError("invalid stdio JSON-RPC response")
         return message["result"]
 
-    send(
-        "initialize",
-        {
-            "protocolVersion": BRIDGE_MCP_PROTOCOL,
-            "capabilities": {},
-            "clientInfo": {"name": "grimoire-bridge-check", "version": "1"},
-        },
-        1,
-    )
+    send("initialize", {"protocolVersion": BRIDGE_MCP_PROTOCOL, "capabilities": {},
+                        "clientInfo": {"name": "grimoire-bridge-check", "version": "1"}}, 1)
     initialized = result(1)
     info, capabilities = initialized.get("serverInfo"), initialized.get("capabilities")
-    if (
-        initialized.get("protocolVersion") != BRIDGE_MCP_PROTOCOL
-        or not isinstance(info, dict)
-        or info.get("name") != BRIDGE_NAME
-        or not isinstance(info.get("version"), str)
-        or not info["version"]
-        or not isinstance(capabilities, dict)
-        or not isinstance(capabilities.get("tools"), dict)
-    ):
+    if (initialized.get("protocolVersion") != BRIDGE_MCP_PROTOCOL or not isinstance(info, dict)
+            or info.get("name") != BRIDGE_NAME or not isinstance(info.get("version"), str)
+            or not info["version"] or not isinstance(capabilities, dict)
+            or not isinstance(capabilities.get("tools"), dict)):
         raise BridgeError("invalid stdio MCP initialize response")
     send("notifications/initialized", {})
     send("tools/list", {}, 2)
     tools = result(2).get("tools")
     if not isinstance(tools, list):
         raise BridgeError("invalid stdio MCP tools list")
-    names: set[str] = set()
+    names = set()
     for tool in tools:
         if not isinstance(tool, dict):
             raise BridgeError("invalid stdio MCP tool")
         name, schema = tool.get("name"), tool.get("inputSchema")
-        if (
-            not isinstance(name, str)
-            or not name
-            or name in names
-            or not isinstance(schema, dict)
-            or schema.get("type") != "object"
-        ):
+        if (not isinstance(name, str) or not name or name in names
+                or not isinstance(schema, dict) or schema.get("type") != "object"):
             raise BridgeError("invalid stdio MCP tool")
         names.add(name)
     missing = sorted(BRIDGE_V2_TOOLS - names)
@@ -927,81 +978,123 @@ def exchange_bridge_stdio(child: subprocess.Popen, reader: selectors.BaseSelecto
         raise BridgeError("unexpected stdio output after tools/list")
 
 
-def _process_group_exists(pgid: int) -> bool:
+class DarwinWaitInfo(ctypes.Structure):
+    # Darwin siginfo_t from <sys/signal.h>. Use native pointer/long alignment.
+    _fields_ = [
+        ("signo", ctypes.c_int), ("error", ctypes.c_int), ("code", ctypes.c_int),
+        ("pid", ctypes.c_int), ("uid", ctypes.c_uint), ("status", ctypes.c_int),
+        ("address", ctypes.c_void_p), ("value", ctypes.c_void_p), ("band", ctypes.c_long),
+        ("reserved", ctypes.c_ulong * 7),
+    ]
+
+
+def darwin_bridge_launcher_exited(pid: int) -> bool:
+    # Stock macOS Python may not expose waitid. Unlike a late NOTE_EXIT
+    # subscription, WNOWAIT also observes an already-exited, unreaped child.
+    waitid = ctypes.CDLL(None, use_errno=True).waitid
+    waitid.argtypes = (ctypes.c_int, ctypes.c_uint, ctypes.POINTER(DarwinWaitInfo), ctypes.c_int)
+    info = DarwinWaitInfo()
+    flags = os.WEXITED | os.WNOWAIT | os.WNOHANG
+    if waitid(os.P_PID, pid, ctypes.byref(info), flags) != 0:
+        raise OSError(ctypes.get_errno(), "stdio launcher exit observation failed")
+    return info.pid == pid and info.signo == signal.SIGCHLD
+
+def darwin_bridge_group_pending(pgid: int) -> bool:
+    list_group = ctypes.CDLL(None, use_errno=True).proc_listpgrppids
+    list_group.argtypes = (ctypes.c_int, ctypes.c_void_p, ctypes.c_int)
+    members = (ctypes.c_int * 128)()
+
+    def has_helper() -> bool:
+        count = list_group(pgid, members, ctypes.sizeof(members))
+        if not 0 <= count < len(members):
+            raise BridgeError("stdio process-group membership could not be read")
+        # An enumerated helper is pending even if per-PID inspection already
+        # returns ESRCH: its file descriptors may still be open.
+        return any(pid != pgid for pid in members[:count])
+
+    # The final complete scan must follow evidence that the launcher exited.
+    return has_helper() or not darwin_bridge_launcher_exited(pgid) or has_helper()
+
+
+def bridge_group_has_live_members(pgid: int) -> bool:
     try:
         os.killpg(pgid, 0)
-        return True
-    except ProcessLookupError:
+    except (ProcessLookupError, PermissionError):
+        # Neither ESRCH nor EPERM proves a previously enumerated helper has
+        # released resources; verify exit and membership with the kernel.
+        pass
+
+    system = platform.system()
+    if system == "Darwin":
+        return darwin_bridge_group_pending(pgid)
+    if system == "Linux":
+        if os.waitid(os.P_PID, pgid, os.WEXITED | os.WNOWAIT | os.WNOHANG) is None:
+            return True
+        for proc in Path("/proc").iterdir():
+            if not proc.name.isdecimal() or proc.name == str(pgid):
+                continue
+            try:
+                fields = (proc / "stat").read_bytes().rsplit(b")", 1)[1].split()
+            except (FileNotFoundError, ProcessLookupError):
+                continue
+            if int(fields[2]) == pgid:
+                return True
         return False
-    except PermissionError:
-        return True
+    raise BridgeError("stdio process-group inspection is unavailable on this platform")
 
-
-def stop_bridge_group(pgid: int) -> list[str]:
-    """Ensure every remaining member of process group `pgid` has terminated."""
+def stop_bridge_group(pgid: int, *, graceful: bool) -> list[str]:
+    # Keep the launcher unreaped until all group operations finish. A zombie
+    # pins the original PGID even when a helper outlives the launcher.
     deadline = time.monotonic() + BRIDGE_PROBE_GROUP_TIMEOUT_S
 
-    def wait_until_gone(until: float) -> bool:
+    def quiescent(until: float) -> bool:
         while True:
-            if not _process_group_exists(pgid):
-                return True
+            try:
+                if not bridge_group_has_live_members(pgid):
+                    return True
+            except (OSError, ValueError, IndexError, AttributeError, BridgeError):
+                return False
             remaining = until - time.monotonic()
             if remaining <= 0:
                 return False
             time.sleep(min(0.01, remaining))
 
-    if not _process_group_exists(pgid):
+    if quiescent(min(deadline, time.monotonic() + (0.15 if graceful else 0))):
         return []
-
-    issues: list[str] = []
+    issues = []
     for sig in (signal.SIGTERM, signal.SIGKILL):
         try:
             os.killpg(pgid, sig)
-        except ProcessLookupError:
-            return issues
         except OSError:
+            # The group may have drained between inspection and signalling.
+            if quiescent(time.monotonic()):
+                return issues
             if sig == signal.SIGKILL:
                 issues.append("stdio process-group signalling failed")
                 try:
+                    # Popen.kill() can reap via poll() before signalling.
                     os.kill(pgid, signal.SIGKILL)
                 except ProcessLookupError:
-                    pass
+                    pass  # Reap and group checks below still require evidence.
                 except OSError:
                     issues.append("stdio child stop could not be confirmed")
         until = min(deadline, time.monotonic() + 0.20) if sig == signal.SIGTERM else deadline
-        if wait_until_gone(until):
+        if quiescent(until):
             return issues
     return [*issues, "stdio process-group shutdown could not be confirmed"]
 
 
-def cleanup_bridge_stdio(
-    child: subprocess.Popen | None,
-    reader: selectors.BaseSelector | None,
-    *,
-    handshake_passed: bool,
-) -> list[str]:
-    issues: list[str] = []
+def cleanup_bridge_stdio(child: subprocess.Popen | None, reader: selectors.BaseSelector | None,
+                         *, handshake_passed: bool) -> list[str]:
+    issues = []
     if child is not None:
-        pgid = child.pid
-        code: int | None = None
-        if handshake_passed:
-            try:
-                code = child.wait(timeout=0.25)
-            except subprocess.TimeoutExpired:
-                code = None
-            except (OSError, ValueError, subprocess.SubprocessError):
-                issues.append("stdio child reap could not be confirmed")
-        if code is None:
-            issues.extend(stop_bridge_group(pgid))
-            try:
-                code = child.wait(timeout=BRIDGE_PROBE_REAP_TIMEOUT_S)
-            except (OSError, ValueError, subprocess.SubprocessError):
-                issues.append("stdio child reap could not be confirmed")
-        else:
-            # Leader exited and was reaped; terminate any lingering same-PGID helpers.
-            issues.extend(stop_bridge_group(pgid))
-        if handshake_passed and code is not None and code != 0:
-            issues.append("stdio bridge did not exit cleanly")
+        issues.extend(stop_bridge_group(child.pid, graceful=handshake_passed))
+        try:
+            code = child.wait(timeout=BRIDGE_PROBE_REAP_TIMEOUT_S)
+            if handshake_passed and code != 0:
+                issues.append("stdio bridge did not exit cleanly")
+        except (OSError, ValueError, subprocess.SubprocessError):
+            issues.append("stdio child reap could not be confirmed")
         for name, stream in (("input", child.stdin), ("output", child.stdout)):
             if stream is not None and not stream.closed:
                 try:
@@ -1015,26 +1108,20 @@ def cleanup_bridge_stdio(
             issues.append("stdio selector could not be closed")
     return issues
 
-
 def probe_bridge_stdio(node: str, package: Path, home: Path, read_env: dict[str, str]) -> None:
+    # The real home is needed to read the already-validated policy. Nothing
+    # beyond MCP discovery is sent, and ambient preload/credential vars stay out.
     env = {**read_env, "HOME": str(home)}
     env.pop("TIKTOKEN_CACHE_DIR", None)
     deadline = time.monotonic() + BRIDGE_PROBE_TIMEOUT_S
     child = reader = None
-    failure: BridgeError | None = None
+    failure = None
     try:
         try:
             reader = selectors.DefaultSelector()
-            child = subprocess.Popen(
-                [node, str(package / "dist/index.js")],
-                cwd=package,
-                env=env,
-                bufsize=0,
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL,
-                start_new_session=True,
-            )
+            child = subprocess.Popen([node, str(package / "dist/index.js")], cwd=package, env=env,
+                                     bufsize=0, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                     stderr=subprocess.DEVNULL, start_new_session=True)
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             raise BridgeError("stdio probe could not start") from error
         exchange_bridge_stdio(child, reader, deadline)
@@ -1064,13 +1151,8 @@ def connector_command(node: str, entry: Path) -> str:
     return f"{quote(node)} {quote(str(entry))}"
 
 
-def run_bridge_gates(
-    repo: Path,
-    read_env: dict[str, str],
-    *,
-    deploy: bool = False,
-    dry: bool = False,
-) -> list[str]:
+def run_bridge_gates(repo: Path, read_env: dict[str, str], *, deploy: bool = False,
+                     dry: bool = False) -> list[str]:
     package = repo / "mcps" / BRIDGE_NAME
     try:
         home = Path.home()

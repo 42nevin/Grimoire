@@ -45,24 +45,17 @@ MAX_FORWARDER_QUEUE_BYTES = 512 * 1024
 MAX_LEASE_READ_BYTES = 16 * 1024 * 1024
 CENSUS_MEMBER_LIMIT = 256
 STACK_BYTE_LIMIT = 256 * 1024
-MAX_EVIDENCE_JSON_BYTES = 512 * 1024
 COMPLETED_DISPOSAL_CAP_S = 0.65
-UNSHARED_WRITE_CHUNK_BYTES = 65536
+MAX_PROBE_MESSAGE_BYTES = 512 * 1024
 CLEAN_DEFAULT_PATH = "/usr/bin:/bin:/usr/sbin:/sbin"
 
-_PROC_ALL_PIDS = 1
-_PROC_PGRP_ONLY = 2
 _PROC_PIDLISTFDS = 1
-_PROC_PIDTBSDINFO = 3
 _SIZEOF_PROC_FDINFO = 8  # struct proc_fdinfo { int32_t proc_fd; uint32_t proc_fdtype; }
 _MAX_PROC_FD_BUFFER = 64 * 1024 * 1024
 _UINT32_MAX = 0xFFFFFFFF
-_DARWIN_PROC_BSDINFO = struct.Struct("=12I16s32s5Ii2Q")
-_DARWIN_STATE_CODES = {1: "I", 2: "R", 3: "S", 4: "T", 5: "Z"}
-_UTC_WDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-_UTC_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 _LIBC_HANDLE: ctypes.CDLL | None = None
 _LIBC_LOADED = False
+_KQUEUE_PROC = getattr(select, "KQ_FILTER_PROC", None)
 
 NON_INTERACTIVE_BASELINE: dict[str, str] = {
     "CI": "1",
@@ -139,19 +132,12 @@ class _WriteTicket:
 
 
 class AsyncForwarder:
-    """One dispatch arbiter per output sink; a kernel write never owns its lock."""
+    """One dispatch arbiter per pipe sink; a kernel write never owns its lock."""
 
-    def __init__(
-        self,
-        target_fd: int,
-        max_bytes: int = MAX_FORWARDER_QUEUE_BYTES,
-        sink_info: os.stat_result | None = None,
-        *,
-        shared: bool = False,
-    ) -> None:
+    def __init__(self, target_fd: int, max_bytes: int = MAX_FORWARDER_QUEUE_BYTES,
+                 sink_info: os.stat_result | None = None) -> None:
         self._target_fd = target_fd
         self._max_bytes = max_bytes
-        self._shared = shared
         self._cond = threading.Condition()
         self._queue: collections.deque[tuple[int, bytes]] = collections.deque()
         self._queued_bytes = [0, 0]
@@ -225,7 +211,6 @@ class AsyncForwarder:
             return self._unresolved_bytes[lane]
 
     def _complete_write(self, ticket: _WriteTicket) -> None:
-        assert ticket.ack is not None
         count, broken = ticket.ack
         with self._cond:
             if self._inflight is ticket:
@@ -239,21 +224,6 @@ class AsyncForwarder:
             if broken:
                 self._broken = True
                 self._discard_locked()
-
-    def _select_chunk_limit(self, target: int, borrowed_socket: socket.socket | None, owned: int | None) -> int:
-        pipe_atomic = min(512, select.PIPE_BUF)
-        if self._shared:
-            return pipe_atomic
-        if borrowed_socket is not None or owned is not None:
-            return UNSHARED_WRITE_CHUNK_BYTES
-        if self._sink_info is not None and stat.S_ISREG(self._sink_info.st_mode):
-            return UNSHARED_WRITE_CHUNK_BYTES
-        try:
-            if fcntl.fcntl(target, fcntl.F_GETFL) & os.O_NONBLOCK:
-                return UNSHARED_WRITE_CHUNK_BYTES
-        except OSError:
-            pass
-        return pipe_atomic
 
     def _writer_loop(self) -> None:
         target = self._target_fd
@@ -270,11 +240,10 @@ class AsyncForwarder:
                 try:
                     owned = os.open(f"/proc/self/fd/{target}", os.O_WRONLY | os.O_NONBLOCK | os.O_CLOEXEC)
                 except OSError:
-                    pass
+                    pass  # Missing procfs/no reader: preserve the original sink.
                 if owned is not None:
                     target = owned
-            limit = self._select_chunk_limit(target, borrowed_socket, owned)
-            self._write_chunks(target, borrowed_socket, limit)
+            self._write_chunks(target, borrowed_socket)
         except OSError:
             with self._cond:
                 self._broken = True
@@ -285,9 +254,10 @@ class AsyncForwarder:
             if borrowed_socket is not None:
                 borrowed_socket.detach()
 
-    def _write_chunks(self, target: int, borrowed_socket: socket.socket | None, limit: int) -> None:
+    def _write_chunks(self, target: int, borrowed_socket: socket.socket | None) -> None:
         poller = select.poll()
         poller.register(target, select.POLLOUT)
+        limit = min(512, select.PIPE_BUF)
         while True:
             with self._cond:
                 while not self._queue and not self._closed and not self._broken:
@@ -306,14 +276,11 @@ class AsyncForwarder:
                 if rest:
                     self._queue.appendleft((lane, rest))
                 self._queued_bytes[lane] -= len(chunk)
+                # This is the irrevocable dispatch; the lock never spans I/O.
                 ticket = self._inflight = _WriteTicket(self._generation, lane, chunk)
             retry = broken = False
             try:
-                count = (
-                    os.write(target, chunk)
-                    if borrowed_socket is None
-                    else borrowed_socket.send(chunk, socket.MSG_DONTWAIT)
-                )
+                count = os.write(target, chunk) if borrowed_socket is None else borrowed_socket.send(chunk, socket.MSG_DONTWAIT)
                 retry = count == 0
             except (BlockingIOError, InterruptedError):
                 count, retry = 0, True
@@ -323,6 +290,7 @@ class AsyncForwarder:
             ticket.ack = (count, broken)
             self._complete_write(ticket)
             if retry:
+                # A retry crosses the same arbiter; priority can discard it.
                 poller.poll(5)
 
     def close(self, drain_timeout: float = 0.0, *, priority: bytes = b"", lane: int = 0) -> tuple[int, bool]:
@@ -365,14 +333,10 @@ def _new_forwarders(out_fd: int, err_fd: int) -> tuple[_OutputLane, _OutputLane]
         out_info, err_info = os.fstat(out_fd), os.fstat(err_fd)
     except OSError:
         out_info = err_info = None
-    shared = (
-        out_info is not None
-        and err_info is not None
-        and stat.S_ISFIFO(out_info.st_mode)
-        and (out_info.st_dev, out_info.st_ino) == (err_info.st_dev, err_info.st_ino)
-    )
-    err = AsyncForwarder(err_fd, sink_info=err_info, shared=shared)
-    out = err if shared else AsyncForwarder(out_fd, sink_info=out_info, shared=False)
+    err = AsyncForwarder(err_fd, sink_info=err_info)
+    shared = (out_info is not None and stat.S_ISFIFO(out_info.st_mode)
+              and (out_info.st_dev, out_info.st_ino) == (err_info.st_dev, err_info.st_ino))
+    out = err if shared else AsyncForwarder(out_fd, sink_info=out_info)
     return _OutputLane(out, 0), _OutputLane(err, 1)
 
 
@@ -415,15 +379,11 @@ class _ForkedChild:
         if hasattr(os, "waitid"):
             info = os.waitid(os.P_PID, self.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG)
             return info is not None and info.si_pid == self.pid
-        kqueue_proc = getattr(select, "KQ_FILTER_PROC", None)
-        if hasattr(select, "kqueue") and kqueue_proc is not None:
+        if _KQUEUE_PROC is not None:
             with contextlib.closing(select.kqueue()) as queue:
-                event = select.kevent(
-                    self.pid,
-                    filter=kqueue_proc,
-                    flags=select.KQ_EV_ADD | select.KQ_EV_ONESHOT,
-                    fflags=select.KQ_NOTE_EXIT,
-                )
+                event = select.kevent(self.pid, filter=_KQUEUE_PROC,
+                                       flags=select.KQ_EV_ADD | select.KQ_EV_ONESHOT,
+                                       fflags=select.KQ_NOTE_EXIT)
                 try:
                     return bool(queue.control([event], 1, 0))
                 except ProcessLookupError:
@@ -488,9 +448,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--kill-grace", type=float, default=3.0, help="Seconds between SIGTERM and SIGKILL on -PGID (>= 0).")
     parser.add_argument("--tail-lines", type=int, default=40, help="Tail output lines recorded in receipt (>= 0).")
     parser.add_argument("--receipt", type=str, default=None, help="Optional JSON receipt output path.")
-    parser.add_argument("--forensics", choices=("auto", "off"), help="On-timeout evidence capture (HEADLESS_FORENSICS; default auto).")
+    parser.add_argument("--forensics", choices=("auto", "off"), help="Pre-deadline evidence (HEADLESS_FORENSICS; default auto).")
     parser.add_argument("--forensic-budget", type=float, metavar="SECONDS",
-                        help="On-timeout evidence budget, 0–5 s (HEADLESS_FORENSIC_BUDGET; default 2).")
+                        help="Evidence budget, 0–5 s (HEADLESS_FORENSIC_BUDGET; default 2).")
     parser.add_argument("--forensic-dir", metavar="DIR",
                         help="Existing evidence base directory (HEADLESS_FORENSIC_DIR; default receipt parent or temp).")
     parser.add_argument(
@@ -542,8 +502,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         ns.forensic_dir = os.environ.get("HEADLESS_FORENSIC_DIR")
     if ns.forensic_dir is not None and (not ns.forensic_dir or "\0" in ns.forensic_dir):
         parser.error("The forensic directory must be a non-empty path.")
-    if ns.forensic_dir is None and ns.receipt:
-        ns.forensic_dir = Path(ns.receipt).parent
+    if ns.forensic_dir is None:
+        if ns.receipt:
+            ns.forensic_dir = Path(ns.receipt).parent
     if ns.forensic_dir is not None:
         ns.forensic_dir = _forensic_base(ns.forensic_dir)
     return ns
@@ -603,56 +564,11 @@ def _utc_c_env() -> dict[str, str]:
     return env
 
 
-def _format_utc_lstart(tv_sec: int) -> str:
-    tm = time.gmtime(tv_sec)
-    return (
-        f"{_UTC_WDAYS[tm.tm_wday]} {_UTC_MONTHS[tm.tm_mon - 1]} {tm.tm_mday} "
-        f"{tm.tm_hour:02d}:{tm.tm_min:02d}:{tm.tm_sec:02d} {tm.tm_year}"
-    )
-
-
 def _parse_lstart_epoch(lstart: str) -> float | None:
     try:
         return float(calendar.timegm(time.strptime(" ".join(lstart.split()), "%a %b %d %H:%M:%S %Y")))
     except ValueError:
         return None
-
-
-def _darwin_bsdinfo(pid: int) -> tuple | None:
-    if pid <= 1 or sys.platform != "darwin":
-        return None
-    query = getattr(_get_libc(), "proc_pidinfo", None)
-    if query is None:
-        return None
-    buf = ctypes.create_string_buffer(_DARWIN_PROC_BSDINFO.size)
-    if query(pid, _PROC_PIDTBSDINFO, ctypes.c_uint64(0), buf, _DARWIN_PROC_BSDINFO.size) != _DARWIN_PROC_BSDINFO.size:
-        return None
-    fields = _DARWIN_PROC_BSDINFO.unpack(buf.raw)
-    if fields[3] != pid or not fields[20]:
-        return None
-    return fields
-
-
-def _darwin_listpids(kind: int, typeinfo: int) -> list[int] | None:
-    if sys.platform != "darwin":
-        return None
-    query = getattr(_get_libc(), "proc_listpids", None)
-    if query is None:
-        return None
-    needed = query(kind, typeinfo, None, 0)
-    if needed < 0:
-        return None
-    count = max(4096, (needed // ctypes.sizeof(ctypes.c_int)) * 2)
-    while count <= 262144:
-        ids = (ctypes.c_int * count)()
-        ctypes.set_errno(0)
-        used = query(kind, typeinfo, ids, ctypes.sizeof(ids))
-        if used < 0 or (used == 0 and ctypes.get_errno()):
-            return None
-        if used < ctypes.sizeof(ids):
-            return [pid for pid in ids[: max(0, used) // ctypes.sizeof(ctypes.c_int)] if pid > 0]
-        count *= 2
-    return None
 
 
 def capture_boot_id() -> str | None:
@@ -685,16 +601,7 @@ def capture_boot_id() -> str | None:
 
 
 def snapshot_ps_table() -> list[tuple[int, int, int, str]] | None:
-    """Return [(pid, pgid, uid, normalized_utc_lstart)] across the host, or None if unavailable."""
-    if sys.platform == "darwin":
-        pids = _darwin_listpids(_PROC_ALL_PIDS, 0)
-        if pids is not None:
-            rows: list[tuple[int, int, int, str]] = []
-            for pid in pids:
-                fields = _darwin_bsdinfo(pid)
-                if fields is not None:
-                    rows.append((fields[3], fields[15], fields[5], _format_utc_lstart(fields[20])))
-            return rows
+    """Return [(pid, pgid, uid, normalized_utc_lstart)] across the host, or None if ps fails."""
     try:
         proc = subprocess.run(
             ["ps", "-axo", "pid=,pgid=,uid=,lstart="],
@@ -707,7 +614,7 @@ def snapshot_ps_table() -> list[tuple[int, int, int, str]] | None:
         return None
     if proc.returncode != 0:
         return None
-    rows = []
+    rows: list[tuple[int, int, int, str]] = []
     for raw in proc.stdout.splitlines():
         parts = raw.split(None, 3)
         if len(parts) == 4:
@@ -721,10 +628,6 @@ def snapshot_ps_table() -> list[tuple[int, int, int, str]] | None:
 def capture_pid_lstart(pid: int) -> str | None:
     if pid <= 1:
         return None
-    if sys.platform == "darwin":
-        fields = _darwin_bsdinfo(pid)
-        if fields is not None:
-            return _format_utc_lstart(fields[20])
     try:
         proc = subprocess.run(
             ["ps", "-o", "lstart=", "-p", str(pid)],
@@ -750,16 +653,21 @@ def pgid_alive(pgid: int) -> bool:
     except ProcessLookupError:
         return False
     except PermissionError:
-        return True
+        return True  # The kernel found the group; no blocking census in the signal path.
 
 
 def _group_has_other_members(pgid: int) -> bool:
     if sys.platform == "darwin":
-        members = _darwin_listpids(_PROC_PGRP_ONLY, pgid)
-        if members is None:
-            return True
-        return any(pid not in (0, pgid) for pid in members)
-    if sys.platform.startswith("linux"):
+        query = getattr(_get_libc(), "proc_listpids", None)
+        if query is not None:
+            ids = (ctypes.c_int * 4096)()
+            ctypes.set_errno(0)
+            used = query(2, pgid, ids, ctypes.sizeof(ids))
+            if used < 0 or (used == 0 and ctypes.get_errno()) or used >= ctypes.sizeof(ids):
+                return True
+            members = ids[:max(0, used) // ctypes.sizeof(ctypes.c_int)]
+            return any(pid not in (0, pgid) for pid in members)
+    elif sys.platform.startswith("linux"):
         for entry in os.listdir("/proc"):
             if not entry.isdigit() or int(entry) == pgid:
                 continue
@@ -769,23 +677,22 @@ def _group_has_other_members(pgid: int) -> bool:
                 if int(fields[2]) == pgid:
                     return True
             except FileNotFoundError:
+                # This member exited after listdir; a successor may be absent
+                # from that snapshot. Don't use it to release the PGID pin.
                 return True
         return False
-    return True
+    return True  # No proof of an empty group.
 
 
 def killpg_with_grace(
-    pgid: int,
-    kill_grace: float,
-    child: object | None = None,
-    *,
+    pgid: int, kill_grace: float, child: object | None = None, *,
     after_term: Callable[[], None] | None = None,
 ) -> None:
     if pgid <= 1:
         return
     owned_child = isinstance(child, _ForkedChild)
     if owned_child and child.returncode is not None:
-        return
+        return  # A reaped PID is no longer a group authority.
     try:
         os.killpg(pgid, signal.SIGTERM)
     except (ProcessLookupError, PermissionError):
@@ -809,6 +716,8 @@ def killpg_with_grace(
             break
         time.sleep(min(0.02, max(0.0, deadline - time.monotonic())))
 
+    # Never re-probe and signal after observing absence. For workload groups
+    # the leader remains unreaped through the last group-directed signal.
     if not gone and pgid_alive(pgid):
         try:
             os.killpg(pgid, signal.SIGKILL)
@@ -840,9 +749,14 @@ def _process_identity(pid: int) -> tuple[int, int, int] | None:
     if pid <= 1:
         return None
     if sys.platform == "darwin":
-        fields = _darwin_bsdinfo(pid)
-        if fields is not None:
-            return fields[15], fields[5], fields[20] * 1_000_000 + fields[21]
+        # Darwin sys/proc_info.h: PROC_PIDTBSDINFO and struct proc_bsdinfo.
+        info = struct.Struct("=12I16s32s5Ii2Q")
+        buf = ctypes.create_string_buffer(info.size)
+        query = getattr(_get_libc(), "proc_pidinfo", None)
+        if query is not None and query(pid, 3, ctypes.c_uint64(0), buf, info.size) == info.size:
+            fields = info.unpack(buf.raw)
+            if fields[3] == pid and fields[-2]:
+                return fields[15], fields[5], fields[-2] * 1_000_000 + fields[-1]
     elif sys.platform.startswith("linux"):
         try:
             with _directory_fd(Path(f"/proc/{pid}")) as fd:
@@ -863,12 +777,14 @@ def _remaining(deadline: float) -> float:
 
 
 def _members_before_census(pgid: int, uid: int, deadline: float) -> dict[int, tuple[int, int, int]]:
-    """Only select a lifetime observed on both sides of the census."""
+    """Only select a lifetime observed on both sides of the ps census."""
     if sys.platform == "darwin":
-        pids = _darwin_listpids(_PROC_PGRP_ONLY, pgid)
-        if not pids:
+        query = getattr(_get_libc(), "proc_listpids", None)
+        if query is None:
             return {}
-        candidates: Iterable[int] = pids
+        ids = (ctypes.c_int * 4096)()
+        used = query(2, pgid, ids, ctypes.sizeof(ids))  # PROC_PGRP_ONLY
+        candidates = iter(ids[:max(0, used) // ctypes.sizeof(ctypes.c_int)])
     elif sys.platform.startswith("linux"):
         candidates = (int(name) for name in os.listdir("/proc") if name.isdigit())
     else:
@@ -882,49 +798,15 @@ def _members_before_census(pgid: int, uid: int, deadline: float) -> dict[int, tu
     return members
 
 
-def _darwin_forensic_census_fallback(
-    pgid: int, uid: int, deadline: float, candidates: Iterable[int],
-) -> list[dict]:
-    pids = list(candidates) or (_darwin_listpids(_PROC_PGRP_ONLY, pgid) or [])
-    now_wall = time.time()
-    members = []
-    for pid in pids:
-        _remaining(deadline)
-        fields = _darwin_bsdinfo(pid)
-        if fields is None or fields[15] != pgid or fields[5] != uid:
-            continue
-        epoch = float(fields[20])
-        elapsed_sec = max(0, int(now_wall - epoch))
-        raw_name = (fields[13].split(b"\x00", 1)[0] or fields[12].split(b"\x00", 1)[0]).decode("utf-8", "replace")
-        members.append({
-            "pid": fields[3],
-            "ppid": fields[4],
-            "pgid": fields[15],
-            "uid": fields[5],
-            "start_utc": datetime.fromtimestamp(epoch, timezone.utc).isoformat(),
-            "state": _DARWIN_STATE_CODES.get(fields[1], "S"),
-            "cpu_pct": 0.0,
-            "elapsed": f"{elapsed_sec // 60:02d}:{elapsed_sec % 60:02d}",
-            "basename": os.path.basename(raw_name.strip())[:256] or "unknown",
-        })
-    return members
-
-
 def _forensic_census(pgid: int, uid: int, deadline: float, candidates: Iterable[int] = ()) -> list[dict]:
     name_field = "ucomm" if sys.platform == "darwin" else "comm"
-    candidate_list = list(candidates)
-    ids = ",".join(map(str, candidate_list))
-    try:
-        proc = subprocess.run(
-            ["/bin/ps", *(["-p", ids] if ids else ["-ax"]), "-o",
-             f"pid=,ppid=,pgid=,uid=,lstart=,stat=,pcpu=,etime=,{name_field}="],
-            capture_output=True, text=True, errors="replace", check=True,
-            timeout=_remaining(deadline), env={"LC_ALL": "C", "TZ": "UTC"},
-        )
-    except PermissionError:
-        if sys.platform == "darwin":
-            return _darwin_forensic_census_fallback(pgid, uid, deadline, candidate_list)
-        raise
+    ids = ",".join(map(str, candidates))
+    proc = subprocess.run(
+        ["/bin/ps", *(["-p", ids] if ids else ["-ax"]), "-o",
+         f"pid=,ppid=,pgid=,uid=,lstart=,stat=,pcpu=,etime=,{name_field}="],
+        capture_output=True, text=True, errors="replace", check=True,
+        timeout=_remaining(deadline), env={"LC_ALL": "C", "TZ": "UTC"},
+    )
     members = []
     for raw in proc.stdout.splitlines():
         fields = raw.split(None, 12)
@@ -963,13 +845,14 @@ def _rank_live_members(members: list[dict], pgid: int) -> list[dict]:
 
 @contextlib.contextmanager
 def _directory_fd(path: Path):
-    """Open a directory handle without following final or ancestor symlinks."""
-    target = Path(os.path.abspath(path))
-    for candidate in (target, *target.parents):
-        if candidate.is_symlink():
-            raise OSError(errno.ELOOP, "symlink in directory path", str(candidate))
-    fd = os.open(target, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    """Walk by directory handles so neither final nor ancestor symlinks are followed."""
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    fd = os.open("/", flags)
     try:
+        for part in path.parts[1:]:
+            child_fd = os.open(part, flags, dir_fd=fd)
+            os.close(fd)
+            fd = child_fd
         yield fd
     finally:
         os.close(fd)
@@ -985,13 +868,16 @@ def _publish_evidence(fd: int, name: str, data: bytes, deadline: float, report: 
         os.fsync(stream.fileno())
         info = os.fstat(stream.fileno())
     _remaining(deadline)
+    # A complete frame before the link lets the supervisor recover a published
+    # file even if cancellation interrupts the link/acknowledgement boundary.
     report(prepared=[name, info.st_dev, info.st_ino, info.st_size])
     _remaining(deadline)
+    # Publish atomically but never replace an existing name, even in the private run directory.
     os.link(temp, name, src_dir_fd=fd, dst_dir_fd=fd, follow_symlinks=False)
     os.unlink(temp, dir_fd=fd)
 
 
-def _sample_stack(pid: int, deadline: float, *, sig_r: int | None = None) -> tuple[bytes, bool]:
+def _sample_stack(pid: int, deadline: float) -> tuple[bytes, bool]:
     if sys.platform.startswith("linux"):
         with open(f"/proc/{pid}/stack", "rb") as stack:
             data = stack.read(STACK_BYTE_LIMIT + 1)
@@ -1000,7 +886,7 @@ def _sample_stack(pid: int, deadline: float, *, sig_r: int | None = None) -> tup
     if sys.platform != "darwin":
         raise FileNotFoundError("no platform sampler")
 
-    duration = min(0.35, _remaining(deadline) / 2)
+    duration = min(0.5, _remaining(deadline) / 2)
     proc = subprocess.Popen(
         ["/usr/bin/sample", str(pid), f"{duration:.4f}", "10", "-file", "/dev/stdout"],
         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, close_fds=True,
@@ -1010,14 +896,9 @@ def _sample_stack(pid: int, deadline: float, *, sig_r: int | None = None) -> tup
         with selectors.DefaultSelector() as sel:
             assert proc.stdout is not None
             sel.register(proc.stdout, selectors.EVENT_READ)
-            if sig_r is not None:
-                sel.register(sig_r, selectors.EVENT_READ)
             while len(output) <= STACK_BYTE_LIMIT:
-                events = sel.select(_remaining(deadline))
-                if not events:
+                if not sel.select(_remaining(deadline)):
                     raise TimeoutError("sample exceeded probe budget")
-                if sig_r is not None and any(key.fd == sig_r for key, _ in events):
-                    raise TimeoutError("sample interrupted by signal")
                 chunk = os.read(proc.stdout.fileno(), min(65536, STACK_BYTE_LIMIT + 1 - len(output)))
                 if not chunk:
                     break
@@ -1030,10 +911,9 @@ def _sample_stack(pid: int, deadline: float, *, sig_r: int | None = None) -> tup
             proc.kill()
         if proc.stdout is not None:
             proc.stdout.close()
-        try:
-            proc.wait(timeout=max(0.01, deadline - time.monotonic()))
-        except subprocess.TimeoutExpired:
-            pass
+        # The helper's own watchdog will kill this entire group if reap stalls.
+        proc.wait(timeout=max(0.001, deadline - time.monotonic()))
+    # Drop tool headers, paths and binary images. Keep only the call graph.
     graph = output[:STACK_BYTE_LIMIT].partition(b"Call graph:\n")[2].split(b"\n\n", 1)[0]
     if truncated and graph and b"\n" in graph:
         graph = graph.rsplit(b"\n", 1)[0]
@@ -1041,13 +921,7 @@ def _sample_stack(pid: int, deadline: float, *, sig_r: int | None = None) -> tup
 
 
 def _collect_forensics(
-    pgid: int,
-    leader: tuple[int, int, int],
-    fd: int,
-    deadline: float,
-    report: Callable[..., None],
-    *,
-    sig_r: int | None = None,
+    pgid: int, leader: tuple[int, int, int], fd: int, deadline: float, report: Callable[..., None],
 ) -> None:
     try:
         if _process_identity(pgid) != leader or leader[:2] != (pgid, os.geteuid()):
@@ -1060,6 +934,7 @@ def _collect_forensics(
             return
         ranked = _rank_live_members(members, pgid)
         target = ranked[0] if ranked else None
+        # Keep the verified leader and the highest-ranked members when trimming the census.
         priority = {row["pid"]: i for i, row in enumerate(ranked)}
         rows = sorted(members, key=lambda row: (row["pid"] != pgid, priority.get(row["pid"], len(ranked))))
         rows = rows[:CENSUS_MEMBER_LIMIT]
@@ -1080,11 +955,7 @@ def _collect_forensics(
             report(reason="sample_target_unavailable")
             return
         try:
-            stack, truncated = (
-                _sample_stack(target["pid"], deadline)
-                if sig_r is None
-                else _sample_stack(target["pid"], deadline, sig_r=sig_r)
-            )
+            stack, truncated = _sample_stack(target["pid"], deadline)
         except (subprocess.TimeoutExpired, TimeoutError):
             raise
         except (OSError, subprocess.CalledProcessError):
@@ -1106,36 +977,12 @@ def _collect_forensics(
 _EVIDENCE_FILES = {"tree.json": "tree_path", "stack.txt": "stack_path"}
 
 
-class _EvidenceRecorder:
-    """In-process collector for forensic census rows, metadata, and file identities."""
-
-    def __init__(self) -> None:
-        self.prepared: dict[str, tuple[int, int, int]] = {}
-        self.details: dict[str, object] = {}
-        self.rows: list[str] = []
-
-    def report(self, **update: object) -> None:
-        if "prepared" in update:
-            prepared = update["prepared"]
-            if (isinstance(prepared, list) and len(prepared) == 4
-                    and isinstance(prepared[0], str) and prepared[0] in _EVIDENCE_FILES
-                    and all(type(n) is int and n >= 0 for n in prepared[1:])):
-                self.prepared[prepared[0]] = (prepared[1], prepared[2], prepared[3])
-        if "pgid_ps" in update:
-            rows = update["pgid_ps"]
-            if isinstance(rows, list):
-                self.rows = [str(row) for row in rows[:CENSUS_MEMBER_LIMIT]]
-        for name, kind in (("reason", str), ("method", str), ("observed_pid", int), ("observed_start_utc", str)):
-            if name in update and type(update[name]) is kind:
-                self.details[name] = update[name]
-
-
 def _evidence_stat(fd: int, name: str) -> tuple[int, int, int] | None:
     try:
         info = os.stat(name, dir_fd=fd, follow_symlinks=False)
     except FileNotFoundError:
         return None
-    cap = STACK_BYTE_LIMIT if name == "stack.txt" else MAX_EVIDENCE_JSON_BYTES
+    cap = STACK_BYTE_LIMIT if name == "stack.txt" else MAX_PROBE_MESSAGE_BYTES
     if (stat.S_ISREG(info.st_mode) and stat.S_IMODE(info.st_mode) == 0o600
             and info.st_uid == os.geteuid() and 0 < info.st_size <= cap):
         return info.st_dev, info.st_ino, info.st_size
@@ -1171,116 +1018,434 @@ def _dispose_forensic_files(base: int, path: Path, fd: int, retained: set[str]) 
         os.rmdir(path.name, dir_fd=base)
 
 
-def _non_timeout_forensics(ns: argparse.Namespace) -> dict[str, object]:
-    if ns.forensics != "auto" or ns.forensic_budget <= 0:
-        return {"status": "disabled", "reason": "forensics_off_or_zero_budget", "elapsed_ms": 0}
-    return {"status": "unavailable", "reason": "not_a_workload_timeout", "elapsed_ms": 0}
+def _forensic_worker_main(args: list[str]) -> int:
+    pgid, group, uid, birth = map(int, args[:4])
+    fd, deadline = int(args[4]), float(args[5])
+    # The launcher can return after a cancellation. No collection until the
+    # owner commits the start gate, and never start after an expired deadline.
+    if os.read(0, 1) != b"G" or time.monotonic() >= deadline:
+        return 0
+    if select.select([0], [], [], 0)[0]:
+        return 0  # Cancellation can also arrive while the start byte is buffered.
+    os.set_inheritable(fd, False)
+    os.umask(0o077)
+
+    def enforce_lifetime() -> None:
+        # EOF means the executor cancelled or died. The helper is still the
+        # group leader here, including when the launcher cannot signal it.
+        select.select([0], [], [], max(0.0, deadline - time.monotonic()))
+        os.killpg(os.getpgrp(), signal.SIGKILL)
+
+    lifetime = threading.Thread(target=enforce_lifetime, daemon=True)
+    lifetime.start()
+
+    def report(**update: object) -> None:
+        print(json.dumps(update), flush=True)
+
+    _collect_forensics(pgid, (group, uid, birth), fd, deadline, report)
+    # Keep the leader pinned and alive until the supervisor signals the whole
+    # group, including any sampler descendants whose direct parent has exited.
+    report(collection_done=True)
+    lifetime.join()
+    return 0
 
 
-def _capture_timeout_forensics(
-    ns: argparse.Namespace,
-    outcome: str,
-    pgid: int,
-    leader: tuple[int, int, int] | None,
-    *,
-    sig_r: int | None = None,
-    run_dir: Path | None = None,
-) -> tuple[dict[str, object], list[str]]:
-    """Capture PGID tree and stack synchronously on timeout right before SIGTERM."""
-    if ns.forensics != "auto" or ns.forensic_budget <= 0:
-        return {"status": "disabled", "reason": "forensics_off_or_zero_budget", "elapsed_ms": 0}, []
-    if outcome not in ("idle_timeout", "wall_timeout"):
-        return {"status": "unavailable", "reason": "not_a_workload_timeout", "elapsed_ms": 0}, []
-    if leader is None:
-        return {"status": "unavailable", "reason": "leader_identity_unverified", "elapsed_ms": 0}, []
+class _ProbeProtocol:
+    """Bounded private pipe protocol. Only prepared file identities can become locators."""
 
-    started = time.monotonic()
-    timeout_window = ns.wall_timeout if outcome == "wall_timeout" else ns.idle_timeout
-    effective_budget = min(ns.forensic_budget, max(0.05, timeout_window / 2.0))
-    deadline = started + effective_budget
-    recorder = _EvidenceRecorder()
-    reason: str | None = None
-    cleanup: str | None = None
-    files: dict[str, str] = {}
+    def __init__(self) -> None:
+        self.pending = bytearray()
+        self.total = 0
+        self.prepared: dict[str, tuple[int, int, int]] = {}
+        self.details: dict = {}
+        self.rows: list[str] = []
+        self.collection_done = False
 
+    def feed(self, chunk: bytes) -> None:
+        self.total += len(chunk)
+        if self.total > MAX_PROBE_MESSAGE_BYTES:
+            raise ValueError("oversized evidence status")
+        self.pending.extend(chunk)
+        while (end := self.pending.find(b"\n")) >= 0:
+            update = json.loads(self.pending[:end])
+            del self.pending[:end + 1]
+            if not isinstance(update, dict) or not update:
+                raise ValueError("expected evidence object")
+            if "collection_done" in update:
+                if update != {"collection_done": True} or "reason" not in self.details:
+                    raise ValueError("invalid collection completion")
+                self.collection_done = True
+                continue
+            if "prepared" in update:
+                prepared = update["prepared"]
+                if (not isinstance(prepared, list) or len(prepared) != 4
+                        or not isinstance(prepared[0], str) or prepared[0] not in _EVIDENCE_FILES
+                        or not all(type(n) is int and n >= 0 for n in prepared[1:])):
+                    raise ValueError("invalid file identity")
+                self.prepared[prepared[0]] = tuple(prepared[1:])
+            if "pgid_ps" in update:
+                rows = update["pgid_ps"]
+                if (not isinstance(rows, list) or len(rows) > CENSUS_MEMBER_LIMIT
+                        or not all(isinstance(row, str) for row in rows)):
+                    raise ValueError("invalid census rows")
+                self.rows = rows
+            for name, kind in (("reason", str), ("method", str), ("observed_pid", int), ("observed_start_utc", str)):
+                if name in update:
+                    if type(update[name]) is not kind:
+                        raise ValueError("invalid evidence metadata")
+                    self.details[name] = update[name]
+
+
+def _reap_probe(proc: subprocess.Popen, *, cancel: bool, disconnect: Callable[[], None]) -> tuple[int | None, str | None]:
+    """Signal only before reaping the leader; normal EOF gets a bounded wait first."""
+    if not cancel:
+        try:
+            return proc.wait(timeout=0.01), None
+        except subprocess.TimeoutExpired:
+            cancel = True
+    warning = None
     try:
-        if run_dir is None:
-            base_dir = ns.forensic_dir if ns.forensic_dir is not None else _forensic_base(tempfile.gettempdir())
-            run_dir = base_dir / f"headless-forensics-{uuid.uuid4().hex}"
-        with _directory_fd(run_dir.parent) as base:
-            _remaining(deadline)
-            os.mkdir(run_dir.name, 0o700, dir_fd=base)
-            try:
-                reserved = os.stat(run_dir.name, dir_fd=base, follow_symlinks=False)
-                fd = os.open(run_dir.name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=base)
-            except OSError:
-                cleanup = "owner_cleanup_needed"
-                raise
-            try:
-                info = os.fstat(fd)
-                if (info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o700
-                        or (info.st_dev, info.st_ino) != (reserved.st_dev, reserved.st_ino)):
-                    raise OSError("new evidence directory is not private")
-            except OSError:
-                os.close(fd)
-                try:
-                    current = os.stat(run_dir.name, dir_fd=base, follow_symlinks=False)
-                    if (reserved.st_uid != os.geteuid()
-                            or (current.st_dev, current.st_ino) != (reserved.st_dev, reserved.st_ino)):
-                        raise OSError("evidence directory identity changed")
-                    os.rmdir(run_dir.name, dir_fd=base)
-                except OSError:
-                    cleanup = "owner_cleanup_needed"
-                raise
+        os.killpg(proc.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass  # exited, now reap below
+    except PermissionError:
+        # Darwin can deny a group signal on a zombie; stdin closure also
+        # triggers self-cancellation if the genuine leader is still running.
+        warning = "probe_group_signal_denied"
+    except OSError:
+        warning = "probe_group_signal_failed"
+    disconnect()
+    try:
+        code = proc.wait(timeout=0.02)
+        return code, warning if code != 0 and warning else None
+    except subprocess.TimeoutExpired:
+        try:
+            proc.kill()
+            return proc.wait(timeout=0.02), warning
+        except (OSError, subprocess.TimeoutExpired):
+            return None, warning or "probe_reap_pending"
 
+
+class _ForensicProbe:
+    """Own the helper and speculative files off the watchdog's signal path."""
+
+    def __init__(self, pgid: int, identity: tuple[int, int, int], path: Path | None, now: float, deadline: float):
+        self.finished = threading.Event()
+        self._lock = threading.Lock()
+        self.keep = False
+        self.abandoned = False
+        self.snapshot: tuple[dict, list[str]] | None = None
+        self.started = now
+        self.collected_ms: int | None = None
+        self.control: socket.socket | None = None
+        self.control_warning: str | None = None
+        self.thread = threading.Thread(
+            target=self._run, args=(pgid, identity, path, deadline), daemon=True,
+        )
+        self.thread.start()
+
+    def stop(self, keep: bool) -> None:
+        self.keep = keep
+        self.finished.set()
+        self._disconnect()
+
+    def _disconnect(self) -> None:
+        # Kernel shutdown revokes future writes even if the launcher has
+        # already passed its Event check. No launcher lock or join is needed.
+        control = self.control
+        if control is not None:
             try:
-                _collect_forensics(pgid, leader, fd, deadline, recorder.report, sig_r=sig_r)
+                control.shutdown(socket.SHUT_WR)
+            except OSError as exc:
+                if exc.errno not in (errno.EBADF, errno.ENOTCONN, errno.EPIPE):
+                    self.control_warning = "probe_control_shutdown_failed"
+
+    def result(self) -> tuple[dict, list[str]]:
+        with self._lock:
+            if self.snapshot is not None:
+                return self.snapshot
+            if not self.thread.is_alive():
+                return {"status": "unavailable", "reason": "probe_cancelled", "elapsed_ms": self.elapsed_ms()}, []
+            self.abandoned = True
+        return {
+            "status": "timed_out",
+            "reason": "probe_settlement_pending",
+            "cleanup": "cleanup_pending",
+            "elapsed_ms": self.elapsed_ms(),
+        }, []
+
+    def elapsed_ms(self) -> int:
+        return int(max(0.0, time.monotonic() - self.started) * 1000)
+
+    def _receive(self, pgid: int, identity: tuple[int, int, int], fd: int, deadline: float, protocol: _ProbeProtocol):
+        with contextlib.ExitStack() as sockets:
+            control, peer = socket.socketpair()
+            sockets.enter_context(control)
+            sockets.enter_context(peer)
+            control.setblocking(False)
+            self.control = control
+            try:
+                if self.finished.is_set():
+                    return "probe_budget_elapsed", None
+                proc = subprocess.Popen(
+                    [sys.executable, "-I", "-S", __file__, "--_forensic-worker", str(pgid),
+                     *map(str, identity), str(fd), str(deadline)],
+                    start_new_session=True, close_fds=True, pass_fds=(fd,),
+                    stdin=peer, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env={},
+                )
+                peer.close()
+                return self._exchange(proc, control, deadline, protocol)
+            finally:
+                self.control = None
+
+    def _exchange(self, proc: subprocess.Popen, control: socket.socket, deadline: float, protocol: _ProbeProtocol):
+        assert proc.stdout is not None
+        reason = None
+        cleanup = None
+        eof = False
+        try:
+            if self.finished.is_set() or time.monotonic() >= deadline:
+                reason = "probe_budget_elapsed"
+            else:
+                os.set_blocking(proc.stdout.fileno(), False)
+                with selectors.DefaultSelector() as sel:
+                    sel.register(proc.stdout, selectors.EVENT_READ)
+                    if not self.abandoned and not self.finished.is_set() and time.monotonic() < deadline:
+                        try:
+                            os.write(control.fileno(), b"G")
+                        except BrokenPipeError:
+                            pass  # Shutdown or early worker exit; classify by EOF and wait below.
+                    while not self.finished.is_set() and time.monotonic() < deadline:
+                        if not sel.select(min(0.01, max(0.0, deadline - time.monotonic()))):
+                            continue
+                        if self.finished.is_set() or time.monotonic() >= deadline:
+                            break
+                        chunk = os.read(proc.stdout.fileno(), 65536)
+                        if not chunk:
+                            eof = True
+                            break
+                        protocol.feed(chunk)
+                        if protocol.collection_done:
+                            break
+                if not eof and not protocol.collection_done:
+                    reason = "probe_budget_elapsed"
+        except (ValueError, RecursionError):
+            reason = "probe_protocol_error"
+        except OSError:
+            reason = "probe_pipe_or_selector_failed"
+        finally:
+            try:
+                code, cleanup = _reap_probe(proc, cancel=not eof, disconnect=self._disconnect)
+                if not eof and reason == "probe_budget_elapsed":
+                    # No producer remains (or the pipe is nonblocking). Recover
+                    # only complete frames within the fixed protocol byte cap.
+                    os.set_blocking(proc.stdout.fileno(), False)
+                    while protocol.total <= MAX_PROBE_MESSAGE_BYTES:
+                        try:
+                            chunk = os.read(proc.stdout.fileno(), 65536)
+                        except BlockingIOError:
+                            break
+                        if not chunk:
+                            break
+                        protocol.feed(chunk)
+            except (ValueError, RecursionError):
+                reason = "probe_protocol_error"
+            finally:
+                proc.stdout.close()
+        if (protocol.collection_done and code in (0, -signal.SIGKILL) and not protocol.pending
+                and reason in (None, "probe_budget_elapsed")):
+            reason = None
+        elif eof:
+            if protocol.pending:
+                reason = "probe_protocol_truncated"
+            elif code != 0:
+                if code == -signal.SIGKILL and time.monotonic() >= deadline:
+                    reason = "probe_budget_elapsed"
+                else:
+                    reason = f"probe_worker_exit:{code}" if code is not None else "probe_reap_pending"
+            elif "reason" not in protocol.details:
+                reason = "probe_protocol_incomplete"
+        elif code == 0 and reason == "probe_budget_elapsed" and "reason" in protocol.details and not protocol.pending:
+            reason = None  # The final frame was already queued before cancellation.
+        return reason, cleanup or self.control_warning
+
+    def _run(self, pgid: int, identity: tuple[int, int, int], path: Path | None, deadline: float) -> None:
+        protocol = _ProbeProtocol()
+        reason = None
+        cleanup = None
+        try:
+            if self.finished.is_set():
+                return
+            if path is None:
+                path = _forensic_base(tempfile.gettempdir()) / ("headless-forensics-" + uuid.uuid4().hex)
+            with _directory_fd(path.parent) as base:
+                _remaining(deadline)
+                if self.finished.is_set():
+                    return
+                os.mkdir(path.name, 0o700, dir_fd=base)
                 try:
-                    files = _reconcile_evidence(run_dir, fd, recorder.prepared)
-                except OSError:
-                    files = {}
-                    reason = "evidence_identity_or_io_failed"
-                retained = {Path(value).name for value in files.values()}
-                try:
-                    _dispose_forensic_files(base, run_dir, fd, retained)
+                    reserved = os.stat(path.name, dir_fd=base, follow_symlinks=False)
+                    fd = os.open(path.name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=base)
                 except OSError:
                     cleanup = "owner_cleanup_needed"
-                if retained:
+                    raise
+                try:
+                    info = os.fstat(fd)
+                    if (info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o700
+                            or (info.st_dev, info.st_ino) != (reserved.st_dev, reserved.st_ino)):
+                        raise OSError("new evidence directory is not private")
+                except OSError:
+                    os.close(fd)
                     try:
-                        files = _reconcile_evidence(run_dir, fd, recorder.prepared)
+                        current = os.stat(path.name, dir_fd=base, follow_symlinks=False)
+                        if (reserved.st_uid != os.geteuid()
+                                or (current.st_dev, current.st_ino) != (reserved.st_dev, reserved.st_ino)):
+                            raise OSError("evidence directory identity changed")
+                        os.rmdir(path.name, dir_fd=base)
+                    except OSError:
+                        cleanup = "owner_cleanup_needed"
+                    raise
+                try:
+                    if not self.finished.is_set():
+                        _remaining(deadline)
+                        reason, cleanup = self._receive(pgid, identity, fd, deadline, protocol)
+                except TimeoutError:
+                    reason = "probe_budget_elapsed"
+                except OSError:
+                    reason = "probe_launch_or_io_failed"
+                finally:
+                    self.collected_ms = self.elapsed_ms()
+                    self.finished.wait()
+                    try:
+                        files = _reconcile_evidence(path, fd, protocol.prepared) if self.keep else {}
                     except OSError:
                         files = {}
                         reason = "evidence_identity_or_io_failed"
+                    retained = {Path(value).name for value in files.values()}
+                    try:
+                        _dispose_forensic_files(base, path, fd, retained)
+                    except OSError:
+                        cleanup = "owner_cleanup_needed"
+                    finally:
+                        if retained:
+                            try:
+                                files = _reconcile_evidence(path, fd, protocol.prepared)
+                            except OSError:
+                                reason = "evidence_identity_or_io_failed"
+                                files = {}
+                        discard = not files
+                        with self._lock:
+                            discard = discard or self.abandoned or not self.keep
+                            if not self.abandoned:
+                                self._snapshot(protocol, reason, cleanup, files if not discard else {})
                         try:
-                            _dispose_forensic_files(base, run_dir, fd, set())
+                            if discard and retained:
+                                _dispose_forensic_files(base, path, fd, set())
                         except OSError:
-                            cleanup = "owner_cleanup_needed"
-            finally:
-                os.close(fd)
-    except TimeoutError:
-        reason = "probe_budget_elapsed"
-    except OSError:
-        reason = "evidence_directory_unavailable"
+                            with self._lock:
+                                if self.snapshot is not None:
+                                    self.snapshot[0]["cleanup"] = "owner_cleanup_needed"
+                        finally:
+                            os.close(fd)
+        except (OSError, TimeoutError) as exc:
+            with self._lock:
+                if not self.abandoned:
+                    self._snapshot(
+                        protocol, "probe_budget_elapsed" if isinstance(exc, TimeoutError) else "evidence_directory_unavailable",
+                        cleanup, {},
+                    )
 
-    elapsed_ms = int(max(0.0, time.monotonic() - started) * 1000)
-    final_reason = reason or str(recorder.details.get("reason", "probe_budget_elapsed"))
-    if final_reason == "complete" and len(files) != 2:
-        final_reason = "evidence_missing_or_changed"
-    status = (
-        "captured"
-        if len(files) == 2 and final_reason == "complete"
-        else ("partial" if files else ("timed_out" if final_reason == "probe_budget_elapsed" else "unavailable"))
-    )
-    evidence: dict[str, object] = {
-        **recorder.details,
-        **files,
-        "status": status,
-        "reason": final_reason,
-        "elapsed_ms": elapsed_ms,
-    }
-    if cleanup:
-        evidence["cleanup"] = cleanup
-    return evidence, recorder.rows
+    def _snapshot(self, protocol: _ProbeProtocol, reason: str | None, cleanup: str | None, files: dict) -> None:
+        outcome = reason or protocol.details.get("reason", "probe_cancelled")
+        if outcome == "complete" and len(files) != 2:
+            outcome = "evidence_missing_or_changed"
+        status = "partial" if files else "timed_out" if outcome == "probe_budget_elapsed" else "unavailable"
+        if len(files) == 2 and outcome == "complete":
+            status = "captured"
+        elapsed = self.collected_ms if self.collected_ms is not None else self.elapsed_ms()
+        evidence = {**protocol.details, **files, "status": status, "reason": outcome, "elapsed_ms": elapsed}
+        if cleanup:
+            evidence["cleanup"] = cleanup
+        self.snapshot = evidence, protocol.rows
+
+
+class _Forensics:
+    def __init__(self, ns: argparse.Namespace, child: _ForkedChild):
+        self.budget = ns.forensic_budget if ns.forensics == "auto" else 0.0
+        self.base = ns.forensic_dir
+        self.child = child
+        self.probe: _ForensicProbe | None = None
+        self.kind: str | None = None
+        self.next_launch = 0.0
+        self.launch_failed: str | None = None
+        self.discard_cleanup: str | None = None
+
+    def activity(self) -> None:
+        if self.probe is not None and self.kind == "idle_timeout":
+            self.probe.stop(False)
+            self.kind = None
+        if self.launch_failed == "idle_timeout":
+            self.launch_failed = None
+
+    def next_wake(self, now: float, idle_deadline: float, wall_deadline: float, ns: argparse.Namespace) -> float:
+        if not self.budget or self.child.identity is None:
+            return math.inf
+        if self.probe is not None:
+            if self.kind is not None:
+                return math.inf
+            if self.probe.thread.is_alive():
+                return 0.01
+            evidence, _ = self.probe.result()
+            if "cleanup" in evidence:
+                self.discard_cleanup = "owner_cleanup_needed"
+            self.probe = None
+        wall_first = wall_deadline <= idle_deadline
+        expiry = wall_deadline if wall_first else idle_deadline
+        interval = ns.wall_timeout if wall_first else ns.idle_timeout
+        launch = max(self.next_launch, expiry - min(self.budget, interval / 2))
+        if launch <= now < expiry:
+            self.next_launch = now + self.budget
+            kind = "wall_timeout" if wall_first else "idle_timeout"
+            try:
+                self.probe = _ForensicProbe(
+                    self.child.pid, self.child.identity,
+                    self.base / ("headless-forensics-" + uuid.uuid4().hex) if self.base is not None else None,
+                    now, min(expiry, now + self.budget),
+                )
+            except (OSError, RuntimeError):
+                self.launch_failed = kind
+                return max(0.0, self.next_launch - now)
+            self.kind = kind
+            return math.inf
+        return max(0.0, launch - now)
+
+    def stop(self, outcome: str) -> None:
+        if self.probe is not None:
+            self.probe.stop(self.kind == outcome)
+
+    def settled(self) -> bool:
+        return self.probe is None or not self.probe.thread.is_alive()
+
+    def result(self, outcome: str) -> tuple[dict, list[str]]:
+        cleanup = self.discard_cleanup
+        if self.probe is not None:
+            evidence, rows = self.probe.result()
+            cleanup = cleanup or evidence.get("cleanup")
+            if self.kind == outcome:
+                return {**evidence, **({"cleanup": cleanup} if cleanup else {})}, rows
+        if cleanup:
+            return {"status": "unavailable", "reason": "discarded_probe", "elapsed_ms": 0, "cleanup": cleanup}, []
+        if not self.budget:
+            status, reason = "disabled", "forensics_off_or_zero_budget"
+        elif outcome not in ("idle_timeout", "wall_timeout"):
+            status, reason = "unavailable", "not_a_workload_timeout"
+        elif self.child.identity is None:
+            status, reason = "unavailable", "leader_identity_unverified"
+        elif self.launch_failed == outcome:
+            status, reason = "unavailable", "probe_launcher_unavailable"
+        else:
+            status, reason = "unavailable", "no_current_pre_deadline_probe"
+        return {"status": status, "reason": reason, "elapsed_ms": 0}, []
 
 
 class _BackgroundCall:
@@ -1327,36 +1492,82 @@ class _BackgroundCall:
             raise TimeoutError("optional I/O cancelled")
 
 
-def _write_receipt_atomic(
-    job: _BackgroundCall, path: Path, temp: Path, owned: threading.Event, payload: dict[str, object],
-) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        existing = path.lstat()
-    except FileNotFoundError:
-        mode = 0o600
-    else:
-        if not stat.S_ISREG(existing.st_mode):
-            raise OSError("receipt destination is not a regular file")
-        mode = stat.S_IMODE(existing.st_mode) & 0o600
-    job.check()
-    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)
-    owned.set()
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            json.dump(payload, fh, indent=2)
-            fh.write("\n")
-            fh.flush()
-            job.check()
-            os.fsync(fh.fileno())
-        job.check()
-        os.replace(temp, path)
-    finally:
-        if owned.is_set():
+class _ReceiptOwner:
+    """Same-directory private publication with one cancellable commit owner."""
+
+    def __init__(self, path: Path, payload: dict[str, object]):
+        self.path = path
+        if not path.name or path.name == "..":
+            raise ValueError("receipt destination must name a regular file")
+        self.temp = path.with_name(f".{path.name}.tmp.{uuid.uuid4().hex}")
+        self.owned = threading.Event()
+        self.commit_lock = threading.Lock()
+        self.commit_fds: tuple[int, int] | None = None
+        self.job = _BackgroundCall(lambda job: self._write(job, payload))
+
+    def _remove_temp(self) -> None:
+        if self.owned.is_set():
             try:
-                os.unlink(temp)
+                os.unlink(self.temp)
             except FileNotFoundError:
-                pass
+                return
+
+    def cancel(self) -> _BackgroundCall:
+        with self.commit_lock:
+            self.job.cancelled.set()
+            if self.commit_fds is not None:
+                directory, revoked = self.commit_fds
+                # Revoke the directory capability in the kernel. Its number
+                # stays reserved as a non-directory until the worker exits.
+                os.dup2(revoked, directory, inheritable=False)
+        return _BackgroundCall(lambda _: self._remove_temp())
+
+    def _commit(self, job: _BackgroundCall) -> None:
+        base = os.open(self.path.parent, os.O_RDONLY | os.O_DIRECTORY)
+        directory = revoked = pipe_writer = None
+        try:
+            directory = os.dup(base)
+            revoked, pipe_writer = os.pipe()
+            with self.commit_lock:
+                if job.cancelled.is_set():
+                    raise TimeoutError("receipt publication cancelled")
+                self.commit_fds = (directory, revoked)
+            try:
+                job.check()
+                # If cancellation won before this syscall, renameat now sees
+                # a pipe instead of a directory. No check/rename gap can
+                # publish; a syscall that resolved the old FD may finish.
+                os.replace(self.temp.name, self.path.name, src_dir_fd=directory, dst_dir_fd=directory)
+            finally:
+                with self.commit_lock:
+                    self.commit_fds = None
+        finally:
+            # The base ref also ensures dup2 cannot do a final directory close.
+            _close_fds([directory, revoked, pipe_writer, base])
+
+    def _write(self, job: _BackgroundCall, payload: dict[str, object]) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            existing = self.path.lstat()
+        except FileNotFoundError:
+            mode = 0o600
+        else:
+            if not stat.S_ISREG(existing.st_mode):
+                raise OSError("receipt destination is not a regular file")
+            mode = stat.S_IMODE(existing.st_mode) & 0o600
+        job.check()
+        fd = os.open(self.temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)
+        self.owned.set()
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                json.dump(payload, fh, indent=2)
+                fh.write("\n")
+                fh.flush()
+                job.check()
+                os.fsync(fh.fileno())
+            self._commit(job)
+        finally:
+            self._remove_temp()
 
 
 def _signal_byte(fd: int) -> int | None:
@@ -1461,38 +1672,34 @@ def _priority_note(result: RunResult) -> bytes:
 
 
 def _finalize(
-    ns: argparse.Namespace,
-    result: RunResult,
-    clock: _TeardownClock,
-    stdout: AsyncForwarder,
-    stderr: AsyncForwarder,
-    isolated_home: Path | None,
-    lease_path: Path | None,
-    lease_fd: int | None,
-    owned_pgid: int | None,
+    ns: argparse.Namespace, result: RunResult, clock: _TeardownClock, stdout: AsyncForwarder,
+    stderr: AsyncForwarder, forensics: _Forensics | None, isolated_home: Path | None,
+    lease_path: Path | None, lease_fd: int | None, owned_pgid: int | None,
 ) -> None:
-    if result.forensics is None:
-        result.forensics = _non_timeout_forensics(ns)
-    jobs: list[_BackgroundCall] = []
+    jobs = []
     if isolated_home is not None:
         jobs.append(_BackgroundCall(lambda _: shutil.rmtree(isolated_home)))
     if lease_path is not None and lease_fd is not None and _lease_can_unlink(owned_pgid):
         jobs.append(_BackgroundCall(lambda _: _unlink_owned_lease(lease_path, lease_fd)))
     elif lease_path is not None:
-        result.forensics = {**result.forensics, "cleanup": "owner_cleanup_needed"}
+        result.forensics = {**(result.forensics or {}), "cleanup": "owner_cleanup_needed"}
+    if forensics is not None:
+        forensics.stop(result.outcome)
 
     def disposal_done() -> bool:
-        return all(job.done.is_set() for job in jobs)
+        return all(job.done.is_set() for job in jobs) and (forensics is None or forensics.settled())
 
     if result.outcome == "completed":
         clock.wait(lambda: stdout.idle() and stderr.idle(), lambda: min(clock.stop, clock.ordinary_end))
     stdout.priority(b"")
     stderr.priority(b"")
     clock.wait(disposal_done, lambda: clock.stop)
+    if forensics is not None:
+        evidence, result.pgid_ps = forensics.result(result.outcome)
+        result.forensics = {**(result.forensics or {}), **evidence}
     previous_cleanup = result.forensics.get("cleanup")
 
     def reflect_job_cleanup() -> None:
-        assert result.forensics is not None
         if any(job.error is not None for job in jobs):
             result.forensics["cleanup"] = "owner_cleanup_needed"
         elif any(not job.done.is_set() for job in jobs):
@@ -1508,6 +1715,9 @@ def _finalize(
         clock.wait(stderr.idle, lambda: clock.stop + 0.05)
     if (result.child_pid is None and isolated_home is not None
             and result.forensics.get("cleanup") == "cleanup_pending"):
+        # The latched failure and pending warning already had priority. If the
+        # HOME worker reports a failure now, update both reporters without
+        # extending the original priority window.
         clock.wait(disposal_done, lambda: clock.stop + 0.010)
         reflect_job_cleanup()
         if result.forensics.get("cleanup") == "owner_cleanup_needed":
@@ -1519,34 +1729,21 @@ def _finalize(
     result.stderr_unresolved_bytes = stderr.unresolved()
 
     if ns.receipt:
-        receipt_path = Path(ns.receipt)
-        receipt_job: _BackgroundCall | None = None
-        temp_path: Path | None = None
-        temp_owned = threading.Event()
-        if receipt_path.name and receipt_path.name not in (".", ".."):
-            temp_path = receipt_path.with_name(f".{receipt_path.name}.tmp.{uuid.uuid4().hex}")
-            payload = _receipt_payload(ns, result)
-            receipt_job = _BackgroundCall(
-                lambda job: _write_receipt_atomic(job, receipt_path, temp_path, temp_owned, payload)
-            )
-            clock.wait(receipt_job.done.is_set, lambda: clock.deadline - 0.010, interrupt=True)
-
-        if receipt_job is None or not receipt_job.done.is_set() or receipt_job.error is not None:
-            cleanup_job: _BackgroundCall | None = None
-            if receipt_job is not None:
-                receipt_job.cancel()
-                if temp_path is not None and temp_owned.is_set():
-                    cleanup_job = _BackgroundCall(lambda _: temp_path.unlink(missing_ok=True))
+        try:
+            owner = _ReceiptOwner(Path(ns.receipt), _receipt_payload(ns, result))
+        except (OSError, ValueError):
+            owner = None
+        if owner is not None:
+            clock.wait(owner.job.done.is_set, lambda: clock.deadline - 0.010, interrupt=True)
+        if owner is None or not owner.job.done.is_set() or owner.job.error is not None:
+            cleanup = owner.cancel() if owner is not None else None
             warning = (b"[headless-exec] timeout receipt could not be written (receipt unavailable)\n"
                        if result.outcome in ("idle_timeout", "wall_timeout")
                        else b"[headless-exec] receipt could not be written (receipt unavailable)\n")
-            if cleanup_job is not None and (not cleanup_job.done.is_set() or cleanup_job.error is not None):
+            if cleanup is not None and (not cleanup.done.is_set() or cleanup.error is not None):
                 warning += b"[headless-exec] receipt temporary-file cleanup may be pending\n"
             stderr.priority(warning)
-            clock.wait(
-                lambda: stderr.idle() and (cleanup_job is None or cleanup_job.done.is_set()),
-                lambda: clock.deadline,
-            )
+            clock.wait(lambda: stderr.idle() and (cleanup is None or cleanup.done.is_set()), lambda: clock.deadline)
 
     (result.stdout_dropped_bytes, out_blocked), (result.stderr_dropped_bytes, err_blocked) = _close_forwarders(stdout, stderr)
     result.forwarder_blocked = err_blocked or out_blocked
@@ -1764,7 +1961,7 @@ def _close_stream(stream_obj: object) -> None:
 def _drain_fd_nonblocking(
     fd: int,
     stream_name: str,
-    forwarder: _OutputLane,
+    forwarder: AsyncForwarder,
     tail: TailBuffer,
     *,
     wall_deadline: float | None = None,
@@ -1789,239 +1986,266 @@ def _drain_fd_nonblocking(
     return got_data, False
 
 
-class _EventPoller:
-    """Thin kqueue / DefaultSelector adapter so one event loop handles all OSes."""
-
-    def __init__(self, *, use_kqueue: bool, sig_r: int, stdout_fd: int, stderr_fd: int,
-                 child_pid: int, orig_ppid: int, watch_parent: bool) -> None:
-        self.use_kqueue = use_kqueue
-        self.sig_r = sig_r
-        self.child_pid = child_pid
-        self.orig_ppid = orig_ppid
-        self.child_exited = False
-        self.parent_dead = False
-        self._kq: select.kqueue | None = None
-        self._sel: selectors.BaseSelector | None = None
-
-        if use_kqueue:
-            kq = select.kqueue()
-            self._kq = kq
-            kq.control(
-                [
-                    select.kevent(sig_r, filter=select.KQ_FILTER_READ, flags=select.KQ_EV_ADD),
-                    select.kevent(stdout_fd, filter=select.KQ_FILTER_READ, flags=select.KQ_EV_ADD),
-                    select.kevent(stderr_fd, filter=select.KQ_FILTER_READ, flags=select.KQ_EV_ADD),
-                ],
-                0,
-                0,
-            )
-            try:
-                kq.control(
-                    [select.kevent(child_pid, filter=select.KQ_FILTER_PROC,
-                                   flags=select.KQ_EV_ADD | select.KQ_EV_ONESHOT, fflags=select.KQ_NOTE_EXIT)],
-                    0,
-                    0,
-                )
-            except ProcessLookupError:
-                self.child_exited = True
-            if watch_parent and orig_ppid > 1:
-                try:
-                    kq.control(
-                        [select.kevent(orig_ppid, filter=select.KQ_FILTER_PROC,
-                                       flags=select.KQ_EV_ADD | select.KQ_EV_ONESHOT, fflags=select.KQ_NOTE_EXIT)],
-                        0,
-                        0,
-                    )
-                except ProcessLookupError:
-                    self.parent_dead = True
-                if os.getppid() != orig_ppid:
-                    self.parent_dead = True
-        else:
-            sel = selectors.DefaultSelector()
-            self._sel = sel
-            sel.register(sig_r, selectors.EVENT_READ)
-            sel.register(stdout_fd, selectors.EVENT_READ)
-            sel.register(stderr_fd, selectors.EVENT_READ)
-
-    def unregister_pipe(self, fd: int) -> None:
-        if self._kq is not None:
-            try:
-                self._kq.control([select.kevent(fd, filter=select.KQ_FILTER_READ, flags=select.KQ_EV_DELETE)], 0, 0)
-            except OSError:
-                pass
-        elif self._sel is not None:
-            try:
-                self._sel.unregister(fd)
-            except (KeyError, OSError):
-                pass
-
-    def poll(self, timeout: float) -> list[tuple[str, int, bool]]:
-        """Return [('signal' | 'pipe', fd, eof_hint)] and latch proc-exit events."""
-        wait = max(0.0, timeout if self.use_kqueue else min(0.05, timeout))
-        ready: list[tuple[str, int, bool]] = []
-        if self._kq is not None:
-            for ev in self._kq.control(None, 8, wait):
-                if ev.filter == select.KQ_FILTER_PROC:
-                    if ev.ident == self.orig_ppid:
-                        self.parent_dead = True
-                    elif ev.ident == self.child_pid:
-                        self.child_exited = True
-                elif ev.filter == select.KQ_FILTER_READ:
-                    fd = int(ev.ident)
-                    kind = "signal" if fd == self.sig_r else "pipe"
-                    ready.append((kind, fd, bool(ev.flags & select.KQ_EV_EOF)))
-        elif self._sel is not None:
-            for key, _ in self._sel.select(wait):
-                kind = "signal" if key.fd == self.sig_r else "pipe"
-                ready.append((kind, key.fd, False))
-        return ready
-
-    def close(self) -> None:
-        if self._kq is not None:
-            self._kq.close()
-        if self._sel is not None:
-            self._sel.close()
-
-
-def _abort_workload(
-    ns: argparse.Namespace,
-    child: _ForkedChild,
+def _abort_pgid(
+    child: object,
     pgid: int,
+    kill_grace: float,
     outcome: str,
     exit_code: int,
     idle_s: float,
-    *,
-    sig_r: int | None = None,
-) -> tuple[str, int, float, dict[str, object], list[str]]:
-    if outcome in ("idle_timeout", "wall_timeout"):
-        forensics, rows = _capture_timeout_forensics(ns, outcome, pgid, child.identity, sig_r=sig_r)
-    else:
-        forensics, rows = _non_timeout_forensics(ns), []
-    killpg_with_grace(pgid, ns.kill_grace, child)
-    return outcome, exit_code, idle_s, forensics, rows
+    forensics: _Forensics,
+) -> tuple[str, int, float]:
+    killpg_with_grace(pgid, kill_grace, child, after_term=lambda: forensics.stop(outcome))
+    return outcome, exit_code, idle_s
 
 
-def _run_event_loop(
+def _drain_after_child_exit_kqueue(
+    kq: select.kqueue,
+    open_pipes: dict[int, tuple[str, AsyncForwarder, object]],
+    tail: TailBuffer,
+    wall_deadline: float,
+    grace_s: float = 0.15,
+) -> None:
+    deadline = min(wall_deadline, time.monotonic() + grace_s)
+    for fd, (sname, forwarder, stream_obj) in list(open_pipes.items()):
+        _, eof = _drain_fd_nonblocking(fd, sname, forwarder, tail, wall_deadline=deadline)
+        if eof:
+            try:
+                kq.control([select.kevent(fd, filter=select.KQ_FILTER_READ, flags=select.KQ_EV_DELETE)], 0, 0)
+            except OSError:
+                pass
+            _close_stream(stream_obj)
+            open_pipes.pop(fd, None)
+
+    while open_pipes:
+        rem = deadline - time.monotonic()
+        if rem <= 0:
+            break
+        events = kq.control(None, len(open_pipes) + 2, rem)
+        if not events:
+            break
+        for ev in events:
+            if time.monotonic() >= deadline:
+                break
+            if ev.filter == select.KQ_FILTER_READ and ev.ident in open_pipes:
+                fd = int(ev.ident)
+                sname, forwarder, stream_obj = open_pipes[fd]
+                _, eof = _drain_fd_nonblocking(fd, sname, forwarder, tail, wall_deadline=deadline)
+                if eof or (ev.flags & select.KQ_EV_EOF):
+                    try:
+                        kq.control([select.kevent(fd, filter=select.KQ_FILTER_READ, flags=select.KQ_EV_DELETE)], 0, 0)
+                    except OSError:
+                        pass
+                    _close_stream(stream_obj)
+                    open_pipes.pop(fd, None)
+
+
+def _run_kqueue_loop(
     child: _ForkedChild,
     pgid: int,
     orig_ppid: int,
     sig_r: int,
     stdout_fd: int,
     stderr_fd: int,
-    out_fwd: _OutputLane,
-    err_fwd: _OutputLane,
+    out_fwd: AsyncForwarder,
+    err_fwd: AsyncForwarder,
     ns: argparse.Namespace,
     tail: TailBuffer,
     start: float,
-    *,
-    use_kqueue: bool,
-) -> tuple[str, int, float, dict[str, object], list[str]]:
+    forensics: _Forensics,
+) -> tuple[str, int, float]:
     assert child.stdout is not None and child.stderr is not None
-    watch_parent = not ns.no_parent_watch
-    poller = _EventPoller(
-        use_kqueue=use_kqueue,
-        sig_r=sig_r,
-        stdout_fd=stdout_fd,
-        stderr_fd=stderr_fd,
-        child_pid=child.pid,
-        orig_ppid=orig_ppid,
-        watch_parent=watch_parent,
-    )
-    open_pipes: dict[int, tuple[str, _OutputLane, object]] = {
+    kq = select.kqueue()
+    open_pipes: dict[int, tuple[str, AsyncForwarder, object]] = {
         stdout_fd: ("stdout", out_fwd, child.stdout),
         stderr_fd: ("stderr", err_fwd, child.stderr),
     }
-
-    def close_pipe(fd: int) -> None:
-        entry = open_pipes.pop(fd, None)
-        if entry is not None:
-            poller.unregister_pipe(fd)
-            _close_stream(entry[2])
-
     try:
+        kq.control(
+            [
+                select.kevent(sig_r, filter=select.KQ_FILTER_READ, flags=select.KQ_EV_ADD),
+                select.kevent(stdout_fd, filter=select.KQ_FILTER_READ, flags=select.KQ_EV_ADD),
+                select.kevent(stderr_fd, filter=select.KQ_FILTER_READ, flags=select.KQ_EV_ADD),
+            ],
+            0,
+            0,
+        )
+
+        child_exited = False
+        try:
+            kq.control(
+                [select.kevent(child.pid, filter=select.KQ_FILTER_PROC, flags=select.KQ_EV_ADD | select.KQ_EV_ONESHOT, fflags=select.KQ_NOTE_EXIT)],
+                0,
+                0,
+            )
+        except ProcessLookupError:
+            child_exited = True
+
+        parent_dead = False
+        if not ns.no_parent_watch and orig_ppid > 1:
+            try:
+                kq.control(
+                    [select.kevent(orig_ppid, filter=select.KQ_FILTER_PROC, flags=select.KQ_EV_ADD | select.KQ_EV_ONESHOT, fflags=select.KQ_NOTE_EXIT)],
+                    0,
+                    0,
+                )
+            except ProcessLookupError:
+                parent_dead = True
+            if os.getppid() != orig_ppid:
+                parent_dead = True
+
         last_activity = start
         wall_deadline = start + ns.wall_timeout
 
         while True:
-            if poller.parent_dead or (watch_parent and orig_ppid > 1 and os.getppid() != orig_ppid):
-                return _abort_workload(
-                    ns, child, pgid, "parent_died", EXIT_PARENT_DIED, time.monotonic() - last_activity, sig_r=sig_r,
-                )
+            if parent_dead or (not ns.no_parent_watch and orig_ppid > 1 and os.getppid() != orig_ppid):
+                return _abort_pgid(child, pgid, ns.kill_grace, "parent_died", EXIT_PARENT_DIED, time.monotonic() - last_activity, forensics)
 
             now = time.monotonic()
-            if now >= wall_deadline:
-                return _abort_workload(
-                    ns, child, pgid, "wall_timeout", EXIT_WALL_TIMEOUT, now - last_activity, sig_r=sig_r,
-                )
+            wall_rem = wall_deadline - now
+            if wall_rem <= 0:
+                return _abort_pgid(child, pgid, ns.kill_grace, "wall_timeout", EXIT_WALL_TIMEOUT, now - last_activity, forensics)
 
-            if poller.child_exited or child.exited():
-                drain_deadline = min(wall_deadline, time.monotonic() + (0.15 if use_kqueue else 0.0))
-                for fd, (sname, forwarder, _) in list(open_pipes.items()):
-                    _, eof = _drain_fd_nonblocking(fd, sname, forwarder, tail, wall_deadline=wall_deadline)
-                    if eof or not use_kqueue:
-                        close_pipe(fd)
-                while open_pipes and (rem := drain_deadline - time.monotonic()) > 0:
-                    events = poller.poll(rem)
-                    if not events:
-                        break
-                    for kind, fd, eof_hint in events:
-                        if time.monotonic() >= drain_deadline:
-                            break
-                        if kind == "pipe" and fd in open_pipes:
-                            sname, forwarder, _ = open_pipes[fd]
-                            _, eof = _drain_fd_nonblocking(fd, sname, forwarder, tail, wall_deadline=drain_deadline)
-                            if eof or eof_hint:
-                                close_pipe(fd)
+            if child_exited or child.exited():
+                _drain_after_child_exit_kqueue(kq, open_pipes, tail, wall_deadline)
                 if time.monotonic() >= wall_deadline:
-                    return _abort_workload(
-                        ns, child, pgid, "wall_timeout", EXIT_WALL_TIMEOUT,
-                        time.monotonic() - last_activity, sig_r=sig_r,
-                    )
-                for fd in list(open_pipes):
-                    close_pipe(fd)
+                    return _abort_pgid(child, pgid, ns.kill_grace, "wall_timeout", EXIT_WALL_TIMEOUT, time.monotonic() - last_activity, forensics)
+                for fd, (_, _, stream_obj) in list(open_pipes.items()):
+                    _close_stream(stream_obj)
+                    open_pipes.pop(fd, None)
                 if pgid_alive(pgid):
                     killpg_with_grace(pgid, ns.kill_grace, child)
                 rc = child.wait(timeout=1.0)
-                return (
-                    "completed",
-                    normalize_child_exit(rc),
-                    time.monotonic() - last_activity,
-                    _non_timeout_forensics(ns),
-                    [],
-                )
+                return "completed", normalize_child_exit(rc), time.monotonic() - last_activity
 
             idle_deadline = last_activity + ns.idle_timeout
-            if now >= idle_deadline:
-                return _abort_workload(
-                    ns, child, pgid, "idle_timeout", EXIT_IDLE_TIMEOUT, now - last_activity, sig_r=sig_r,
-                )
+            idle_rem = idle_deadline - now
+            if idle_rem <= 0:
+                return _abort_pgid(child, pgid, ns.kill_grace, "idle_timeout", EXIT_IDLE_TIMEOUT, now - last_activity, forensics)
 
-            wait = max(0.0, min(wall_deadline, idle_deadline) - time.monotonic())
-            for kind, fd, eof_hint in poller.poll(wait):
-                if kind == "signal":
+            probe_rem = forensics.next_wake(now, idle_deadline, wall_deadline, ns)
+            wait = max(0.0, min(wall_deadline, idle_deadline, now + probe_rem) - time.monotonic())
+            events = kq.control(None, 8, wait)
+            for ev in events:
+                if ev.ident == sig_r and ev.filter == select.KQ_FILTER_READ:
                     sig_bytes = os.read(sig_r, 64)
                     sig_num = sig_bytes[0] if sig_bytes else signal.SIGTERM
-                    return _abort_workload(
-                        ns, child, pgid, "signal_terminated", 128 + sig_num,
-                        time.monotonic() - last_activity, sig_r=sig_r,
-                    )
+                    return _abort_pgid(child, pgid, ns.kill_grace, "signal_terminated", 128 + sig_num, time.monotonic() - last_activity, forensics)
+
+                if ev.ident == orig_ppid and ev.filter == select.KQ_FILTER_PROC:
+                    parent_dead = True
+
+                if ev.ident == child.pid and ev.filter == select.KQ_FILTER_PROC:
+                    child_exited = True
 
                 if time.monotonic() >= min(wall_deadline, last_activity + ns.idle_timeout):
                     break
 
-                if fd in open_pipes:
-                    sname, forwarder, _ = open_pipes[fd]
+                if ev.filter == select.KQ_FILTER_READ and ev.ident in open_pipes:
+                    fd = int(ev.ident)
+                    sname, forwarder, stream_obj = open_pipes[fd]
                     got, eof = _drain_fd_nonblocking(
                         fd, sname, forwarder, tail, wall_deadline=min(wall_deadline, last_activity + ns.idle_timeout),
                     )
                     if got:
                         last_activity = time.monotonic()
-                    if eof or eof_hint:
-                        close_pipe(fd)
+                        forensics.activity()
+                    if eof or (ev.flags & select.KQ_EV_EOF):
+                        try:
+                            kq.control([select.kevent(fd, filter=select.KQ_FILTER_READ, flags=select.KQ_EV_DELETE)], 0, 0)
+                        except OSError:
+                            pass
+                        _close_stream(stream_obj)
+                        open_pipes.pop(fd, None)
     finally:
         for _, _, stream_obj in list(open_pipes.values()):
             _close_stream(stream_obj)
-        poller.close()
+        kq.close()
+
+
+def _run_selector_loop(
+    child: _ForkedChild,
+    pgid: int,
+    orig_ppid: int,
+    sig_r: int,
+    stdout_fd: int,
+    stderr_fd: int,
+    out_fwd: AsyncForwarder,
+    err_fwd: AsyncForwarder,
+    ns: argparse.Namespace,
+    tail: TailBuffer,
+    start: float,
+    forensics: _Forensics,
+) -> tuple[str, int, float]:
+    assert child.stdout is not None and child.stderr is not None
+    sel = selectors.DefaultSelector()
+    open_pipes: dict[int, tuple[str, AsyncForwarder, object]] = {
+        stdout_fd: ("stdout", out_fwd, child.stdout),
+        stderr_fd: ("stderr", err_fwd, child.stderr),
+    }
+    try:
+        sel.register(sig_r, selectors.EVENT_READ, data="signal")
+        sel.register(stdout_fd, selectors.EVENT_READ, data="stdout")
+        sel.register(stderr_fd, selectors.EVENT_READ, data="stderr")
+
+        last_activity = start
+        wall_deadline = start + ns.wall_timeout
+
+        while True:
+            if not ns.no_parent_watch and orig_ppid > 1 and os.getppid() != orig_ppid:
+                return _abort_pgid(child, pgid, ns.kill_grace, "parent_died", EXIT_PARENT_DIED, time.monotonic() - last_activity, forensics)
+
+            now = time.monotonic()
+            wall_rem = wall_deadline - now
+            if wall_rem <= 0:
+                return _abort_pgid(child, pgid, ns.kill_grace, "wall_timeout", EXIT_WALL_TIMEOUT, now - last_activity, forensics)
+
+            if child.exited():
+                for fd, (sname, forwarder, stream_obj) in list(open_pipes.items()):
+                    _drain_fd_nonblocking(fd, sname, forwarder, tail, wall_deadline=wall_deadline)
+                    sel.unregister(fd)
+                    _close_stream(stream_obj)
+                    open_pipes.pop(fd, None)
+                if time.monotonic() >= wall_deadline:
+                    return _abort_pgid(child, pgid, ns.kill_grace, "wall_timeout", EXIT_WALL_TIMEOUT, time.monotonic() - last_activity, forensics)
+                if pgid_alive(pgid):
+                    killpg_with_grace(pgid, ns.kill_grace, child)
+                rc = child.wait(timeout=1.0)
+                return "completed", normalize_child_exit(rc), time.monotonic() - last_activity
+
+            idle_deadline = last_activity + ns.idle_timeout
+            idle_rem = idle_deadline - now
+            if idle_rem <= 0:
+                return _abort_pgid(child, pgid, ns.kill_grace, "idle_timeout", EXIT_IDLE_TIMEOUT, now - last_activity, forensics)
+
+            probe_rem = forensics.next_wake(now, idle_deadline, wall_deadline, ns)
+            wait = max(0.0, min(now + 0.1, wall_deadline, idle_deadline, now + probe_rem) - time.monotonic())
+            for key, _ in sel.select(wait):
+                if key.data == "signal":
+                    sig_bytes = os.read(sig_r, 64)
+                    sig_num = sig_bytes[0] if sig_bytes else signal.SIGTERM
+                    return _abort_pgid(child, pgid, ns.kill_grace, "signal_terminated", 128 + sig_num, time.monotonic() - last_activity, forensics)
+
+                if time.monotonic() >= min(wall_deadline, last_activity + ns.idle_timeout):
+                    break
+
+                fd = key.fd
+                if fd in open_pipes:
+                    sname, forwarder, stream_obj = open_pipes[fd]
+                    got, eof = _drain_fd_nonblocking(
+                        fd, sname, forwarder, tail, wall_deadline=min(wall_deadline, last_activity + ns.idle_timeout),
+                    )
+                    if got:
+                        last_activity = time.monotonic()
+                        forensics.activity()
+                    if eof:
+                        sel.unregister(fd)
+                        _close_stream(stream_obj)
+                        open_pipes.pop(fd, None)
+    finally:
+        for _, _, stream_obj in list(open_pipes.values()):
+            _close_stream(stream_obj)
+        sel.close()
 
 
 def _should_install_linux_pdeathsig(watch_parent: bool, lease_dir: Path | None) -> bool:
@@ -2199,19 +2423,6 @@ def _wait_launch_pipe(fd: int, sig_r: int, deadline: float) -> tuple[bytes, tupl
                     continue
 
 
-def _wait_prelaunch(job: _BackgroundCall, deadline: float, sig_r: int) -> tuple[str, int, str] | None:
-    while True:
-        if (sig := _signal_byte(sig_r)) is not None:
-            job.cancel()
-            return "signal_terminated", 128 + sig, "Interrupted before workload launch"
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            job.cancel()
-            return "wall_timeout", EXIT_WALL_TIMEOUT, "Wall deadline elapsed before workload launch"
-        if job.done.wait(min(0.005, remaining)):
-            return None
-
-
 def _spawn_gated_child(
     cmd: list[str], env: dict[str, str], watch_parent: bool, lease_dir: Path | None,
     wall_deadline: float, *, sig_r: int, forensic_identity: bool = False,
@@ -2278,6 +2489,7 @@ def _spawn_gated_child(
         except BaseException:
             os._exit(127)
 
+
     close(stdout_w, stderr_w, ready_w, gate_r, exec_err_w)
     child = _ForkedChild(pid, None, None)
     lease_path: Path | None = None
@@ -2297,8 +2509,7 @@ def _spawn_gated_child(
                 child.poll()
         return child, lease_path, lease_fd, failure
 
-    def prepare_identity(job: _BackgroundCall):
-        boot_id = lstart = None
+    def prepare_identity(job):
         if lease_dir is not None:
             boot_id = capture_boot_id()
             job.check()
@@ -2382,6 +2593,19 @@ def _spawn_gated_child(
         return abort(("spawn_error", 127, str(exc)))
 
 
+def _wait_prelaunch(job: _BackgroundCall, deadline: float, sig_r: int) -> tuple[str, int, str] | None:
+    while True:
+        if (sig := _signal_byte(sig_r)) is not None:
+            job.cancel()
+            return "signal_terminated", 128 + sig, "Interrupted before workload launch"
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            job.cancel()
+            return "wall_timeout", EXIT_WALL_TIMEOUT, "Wall deadline elapsed before workload launch"
+        if job.done.wait(min(0.005, remaining)):
+            return None
+
+
 @dataclass
 class _LaunchPreparation:
     home: Path | None
@@ -2390,15 +2614,14 @@ class _LaunchPreparation:
     error: Exception | None = None
 
 
-def _prepare_launch(ns: argparse.Namespace) -> _LaunchPreparation:
+def _prepare_launch(ns: argparse.Namespace, job: _BackgroundCall) -> _LaunchPreparation:
     home = None
     try:
         if ns.env_mode == "clean":
             home = Path(tempfile.mkdtemp(prefix="headless_exec_home_"))
-        env = build_env(
-            dict(os.environ), ns.env_mode, ns.allow_env, ns.set_env,
-            clean_path=ns.clean_path, isolated_home=home,
-        )
+        job.check()
+        env = build_env(dict(os.environ), ns.env_mode, ns.allow_env, ns.set_env,
+                        clean_path=ns.clean_path, isolated_home=home)
         cmd = list(ns.command)
         if os.sep not in cmd[0] and (not os.altsep or os.altsep not in cmd[0]):
             resolved = shutil.which(cmd[0], path=env.get("PATH", ""))
@@ -2407,16 +2630,20 @@ def _prepare_launch(ns: argparse.Namespace) -> _LaunchPreparation:
             cmd[0] = resolved
         return _LaunchPreparation(home, cmd, env)
     except Exception as exc:
+        # Transfer any HOME to the finalizer along with the failure. Unlink
+        # cannot overwrite the launch error or hide that the launch settled.
         return _LaunchPreparation(home, error=exc)
+
+
+def _dispose_late_launch(launch: _LaunchPreparation) -> None:
+    if launch.home is not None:
+        shutil.rmtree(launch.home)
 
 
 def run_headless(ns: argparse.Namespace, *, hard_exit: bool = False) -> RunResult:
     start = time.monotonic()
     wall_deadline = start + ns.wall_timeout
     orig_ppid = os.getppid()
-    use_kqueue = hasattr(select, "kqueue") and hasattr(select, "KQ_FILTER_PROC")
-    if not use_kqueue and getattr(subprocess, "_CAN_USE_KQUEUE", False):
-        subprocess._CAN_USE_KQUEUE = False
     sig_r, sig_w = os.pipe()
     os.set_blocking(sig_r, False)
     os.set_blocking(sig_w, False)
@@ -2424,34 +2651,33 @@ def run_headless(ns: argparse.Namespace, *, hard_exit: bool = False) -> RunResul
     old_handlers = {sig: signal.signal(sig, lambda _s, _f: None)
                     for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
     lease_path = lease_fd = home = None
-    child = stdout = stderr = None
+    child = forensics = stdout = stderr = None
     settled = False
     try:
-        failure: tuple[str, int, str] | None = None
-        if (sig := _signal_byte(sig_r)) is not None:
-            failure = ("signal_terminated", 128 + sig, "Interrupted before workload launch")
-        elif time.monotonic() >= wall_deadline:
-            failure = ("wall_timeout", EXIT_WALL_TIMEOUT, "Wall deadline elapsed before workload launch")
-        else:
-            launch = _prepare_launch(ns)
-            home = launch.home
-            if launch.error is not None:
-                outcome, code = ("argument_error", 2) if isinstance(launch.error, ValueError) else ("spawn_error", 127)
-                failure = (outcome, code, str(launch.error))
+        prepare = _BackgroundCall(lambda job: _prepare_launch(ns, job), _dispose_late_launch)
+        failure = _wait_prelaunch(prepare, wall_deadline, sig_r)
+        if failure is None:
+            if prepare.error is not None:
+                failure = ("spawn_error", 127, str(prepare.error))
             else:
-                assert launch.cmd is not None and launch.env is not None
-                child, lease_path, lease_fd, failure = _spawn_gated_child(
-                    launch.cmd, launch.env, not ns.no_parent_watch, Path(ns.lease_dir) if ns.lease_dir else None,
-                    wall_deadline, sig_r=sig_r,
-                    forensic_identity=ns.forensics == "auto" and ns.forensic_budget > 0,
-                )
+                launch = prepare.value
+                home = launch.home
+                if launch.error is not None:
+                    outcome, code = ("argument_error", 2) if isinstance(launch.error, ValueError) else ("spawn_error", 127)
+                    failure = (outcome, code, str(launch.error))
+                else:
+                    child, lease_path, lease_fd, failure = _spawn_gated_child(
+                        launch.cmd, launch.env, not ns.no_parent_watch, Path(ns.lease_dir) if ns.lease_dir else None,
+                        wall_deadline, sig_r=sig_r,
+                        forensic_identity=ns.forensics == "auto" and ns.forensic_budget > 0,
+                    )
 
         if failure is not None:
             outcome, code, error = failure
             released = child is not None and child.launch_state in ("released", "exec_confirmed")
             reason = "exec_confirmation_unavailable" if released else "workload_not_started"
-            evidence: dict[str, object] = {"status": "unavailable", "reason": reason, "elapsed_ms": 0}
-            if child is not None and child.setup_pending:
+            evidence = {"status": "unavailable", "reason": reason, "elapsed_ms": 0}
+            if not prepare.done.is_set() or (child is not None and child.setup_pending):
                 evidence["cleanup"] = "cleanup_pending"
             pid = child.pid if released else None
             result = RunResult(outcome, code, pid, pid, 0.0, 0.0, [], [], error=error, forensics=evidence)
@@ -2462,31 +2688,30 @@ def run_headless(ns: argparse.Namespace, *, hard_exit: bool = False) -> RunResul
             assert child is not None and child.stdout is not None and child.stderr is not None
             stdout, stderr = _new_forwarders(sys.stdout.fileno(), sys.stderr.fileno())
             tail = TailBuffer(ns.tail_lines)
+            forensics = _Forensics(ns, child)
             use_kqueue = hasattr(select, "kqueue") and hasattr(select, "KQ_FILTER_PROC")
-            outcome, code, idle, evidence, pgid_ps = _run_event_loop(
+            loop = _run_kqueue_loop if use_kqueue else _run_selector_loop
+            outcome, code, idle = loop(
                 child, child.pid, orig_ppid, sig_r, child.stdout.fileno(), child.stderr.fileno(),
-                stdout, stderr, ns, tail, start, use_kqueue=use_kqueue,
+                stdout, stderr, ns, tail, start, forensics,
             )
             t = time.monotonic()
             settled = True
-            result = RunResult(
-                outcome, code, child.pid, child.pid, 0.0, round(max(0.0, idle), 4),
-                pgid_ps, tail.snapshot(), forensics=evidence,
-            )
-
+            result = RunResult(outcome, code, child.pid, child.pid, 0.0, round(max(0.0, idle), 4), [], tail.snapshot())
         result.elapsed_s = round(t - start, 4)
         clock = _TeardownClock(result.outcome, result.child_pid is not None, t, wall_deadline, sig_r)
-        _finalize(
-            ns, result, clock, stdout, stderr, home, lease_path, lease_fd,
-            child.pid if child is not None else None,
-        )
+        _finalize(ns, result, clock, stdout, stderr, forensics, home, lease_path, lease_fd,
+                  child.pid if child is not None else None)
         stdout = stderr = lease_fd = None
         if hard_exit:
+            # Keep handlers installed through exit; do not flush Python streams.
             os._exit(result.exit_code)
         return result
     finally:
         if not settled and child is not None:
             killpg_with_grace(child.pid, ns.kill_grace, child)
+        if not settled and forensics is not None:
+            forensics.stop("aborted")
         _close_forwarders(stdout, stderr)
         _close_fds([lease_fd])
         signal.set_wakeup_fd(old_wakeup_fd)
@@ -2510,4 +2735,6 @@ def main(argv: list[str] | None = None, *, hard_exit: bool = False) -> int:
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--_forensic-worker"]:
+        sys.exit(_forensic_worker_main(sys.argv[2:]))
     sys.exit(main(hard_exit=True))

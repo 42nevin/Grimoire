@@ -1,0 +1,4 @@
+interface:
+  display_name: "Find Code Optimization Opportunities"
+policy:
+  allow_implicit_invocation: false

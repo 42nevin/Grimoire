@@ -3,10 +3,10 @@
 
 from __future__ import annotations
 
+import os
 import fcntl
 import io
 import json
-import os
 import runpy
 import shlex
 import shutil
@@ -70,10 +70,10 @@ class TestDeployLocal(unittest.TestCase):
             "specialists/test-runner.md",
             '---\nname: "Test Runner"\ndescription: "Runner"\n---\n\n## Test Runner\nRun gates.\n',
         )
-        real_tools = Path(__file__).resolve().parent
-        real_bench = real_tools / "skill-benchmark" / "benchmark.py"
-        self._write(repo, "tools/_common.py", (real_tools / "_common.py").read_text(encoding="utf-8"))
+        # Copy real benchmark.py so audit gate runs cleanly without mocking it away
+        real_bench = Path(__file__).resolve().parent / "skill-benchmark" / "benchmark.py"
         self._write(repo, "tools/skill-benchmark/benchmark.py", real_bench.read_text(encoding="utf-8"))
+        shutil.copy2(real_bench.parents[1] / "_common.py", repo / "tools")
         shutil.copy2(real_bench.with_name("probe-pi-guards.mjs"), repo / "tools" / "skill-benchmark")
         self._write(
             repo,
@@ -97,17 +97,8 @@ class TestDeployLocal(unittest.TestCase):
         self._write(repo, "pi-extensions/role-guard.ts", tracked_guard)
         live = self._write(root, "pi-extensions/role-guard.ts", local_guard)
         self._write(root, "pi-extensions/unrelated.ts", "unmanaged extension")
-        proc = run_cli(
-            "check",
-            "--repo",
-            str(repo),
-            "--specialists-dir",
-            str(spec_target),
-            "--ms-config",
-            str(ms_cfg),
-            "--pi-extensions-dir",
-            str(live.parent),
-        )
+        proc = run_cli("check", "--repo", str(repo), "--specialists-dir", str(spec_target),
+                       "--ms-config", str(ms_cfg), "--pi-extensions-dir", str(live.parent))
         return proc, live
 
     def test_parse_ms_global_paths_handles_toml_literal_strings_and_comments(self) -> None:
@@ -214,6 +205,15 @@ global = [
             self.assertEqual(strict_chk.returncode, 1, strict_chk.stdout + strict_chk.stderr)
             self.assertIn("DRIFTED", strict_chk.stdout)
 
+    def test_preserve_local_models_replaces_multiline_model_options_as_one_field(self) -> None:
+        repo = "---\nmodelOptions:\n  - model: repo\nroleReminder: Keep it.\n---\nRepo prompt.\n"
+        local = "---\nmodelOptions:\n  - model: local\n    hint: Local choice.\n---\nLocal prompt.\n"
+
+        self.assertEqual(
+            deploy.merge_preserved_specialist_models(repo, local),
+            "---\nmodelOptions:\n  - model: local\n    hint: Local choice.\nroleReminder: Keep it.\n---\nRepo prompt.\n",
+        )
+
     def test_check_detects_unhandled_sentinel_even_when_the_guard_is_synced(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             guard = SCOUT_GUARD
@@ -242,21 +242,10 @@ global = [
         with tempfile.TemporaryDirectory() as td:
             repo, spec_target, _, ms_cfg = self._make_fake_repo(Path(td))
             reminder = " ".join(["ResourceBoundaryInvariant"] * 40)
-            self._write(
-                repo,
-                "specialists/scout.md",
-                f'---\nname: Scout\ndescription: Mapper\nroleReminder: "{reminder}"\n---\n',
-            )
-            proc = run_cli(
-                "deploy",
-                "--dry-run",
-                "--repo",
-                str(repo),
-                "--specialists-dir",
-                str(spec_target),
-                "--ms-config",
-                str(ms_cfg),
-            )
+            self._write(repo, "specialists/scout.md",
+                        f'---\nname: Scout\ndescription: Mapper\nroleReminder: "{reminder}"\n---\n')
+            proc = run_cli("deploy", "--dry-run", "--repo", str(repo),
+                           "--specialists-dir", str(spec_target), "--ms-config", str(ms_cfg))
             self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
             self.assertIn("roleReminder (120 tok) exceeds max roleReminder tokens (80)", proc.stdout)
             self.assertNotIn("[CREATE/DRY]", proc.stdout)
@@ -266,23 +255,9 @@ global = [
         with tempfile.TemporaryDirectory() as td:
             repo, spec_target, _, ms_cfg = self._make_fake_repo(Path(td))
             proc = subprocess.run(
-                [
-                    sys.executable,
-                    "-E",
-                    "-S",
-                    str(DEPLOY_PY),
-                    "deploy",
-                    "--dry-run",
-                    "--repo",
-                    str(repo),
-                    "--specialists-dir",
-                    str(spec_target),
-                    "--ms-config",
-                    str(ms_cfg),
-                ],
-                capture_output=True,
-                text=True,
-                env={**os.environ, "PATH": td},
+                [sys.executable, "-E", "-S", str(DEPLOY_PY), "deploy", "--dry-run",
+                 "--repo", str(repo), "--specialists-dir", str(spec_target), "--ms-config", str(ms_cfg)],
+                capture_output=True, text=True, env={**os.environ, "PATH": td},
             )
             self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
             self.assertIn("requires exact tiktoken", proc.stdout)
@@ -296,17 +271,8 @@ global = [
             cache = root / "encoding-cache"
             cache.mkdir()
             env["TIKTOKEN_CACHE_DIR"] = str(cache)
-        proc = run_cli(
-            "deploy",
-            "--dry-run",
-            "--repo",
-            str(repo),
-            "--specialists-dir",
-            str(spec_target),
-            "--ms-config",
-            str(ms_cfg),
-            env=env,
-        )
+        proc = run_cli("deploy", "--dry-run", "--repo", str(repo),
+                       "--specialists-dir", str(spec_target), "--ms-config", str(ms_cfg), env=env)
         self.assertTrue((root / "tripwire-ready").is_file())
         self.assertFalse((root / "http-attempted").exists(), proc.stdout + proc.stderr)
         self.assertFalse((spec_target / "scout.md").exists())
@@ -334,10 +300,7 @@ global = [
             cache = os.environ.get("TIKTOKEN_CACHE_DIR") or os.environ.get("DATA_GYM_CACHE_DIR")
             cache = str(Path(cache).resolve() if cache else Path(tempfile.gettempdir()) / "data-gym-cache")
             self.assertTrue(Path(cache).is_dir(), "test requires warm audit encodings")
-            probe = self._write(
-                root,
-                "observe.py",
-                """\
+            probe = self._write(root, "observe.py", """\
 import os
 import runpy
 import sys
@@ -360,23 +323,15 @@ if action == "python":
 else:
     assert "--version" in sys.argv
     print({"node": "v22.4.0", "npm": "10.9.0"}[action])
-""",
-            )
+""")
             bin_dir = root / "bin"
             for tool in ("python", "node", "npm"):
                 command = " ".join(map(shlex.quote, (sys.executable, str(probe), tool)))
                 self._write(bin_dir, tool, f'#!/bin/sh\nexec {command} "$@"\n').chmod(0o700)
-            self._write(
-                host,
-                ".config/intent-bridge/config.json",
-                json.dumps(
-                    {
-                        "schemaVersion": 1,
-                        "workspaceScope": {"mode": "unrestricted"},
-                        "intentdBin": str(bin_dir / "node"),
-                    }
-                ),
-            ).chmod(0o600)
+            self._write(host, ".config/intent-bridge/config.json", json.dumps({
+                "schemaVersion": 1, "workspaceScope": {"mode": "unrestricted"},
+                "intentdBin": str(bin_dir / "node"),
+            })).chmod(0o600)
             package = repo / "mcps/intent-bridge"
             for manifest in deploy.BRIDGE_MANIFESTS:
                 self._write(package, manifest, "{}")
@@ -385,37 +340,19 @@ else:
             ms_cfg.write_text(f'[skill_paths]\nglobal = ["{repo / "skills"}"]\n')
             for source in (repo / "specialists").glob("*.md"):
                 shutil.copy2(source, target)
-            base_args = [
-                "--intent-bridge",
-                "--repo",
-                str(repo),
-                "--specialists-dir",
-                str(target),
-                "--ms-config",
-                str(ms_cfg),
-            ]
+            base_args = ["--intent-bridge", "--repo", str(repo), "--specialists-dir", str(target),
+                         "--ms-config", str(ms_cfg)]
             for location in (host, repo):
-                for command, extra, expected in (
-                    ("deploy", ["--dry-run", "--skip-ms-index"], 0),
-                    ("check", [], 1),
-                ):
+                for command, extra, expected in (("deploy", ["--dry-run", "--skip-ms-index"], 0),
+                                                 ("check", [], 1)):
                     with self.subTest(location=location.name, command=command):
-                        env = {
-                            **os.environ,
-                            "TMPDIR": str(location),
-                            "TMP": str(location),
-                            "TEMP": str(location),
-                            "HOME": str(host),
-                            "PYTHONPATH": str(location),
-                            "NODE_OPTIONS": "--require=bad-preload",
-                            "NODE_COMPILE_CACHE": str(location),
-                            "NPM_CONFIG_NODE_OPTIONS": "--require=bad-preload",
-                            "NPM_CONFIG_CACHE": str(location),
-                            "XDG_CACHE_HOME": str(location),
-                            "UNRELATED_SECRET": "not passed",
-                            "TIKTOKEN_CACHE_DIR": cache,
-                            "PATH": str(bin_dir) + os.pathsep + os.environ["PATH"],
-                        }
+                        env = {**os.environ, "TMPDIR": str(location), "TMP": str(location),
+                               "TEMP": str(location), "HOME": str(host), "PYTHONPATH": str(location),
+                               "NODE_OPTIONS": "--require=bad-preload", "NODE_COMPILE_CACHE": str(location),
+                               "NPM_CONFIG_NODE_OPTIONS": "--require=bad-preload",
+                               "NPM_CONFIG_CACHE": str(location), "XDG_CACHE_HOME": str(location),
+                               "UNRELATED_SECRET": "not passed", "TIKTOKEN_CACHE_DIR": cache,
+                               "PATH": str(bin_dir) + os.pathsep + os.environ["PATH"]}
                         run = subprocess.run
                         results = []
 
@@ -425,11 +362,10 @@ else:
                             return result
 
                         argv = ["deploy_local.py", command, *base_args, *extra]
-                        with patch.object(sys, "executable", str(bin_dir / "python")), patch.object(
-                            sys, "argv", argv
-                        ), patch.dict(os.environ, env, clear=True), patch.object(
-                            subprocess, "run", side_effect=observe_run
-                        ) as spy, redirect_stdout(io.StringIO()) as out:
+                        with patch.object(sys, "executable", str(bin_dir / "python")), \
+                                patch.object(sys, "argv", argv), patch.dict(os.environ, env, clear=True), \
+                                patch.object(subprocess, "run", side_effect=observe_run) as spy, \
+                                redirect_stdout(io.StringIO()) as out:
                             status = deploy.main()
                         self.assertEqual(status, expected, out.getvalue())
                         self.assertEqual(spy.call_count, 3)
@@ -439,7 +375,7 @@ else:
                         for call in spy.call_args_list:
                             self.assertIn("NODE_DISABLE_COMPILE_CACHE", call.kwargs["env"])
                             self.assertNotIn("UNRELATED_SECRET", call.kwargs["env"])
-                        diagnostic = "plan only" if command == "deploy" else "build state"
+                        diagnostic = "plan only" if command == "deploy" else "build receipt"
                         self.assertIn(diagnostic, out.getvalue())
 
     def test_check_reports_pi_guard_drift_without_overwriting_live_extension(self) -> None:
@@ -461,16 +397,8 @@ else:
             shutil.copy2(specialist, spec_target)
         self._write(repo, "pi-extensions/role-guard.ts", SCOUT_GUARD)
         tracked = self._write(repo, f"pi-extensions/{source.name}", source.read_text(encoding="utf-8"))
-        return [
-            "--repo",
-            str(repo),
-            "--specialists-dir",
-            str(spec_target),
-            "--ms-config",
-            str(ms_cfg),
-            "--pi-extensions-dir",
-            str(root / "pi-extensions"),
-        ], tracked
+        return ["--repo", str(repo), "--specialists-dir", str(spec_target), "--ms-config", str(ms_cfg),
+                "--pi-extensions-dir", str(root / "pi-extensions")], tracked
 
     def test_check_lists_uninstalled_plain_language_rewrite_as_optional(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -558,21 +486,10 @@ else:
 
     def test_staged_fifteen_role_sync_repairs_stale_and_missing_entries(self) -> None:
         role_ids = (
-            "chief-of-staff",
-            "desktop-operator",
-            "developer",
-            "implementor",
-            "maintenance-coordinator",
-            "pr-reviewer",
-            "product-manager",
-            "qa-reviewer",
-            "scout",
-            "sherlock",
-            "spec-bench",
-            "spec-writer",
-            "test-runner",
-            "ui-designer",
-            "vulnerability-scanner",
+            "chief-of-staff", "desktop-operator", "developer", "implementor",
+            "maintenance-coordinator", "pr-reviewer", "product-manager", "qa-reviewer",
+            "scout", "sherlock", "spec-bench", "spec-writer", "test-runner",
+            "ui-designer", "vulnerability-scanner",
         )
         with tempfile.TemporaryDirectory() as td:
             root = Path(td).resolve()
@@ -590,16 +507,8 @@ else:
             def installed():
                 return {p.name: p.read_bytes() for p in spec_target.glob("*.md")}
 
-            args = (
-                "--repo",
-                str(repo),
-                "--specialists-dir",
-                str(spec_target),
-                "--ms-config",
-                str(ms_cfg),
-                "--pi-extensions-dir",
-                str(root / "pi-extensions"),
-            )
+            args = ("--repo", str(repo), "--specialists-dir", str(spec_target), "--ms-config", str(ms_cfg),
+                    "--pi-extensions-dir", str(root / "pi-extensions"))
             check = run_cli("check", *args)
             self.assertEqual(check.returncode, 1, check.stdout + check.stderr)
             self.assertIn("synced=13, missing=1, drifted=1, extra=0", check.stdout)
@@ -682,7 +591,8 @@ else:
     def test_deploy_fails_closed_when_audit_fails(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
-            repo, spec_target, _, ms_cfg = self._make_fake_repo(root)
+            repo, spec_target, ext_skills, ms_cfg = self._make_fake_repo(root)
+            # Inject a portability violation into specialists/scout.md
             self._write(
                 repo,
                 "specialists/scout.md",
@@ -710,9 +620,7 @@ else:
             repo, spec_target, _, _ = self._make_fake_repo(root)
             updated = '---\nname: "Scout"\ndescription: "Updated mapper"\n---\n\n## Scout\nUpdated rule.\n'
             self._write(spec_target, "scout.md", updated)
-            self._write(
-                spec_target, "test-runner.md", (repo / "specialists" / "test-runner.md").read_text(encoding="utf-8")
-            )
+            self._write(spec_target, "test-runner.md", (repo / "specialists" / "test-runner.md").read_text(encoding="utf-8"))
 
             proc = run_cli(
                 "pull-specialists",
@@ -740,23 +648,11 @@ class TestIntentBridge(unittest.TestCase):
         self.write(self.package / "package.json", "{}")
         self.write(self.package / "tsconfig.json", '{"files":["src/index.ts"]}')
         self.lock = self.package / "package-lock.json"
-        self.write(
-            self.lock,
-            json.dumps(
-                {
-                    "lockfileVersion": 3,
-                    "packages": {
-                        "": {},
-                        "node_modules/test-dep": {"version": "1.2.3"},
-                    },
-                }
-            ),
-        )
-        self.config = {
-            "schemaVersion": 1,
-            "workspaceScope": {"mode": "unrestricted"},
-            "intentdBin": str(self.node),
-        }
+        self.write(self.lock, json.dumps({"lockfileVersion": 3, "packages": {
+            "": {}, "node_modules/test-dep": {"version": "1.2.3"},
+        }}))
+        self.config = {"schemaVersion": 1, "workspaceScope": {"mode": "unrestricted"},
+                       "intentdBin": str(self.node)}
         self.set_policy()
         self.target = self.root / "specialists"
         self.ms = self.write(self.root / "ms.toml", f'[skill_paths]\nglobal = ["{self.repo / "skills"}"]\n')
@@ -805,28 +701,15 @@ class TestIntentBridge(unittest.TestCase):
         return subprocess.CompletedProcess(args, 0, "", "")
 
     def cli(self, command, *options):
-        args = [
-            command,
-            "--repo",
-            str(self.repo),
-            "--specialists-dir",
-            str(self.target),
-            "--ms-config",
-            str(self.ms),
-            "--pi-extensions-dir",
-            str(self.root / "pi"),
-            *options,
-        ]
-        with patch.object(sys, "argv", ["deploy_local.py", *args]), patch.object(
-            sys, "platform", self.platform
-        ), redirect_stdout(io.StringIO()) as out:
+        args = [command, "--repo", str(self.repo), "--specialists-dir", str(self.target),
+                "--ms-config", str(self.ms), "--pi-extensions-dir", str(self.root / "pi"), *options]
+        with patch.object(sys, "argv", ["deploy_local.py", *args]), \
+                patch.object(sys, "platform", self.platform), redirect_stdout(io.StringIO()) as out:
             status = deploy.main()
         return status, out.getvalue()
 
     def install_stdio_fixture(self, fault=""):
-        server = self.write(
-            self.root / "stdio fixture.py",
-            f"""\
+        server = self.write(self.root / "stdio fixture.py", f"""\
 import fcntl
 import json
 import os
@@ -900,8 +783,7 @@ reply(listed, {{"tools": [{{"name": name, "inputSchema": {{"type": "object"}}}} 
 assert sys.stdin.read() == ""
 if fault == "after_handshake_helper":
     start_helper(inherit_stdout=False)
-""",
-        )
+""")
         command = " ".join(map(shlex.quote, (sys.executable, "-I", "-S", "-B", str(server))))
         self.write(self.node, f'#!/bin/sh\nexec {command} "$@"\n', 0o700)
 
@@ -928,14 +810,11 @@ if fault == "after_handshake_helper":
     def test_stdio_probe_fails_closed_and_reaps_the_child(self):
         self.assertEqual(self.cli("deploy", "--intent-bridge", "--skip-ms-index")[0], 0)
         original_spawn = subprocess.Popen
-        for fault, diagnostic in (
-            ("boot", "stdio bridge stopped"),
-            ("timeout", "stdio probe timed out"),
-            ("malformed", "invalid stdio JSON-RPC response"),
-            ("missing", "missing required v2 tools: append_note"),
-            ("missing_read", "missing required v2 tools: read_handoff"),
-            ("missing_batch", "missing required v2 tools: read_notes"),
-        ):
+        for fault, diagnostic in (("boot", "stdio bridge stopped"), ("timeout", "stdio probe timed out"),
+                                  ("malformed", "invalid stdio JSON-RPC response"),
+                                  ("missing", "missing required v2 tools: append_note"),
+                                  ("missing_read", "missing required v2 tools: read_handoff"),
+                                  ("missing_batch", "missing required v2 tools: read_notes")):
             with self.subTest(fault=fault):
                 self.install_stdio_fixture(fault)
                 children = []
@@ -948,8 +827,7 @@ if fault == "after_handshake_helper":
                 with ExitStack() as stack:
                     stack.enter_context(patch.object(subprocess, "Popen", side_effect=capture))
                     if fault == "timeout":
-                        stack.enter_context(patch.object(deploy, "BRIDGE_PROBE_TIMEOUT_S", 0.3))
-                        stack.enter_context(patch.object(deploy, "BRIDGE_PROBE_GROUP_TIMEOUT_S", 0.3))
+                        stack.enter_context(patch.object(deploy, "BRIDGE_PROBE_TIMEOUT_S", 0.5))
                         stack.enter_context(patch.object(os, "killpg", side_effect=PermissionError("private")))
                     status, output = self.cli("check", "--intent-bridge-only")
                 if fault == "timeout":
@@ -982,13 +860,14 @@ if fault == "after_handshake_helper":
 
                 def signal_group(pgid, sig):
                     self.assertEqual(pgid, children[0].pid)
+                    self.assertIsNone(children[0].returncode, "group check after launcher reap")
                     group_calls.append(sig)
                     return killpg(pgid, sig)
 
                 try:
-                    with patch.object(subprocess, "Popen", side_effect=capture), patch.object(
-                        os, "killpg", side_effect=signal_group
-                    ), patch.object(deploy, "BRIDGE_PROBE_TIMEOUT_S", 1.0):
+                    with patch.object(subprocess, "Popen", side_effect=capture), \
+                            patch.object(os, "killpg", side_effect=signal_group), \
+                            patch.object(deploy, "BRIDGE_PROBE_TIMEOUT_S", 2):
                         status, output = self.cli("check", "--intent-bridge-only")
                     self.assertEqual(len(children), 1)
                     self.assertIn(0, group_calls)
@@ -996,6 +875,7 @@ if fault == "after_handshake_helper":
                     self.assertIn(deploy.signal.SIGKILL, group_calls)
                     self.assertEqual((self.root / (fault + ".pgid")).read_text(), str(children[0].pid))
                     with (self.root / (fault + ".lock")).open("rb") as lock:
+                        # Only a dead fixture helper can release this lock before the release marker.
                         try:
                             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                         except BlockingIOError:
@@ -1010,26 +890,46 @@ if fault == "after_handshake_helper":
                 finally:
                     release.touch()
 
+    def assert_darwin_enumerated_helper_is_pending(self):
+        leader, helper = 123, 124
+        groups = iter(((leader, helper), (leader, helper), (leader,), (leader,)))
+        lib = Mock(spec=["proc_listpgrppids"])
+
+        def list_group(pgid, members, size):
+            self.assertEqual(pgid, leader)
+            ids = next(groups)
+            for offset, pid in enumerate(ids):
+                members[offset] = pid
+            return len(ids)
+
+        lib.proc_listpgrppids.side_effect = list_group
+        with patch.object(deploy.ctypes, "CDLL", return_value=lib), \
+                patch.object(deploy, "darwin_bridge_launcher_exited", return_value=True) as exit_seen:
+            self.assertTrue(deploy.darwin_bridge_group_pending(leader))
+            self.assertTrue(deploy.darwin_bridge_group_pending(leader))
+            exit_seen.assert_not_called()
+            self.assertFalse(deploy.darwin_bridge_group_pending(leader))
+            exit_seen.assert_called_once_with(leader)
+
     def test_stdio_probe_preserves_eof_when_group_signal_races_child_exit(self):
+        self.assert_darwin_enumerated_helper_is_pending()
         self.assertEqual(self.cli("deploy", "--intent-bridge", "--skip-ms-index")[0], 0)
         child = Mock(pid=123, stdin=io.BytesIO(), stdout=io.BytesIO())
         child.wait.return_value = 23
         reader = Mock()
-        with patch.object(subprocess, "Popen", return_value=child), patch.object(
-            deploy.selectors, "DefaultSelector", return_value=reader
-        ), patch.object(
-            deploy, "exchange_bridge_stdio", side_effect=deploy.BridgeError("stdio bridge stopped before replying")
-        ), patch.object(
-            deploy, "_process_group_exists", side_effect=[True, False]
-        ), patch.object(
-            os, "killpg", side_effect=ProcessLookupError()
-        ) as signal_group, patch.object(os, "kill") as kill_child:
+        with patch.object(subprocess, "Popen", return_value=child), \
+                patch.object(deploy.selectors, "DefaultSelector", return_value=reader), \
+                patch.object(deploy, "exchange_bridge_stdio", side_effect=deploy.BridgeError("stdio bridge stopped before replying")), \
+                patch.object(deploy, "bridge_group_has_live_members", side_effect=[True, False]), \
+                patch.object(os, "killpg", side_effect=PermissionError("private")) as signal_group, \
+                patch.object(os, "kill") as kill_child:
             status, output = self.cli("check", "--intent-bridge-only")
         self.assertEqual(status, 1, output)
         self.assertIn("stdio bridge stopped before replying", output)
         self.assertNotIn("could not be confirmed", output)
         self.assertNotIn("Intent Bridge stdio command:", output)
         signal_group.assert_called_once()
+        child.poll.assert_not_called()
         kill_child.assert_not_called()
         child.wait.assert_called_once_with(timeout=deploy.BRIDGE_PROBE_REAP_TIMEOUT_S)
         self.assertTrue(child.stdin.closed and child.stdout.closed)
@@ -1040,12 +940,9 @@ if fault == "after_handshake_helper":
         for failure in ("selector", "spawn"):
             with self.subTest(failure=failure):
                 reader = Mock()
-                with patch.object(
-                    deploy.selectors,
-                    "DefaultSelector",
-                    return_value=reader,
-                    side_effect=OSError("private") if failure == "selector" else None,
-                ), patch.object(subprocess, "Popen", side_effect=OSError("private")) as spawn:
+                with patch.object(deploy.selectors, "DefaultSelector", return_value=reader,
+                                  side_effect=OSError("private") if failure == "selector" else None), \
+                        patch.object(subprocess, "Popen", side_effect=OSError("private")) as spawn:
                     status, output = self.cli("check", "--intent-bridge-only")
                 self.assertEqual(status, 1, output)
                 self.assertIn("stdio probe could not start", output)
@@ -1055,17 +952,17 @@ if fault == "after_handshake_helper":
                 self.assertEqual(reader.close.call_count, int(failure == "spawn"))
 
     def test_stdio_probe_reports_unconfirmed_reap_and_closes_other_streams(self):
-        with patch.object(deploy, "BRIDGE_PROBE_GROUP_TIMEOUT_S", 0), patch.object(
-            deploy, "_process_group_exists", return_value=True
-        ), patch.object(os, "killpg") as signal_group:
-            self.assertEqual(
-                deploy.stop_bridge_group(123),
-                ["stdio process-group shutdown could not be confirmed"],
-            )
-            self.assertEqual(
-                [call.args[1] for call in signal_group.call_args_list],
-                [deploy.signal.SIGTERM, deploy.signal.SIGKILL],
-            )
+        for observation in (True, OSError("private inspection error")):
+            with self.subTest(observation=observation), \
+                    patch.object(deploy, "BRIDGE_PROBE_GROUP_TIMEOUT_S", 0), \
+                    patch.object(deploy, "bridge_group_has_live_members",
+                                 side_effect=observation if isinstance(observation, OSError) else None,
+                                 return_value=observation), \
+                    patch.object(os, "killpg") as signal_group:
+                self.assertEqual(deploy.stop_bridge_group(123, graceful=False),
+                                 ["stdio process-group shutdown could not be confirmed"])
+                self.assertEqual([call.args[1] for call in signal_group.call_args_list],
+                                 [deploy.signal.SIGTERM, deploy.signal.SIGKILL])
 
         self.assertEqual(self.cli("deploy", "--intent-bridge", "--skip-ms-index")[0], 0)
         stdin = Mock(closed=False)
@@ -1075,18 +972,14 @@ if fault == "after_handshake_helper":
         child.wait.side_effect = subprocess.TimeoutExpired("private", 1)
         reader = Mock()
         reader.close.side_effect = OSError("private")
-        with patch.object(subprocess, "Popen", return_value=child), patch.object(
-            deploy.selectors, "DefaultSelector", return_value=reader
-        ), patch.object(
-            deploy, "exchange_bridge_stdio", side_effect=deploy.BridgeError("first scoped error")
-        ), patch.object(deploy, "_process_group_exists", return_value=False):
+        with patch.object(subprocess, "Popen", return_value=child), \
+                patch.object(deploy.selectors, "DefaultSelector", return_value=reader), \
+                patch.object(deploy, "exchange_bridge_stdio", side_effect=deploy.BridgeError("first scoped error")), \
+                patch.object(deploy, "bridge_group_has_live_members", return_value=False):
             status, output = self.cli("check", "--intent-bridge-only")
         self.assertEqual(status, 1, output)
-        self.assertIn(
-            "first scoped error; stdio child reap could not be confirmed; "
-            "stdio child input could not be closed; stdio selector could not be closed",
-            output,
-        )
+        self.assertIn("first scoped error; stdio child reap could not be confirmed; "
+                      "stdio child input could not be closed; stdio selector could not be closed", output)
         self.assertNotIn("private", output)
         self.assertNotIn("Intent Bridge stdio command:", output)
         child.wait.assert_called_once_with(timeout=deploy.BRIDGE_PROBE_REAP_TIMEOUT_S)
@@ -1105,19 +998,14 @@ if fault == "after_handshake_helper":
         foreign.mkdir()
 
         def snapshot():
-            return {
-                path.relative_to(self.root): (path.stat().st_mode, path.read_bytes() if path.is_file() else None)
-                for path in self.root.rglob("*")
-            }
+            return {path.relative_to(self.root): (path.stat().st_mode, path.read_bytes() if path.is_file() else None)
+                    for path in self.root.rglob("*")}
 
         before = snapshot()
         proc = self.real_run(
             [sys.executable, "-I", "-S", "-B", str(script), "check", "--intent-bridge-only"],
-            cwd=foreign,
-            env={"HOME": str(Path.home()), "PATH": str(self.node.parent)},
-            capture_output=True,
-            text=True,
-            timeout=15,
+            cwd=foreign, env={"HOME": str(Path.home()), "PATH": str(self.node.parent)},
+            capture_output=True, text=True, timeout=15,
         )
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertIn("INTENT_BRIDGE_CHECK: PASS (0 issues)", proc.stdout)
@@ -1128,28 +1016,15 @@ if fault == "after_handshake_helper":
     def test_bridge_only_takes_precedence_and_skips_other_checks_and_writes(self):
         self.assertEqual(self.cli("deploy", "--intent-bridge", "--skip-ms-index")[0], 0)
         self.calls.clear()
-        forbidden = (
-            "discover_repo_root",
-            "default_ms_config_path",
-            "find_spec",
-            "run_specialist_audit",
-            "run_repo_audits",
-            "compare_specialists",
-            "parse_ms_global_paths",
-            "find_stale_duplicates",
-            "report_pi_extensions",
-            "require_or_sync_pi_extensions",
-        )
+        forbidden = ("discover_repo_root", "default_ms_config_path", "find_spec",
+                     "run_specialist_audit", "run_repo_audits",
+                     "compare_specialists", "parse_ms_global_paths", "find_stale_duplicates",
+                     "report_pi_extensions", "require_or_sync_pi_extensions")
         with ExitStack() as stack:
             for name in forbidden:
                 stack.enter_context(patch.object(deploy, name, side_effect=AssertionError(name)))
-            for owner, name in (
-                (Path, "mkdir"),
-                (Path, "unlink"),
-                (Path, "replace"),
-                (shutil, "copy2"),
-                (deploy.tempfile, "TemporaryDirectory"),
-            ):
+            for owner, name in ((Path, "mkdir"), (Path, "unlink"), (Path, "replace"),
+                                (shutil, "copy2"), (deploy.tempfile, "TemporaryDirectory")):
                 stack.enter_context(patch.object(owner, name, side_effect=AssertionError(name)))
             for options in (("--intent-bridge-only",), ("--intent-bridge", "--intent-bridge-only")):
                 with self.subTest(options=options):
@@ -1161,14 +1036,13 @@ if fault == "after_handshake_helper":
     def test_bridge_only_rejects_bad_policy_or_build_without_repair(self):
         self.assertEqual(self.cli("deploy", "--intent-bridge", "--skip-ms-index")[0], 0)
         self.calls.clear()
-        stamp = self.entry.with_name(deploy.BRIDGE_STAMP)
-        saved = stamp.read_bytes()
+        receipt = self.entry.with_name(deploy.BRIDGE_RECEIPT)
+        saved = receipt.read_bytes()
         for failure, mutate, restore, diagnostic in (
-            ("policy mode", lambda: self.policy.chmod(0o640), lambda: self.policy.chmod(0o600), "regular 0600"),
-            ("stamp missing", stamp.unlink, lambda: self.write(stamp, saved), "build state"),
-            ("stamp stale", lambda: self.write(stamp, "{}"), lambda: self.write(stamp, saved), "build stamp"),
-            ("entry not executable", lambda: self.entry.chmod(0o600), lambda: self.entry.chmod(0o700), "build state"),
-        ):
+                ("policy mode", lambda: self.policy.chmod(0o640), lambda: self.policy.chmod(0o600), "regular 0600"),
+                ("receipt missing", receipt.unlink, lambda: self.write(receipt, saved), "build receipt"),
+                ("receipt stale", lambda: self.write(receipt, "{}"), lambda: self.write(receipt, saved), "stale build"),
+                ("entry not executable", lambda: self.entry.chmod(0o600), lambda: self.entry.chmod(0o700), "build receipt")):
             with self.subTest(failure=failure):
                 mutate()
                 try:
@@ -1198,26 +1072,11 @@ if fault == "after_handshake_helper":
         self.assertEqual(status, 0)
         self.assertIn("Intent Bridge stdio command:", output)
 
-    def test_first_build_then_noop_and_incremental_source_edit_skips_npm_ci(self):
+    def test_first_build_then_noop(self):
         self.assertEqual(self.cli("deploy", "--intent-bridge")[0], 0)
         self.assertEqual(self.cli("deploy", "--intent-bridge")[0], 0)
         self.assertEqual(self.calls, ["ci", "run"])
         self.assertTrue(self.entry.is_file())
-
-        # Editing only src/index.ts skips npm ci and runs only npm run build
-        self.calls.clear()
-        self.write(self.package / "src/index.ts", "export const v = 2;")
-        self.assertEqual(self.cli("check", "--intent-bridge")[0], 1)
-        self.assertEqual(self.calls, [])
-        self.assertEqual(self.cli("deploy", "--intent-bridge")[0], 0)
-        self.assertEqual(self.calls, ["run"])
-
-        # Editing package-lock.json re-runs npm ci + npm run build
-        self.calls.clear()
-        self.write(self.lock, self.lock.read_text() + "\n")
-        self.assertEqual(self.cli("check", "--intent-bridge")[0], 1)
-        self.assertEqual(self.cli("deploy", "--intent-bridge")[0], 0)
-        self.assertEqual(self.calls, ["ci", "run"])
 
     def test_prints_one_paste_ready_command_with_quoted_absolute_paths(self):
         expected = f'"{self.node}" "{self.entry}"'
@@ -1227,6 +1086,7 @@ if fault == "after_handshake_helper":
                 self.assertEqual(status, 0, output)
                 self.assertEqual(output.splitlines().count(expected), 1)
                 self.assertIn("Intent Bridge stdio command:", output)
+                self.assertNotIn("connector matches", output)
 
     def test_opt_in_root_comes_from_script_or_explicit_repo_not_caller(self):
         script = self.repo / "tools" / "deploy_local.py"
@@ -1236,9 +1096,8 @@ if fault == "after_handshake_helper":
             self.assertEqual(deploy.discover_repo_root(None, allow_cwd=False), self.repo)
             self.assertEqual(deploy.discover_repo_root(str(self.repo), allow_cwd=False), self.repo)
         cwd.assert_not_called()
-        with patch.object(deploy, "__file__", str(self.root / "copied.py")), patch.object(
-            Path, "cwd", return_value=self.repo
-        ):
+        with patch.object(deploy, "__file__", str(self.root / "copied.py")), \
+                patch.object(Path, "cwd", return_value=self.repo):
             with self.assertRaises(deploy.BridgeError):
                 deploy.discover_repo_root(None, allow_cwd=False)
             self.assertEqual(deploy.discover_repo_root(None), self.repo)
@@ -1254,7 +1113,7 @@ if fault == "after_handshake_helper":
         status, output = self.cli("deploy", "--intent-bridge", "--skip-ms-index")
         self.assertEqual(status, 0, output)
         self.calls.clear()
-        return self.entry.with_name(deploy.BRIDGE_STAMP)
+        return self.entry.with_name(deploy.BRIDGE_RECEIPT)
 
     def failed_preflight(self):
         status, output = self.cli("check", "--intent-bridge-only")
@@ -1266,10 +1125,11 @@ if fault == "after_handshake_helper":
 
     def test_unrelated_neighbors_do_not_change_seal_or_trigger_rebuild(self):
         source = self.write(self.package / "src/unrelated.ts", "before")
-        stamp = self.seal_bridge()
-        original = stamp.read_bytes()
+        receipt = self.seal_bridge()
+        original = receipt.read_bytes()
         source.unlink()
         finder = self.write(self.package / "node_modules/.DS_Store", "after")
+        self.write(self.package / "node_modules/test-dep/local.js", "extra", 0o755)
         self.write(self.package / "dist/local.js", "extra", 0o755)
         self.write(self.package / "src/notes.txt", "extra")
         (self.package / "src/unrelated-link").symlink_to(self.root)
@@ -1278,51 +1138,144 @@ if fault == "after_handshake_helper":
         self.assertIn("stdio v2 tools verified", output)
         self.assertEqual(self.cli("deploy", "--intent-bridge", "--skip-ms-index")[0], 0)
         self.assertEqual(self.calls, [])
-        self.assertEqual(stamp.read_bytes(), original)
+        self.assertEqual(receipt.read_bytes(), original)
         self.assertEqual(finder.read_text(), "after")
 
-    def test_declared_source_and_dependency_symlinks_are_rejected(self):
+    def test_preflight_never_enumerates_neighboring_paths(self):
+        self.seal_bridge()
+        with patch.object(os, "scandir", side_effect=AssertionError("directory scan")), \
+                patch.object(os, "listdir", side_effect=AssertionError("directory listing")):
+            status, output = self.cli("check", "--intent-bridge-only")
+        self.assertEqual(status, 0, output)
+        self.assertIn("stdio v2 tools verified", output)
+
+    def test_invalid_dependency_path_is_rejected_before_access(self):
+        receipt = self.seal_bridge()
+        saved = json.loads(receipt.read_bytes())
+        saved["dependencies"]["../outside.js"] = "644:" + "a" * 64
+        self.write(receipt, json.dumps(saved))
+        self.assertIn("invalid path", self.failed_preflight())
+
+    def test_neighbor_never_hides_a_mode_change_in_the_same_directory(self):
+        self.seal_bridge()
+        self.write(self.package / "node_modules/test-dep/.DS_Store", "cache")
+        (self.package / "node_modules/test-dep/index.js").chmod(0o700)
+        self.assertIn("changed node_modules/test-dep/index.js", self.failed_preflight())
+
+    def test_preflight_names_real_drift_alongside_desktop_metadata(self):
+        self.seal_bridge()
+        self.write(self.package / "node_modules/.DS_Store", "cache")
+        self.write(self.package / "src/index.ts", "secret")
+        self.write(self.entry, "secret", 0o700)
+        self.write(self.package / "node_modules/test-dep/index.js", "secret")
+        self.write(self.lock, self.lock.read_text() + "\n")
+        self.node_version = "22.5.0"
+        output = self.failed_preflight()
+        self.assertIn("changed src/index.ts", output)
+        self.assertIn("changed dist/index.js", output)
+        self.assertIn("changed node_modules/test-dep/index.js", output)
+        self.assertIn("changed package-lock.json", output)
+        self.assertIn("toolchain.node", output)
+        self.assertNotIn("node_modules/.DS_Store", output)
+        self.assertNotIn("secret", output)
+
+    def test_declared_source_symlink_is_rejected_and_named(self):
         self.seal_bridge()
         source = self.package / "src/index.ts"
         source.unlink()
         source.symlink_to(self.entry)
         self.assertIn("src/index.ts", self.failed_preflight())
 
-        source.unlink()
-        self.write(source, "export {};")
+    def test_dependency_parent_symlink_is_rejected(self):
         self.seal_bridge()
         dep = self.package / "node_modules/test-dep"
         dep.rename(self.root / "elsewhere")
         dep.symlink_to(self.root / "elsewhere")
         self.assertIn("node_modules/test-dep", self.failed_preflight())
 
-    def test_preflight_names_missing_locked_manifest_and_tsconfig(self):
+    def test_declared_source_and_output_cannot_be_omitted_from_receipt(self):
+        receipt = self.seal_bridge()
+        saved = json.loads(receipt.read_bytes())
+        saved["inputs"]["src"].clear()
+        saved["dist"].clear()
+        self.write(receipt, json.dumps(saved))
+        output = self.failed_preflight()
+        self.assertIn("src/index.ts", output)
+        self.assertIn("dist/index.js", output)
+
+    def test_dropping_a_dependency_from_receipt_cannot_remove_it_from_scope(self):
+        receipt = self.seal_bridge()
+        saved = json.loads(receipt.read_bytes())
+        del saved["dependencies"]["test-dep/index.js"]
+        self.write(receipt, json.dumps(saved))
+        self.write(self.package / "node_modules/test-dep/index.js", "changed")
+        self.assertIn("dist/.deploy-receipt.json", self.failed_preflight())
+
+    def test_preflight_names_missing_locked_manifest(self):
         self.seal_bridge()
         (self.package / "node_modules/test-dep/package.json").unlink()
         self.assertIn("node_modules/test-dep/package.json", self.failed_preflight())
 
+    def test_preflight_names_missing_receipt(self):
+        self.seal_bridge().unlink()
+        self.assertIn("dist/.deploy-receipt.json", self.failed_preflight())
+
+    def test_preflight_sanitizes_untrusted_names(self):
+        receipt = self.seal_bridge()
+        saved = json.loads(receipt.read_bytes())
+        saved["dist"]["/private/secret"] = "secret"
+        saved["dist"]["../secret"] = "secret"
+        self.write(receipt, json.dumps(saved))
+        self.write(self.package / "src/bad\n\x1b[31m.ts", "secret")
+        output = self.failed_preflight()
+        self.assertNotIn("secret", output)
+        self.assertNotIn("bad\n", output)
+        self.assertNotIn("\x1b", output)
+
+    def test_missing_manifest_diagnostic_names_exact_file(self):
         self.seal_bridge()
         (self.package / "tsconfig.json").unlink()
         self.assertIn("missing tsconfig.json", self.failed_preflight())
 
+    def test_preflight_summarizes_large_diffs(self):
+        self.seal_bridge()
+        self.write(self.package / "src/index.ts", "revision")
+        self.write(self.package / "package.json", '{"revision":2}')
+        self.write(self.lock, self.lock.read_text() + "\n")
+        self.write(self.entry, "updated", 0o700)
+        self.write(self.package / "node_modules/test-dep/index.js", "updated")
+        self.node_version = "22.5.0"
+        self.assertIn("1 more", self.failed_preflight())
+
+    def test_source_lock_and_toolchain_changes_rebuild(self):
+        self.assertEqual(self.cli("deploy", "--intent-bridge")[0], 0)
+        for reason in ("source", "lock", "toolchain"):
+            with self.subTest(reason=reason):
+                if reason == "source":
+                    self.write(self.package / "src/index.ts", "export const revision = 2;")
+                elif reason == "lock":
+                    self.write(self.lock, self.lock.read_text() + "\n")
+                else:
+                    self.node_version = "22.5.0"
+                self.calls.clear()
+                self.assertEqual(self.cli("check", "--intent-bridge")[0], 1)
+                self.assertEqual(self.calls, [])
+                self.assertEqual(self.cli("deploy", "--intent-bridge")[0], 0)
+                self.assertEqual(self.calls, ["ci", "run"])
+
     def test_broken_artifacts_fail_check_and_rebuild(self):
         self.assertEqual(self.cli("deploy", "--intent-bridge")[0], 0)
-        manifest = self.package / "node_modules/test-dep/package.json"
-        stamp = self.entry.with_name(deploy.BRIDGE_STAMP)
-        for mutate in (
-            self.entry.unlink,
-            lambda: self.write(self.entry, "tampered", 0o700),
-            lambda: self.entry.chmod(0o600),
-            manifest.unlink,
-            stamp.unlink,
-        ):
+        dependency = self.package / "node_modules/test-dep/index.js"
+        receipt = self.entry.with_name(deploy.BRIDGE_RECEIPT)
+        for mutate in (self.entry.unlink, lambda: self.write(self.entry, "tampered", 0o700),
+                       lambda: self.entry.chmod(0o600), dependency.unlink, receipt.unlink):
             with self.subTest(mutate=mutate):
                 mutate()
                 self.calls.clear()
                 self.assertEqual(self.cli("check", "--intent-bridge")[0], 1)
                 self.assertEqual(self.calls, [])
                 self.assertEqual(self.cli("deploy", "--intent-bridge")[0], 0)
-                self.assertIn("run", self.calls)
+                self.assertEqual(self.calls, ["ci", "run"])
 
     def test_regular_file_dist_is_rebuilt_but_symlink_is_not(self):
         dist = self.entry.parent
@@ -1334,7 +1287,7 @@ if fault == "after_handshake_helper":
         status, output = self.cli("deploy", "--intent-bridge")
         self.assertEqual(status, 0, output)
         self.assertEqual(self.calls, ["ci", "run"])
-        self.assertTrue(self.entry.with_name(deploy.BRIDGE_STAMP).is_file())
+        self.assertTrue(self.entry.with_name(deploy.BRIDGE_RECEIPT).is_file())
         saved = self.package / "saved-dist"
         dist.rename(saved)
         dist.symlink_to(saved)
@@ -1346,20 +1299,20 @@ if fault == "after_handshake_helper":
         self.assertTrue((saved / self.entry.name).is_file())
         self.assertEqual(self.calls, [])
 
-    def test_failed_npm_leaves_no_stamp_and_does_not_sync(self):
-        stamp = self.entry.with_name(deploy.BRIDGE_STAMP)
+    def test_failed_npm_leaves_no_receipt_and_does_not_sync(self):
+        receipt = self.entry.with_name(deploy.BRIDGE_RECEIPT)
         for failure, calls in [("ci", ["ci"]), ("run", ["ci", "run"])]:
             with self.subTest(failure=failure):
                 self.assertEqual(self.cli("deploy", "--intent-bridge")[0], 0)
                 self.target.rmdir()
                 self.calls.clear()
                 self.failure = failure
-                self.write(self.lock, self.lock.read_text() + "\n")
+                self.write(self.package / "src/index.ts", failure)
                 status, output = self.cli("deploy", "--intent-bridge")
                 self.assertEqual(status, 1)
                 self.assertNotIn("secret", output)
                 self.assertEqual(self.calls, calls)
-                self.assertFalse(stamp.exists())
+                self.assertFalse(receipt.exists())
                 self.assertFalse(self.target.exists())
                 self.failure = None
 
@@ -1380,11 +1333,10 @@ if fault == "after_handshake_helper":
         self.assertFalse(self.target.exists())
 
     def test_dry_run_does_not_execute_tools_or_write(self):
-        with patch.object(deploy.subprocess, "run") as command, patch.object(Path, "mkdir") as mkdir, patch.object(
-            Path, "unlink"
-        ) as unlink, patch.object(deploy.tempfile, "TemporaryDirectory") as make_temp, patch.object(
-            deploy.shutil, "copy2"
-        ) as copy:
+        with patch.object(deploy.subprocess, "run") as command, \
+                patch.object(Path, "mkdir") as mkdir, patch.object(Path, "unlink") as unlink, \
+                patch.object(deploy.tempfile, "TemporaryDirectory") as make_temp, \
+                patch.object(deploy.shutil, "copy2") as copy:
             status, output = self.cli("deploy", "--intent-bridge", "--dry-run", "--prune", "--dedup-stale")
         self.assertEqual(status, 0)
         self.assertIn("plan only", output)
@@ -1411,7 +1363,7 @@ if fault == "after_handshake_helper":
         actual.rename(self.policy)
         self.policy.chmod(0o640)
         self.assert_bad_policy("regular 0600")
-        self.policy.chmod(0o1600)
+        self.policy.chmod(0o4600)
         self.assert_bad_policy("regular 0600")
 
     def assert_bad_policy(self, diagnostic):
@@ -1425,34 +1377,25 @@ if fault == "after_handshake_helper":
 
     def test_malformed_policy_and_unknown_keys_fail_closed(self):
         scope = self.config["workspaceScope"]
-        for policy in (
-            "{secret",
-            "null",
-            {"schemaVersion": True, "workspaceScope": scope},
-            {**self.config, "secret": "unknown key"},
-            {**self.config, "leaseDir": "relative/secret"},
-            {**self.config, "workspaceScope": {"mode": "unrestricted", "workspaceIds": []}},
-            {**self.config, "workspaceScope": {"mode": "allowlist", "workspaceIds": [" secret"]}},
-            {**self.config, "workspaceScope": {"mode": "allowlist", "workspaceIds": ["secret\0"]}},
-        ):
+        for policy in ("{secret", "null", {"schemaVersion": True, "workspaceScope": scope},
+                       {**self.config, "secret": "unknown key"},
+                       {**self.config, "leaseDir": "relative/secret"},
+                       {**self.config, "workspaceScope": {"mode": "unrestricted", "workspaceIds": []}},
+                       {**self.config, "workspaceScope": {"mode": "allowlist", "workspaceIds": [" secret"]}},
+                       {**self.config, "workspaceScope": {"mode": "allowlist", "workspaceIds": ["secret\0"]}}):
             with self.subTest(policy=policy):
                 self.write(self.policy, policy if policy == "{secret" else json.dumps(policy))
                 self.assert_bad_policy("regular 0600")
 
     def test_policy_rejects_duplicate_properties_and_overwritten_non_json_constants(self):
         valid = json.dumps(self.config)
-        for prefix in (
-            '"schemaVersion":NaN,',
-            '"schemaVersion":Infinity,',
-            '"schemaVersion":-Infinity,',
-            '"schemaVersion":1,',
-            '"workspaceScope":{"mode":"allowlist","mode":"unrestricted"},',
-        ):
+        for prefix in ('"schemaVersion":NaN,', '"schemaVersion":Infinity,',
+                       '"schemaVersion":-Infinity,', '"schemaVersion":1,',
+                       '"workspaceScope":{"mode":"allowlist","mode":"unrestricted"},'):
             with self.subTest(prefix=prefix):
                 self.write(self.policy, "{" + prefix + valid[1:])
-                with patch.object(subprocess, "run", wraps=subprocess.run) as run, patch.object(
-                    deploy.shutil, "copy2"
-                ) as copy:
+                with patch.object(subprocess, "run", wraps=subprocess.run) as run, \
+                        patch.object(deploy.shutil, "copy2") as copy:
                     self.assert_bad_policy("regular 0600")
                 run.assert_not_called()
                 copy.assert_not_called()

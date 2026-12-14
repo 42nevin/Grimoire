@@ -454,7 +454,10 @@ def capability_inventory_errors(repo: Path, suite: dict[str, Any]) -> list[str]:
         if other.get("target_kind", "skill") != "skill":
             continue
         for cfg in other["skills"].values():
-            if isinstance(cfg, dict) and "name" in cfg and cfg.get("files", [None])[0] == f"skills/{cfg['name']}/SKILL.md":
+            if not isinstance(cfg, dict) or not isinstance(cfg.get("name"), str):
+                continue
+            files = cfg.get("files")
+            if isinstance(files, list) and files and files[0] == f"skills/{cfg['name']}/SKILL.md":
                 sibling_owners.setdefault(cfg["name"], sibling.name)
 
     for dup in sorted(manifest_skills & sibling_owners.keys()):

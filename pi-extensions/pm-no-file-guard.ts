@@ -51,6 +51,17 @@ const DISPATCH_RULE = "Use direct ws.agent.delegate/create calls with literal op
   "team specialist for each task (a batch default is allowed). Valid roles: " +
   teamAgents.join(", ") + ". product-manager is only allowed via create with topLevel: true.";
 
+// billion-context tools that fail with 404 on Google Interactions API because
+// billion-context does not intercept POST .../v1beta/interactions:createPerUserQuota.
+export const UNROUTED_BILI_TOOL_NAMES = new Set([
+  "compress",
+  "decompress",
+  "search_context",
+  "acp_status",
+  "acp_cache",
+  "acp_read_original_image",
+]);
+
 // Keep executable template substitutions but make strings, comments and regex
 // bodies opaque to the workspace call parser. A slash after a value is division.
 const REGEX_KEYWORDS = new Set("return case throw typeof void delete in instanceof await yield".split(" "));
@@ -330,7 +341,12 @@ export function isGuardedPmSession(
     historyHasPmMarker(ctx.sessionManager?.getBranch?.());
 }
 
-
+export function isGoogleInteractionsModel(
+  model: { api?: unknown; provider?: unknown } | undefined | null,
+): boolean {
+  if (!model || typeof model !== "object") return false;
+  return model.api === "google-interactions" || model.provider === "google-ai-ultra";
+}
 
 function isWorkspaceApi(toolName: string): boolean {
   return toolName === WORKSPACE_MCP_TOOL ||
@@ -554,28 +570,19 @@ function atomicHandoff(scan: Scan, calls: WorkspaceCall[]) {
     /^\s*;?\s*$/.test(source.slice(send.end));
 }
 
-function isSafeAgentListProjection(body: string, param: string): boolean {
-  const escapedParam = param.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const propChain = `${escapedParam}(?:\\??\\.[A-Za-z_$][\\w$]*)+`;
-  const exprRe = new RegExp(`^${propChain}(?:\\?\\?(?:${propChain}|null))*$`);
-  const fields = body.replace(/\s+/g, "").replace(/,$/, "").split(",");
-  if (fields.length === 0) return false;
-  return fields.every((entry) => {
-    const m = /^([A-Za-z_$][\w$]*):(.+)$/.exec(entry);
-    return !!m && m[1] !== "__proto__" && exprRe.test(m[2]!);
-  });
-}
-
+const LIST_FIELDS = "id:a.id,workspaceId:a.workspaceId,acpSessionId:a.acpSessionId,name:a.name,status:a.status," +
+  "createdAt:a.createdAt,provider:a.provider,model:a.model,reasoningEffort:a.reasoningEffort,turnInFlight:a.turnInFlight," +
+  "parentAgentId:a.parentAgentId??null,sponsorAgentId:a.sponsorAgentId??a.metadata?.sponsorAgentId??null," +
+  "specialist:a.metadata?.specialist??null";
 function returnsReceipt(code: string, call: WorkspaceCall): boolean {
   const prefix = code.slice(0, call.offset);
   const suffix = code.slice(call.end);
   if (/^\s*return\s+(?:await\s+)?$/.test(prefix)) return /^\s*;?\s*$/.test(suffix);
   const binding = /^\s*const\s+([A-Za-z_$][\w$]*)\s*=\s*await\s+$/.exec(prefix)?.[1];
-  if (!binding) return false;
-  if (/^\s*;\s*return\s+([A-Za-z_$][\w$]*)\s*;?\s*$/.exec(suffix)?.[1] === binding) return true;
-  if (call.method !== "agent.list") return false;
-  const proj = /^\s*;\s*return\s+(?:JSON\.stringify\s*\(\s*)?([A-Za-z_$][\w$]*)\s*\.\s*map\s*\(\s*\(?([A-Za-z_$][\w$]*)\)?\s*=>\s*\(\s*\{([\s\S]+)\}\s*\)\s*\)\s*\)?\s*;?\s*$/.exec(suffix);
-  return !!proj && proj[1] === binding && isSafeAgentListProjection(proj[3]!, proj[2]!);
+  if (binding && /^\s*;\s*return\s+([A-Za-z_$][\w$]*)\s*;?\s*$/.exec(suffix)?.[1] === binding) return true;
+  // The canonical list projection preserves identity fields from the actual list.
+  return call.method === "agent.list" && /^\s*const\s+rows\s*=\s*await\s+$/.test(prefix) &&
+    suffix.replace(/\s+/g, "").replace(/;$/, "") === ";returnJSON.stringify(rows.map(a=>({" + LIST_FIELDS + "})))";
 }
 
 type Blockers = { count: number; ids?: string[] };
@@ -741,6 +748,7 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
   let drainEpoch = 0;
   const cache = new Map<string, MeterEntry>();
   const receipts = new Map<string, Receipt>();
+  const hiddenBili = new Set<string>();
   const invalidateDrain = () => {
     drain = undefined;
     drainEpoch++;
@@ -757,10 +765,20 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
     }
     return ctx.sessionManager?.getBranch?.() ?? [];
   }
-  function syncTools() {
+  function syncTools(ctx: ExtensionContext, model = ctx.model) {
     if (!active) return;
     const current = pi.getActiveTools();
-    const next = current.filter((name) => !isBlockedToolName(name));
+    const hideBili = isGoogleInteractionsModel(model);
+    const next = current.filter((name) => {
+      if (isBlockedToolName(name)) return false;
+      if (!hideBili || !UNROUTED_BILI_TOOL_NAMES.has(name)) return true;
+      hiddenBili.add(name);
+      return false;
+    });
+    if (!hideBili) {
+      next.push(...[...hiddenBili].filter((name) => !next.includes(name)));
+      hiddenBili.clear();
+    }
     if (next.length !== current.length || next.some((name, i) => name !== current[i])) pi.setActiveTools(next);
   }
   const tierFor = (ctx: ExtensionContext, branch: Branch, state: RotationState, prompt?: string) =>
@@ -771,15 +789,15 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
     invalidateDrain();
     receipts.clear();
     active ||= isGuardedPmSession(ctx);
-    syncTools();
+    syncTools(ctx);
   };
 
   pi.on("session_start", attach);
   pi.on("session_tree", attach);
-  pi.on("model_select", (_event, ctx) => {
+  pi.on("model_select", (event, ctx) => {
     branchFor(ctx);
     active ||= isGuardedPmSession(ctx);
-    syncTools();
+    syncTools(ctx, event.model ?? ctx.model);
   });
 
   pi.on("before_agent_start", (event, ctx) => {
@@ -789,7 +807,7 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
     if (!active) return;
     drainEpoch++;
     drain = prompt === undefined ? undefined : inbound(prompt).snapshot;
-    syncTools();
+    syncTools(ctx);
     const sections = event.systemPromptOptions?.sections;
     if (!sections) return;
     sections.context_mode = PM_CONTEXT;
@@ -819,7 +837,9 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
     if (isBlockedMcpRequest(toolName, event.input)) {
       return reject(`Product Manager cannot target a denylisted MCP server or tool through "${toolName}".`);
     }
-
+    if (isGoogleInteractionsModel(ctx.model) && UNROUTED_BILI_TOOL_NAMES.has(toolName)) {
+      return reject(`Tool "${toolName}" is unavailable on Google Interactions. Use native context and follow the PM rotation cue when shown.`);
+    }
     const workspaceApi = isWorkspaceApi(toolName);
     if (!workspaceApi && (toolName.startsWith("mcp__") || MCP_TARGET_TOOLS.has(toolName) ||
       toolName === "codegraph" || isSkillTool(toolName))) return;

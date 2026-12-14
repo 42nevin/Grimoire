@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { accessSync, closeSync, constants, fstatSync, openSync } from "node:fs";
+import { accessSync, constants, statSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { json } from "node:stream/consumers";
 import { planReads, verifyDelivery } from "./handoff.js";
@@ -10,14 +10,8 @@ import { createBridgeServer } from "./server.js";
 import { HandoffBridgeService } from "./service.js";
 
 function verifyExecutableRegularFile(binPath: string): void {
-  const fd = openSync(binPath, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
-  try {
-    const st = fstatSync(fd);
-    if (!st.isFile() || (st.mode & 0o111) === 0) {
-      throw Error(`intentdBin is not an executable regular file: ${binPath}`);
-    }
-  } finally {
-    closeSync(fd);
+  if (!statSync(binPath).isFile()) {
+    throw Error(`intentdBin is not an executable regular file: ${binPath}`);
   }
   accessSync(binPath, constants.X_OK);
 }

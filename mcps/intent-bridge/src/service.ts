@@ -334,7 +334,6 @@ export class HandoffBridgeService {
   readonly config: BridgeConfig;
   private readonly client: IntentdClient;
   private readonly nowFn: () => Date;
-  private readonly noteWorkspaceCache = new Map<string, string>();
 
   constructor(
     client: IntentdClient,
@@ -500,10 +499,6 @@ export class HandoffBridgeService {
     workspace: WorkspaceRecord, lease: Lease | null, input: NoteBatchInput,
     assertPolicyCurrent: () => void, maxOutputChars: number,
   ): Promise<{ notes: NoteBatchRow[] }> {
-    if (workspace.status !== "Active" || !isWorkspaceActive(workspace) ||
-        (this.config.workspaceAllowlist && !this.config.workspaceAllowlist.has(workspace.id))) {
-      throw new ScopedNoteError("DENIED");
-    }
     const assertLease = () => {
       checkScopedPolicy(assertPolicyCurrent);
       if (lease?.phase !== "active" || lease.claimToken !== input.claimToken ||
@@ -512,6 +507,8 @@ export class HandoffBridgeService {
     };
     const liveGrants = async () => {
       assertLease();
+      const active = await this.listAllowedWorkspaces(workspace.id);
+      if (active.length !== 1 || active[0]?.status !== "Active") throw new ScopedNoteError("DENIED");
       const live = await this.tryGetActiveHandoffNote(workspace, input.handoffId);
       assertLease();
       if (!live || live.note.workspaceId !== workspace.id || live.note.isArchived !== false ||
@@ -586,9 +583,8 @@ export class HandoffBridgeService {
       const file = new LeaseFile(this.config.leaseDir, workspace.id, input.handoffId);
       return await file.locked(async () => {
         checkScopedPolicy(assertPolicyCurrent);
-        if (workspace.status !== "Active" || !isWorkspaceActive(workspace)) {
-          throw new ScopedNoteError("DENIED");
-        }
+        const active = await this.listAllowedWorkspaces(workspace.id);
+        if (active.length !== 1 || active[0]?.status !== "Active") throw new ScopedNoteError("DENIED");
         const lease = await file.read();
         const recheck = () => {
           checkScopedPolicy(assertPolicyCurrent);
@@ -1470,29 +1466,14 @@ export class HandoffBridgeService {
   }
 
   private async resolveWorkspaceForNote(noteId: string): Promise<WorkspaceRecord> {
-    const cachedId = this.noteWorkspaceCache.get(noteId);
-    if (cachedId !== undefined) {
-      if (!this.config.workspaceAllowlist || this.config.workspaceAllowlist.has(cachedId)) {
-        const active = await this.listAllowedWorkspaces(cachedId);
-        if (active.length === 1) {
-          const live = await this.tryGetActiveHandoffNote(active[0]!, noteId);
-          if (live) {
-            return active[0]!;
-          }
-        }
-      }
-      this.noteWorkspaceCache.delete(noteId);
-    }
-
     const workspaces = await this.listAllowedWorkspaces();
     const scanned = await mapConcurrent(workspaces, 8, async (ws) => {
       const notes = await this.listWorkspaceNotesSlim(ws.id);
-      const matched = notes.some(
+      return notes.filter(
         (note) => note.id === noteId && note.isArchived !== true && hasHandoffTag(note.tags),
-      );
-      return matched ? ws : null;
+      ).map(() => ws);
     });
-    const matches = scanned.filter((ws): ws is WorkspaceRecord => ws !== null);
+    const matches = scanned.flat();
 
     if (matches.length === 0) {
       throw new HandoffLookupError(
@@ -1505,7 +1486,6 @@ export class HandoffBridgeService {
       );
     }
 
-    this.noteWorkspaceCache.set(noteId, matches[0]!.id);
     return matches[0]!;
   }
 

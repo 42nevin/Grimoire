@@ -28,22 +28,33 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 import headless_exec as he
 
 TOOL_DIR = Path(__file__).resolve().parent
 HEADLESS_EXEC = TOOL_DIR / "headless_exec.py"
 
 TTY_PROBE_CODE = (
-    "import errno, json, os, sys\n"
+    "import ctypes, errno, json, os, struct, sys\n"
     "dev_tty_errno = None\n"
     "try:\n"
     "    fd = os.open('/dev/tty', os.O_RDWR)\n"
     "    os.close(fd)\n"
     "except OSError as exc:\n"
     "    dev_tty_errno = exc.errno\n"
+    "ctty_dev = None\n"
+    "if sys.platform == 'darwin':\n"
+    "    info = struct.Struct('=12I16s32s5Ii2Q')\n"
+    "    buf = ctypes.create_string_buffer(info.size)\n"
+    "    libc = ctypes.CDLL(None)\n"
+    "    if libc.proc_pidinfo(os.getpid(), 3, ctypes.c_uint64(0), buf, info.size) == info.size:\n"
+    "        ctty_dev = info.unpack(buf.raw)[17]\n"
     "print(json.dumps({\n"
     "    'isatty': [sys.stdin.isatty(), sys.stdout.isatty(), sys.stderr.isatty()],\n"
     "    'dev_tty_errno': dev_tty_errno,\n"
+    "    'ctty_dev': ctty_dev,\n"
     "}))\n"
 )
 
@@ -123,11 +134,11 @@ class HeadlessExecTests(unittest.TestCase):
                 he.main(["--", "/bin/true"])
             self.assertEqual(exc.exception.code, 2)
 
-    def test_zero_budget_runs_the_workload_without_starting_a_probe(self) -> None:
+    def test_zero_budget_runs_the_workload_without_capturing_forensics(self) -> None:
         ns = he.parse_args(["--forensic-budget", "0", "--forensic-dir", str(self.tmpdir), "--", "/bin/echo", "ok"])
-        with mock.patch.object(he, "_ForensicProbe") as launch:
+        with mock.patch.object(he, "_capture_timeout_forensics") as capture:
             result = he.run_headless(ns)
-        launch.assert_not_called()
+        capture.assert_not_called()
         self.assertEqual(result.exit_code, 0)
         self.assertEqual(result.tail_lines, ["ok"])
         self.assertEqual(result.forensics["status"], "disabled")
@@ -254,7 +265,13 @@ class HeadlessExecTests(unittest.TestCase):
         self.assertEqual(direct_code, 0, direct_out)
         direct_json = json.loads(direct_out.replace("\r", "").strip().splitlines()[-1])
         self.assertEqual(direct_json["isatty"], [True, True, True])
-        self.assertIsNone(direct_json["dev_tty_errno"])
+        if direct_json["dev_tty_errno"] == errno.EPERM and sys.platform == "darwin":
+            # Inside macOS Seatbelt, MAC denies open('/dev/tty') with EPERM before cttyopen;
+            # verify the kernel proc_bsdinfo.e_tdev witness directly instead.
+            self.assertIsNotNone(direct_json["ctty_dev"])
+            self.assertNotEqual(direct_json["ctty_dev"], 0xFFFFFFFF)
+        else:
+            self.assertIsNone(direct_json["dev_tty_errno"])
 
         # Under headless_exec inside the exact same controlling PTY, TTY is detached.
         self.assertTrue(HEADLESS_EXEC.is_file(), f"Missing {HEADLESS_EXEC}")
@@ -265,7 +282,10 @@ class HeadlessExecTests(unittest.TestCase):
         self.assertLess(elapsed, 3.0)
         wrapped_json = json.loads(out.replace("\r", "").strip().splitlines()[-1])
         self.assertEqual(wrapped_json["isatty"], [False, False, False])
-        self.assertEqual(wrapped_json["dev_tty_errno"], errno.ENXIO)
+        if wrapped_json["dev_tty_errno"] == errno.EPERM and sys.platform == "darwin":
+            self.assertEqual(wrapped_json["ctty_dev"], 0xFFFFFFFF)
+        else:
+            self.assertEqual(wrapped_json["dev_tty_errno"], errno.ENXIO)
 
     def test_interactive_tty_blocker_fails_fast_instead_of_hanging(self) -> None:
         self.assertTrue(HEADLESS_EXEC.is_file(), f"Missing {HEADLESS_EXEC}")
@@ -344,22 +364,33 @@ class HeadlessExecTests(unittest.TestCase):
         self.assertEqual(receipt["outcome"], "wall_timeout")
         self.assertEqual(receipt["exit_code"], 125)
 
-    def test_success_discards_evidence_after_workload_observes_the_tree(self) -> None:
+    def test_healthy_run_never_creates_speculative_forensic_directories(self) -> None:
+        receipt_file = self.tmpdir / "healthy_receipt.json"
         code = (
             "from pathlib import Path\n"
-            "import sys, time\n"
+            "import json, sys, time\n"
             "base = Path(sys.argv[1])\n"
-            "while not list(base.glob('headless-forensics-*/tree.json')):\n"
-            "    time.sleep(0.005)\n"
-            "print('observed speculative tree', flush=True)\n"
+            "seen = []\n"
+            "for _ in range(25):\n"
+            "    seen.extend(p.name for p in base.glob('headless-forensics-*'))\n"
+            "    time.sleep(0.015)\n"
+            "print(json.dumps(seen), flush=True)\n"
         )
         proc, _ = self._run_headless(
-            ["--idle-timeout", "2", "--forensic-budget", "1", "--forensic-dir", str(self.tmpdir)],
+            [
+                "--idle-timeout", "0.6", "--forensic-budget", "0.5",
+                "--forensic-dir", str(self.tmpdir), "--receipt", str(receipt_file),
+            ],
             [sys.executable, "-c", code, str(self.tmpdir)],
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertIn("observed speculative tree", proc.stdout)
+        self.assertEqual(json.loads(proc.stdout.strip()), [])
         self.assertEqual(list(self.tmpdir.glob("headless-forensics-*")), [])
+        receipt = json.loads(receipt_file.read_text(encoding="utf-8"))
+        self.assertEqual(
+            receipt["diagnostics"]["forensics"],
+            {"status": "unavailable", "reason": "not_a_workload_timeout", "elapsed_ms": 0},
+        )
 
     def test_timeout_reports_a_locator_without_a_receipt(self) -> None:
         proc, _ = self._run_headless(
@@ -391,112 +422,52 @@ class HeadlessExecTests(unittest.TestCase):
                 self.assertEqual(proc.returncode, 124, proc.stderr)
                 self.assertIn(f"forensics={status}", proc.stderr)
 
-    def _speculative_disposal_command(
-        self, base: Path, *, force_selector: bool, stall: bool, receipt: bool,
-    ) -> list[str]:
-        driver = (
-            f"import os, sys, threading, time; sys.path.insert(0, {str(TOOL_DIR)!r}); import headless_exec as he\n"
-            f"if {force_selector!r} and hasattr(he.select, 'KQ_FILTER_PROC'): del he.select.KQ_FILTER_PROC\n"
-            "original = he.os.unlink\n"
-            "def unlink(path, *, dir_fd=None):\n"
-            "    if path == 'tree.json' and dir_fd is not None:\n"
-            f"        open({str(base / 'unlink-entered')!r}, 'w').close()\n"
-            + ("        threading.Event().wait()\n" if stall else "        time.sleep(0.35)\n")
-            + "        original(path, dir_fd=dir_fd)\n"
-            "        os.write(1, b'disposed speculative evidence\\n')\n"
-            "    else:\n"
-            "        original(path, dir_fd=dir_fd)\n"
-            "he.os.unlink = unlink\n"
-            "sys.exit(he.main())\n"
-        )
-        workload = (
-            "from pathlib import Path\n"
-            "import sys, time\n"
-            "base = Path(sys.argv[1])\n"
-            "while not list(base.glob('headless-forensics-*/tree.json')): time.sleep(0.005)\n"
-            "(base / 'observed-tree').touch()\n"
-        )
-        return [
-            sys.executable, "-B", "-c", driver, "--wall-timeout", "2", "--idle-timeout", "1.5",
-            "--kill-grace", "0.05", "--forensic-dir", str(base),
-            *(["--receipt", str(base / "receipt.json")] if receipt else []),
-            "--", sys.executable, "-c", workload, str(base),
-        ]
-
-    def test_cli_success_waits_for_delayed_speculative_disposal(self) -> None:
+    def test_stalled_clean_home_disposal_preserves_completed_receipt_and_interrupts_on_signal(self) -> None:
         for force_selector in (False, True):
-            with self.subTest(selector=force_selector), tempfile.TemporaryDirectory(dir=self.tmpdir) as directory:
-                base = Path(directory)
-                proc = subprocess.run(
-                    self._speculative_disposal_command(base, force_selector=force_selector, stall=False, receipt=True),
-                    capture_output=True, text=True, timeout=4,
-                )
-                self.assertEqual(proc.returncode, 0, proc.stderr)
-                self.assertTrue((base / "observed-tree").is_file())
-                self.assertEqual(list(base.glob("headless-forensics-*")), [])
-                self.assertIn("disposed speculative evidence", proc.stdout)
-                self.assertEqual(json.loads((base / "receipt.json").read_text())["outcome"], "completed")
-
-    def test_cli_stalled_speculative_unlink_preserves_completed_receipt(self) -> None:
-        for force_selector in (False, True):
-            with self.subTest(selector=force_selector), tempfile.TemporaryDirectory(dir=self.tmpdir) as directory:
-                base = Path(directory)
-                start = time.monotonic()
-                proc = subprocess.run(
-                    self._speculative_disposal_command(base, force_selector=force_selector, stall=True, receipt=True),
-                    capture_output=True, text=True, timeout=3,
-                )
-                self.assertLess(time.monotonic() - start, 1.85)
-                self.assertEqual(proc.returncode, 0, proc.stderr)
-                self.assertTrue((base / "unlink-entered").is_file())
-                self.assertTrue((base / "observed-tree").is_file())
-                self.assertIn("cleanup=cleanup_pending", proc.stderr)
-                data = json.loads((base / "receipt.json").read_text())
-                self.assertEqual((data["outcome"], data["exit_code"]), ("completed", 0))
-                evidence = data["diagnostics"]["forensics"]
-                self.assertEqual(evidence["cleanup"], "cleanup_pending")
-                self.assertTrue({"tree_path", "stack_path"}.isdisjoint(evidence))
-                self.assertTrue(list(base.glob("headless-forensics-*/tree.json")), "unlink fault not exercised")
-
-    def test_cli_signal_interrupts_stalled_speculative_unlink_without_receipt(self) -> None:
-        for force_selector in (False, True):
-            for sig in (signal.SIGTERM, signal.SIGINT):
+            for sig in (None, signal.SIGTERM):
                 with self.subTest(selector=force_selector, signal=sig), tempfile.TemporaryDirectory(dir=self.tmpdir) as directory:
                     base = Path(directory)
-                    cmd = self._speculative_disposal_command(base, force_selector=force_selector, stall=True, receipt=False)
-                    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as proc:
+                    entered = base / "rmtree-entered"
+                    receipt = base / "receipt.json"
+                    driver = self._loop_driver(force_selector) + (
+                        "import os, threading\n"
+                        "original = he.shutil.rmtree\n"
+                        "def stalled_rmtree(path, *args, **kwargs):\n"
+                        "    if os.path.basename(str(path)).startswith('headless_exec_home_'):\n"
+                        f"        open({str(entered)!r}, 'w').close()\n"
+                        "        threading.Event().wait()\n"
+                        "    return original(path, *args, **kwargs)\n"
+                        "he.shutil.rmtree = stalled_rmtree\n"
+                        "he.main(hard_exit=True)\n"
+                    )
+                    cmd = [
+                        sys.executable, "-B", "-c", driver, "--wall-timeout", "1.2",
+                        "--env-mode", "clean", "--forensics", "off", "--receipt", str(receipt),
+                        "--", "/bin/echo", "ok",
+                    ]
+                    start = time.monotonic()
+                    with subprocess.Popen(
+                        cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                        env={**os.environ, "TMPDIR": str(base)},
+                    ) as proc:
                         try:
-                            entered = base / "unlink-entered"
-                            deadline = time.monotonic() + 1.5
+                            deadline = time.monotonic() + 1.0
                             while not entered.is_file() and time.monotonic() < deadline:
                                 time.sleep(0.005)
-                            self.assertTrue(entered.is_file(), "workload did not reach speculative tree unlink")
-                            proc.send_signal(sig)
-                            _, stderr = proc.communicate(timeout=0.4)
+                            self.assertTrue(entered.is_file(), "clean HOME disposal was not entered")
+                            if sig is not None:
+                                proc.send_signal(sig)
+                            _, stderr = proc.communicate(timeout=1.2)
                         finally:
                             if proc.poll() is None:
                                 proc.kill()
                                 proc.communicate(timeout=1)
+                    self.assertLess(time.monotonic() - start, 1.5)
                     self.assertEqual(proc.returncode, 0, stderr)
-                    self.assertTrue((base / "observed-tree").is_file())
                     self.assertIn("cleanup=cleanup_pending", stderr)
-                    self.assertNotIn("tree_path=", stderr)
-                    self.assertNotIn("stack_path=", stderr)
-
-    def test_invalidated_probe_reports_cleanup_failure_after_activity(self) -> None:
-        for selector in (False, True):
-            with self.subTest(selector=selector), tempfile.TemporaryDirectory(dir=self.tmpdir) as tmp:
-                base = Path(tmp)
-                cmd = self._speculative_disposal_command(base, force_selector=selector, stall=False, receipt=True)
-                cmd[3] = cmd[3].replace("time.sleep(0.35)", "raise OSError(5, 'unlink failed')")
-                cmd[-2] += "print('fresh activity', flush=True)\ntime.sleep(0.20)\n"
-                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=3)
-                self.assertEqual(proc.returncode, 0, proc.stderr)
-                self.assertIn("fresh activity", proc.stdout)
-                self.assertIn("cleanup=owner_cleanup_needed", proc.stderr)
-                evidence = json.loads((base / "receipt.json").read_text())["diagnostics"]["forensics"]
-                self.assertEqual(evidence["cleanup"], "owner_cleanup_needed")
-                self.assertTrue({"tree_path", "stack_path"}.isdisjoint(evidence))
+                    data = json.loads(receipt.read_text())
+                    self.assertEqual((data["outcome"], data["exit_code"]), ("completed", 0))
+                    self.assertEqual(data["diagnostics"]["forensics"]["cleanup"], "cleanup_pending")
 
     def test_signals_and_reader_recovery_when_both_streams_are_full(self) -> None:
         for selector in (False, True):
@@ -893,66 +864,7 @@ class HeadlessExecTests(unittest.TestCase):
                     with lease.open() as lock:
                         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
-    def test_cancel_after_last_receipt_check_revokes_actual_rename_on_both_pollers(self) -> None:
-        for selector in (False, True):
-            with self.subTest(selector=selector), tempfile.TemporaryDirectory(dir=self.tmpdir) as tmp:
-                base = Path(tmp)
-                ready, verdict, receipt = base / "ready", base / "rename-result", base / "receipt.json"
-                receipt.write_text('{"old":true}')
-                driver = self._loop_driver(selector) + (
-                    "import errno, os, stat, threading\n"
-                    "from pathlib import Path\n"
-                    "current, cancelled = threading.local(), threading.Event()\n"
-                    "old_check, old_commit, old_cancel = he._BackgroundCall.check, he._ReceiptOwner._commit, he._ReceiptOwner.cancel\n"
-                    "old_replace, old_unlink = os.replace, os.unlink\n"
-                    "def check(job):\n"
-                    "    old_check(job)\n"
-                    "    if getattr(current, 'committing', False):\n"
-                    f"        Path({str(ready)!r}).touch()\n"
-                    "        cancelled.wait(2)\n"
-                    "def commit(owner, job):\n"
-                    "    current.committing = True\n"
-                    "    try: return old_commit(owner, job)\n"
-                    "    finally: current.committing = False\n"
-                    "def cancel(owner):\n"
-                    "    result = old_cancel(owner)\n"
-                    "    cancelled.set()\n"
-                    "    return result\n"
-                    "def unlink(path, **kwargs):\n"
-                    "    if '.receipt.json.tmp.' in str(path): threading.Event().wait()\n"
-                    "    return old_unlink(path, **kwargs)\n"
-                    "def replace(src, dst, **kwargs):\n"
-                    "    try: old_replace(src, dst, **kwargs)\n"
-                    "    except OSError as exc:\n"
-                    "        revoked = stat.S_ISFIFO(os.fstat(kwargs['src_dir_fd']).st_mode)\n"
-                    f"        Path({str(verdict)!r}).write_text(str((revoked, exc.errno)))\n"
-                    "        raise\n"
-                    f"    Path({str(verdict)!r}).write_text('replaced')\n"
-                    "he._BackgroundCall.check, he._ReceiptOwner._commit, he._ReceiptOwner.cancel = check, commit, cancel\n"
-                    "os.replace, os.unlink = replace, unlink\n"
-                    "he.main(hard_exit=True)\n"
-                )
-                with subprocess.Popen([
-                    sys.executable, "-B", "-c", driver, "--wall-timeout", "0.75",
-                    "--forensics", "off", "--receipt", str(receipt), "--", "/bin/sh", "-c", "exit 23",
-                ], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as proc:
-                    try:
-                        until = time.monotonic() + 0.8
-                        while not ready.exists() and time.monotonic() < until:
-                            time.sleep(0.001)
-                        self.assertTrue(ready.is_file(), "worker did not reach its final successful check")
-                        self.assertFalse(verdict.exists(), "rename entered before cancellation")
-                        proc.send_signal(signal.SIGTERM)
-                        _, stderr = proc.communicate(timeout=0.7)
-                    finally:
-                        if proc.poll() is None:
-                            proc.kill()
-                            proc.wait(timeout=1)
-                self.assertEqual(proc.returncode, 23, stderr)
-                self.assertIn("receipt unavailable", stderr)
-                self.assertIn(verdict.read_text(), (str((True, errno.ENOTDIR)), str((True, errno.ENOTSUP))))
-                self.assertEqual(json.loads(receipt.read_text()), {"old": True})
-                self.assertTrue(list(base.glob(".receipt.json.tmp.*")), "unlink was not held")
+
 
     def test_unlaunched_clean_home_failure_or_stall_is_in_both_reporters(self) -> None:
         for selector in (False, True):
@@ -991,11 +903,30 @@ class HeadlessExecTests(unittest.TestCase):
             for receipt in (False, True):
                 with self.subTest(selector=selector, receipt=receipt), tempfile.TemporaryDirectory(dir=self.tmpdir) as tmp:
                     base = Path(tmp)
-                    cmd = self._speculative_disposal_command(base, force_selector=selector, stall=True, receipt=receipt)
-                    cmd[cmd.index("--wall-timeout") + 1] = "1.25"
-                    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=2)
+                    entered = base / "rmtree-entered"
+                    driver = self._loop_driver(selector) + (
+                        "import os, threading\n"
+                        "original = he.shutil.rmtree\n"
+                        "def hold(path, *args, **kwargs):\n"
+                        "    if os.path.basename(str(path)).startswith('headless_exec_home_'):\n"
+                        f"        open({str(entered)!r}, 'w').close()\n"
+                        "        threading.Event().wait()\n"
+                        "    return original(path, *args, **kwargs)\n"
+                        "he.shutil.rmtree = hold\n"
+                        "he.main(hard_exit=True)\n"
+                    )
+                    cmd = [
+                        sys.executable, "-B", "-c", driver, "--wall-timeout", "0.35", "--env-mode", "clean",
+                        "--forensics", "off",
+                        *(["--receipt", str(base / "receipt.json")] if receipt else []),
+                        "--", sys.executable, "-c", "import time; time.sleep(0.25)",
+                    ]
+                    proc = subprocess.run(
+                        cmd, capture_output=True, text=True, timeout=2,
+                        env={**os.environ, "TMPDIR": str(base)},
+                    )
                     self.assertEqual(proc.returncode, 0, proc.stderr)
-                    self.assertTrue((base / "unlink-entered").is_file())
+                    self.assertTrue(entered.is_file())
                     self.assertIn("cleanup=cleanup_pending", proc.stderr)
                     self.assertNotIn("tree_path=", proc.stderr)
                     if receipt:
@@ -2141,14 +2072,6 @@ class HeadlessExecTests(unittest.TestCase):
 
 
 class ForensicProbeTests(unittest.TestCase):
-    PREPARE_TREE = (
-        "out = os.open('tree.json', os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=fd)\n"
-        "os.write(out, b'{\"members\":[]}')\n"
-        "st = os.fstat(out)\n"
-        "os.close(out)\n"
-        "print(json.dumps({'prepared':['tree.json',st.st_dev,st.st_ino,st.st_size]}), flush=True)\n"
-    )
-
     def setUp(self) -> None:
         temp = tempfile.TemporaryDirectory(prefix="headless_probe_test_")
         self.addCleanup(temp.cleanup)
@@ -2165,212 +2088,13 @@ class ForensicProbeTests(unittest.TestCase):
         }
 
     def collect(self, name: str = "run") -> dict:
-        protocol = he._ProbeProtocol()
+        recorder = he._EvidenceRecorder()
         path = self.base / name
         path.mkdir(mode=0o700)
         with he._directory_fd(path) as fd, mock.patch.object(he, "_members_before_census", return_value=self.identities):
-            he._collect_forensics(
-                self.pgid, self.leader, fd, 12,
-                lambda **update: protocol.feed((json.dumps(update) + "\n").encode()),
-            )
-            files = he._reconcile_evidence(path, fd, protocol.prepared)
-        return {**protocol.details, **files}
-
-    def script_launcher(self, body: str, children: list, *, gate: bool = True):
-        popen = subprocess.Popen
-
-        def launch(argv, **kwargs):
-            code = "import json, os, signal, subprocess, sys, time\nfd = int(sys.argv[1])\n"
-            if gate:
-                code += "if os.read(0, 1) != b'G': sys.exit(0)\n"
-            proc = popen([sys.executable, "-I", "-c", code + body, argv[-2]], **kwargs)
-            children.append(proc)
-            return proc
-        return launch
-
-    def start_probe(self, name: str = "worker", budget: float = 1) -> he._ForensicProbe:
-        now = time.monotonic()
-        return he._ForensicProbe(self.pgid, self.leader, self.base / name, now, now + budget)
-
-    def finish_probe(self, probe: he._ForensicProbe, keep: bool = True) -> dict:
-        probe.stop(keep)
-        probe.thread.join(timeout=1)
-        self.assertFalse(probe.thread.is_alive())
-        return probe.result()[0]
-
-    def mark_receive_finished(self, stack: contextlib.ExitStack) -> threading.Event:
-        finished = threading.Event()
-        real = he._ForensicProbe._receive
-
-        def received(probe, *args):
-            try:
-                return real(probe, *args)
-            finally:
-                finished.set()
-
-        stack.enter_context(mock.patch.object(he._ForensicProbe, "_receive", received))
-        return finished
-
-    def test_normal_eof_reaps_without_signalling_zombie_and_retains_valid_tree(self) -> None:
-        children: list = []
-        launch = self.script_launcher(self.PREPARE_TREE + "print('{\"reason\":\"sample_unavailable\"}')\n", children)
-        with contextlib.ExitStack() as stack:
-            finished = self.mark_receive_finished(stack)
-            stack.enter_context(mock.patch.object(he.subprocess, "Popen", side_effect=launch))
-            kill = stack.enter_context(mock.patch.object(he.os, "killpg", side_effect=PermissionError(errno.EPERM, "zombie")))
-            probe = self.start_probe()
-            self.assertTrue(finished.wait(2))
-            evidence = self.finish_probe(probe)
-        kill.assert_not_called()
-        proc, = children
-        self.assertEqual(proc.returncode, 0)
-        self.assertIsNone(proc.stdin)
-        self.assertTrue(proc.stdout.closed)
-        self.assertEqual(evidence["status"], "partial")
-        self.assertEqual(evidence["reason"], "sample_unavailable")
-        self.assertEqual(json.loads(Path(evidence["tree_path"]).read_text()), {"members": []})
-
-    def test_worker_exit_and_invalid_tail_keep_only_acknowledged_evidence(self) -> None:
-        cases = [
-            ("nonzero", "sys.exit(2)", "probe_worker_exit:2", False),
-            ("truncated", self.PREPARE_TREE + "os.write(1, b'{'); sys.exit(7)", "probe_protocol_truncated", True),
-            ("invalid", self.PREPARE_TREE + "os.write(1, b'[]\\n')", "probe_protocol_error", True),
-        ]
-        for name, body, reason, tree in cases:
-            with self.subTest(name=name), contextlib.ExitStack() as stack:
-                finished = self.mark_receive_finished(stack)
-                children: list = []
-                stack.enter_context(mock.patch.object(he.subprocess, "Popen", side_effect=self.script_launcher(body, children)))
-                probe = self.start_probe(name)
-                self.assertTrue(finished.wait(2))
-                evidence = self.finish_probe(probe)
-                self.assertEqual(evidence["reason"], reason)
-                self.assertEqual("tree_path" in evidence, tree)
-                self.assertNotIn("stack_path", evidence)
-                proc, = children
-                self.assertIsNotNone(proc.returncode)
-                self.assertIsNone(proc.stdin)
-                self.assertTrue(proc.stdout.closed)
-
-    def test_split_status_frame_is_not_accepted_until_complete(self) -> None:
-        protocol = he._ProbeProtocol()
-        protocol.feed(b'{"prepared":["tree.json",')
-        self.assertEqual(protocol.prepared, {})
-        protocol.feed(b'1,2,3]}\n')
-        self.assertEqual(protocol.prepared, {"tree.json": (1, 2, 3)})
-        self.assertEqual(protocol.pending, b"")
-
-    def test_eof_from_live_helper_closes_lifeline_even_if_group_signal_fails(self) -> None:
-        for failure in (PermissionError(errno.EPERM, "denied"), ProcessLookupError(errno.ESRCH, "gone")):
-            with self.subTest(failure=failure), contextlib.ExitStack() as stack:
-                finished = self.mark_receive_finished(stack)
-                children: list = []
-                body = "os.close(1)\nos.read(0, 1)\n"
-                stack.enter_context(mock.patch.object(he.subprocess, "Popen", side_effect=self.script_launcher(body, children)))
-                kill = stack.enter_context(mock.patch.object(he.os, "killpg", side_effect=failure))
-                probe = self.start_probe(type(failure).__name__)
-                self.assertTrue(finished.wait(2))
-                evidence = self.finish_probe(probe)
-                proc, = children
-                kill.assert_called_once_with(proc.pid, signal.SIGKILL)
-                self.assertEqual(proc.returncode, 0)
-                self.assertIsNone(proc.stdin)
-                self.assertTrue(proc.stdout.closed)
-                self.assertEqual(evidence["reason"], "probe_protocol_incomplete")
-
-    def test_helper_lifeline_cancels_blocked_sampler_and_descendant_on_live_denial(self) -> None:
-        marker = self.base / "nested-pids.json"
-        sampler = (
-            "import json, os, subprocess, sys\n"
-            "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
-            f"with open({str(marker)!r}, 'w') as f: json.dump([os.getpid(),p.pid],f)\n"
-            "p.wait()\n"
-        )
-        body = (
-            f"sys.path.insert(0,{str(TOOL_DIR)!r})\n"
-            "import headless_exec as he\n"
-            f"def stalled(*args): subprocess.run([sys.executable,'-c',{sampler!r}],check=True)\n"
-            "he._collect_forensics = stalled\n"
-            "sys.exit(he._forensic_worker_main(['200','200',str(os.geteuid()),'1',str(fd),str(time.monotonic()+5)]))\n"
-        )
-        children: list = []
-        launch = self.script_launcher(body, children, gate=False)
-        with mock.patch.object(he.subprocess, "Popen", side_effect=launch), \
-                mock.patch.object(he.os, "killpg", side_effect=PermissionError(errno.EPERM, "live denial")) as kill:
-            probe = self.start_probe(budget=3)
-            try:
-                deadline = time.monotonic() + 2
-                while (not marker.exists() or not marker.stat().st_size) and time.monotonic() < deadline:
-                    time.sleep(0.005)
-                self.assertTrue(marker.exists(), "sampler never spawned a child")
-                descendants = json.loads(marker.read_text())
-                self.assertEqual(len(descendants), 2)
-                for pid in descendants:
-                    self.assertEqual(os.getpgid(pid), children[0].pid)
-            finally:
-                evidence = self.finish_probe(probe)
-        proc, = children
-        kill.assert_called_once_with(proc.pid, signal.SIGKILL)
-        self.assertEqual(proc.returncode, -signal.SIGKILL)
-        self.assertEqual(evidence["cleanup"], "probe_group_signal_denied")
-        self.assertNotIn("tree_path", evidence)
-        deadline = time.monotonic() + 1
-        for pid in descendants:
-            while he._process_identity(pid) is not None and time.monotonic() < deadline:
-                if sys.platform.startswith("linux"):
-                    stat_file = Path(f"/proc/{pid}/stat")
-                    if not stat_file.exists() or stat_file.read_bytes().rsplit(b")", 1)[1].split()[0] == b"Z":
-                        break  # the host init, not this wrapper, owns the orphan's final reap
-                time.sleep(0.005)
-            else:
-                self.assertIsNone(he._process_identity(pid), f"sampler group member still live: {pid}")
-
-    def test_helper_gets_only_its_own_directory_not_workload_or_lease_fds(self) -> None:
-        fd = fcntl.fcntl(sys.stdout.fileno(), fcntl.F_DUPFD, 200)
-        self.addCleanup(os.close, fd)
-        os.set_inheritable(fd, True)
-        body = (
-            f"try: os.fstat({fd})\n"
-            "except OSError: print('{\"reason\":\"fds_isolated\"}')\n"
-            "else: sys.exit(90)\n"
-        )
-        children: list = []
-        with contextlib.ExitStack() as stack:
-            finished = self.mark_receive_finished(stack)
-            stack.enter_context(mock.patch.object(he.subprocess, "Popen", side_effect=self.script_launcher(body, children)))
-            probe = self.start_probe()
-            self.assertTrue(finished.wait(2))
-            evidence = self.finish_probe(probe)
-        self.assertEqual(evidence["reason"], "fds_isolated")
-        self.assertEqual(children[0].returncode, 0)
-        self.assertIsNone(children[0].stdin)
-        self.assertTrue(children[0].stdout.closed)
-
-    def test_selector_setup_failure_reaps_ungated_helper_and_closes_fds(self) -> None:
-        children: list = []
-        launch = self.script_launcher("raise AssertionError('collection should not start')", children)
-        with contextlib.ExitStack() as stack:
-            finished = self.mark_receive_finished(stack)
-            stack.enter_context(mock.patch.object(he.subprocess, "Popen", side_effect=launch))
-            stack.enter_context(mock.patch.object(he.selectors, "DefaultSelector", side_effect=OSError(errno.EMFILE, "selector")))
-            probe = self.start_probe()
-            self.assertTrue(finished.wait(2))
-            evidence = self.finish_probe(probe)
-        proc, = children
-        self.assertIn(proc.returncode, (0, -signal.SIGKILL))
-        self.assertIsNone(proc.stdin)
-        self.assertTrue(proc.stdout.closed)
-        self.assertEqual(evidence["reason"], "probe_pipe_or_selector_failed")
-        self.assertEqual(list(self.base.iterdir()), [])
-
-    def test_launcher_failure_is_optional_on_the_watchdog(self) -> None:
-        ns = he.parse_args(["--idle-timeout", "2", "--", "/bin/true"])
-        monitor = he._Forensics(ns, mock.Mock(pid=self.pgid, identity=self.leader))
-        with mock.patch.object(he, "_ForensicProbe", side_effect=RuntimeError("cannot create thread")):
-            monitor.next_wake(1, 2, 8, ns)
-        evidence, rows = monitor.result("idle_timeout")
-        self.assertEqual(evidence["reason"], "probe_launcher_unavailable")
-        self.assertEqual(rows, [])
+            he._collect_forensics(self.pgid, self.leader, fd, 12, recorder.report)
+            files = he._reconcile_evidence(path, fd, recorder.prepared)
+        return {**recorder.details, **files}
 
     def test_completed_disposal_wait_is_clipped_to_remaining_wall_time(self) -> None:
         clock = he._TeardownClock("completed", True, 10.0, 10.01, 7)
@@ -2381,36 +2105,6 @@ class ForensicProbeTests(unittest.TestCase):
         self.assertEqual(len(sleep.call_args_list), 2)
         self.assertAlmostEqual(sum(call.args[0] for call in sleep.call_args_list), 0.01)
         self.assertAlmostEqual(clock.deadline, 10.11)
-
-    def test_popen_failure_discards_reserved_directory(self) -> None:
-        with contextlib.ExitStack() as stack:
-            finished = self.mark_receive_finished(stack)
-            stack.enter_context(mock.patch.object(he.subprocess, "Popen", side_effect=OSError(errno.EAGAIN, "spawn")))
-            probe = self.start_probe()
-            self.assertTrue(finished.wait(2))
-            evidence = self.finish_probe(probe)
-        self.assertEqual(evidence["reason"], "probe_launch_or_io_failed")
-        self.assertEqual(list(self.base.iterdir()), [])
-
-    def test_ready_pipe_is_not_read_past_probe_deadline(self) -> None:
-        proc = mock.Mock(pid=200)
-        proc.stdout.fileno.return_value = 92
-        fake_sel = mock.MagicMock()
-        fake_sel.__enter__.return_value.select.return_value = True
-        probe = he._ForensicProbe.__new__(he._ForensicProbe)
-        probe.finished, probe._lock, probe.abandoned = threading.Event(), threading.Lock(), False
-        probe.control_warning = None
-        clock = iter([0, 0, 0, 0.2, 1.0])
-        with mock.patch.object(he.time, "monotonic", side_effect=lambda: next(clock)), \
-                mock.patch.object(he.subprocess, "Popen", return_value=proc), \
-                mock.patch.object(he.selectors, "DefaultSelector", return_value=fake_sel), \
-                mock.patch.object(he.os, "set_blocking"), mock.patch.object(he.os, "write"), \
-                mock.patch.object(he.os, "read", side_effect=BlockingIOError()) as read, \
-                mock.patch.object(he, "_reap_probe", return_value=(-signal.SIGKILL, None)) as reap:
-            reason, _ = probe._receive(self.pgid, self.leader, 5, 1.0, he._ProbeProtocol())
-        self.assertEqual(reason, "probe_budget_elapsed")
-        reap.assert_called_once_with(proc, cancel=True, disconnect=probe._disconnect)
-        read.assert_called_once_with(92, 65536)  # only bounded post-cancel recovery
 
     def test_linux_stack_reads_at_most_one_byte_past_limit_and_does_not_elevate(self) -> None:
         stack = mock.mock_open(read_data=b"x" * (256 * 1024 + 1))
@@ -2423,175 +2117,33 @@ class ForensicProbeTests(unittest.TestCase):
         stack.return_value.read.assert_called_once_with(256 * 1024 + 1)
         launch.assert_not_called()
 
-    def test_late_spawn_after_result_cannot_open_collection_gate(self) -> None:
-        children: list = []
-        entered, release = threading.Event(), threading.Event()
-        launch = self.script_launcher("sys.exit(91)\n", children)
-
-        def delayed(argv, **kwargs):
-            entered.set()
-            release.wait(2)
-            return launch(argv, **kwargs)
-
-        with mock.patch.object(he.subprocess, "Popen", side_effect=delayed):
-            probe = self.start_probe()
-            self.assertTrue(entered.wait(2))
-            probe.stop(False)
-            try:
-                result, _ = probe.result()
-                self.assertEqual(result["reason"], "probe_settlement_pending")
-                self.assertIn("elapsed_ms", result)
-            finally:
-                release.set()
-            probe.thread.join(timeout=2)
-        self.assertFalse(probe.thread.is_alive())
-        proc, = children
-        self.assertIn(proc.returncode, (0, -signal.SIGKILL))
-        self.assertEqual(list(self.base.iterdir()), [])
-
-    def test_cancel_during_gate_write_revokes_permission_to_collect(self) -> None:
-        marker = self.base / "collection-started"
-        children: list = []
-        entered, release = threading.Event(), threading.Event()
-        launch = self.script_launcher(f"open({str(marker)!r}, 'w').close()\n", children)
-        original = os.write
-
-        def paused_write(fd, data):
-            if data != b"G":
-                return original(fd, data)
-            entered.set()
-            if not release.wait(2):
-                raise AssertionError("test did not release the gate")
-            written = original(fd, data)
-            # If the stale write succeeds, keep the supervisor paused so the
-            # child can demonstrate entry before the supervisor can kill it.
-            deadline = time.monotonic() + 0.5
-            while not marker.exists() and time.monotonic() < deadline:
-                time.sleep(0.002)
-            return written
-
-        with mock.patch.object(he.subprocess, "Popen", side_effect=launch), \
-                mock.patch.object(he.os, "write", side_effect=paused_write):
-            probe = self.start_probe(budget=3)
-            try:
-                self.assertTrue(entered.wait(1))
-                probe.stop(False)
-            finally:
-                release.set()
-            probe.thread.join(timeout=2)
-        self.assertFalse(probe.thread.is_alive())
-        self.assertFalse(marker.exists(), "worker entered collection after cancellation")
-        self.assertEqual(list(self.base.iterdir()), [])
-
     @unittest.skipUnless(sys.platform == "darwin", "Darwin sample backend")
-    def test_truncated_sample_cleans_its_child_before_probe_settlement(self) -> None:
-        marker = self.base / "child-pid"
+    def test_truncated_sample_kills_and_reaps_sampler_process(self) -> None:
         sampler = (
-            "import os, subprocess, sys, time\n"
-            "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], "
-            "stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
-            f"with open({str(marker)!r}, 'w') as f: f.write(str(p.pid))\n"
+            "import os, time\n"
             "os.write(1, b'Call graph:\\n' + b'    frame\\n' * 28000)\n"
             "time.sleep(60)\n"
         )
-        body = (
-            f"sys.path.insert(0, {str(TOOL_DIR)!r})\n"
-            "import headless_exec as he\n"
-            "original = subprocess.Popen\n"
-            "def start_sample(argv, **kwargs):\n"
-            f"    return original([sys.executable,'-c',{sampler!r}], **kwargs)\n"
-            "he.subprocess.Popen = start_sample\n"
-            "identity = (200, os.geteuid(), 1)\n"
-            "he._process_identity = lambda pid: identity\n"
-            "he._members_before_census = lambda *args: {200: identity}\n"
-            f"he._forensic_census = lambda *args: [{self.row(200, 1)!r}]\n"
-            "sys.exit(he._forensic_worker_main(['200','200',str(os.geteuid()),'1',str(fd),str(time.monotonic()+3)]))\n"
-        )
-        children: list = []
-        with contextlib.ExitStack() as stack:
-            finished = self.mark_receive_finished(stack)
-            launch = self.script_launcher(body, children, gate=False)
-            stack.enter_context(mock.patch.object(he.subprocess, "Popen", side_effect=launch))
-            probe = self.start_probe(budget=2)
-            self.assertTrue(finished.wait(3))
-            evidence = self.finish_probe(probe)
-        proc, = children
-        pid = int(marker.read_text())
-        try:
-            self.assertEqual(evidence["reason"], "stack_truncated")
-            self.assertEqual(evidence["status"], "partial")
-            self.assertLessEqual(Path(evidence["stack_path"]).stat().st_size, 256 * 1024)
-            deadline = time.monotonic() + 0.25
-            while he.pgid_alive(proc.pid) and time.monotonic() < deadline:
-                time.sleep(0.002)
-            self.assertFalse(he.pgid_alive(proc.pid), f"sampler child {pid} still in helper group")
-        finally:
-            try:
-                if os.getpgid(pid) == proc.pid:
-                    os.kill(pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
+        launched: list[subprocess.Popen] = []
+        real_popen = subprocess.Popen
 
-    def test_cancel_between_mkdir_and_open_removes_owned_run_directory(self) -> None:
-        original = he.os.mkdir
-        entered, release = threading.Event(), threading.Event()
+        def start_sample(_argv, **kwargs):
+            proc = real_popen([sys.executable, "-c", sampler], **kwargs)
+            launched.append(proc)
+            return proc
 
-        def pause(path, *args, **kwargs):
-            original(path, *args, **kwargs)
-            if path == "worker":
-                entered.set()
-                release.wait(2)
-
-        with mock.patch.object(he.os, "mkdir", side_effect=pause), \
-                mock.patch.object(he.subprocess, "Popen") as launch:
-            probe = self.start_probe()
-            try:
-                self.assertTrue(entered.wait(2))
-                probe.stop(False)
-                evidence, _ = probe.result()
-                self.assertNotIn("tree_path", evidence)
-            finally:
-                release.set()
-            probe.thread.join(timeout=2)
-        launch.assert_not_called()
-        self.assertFalse(probe.thread.is_alive())
-        self.assertEqual(list(self.base.iterdir()), [])
-
-    def test_stalled_disposal_cannot_offer_or_keep_late_evidence(self) -> None:
-        original = he._dispose_forensic_files
-        cleanup_started, release = threading.Event(), threading.Event()
-
-        def dispose(base, path, fd, retained):
-            if retained:
-                cleanup_started.set()
-                release.wait(2)
-            return original(base, path, fd, retained)
-
-        children: list = []
-        script = self.PREPARE_TREE + "print('{\"reason\":\"sample_unavailable\"}')\n"
-        with contextlib.ExitStack() as stack:
-            finished = self.mark_receive_finished(stack)
-            stack.enter_context(mock.patch.object(he.subprocess, "Popen", side_effect=self.script_launcher(script, children)))
-            stack.enter_context(mock.patch.object(he, "_dispose_forensic_files", side_effect=dispose))
-            probe = self.start_probe()
-            self.assertTrue(finished.wait(2))
-            probe.stop(True)
-            try:
-                self.assertTrue(cleanup_started.wait(2))
-                probe.thread.join(timeout=0.05)
-                evidence, _ = probe.result()
-                self.assertEqual(evidence["reason"], "probe_settlement_pending")
-                self.assertNotIn("tree_path", evidence)
-            finally:
-                release.set()
-            probe.thread.join(timeout=2)
-        self.assertFalse(probe.thread.is_alive())
-        self.assertEqual(list(self.base.iterdir()), [])
+        with mock.patch.object(he.subprocess, "Popen", side_effect=start_sample):
+            graph, truncated = he._sample_stack(200, time.monotonic() + 2.0)
+        self.assertTrue(truncated)
+        self.assertLessEqual(len(graph), 256 * 1024)
+        self.assertTrue(graph.startswith(b"    frame"))
+        proc, = launched
+        self.assertIsNotNone(proc.returncode)
 
     def test_link_recovery_checks_identity_size_and_directory_at_advertisement(self) -> None:
         path = self.base / "run"
         path.mkdir(mode=0o700)
-        protocol = he._ProbeProtocol()
+        recorder = he._EvidenceRecorder()
         original = os.unlink
 
         def fail_unlink(name, **kwargs):
@@ -2601,53 +2153,28 @@ class ForensicProbeTests(unittest.TestCase):
 
         with he._directory_fd(path) as fd:
             with mock.patch.object(he.os, "unlink", side_effect=fail_unlink), self.assertRaises(OSError):
-                he._publish_evidence(fd, "tree.json", b"{}", time.monotonic() + 1,
-                                     lambda **frame: protocol.feed((json.dumps(frame) + "\n").encode()))
-            self.assertEqual(he._reconcile_evidence(path, fd, protocol.prepared), {"tree_path": str(path / "tree.json")})
+                he._publish_evidence(fd, "tree.json", b"{}", time.monotonic() + 1, recorder.report)
+            self.assertEqual(he._reconcile_evidence(path, fd, recorder.prepared), {"tree_path": str(path / "tree.json")})
             (path / "tree.json").unlink()
-            self.assertEqual(he._reconcile_evidence(path, fd, protocol.prepared), {})
+            self.assertEqual(he._reconcile_evidence(path, fd, recorder.prepared), {})
             (path / "tree.json").symlink_to(path / ".tree.json")
-            self.assertEqual(he._reconcile_evidence(path, fd, protocol.prepared), {})
+            self.assertEqual(he._reconcile_evidence(path, fd, recorder.prepared), {})
             path.rename(self.base / "old")
             path.mkdir(mode=0o700)
             with self.assertRaises(OSError):
-                he._reconcile_evidence(path, fd, protocol.prepared)
+                he._reconcile_evidence(path, fd, recorder.prepared)
 
-    def test_idle_probe_invalidates_on_activity_and_respects_one_launch_per_budget(self) -> None:
-        ns = he.parse_args(["--idle-timeout", "2", "--wall-timeout", "8", "--forensic-budget", "2", "--", "/bin/true"])
-        monitor = he._Forensics(ns, mock.Mock(pid=self.pgid, identity=self.leader))
-        with mock.patch.object(he, "_ForensicProbe") as launch:
-            launch.return_value.thread.is_alive.return_value = False
-            launch.return_value.result.return_value = ({}, [])
-            self.assertEqual(monitor.next_wake(0, 2, 8, ns), 1)
-            monitor.next_wake(1, 2, 8, ns)
-            self.assertEqual(launch.call_args.args[-2:], (1, 2))
-            monitor.activity()
-            launch.return_value.stop.assert_called_once_with(False)
-            self.assertEqual(monitor.next_wake(1.5, 3.5, 8, ns), 1.5)
-            self.assertEqual(launch.call_count, 1)
-            monitor.next_wake(3, 3.5, 8, ns)
-            self.assertEqual(launch.call_args.args[-2:], (3, 3.5))
-            self.assertEqual(launch.call_count, 2)
-
-    def test_output_does_not_invalidate_a_wall_probe(self) -> None:
-        ns = he.parse_args(["--idle-timeout", "4", "--wall-timeout", "2", "--forensic-budget", "2", "--", "/bin/true"])
-        monitor = he._Forensics(ns, mock.Mock(pid=self.pgid, identity=self.leader))
-        with mock.patch.object(he, "_ForensicProbe") as launch:
-            self.assertEqual(monitor.next_wake(0, 4, 2, ns), 1)
-            monitor.next_wake(1, 4, 2, ns)
-            monitor.activity()
-            launch.return_value.stop.assert_not_called()
-            monitor.stop("wall_timeout")
-        launch.return_value.stop.assert_called_once_with(True)
-
-    def test_workload_term_precedes_probe_cancel_and_kill_is_after_grace(self) -> None:
+    def test_timeout_forensics_capture_precedes_sigterm_and_sigkill_follows_grace(self) -> None:
         clock = [0.0]
         events = []
-        child = mock.Mock()
+        child = mock.Mock(identity=self.leader)
         child.poll.return_value = 0
-        monitor = mock.Mock()
-        monitor.stop.side_effect = lambda outcome: events.append((outcome, clock[0]))
+        ns = he.parse_args(["--idle-timeout", "2", "--kill-grace", "0.125", "--", "/bin/true"])
+
+        def fake_capture(_ns, outcome, pgid, leader, **_kwargs):
+            self.assertEqual((outcome, pgid, leader), ("idle_timeout", self.pgid, self.leader))
+            events.append(("forensics", clock[0]))
+            return {"status": "partial", "reason": "sample_unavailable", "elapsed_ms": 5}, ["200 1 200 S 00:01 child"]
 
         def killpg(pgid, sig):
             self.assertEqual(pgid, self.pgid)
@@ -2661,12 +2188,37 @@ class ForensicProbeTests(unittest.TestCase):
 
         with mock.patch.object(he.time, "monotonic", side_effect=lambda: clock[0]), \
                 mock.patch.object(he.time, "sleep", side_effect=sleep), \
+                mock.patch.object(he, "_capture_timeout_forensics", side_effect=fake_capture), \
                 mock.patch.object(he.os, "killpg", side_effect=killpg):
-            outcome = he._abort_pgid(child, self.pgid, 0.125, "idle_timeout", 124, 3, monitor)
-        self.assertEqual(outcome, ("idle_timeout", 124, 3))
-        self.assertEqual([event for event, _ in events], [signal.SIGTERM, "idle_timeout", signal.SIGKILL])
+            outcome, code, idle_s, evidence, rows = he._abort_workload(ns, child, self.pgid, "idle_timeout", 124, 3)
+        self.assertEqual((outcome, code, idle_s), ("idle_timeout", 124, 3))
+        self.assertEqual(evidence["status"], "partial")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual([event for event, _ in events], ["forensics", signal.SIGTERM, signal.SIGKILL])
         self.assertGreaterEqual(events[2][1], 0.125)
         self.assertLess(events[2][1], 0.145)
+
+    def test_unshared_regular_file_and_nonblocking_forwarder_uses_64k_chunks(self) -> None:
+        reg_file = self.base / "out.log"
+        with open(reg_file, "wb") as fh:
+            reg_info = os.fstat(fh.fileno())
+            fwd = he.AsyncForwarder(fh.fileno(), sink_info=reg_info, shared=False)
+            try:
+                self.assertEqual(fwd._select_chunk_limit(fh.fileno(), None, None), 65536)
+            finally:
+                fwd.close()
+        r_fd, w_fd = os.pipe()
+        self.addCleanup(os.close, r_fd)
+        self.addCleanup(os.close, w_fd)
+        os.set_blocking(w_fd, False)
+        nb_fwd = he.AsyncForwarder(w_fd, shared=False)
+        shared_fwd = he.AsyncForwarder(w_fd, shared=True)
+        try:
+            self.assertEqual(nb_fwd._select_chunk_limit(w_fd, None, None), 65536)
+            self.assertEqual(shared_fwd._select_chunk_limit(w_fd, None, None), min(512, select.PIPE_BUF))
+        finally:
+            nb_fwd.close()
+            shared_fwd.close()
 
     def test_recycled_leader_is_rejected_before_census(self) -> None:
         with mock.patch.object(he, "_process_identity", return_value=(*self.leader[:2], 2)), \
@@ -2780,10 +2332,10 @@ class ForensicProbeTests(unittest.TestCase):
                 raise OSError(errno.EIO, "initial directory fstat")
             return info
 
+        ns = he.parse_args(["--idle-timeout", "2", "--forensic-dir", str(self.base), "--", "/bin/true"])
         with mock.patch.object(he.os, "fstat", side_effect=fail):
-            probe = self.start_probe()
-            self.assertTrue(entered.wait(1))
-            evidence = self.finish_probe(probe)
+            evidence, _ = he._capture_timeout_forensics(ns, "idle_timeout", self.pgid, self.leader, run_dir=self.base / "worker")
+        self.assertTrue(entered.is_set())
         self.assertEqual(evidence["reason"], "evidence_directory_unavailable")
         self.assertEqual(list(self.base.iterdir()), [])
 
@@ -2803,7 +2355,7 @@ class ForensicProbeTests(unittest.TestCase):
         with mock.patch.object(he.os, "killpg", side_effect=PermissionError(errno.EPERM, "unverified live group")) as verify:
             out, err = he.AsyncForwarder(1), he.AsyncForwarder(2)
             he._finalize(ns, result, he._TeardownClock(result.outcome, True, t, t, sig_r),
-                         out, err, None, None, path, lease_fd, self.pgid)
+                         out, err, None, path, lease_fd, self.pgid)
         verify.assert_called_once_with(self.pgid, 0)
         self.assertEqual(result.exit_code, 125)
         self.assertEqual(result.forensics["cleanup"], "owner_cleanup_needed")
@@ -2843,7 +2395,7 @@ class ForensicProbeTests(unittest.TestCase):
         with mock.patch.object(writer, "_complete_write", side_effect=park):
             try:
                 he._finalize(ns, result, he._TeardownClock(result.outcome, True, t, t, sig_r),
-                             out, writer, None, None, None, None, None)
+                             out, writer, None, None, None, None)
                 self.assertTrue(attempted.is_set(), "real EPIPE boundary not reached")
                 dropped = json.loads(receipt.read_text())["diagnostics"]["stderr_dropped_bytes"]
                 self.assertEqual(dropped, len(he._priority_note(result)))
@@ -2854,66 +2406,31 @@ class ForensicProbeTests(unittest.TestCase):
                 writer._thread.join(timeout=1)
         self.assertEqual(writer.seal()[0], dropped, "late EPIPE changed a sealed ledger")
 
-    def test_cancel_before_receipt_admission_never_invokes_replace(self) -> None:
-        path = self.base / "receipt.json"
-        path.write_text('{"old":true}')
-        entered, release, janitor_release = threading.Event(), threading.Event(), threading.Event()
-        original_commit, original_unlink = he._ReceiptOwner._commit, os.unlink
-
-        def before_admission(owner, job):
-            entered.set()
-            release.wait(2)
-            return original_commit(owner, job)
-
-        def hold_janitor(*args, **kwargs):
-            janitor_release.wait(2)
-            return original_unlink(*args, **kwargs)
-
-        with mock.patch.object(he._ReceiptOwner, "_commit", before_admission), \
-                mock.patch.object(he.os, "unlink", side_effect=hold_janitor), \
-                mock.patch.object(he.os, "replace", wraps=os.replace) as replace:
-            owner = he._ReceiptOwner(path, {"new": True})
-            self.assertTrue(entered.wait(1))
-            cleanup = owner.cancel()
-            try:
-                release.set()
-                self.assertEqual(json.loads(path.read_text()), {"old": True})
-                replace.assert_not_called()
-            finally:
-                janitor_release.set()
-            self.assertTrue(owner.job.done.wait(1))
-            self.assertTrue(cleanup.done.wait(1))
-        self.assertEqual(json.loads(path.read_text()), {"old": True})
-        replace.assert_not_called()
-        self.assertFalse(owner.temp.exists())
-
-    def test_cancel_during_admitted_receipt_replace_is_bounded_and_atomic(self) -> None:
+    def test_cancelled_receipt_write_preserves_existing_file_and_unlinks_temp(self) -> None:
         path = self.base / "receipt.json"
         path.write_text('{"old":true}')
         path.chmod(0o400)
+        temp = path.with_name(".receipt.json.tmp.test")
+        owned = threading.Event()
         entered, release = threading.Event(), threading.Event()
-        original = os.replace
+        original_fsync = os.fsync
 
-        def during(src, dst, **kwargs):
+        def pause_fsync(fd):
+            original_fsync(fd)
             entered.set()
             release.wait(2)
-            return original(src, dst, **kwargs)
 
-        with mock.patch.object(he.os, "replace", side_effect=during):
-            owner = he._ReceiptOwner(path, {"new": True})
+        with mock.patch.object(he.os, "fsync", side_effect=pause_fsync), \
+                mock.patch.object(he.os, "replace", wraps=os.replace) as replace:
+            job = he._BackgroundCall(lambda j: he._write_receipt_atomic(j, path, temp, owned, {"new": True}))
             self.assertTrue(entered.wait(1))
-            start = time.monotonic()
-            try:
-                cleanup = owner.cancel()
-                self.assertLess(time.monotonic() - start, 0.1)
-                self.assertEqual(json.loads(path.read_text()), {"old": True})
-            finally:
-                release.set()
-            self.assertTrue(owner.job.done.wait(1))
-            self.assertTrue(cleanup.done.wait(1))
-        self.assertIn(json.loads(path.read_text()), ({"old": True}, {"new": True}))
+            job.cancel()
+            release.set()
+            self.assertTrue(job.done.wait(1))
+        replace.assert_not_called()
+        self.assertEqual(json.loads(path.read_text()), {"old": True})
         self.assertEqual(path.stat().st_mode & 0o777, 0o400)
-        self.assertFalse(owner.temp.exists())
+        self.assertFalse(temp.exists())
 
     def test_linux_member_turnover_keeps_group_pinned_through_kill(self) -> None:
         child = he._ForkedChild(self.pgid, None, None)
@@ -3051,11 +2568,10 @@ class ForensicProbeTests(unittest.TestCase):
         external = self.base / "external"
         external.mkdir()
         (self.base / "redirect").symlink_to(external)
-        now = time.monotonic()
-        probe = he._ForensicProbe(self.pgid, self.leader, self.base / "redirect/run", now, now + 1)
-        probe.thread.join(timeout=1)
-        self.assertFalse(probe.thread.is_alive())
-        result, _ = probe.result()
+        ns = he.parse_args(["--idle-timeout", "2", "--forensic-dir", str(self.base), "--", "/bin/true"])
+        result, _ = he._capture_timeout_forensics(
+            ns, "idle_timeout", self.pgid, self.leader, run_dir=self.base / "redirect/run",
+        )
         self.assertEqual(result["reason"], "evidence_directory_unavailable")
         self.assertEqual(list(external.iterdir()), [])
 

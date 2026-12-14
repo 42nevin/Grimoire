@@ -1,6 +1,7 @@
 import os from "node:os";
 import path from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { scanWorkspaceCode } from "./pm-no-file-guard.ts";
 
 export type GuardedRole = "verifier" | "scout" | null;
 
@@ -8,121 +9,6 @@ export type GuardedRole = "verifier" | "scout" | null;
 // so already-running/resumed Verifier, Test Runner, and Scout threads are also protected before sentinel rollout.
 const VERIFIER_FALLBACK_RE = /<specialist_role>[\s\S]{0,600}##\s+(?:Verifier|Test Runner)\b/;
 const SCOUT_FALLBACK_RE = /<specialist_role>[\s\S]{0,600}##\s+Scout\b/;
-
-// Strip JS comments and static string/template text while preserving `${...}` template expressions
-// so prose inside ws.note.create(...) / ws.agent.reportToParent(...) never triggers false positives.
-export function stripNonExecutableJs(code: string): string {
-  const out: string[] = [];
-  const templateBraceStack: number[] = [];
-  let i = 0;
-  const n = code.length;
-
-  while (i < n) {
-    const ch = code[i];
-    const next = i + 1 < n ? code[i + 1] : "";
-
-    if (ch === "/" && next === "/") {
-      i += 2;
-      while (i < n && code[i] !== "\n") i++;
-      continue;
-    }
-
-    if (ch === "/" && next === "*") {
-      i += 2;
-      while (i + 1 < n && !(code[i] === "*" && code[i + 1] === "/")) i++;
-      i += 2;
-      out.push(" ");
-      continue;
-    }
-
-    if (ch === "'" || ch === '"') {
-      const quote = ch;
-      out.push(quote, quote);
-      i++;
-      while (i < n) {
-        if (code[i] === "\\") {
-          i += 2;
-          continue;
-        }
-        if (code[i] === quote) {
-          i++;
-          break;
-        }
-        i++;
-      }
-      continue;
-    }
-
-    if (ch === "`") {
-      out.push("`");
-      i++;
-      while (i < n) {
-        if (code[i] === "\\") {
-          i += 2;
-          continue;
-        }
-        if (code[i] === "`") {
-          out.push("`");
-          i++;
-          break;
-        }
-        if (code[i] === "$" && i + 1 < n && code[i + 1] === "{") {
-          out.push("${");
-          templateBraceStack.push(0);
-          i += 2;
-          break;
-        }
-        i++;
-      }
-      continue;
-    }
-
-    if (templateBraceStack.length > 0) {
-      if (ch === "{") {
-        templateBraceStack[templateBraceStack.length - 1]++;
-        out.push(ch);
-        i++;
-        continue;
-      }
-      if (ch === "}") {
-        const depth = templateBraceStack[templateBraceStack.length - 1];
-        if (depth === 0) {
-          templateBraceStack.pop();
-          out.push("}");
-          i++;
-          while (i < n) {
-            if (code[i] === "\\") {
-              i += 2;
-              continue;
-            }
-            if (code[i] === "`") {
-              out.push("`");
-              i++;
-              break;
-            }
-            if (code[i] === "$" && i + 1 < n && code[i + 1] === "{") {
-              out.push("${");
-              templateBraceStack.push(0);
-              i += 2;
-              break;
-            }
-            i++;
-          }
-          continue;
-        }
-        templateBraceStack[templateBraceStack.length - 1] = depth - 1;
-        out.push(ch);
-        i++;
-        continue;
-      }
-    }
-
-    out.push(ch);
-    i++;
-  }
-
-  return out.join("");
-}
 
 function detectRoleInText(text: string): GuardedRole {
   if (text.includes("<!-- intent-guard:verifier-readonly -->")) return "verifier";
@@ -289,15 +175,14 @@ type ActiveRole = Exclude<GuardedRole, null>;
 const RUN_IN_BASH = "Run build/test gates via bash so headless-run wraps long suites; do not poll with sleep.";
 
 function writeViolation(role: ActiveRole, target: string, cwd: string) {
-  const path = target.trim().replace(/^(['"])(.*)\1$/, "$2")
+  const targetPath = target.trim().replace(/^(['"])(.*)\1$/, "$2")
     .replace(/^\$(?:TMPDIR|\{TMPDIR\})(?=\/)/, os.tmpdir());
-  if (path === "/dev/null") return null;
-  if (/[$\x60]/.test(path)) return "[role-guard] Use literal records/ or scratch write targets.";
-  return checkFileWriteForRole(role, "write", path, cwd);
+  if (targetPath === "/dev/null") return null;
+  if (/[$\x60]/.test(targetPath)) return "[role-guard] Use literal records/ or scratch write targets.";
+  return checkFileWriteForRole(role, "write", targetPath, cwd);
 }
 
 function shellWrites(role: ActiveRole, code: string, cwd: string) {
-  // Skip quoted search strings containing >, not quoted redirection targets.
   for (const m of code.matchAll(/"[^"]*"|'[^']*'|>>?(?![>&])\s*("[^"]*"|'[^']*'|[^\s;&|]+)/g)) {
     if (!m[1]) continue;
     const violation = writeViolation(role, m[1], cwd);
@@ -307,7 +192,7 @@ function shellWrites(role: ActiveRole, code: string, cwd: string) {
     const [, cmd, args] = m;
     const inPlace = cmd === "sed" || cmd === "perl";
     if (inPlace && !/(?:^|\s)-(?:[a-zA-Z]*i|-in-place)/.test(args)) continue;
-    const paths = (args.match(/"[^"]*"|'[^']*'|[^\s]+/g) ?? []).filter(x => !x.startsWith("-"));
+    const paths = (args.match(/"[^"]*"|'[^']*'|[^\s]+/g) ?? []).filter((x) => !x.startsWith("-"));
     for (const target of cmd === "cp" || inPlace ? paths.slice(-1) : paths) {
       const violation = writeViolation(role, target, cwd);
       if (violation) return violation;
@@ -316,8 +201,6 @@ function shellWrites(role: ActiveRole, code: string, cwd: string) {
 }
 
 function scriptWrites(role: ActiveRole, code: string, cwd: string) {
-  // Require a literal destination for recognized write calls; computed paths
-  // cannot establish that a write stays under the allowed roots.
   const writes = /\b(open(?:Sync)?|(?:writeFile|appendFile|unlink|rm|mkdir|truncate)(?:Sync)?|createWriteStream|writeTextFile|remove|rmdir|File\.write)\s*\(\s*([^,\n)]+)(?:,\s*([^,\n)]+))?/g;
   for (const [, method, arg, mode] of code.matchAll(writes)) {
     if (method.startsWith("open") && (!mode || !/['"][rwaxbt+]*[wax+][rwaxbt+]*['"]/.test(mode))) continue;
@@ -338,8 +221,6 @@ function checkContextCode(role: ActiveRole, code: string, shell: boolean, cwd: s
   if (role === "verifier" && /\b(?:sleep|setInterval|setTimeout|delay)\s*\(/.test(code)) return RUN_IN_BASH;
   const writes = scriptWrites(role, code, cwd);
   if (writes) return writes;
-  // Project common subprocess argv forms onto the same command checks as
-  // shell, including execSync("…"), run(["…", "…"]) and spawn("…", ["…"]).
   const commands = shell ? [stripHeredocBodies(code)] : [];
   for (const m of code.matchAll(/\b(?:exec(?:File)?(?:Sync)?|spawn(?:Sync)?|system|popen|Popen|run|call|check_call|check_output|Command)\s*\(\s*\[?\s*((?:"[^"\n]*"|'[^'\n]*'|\x60[^\x60\n]*\x60)(?:\s*,\s*\[?\s*(?:"[^"\n]*"|'[^'\n]*'))*)/g)) {
     commands.push(m[1].replace(/['"]\s*,\s*\[?\s*['"]/g, " ").slice(1, -1));
@@ -412,8 +293,41 @@ const QUICKJS_FORBIDDEN_PATTERNS: Array<{ re: RegExp; hint: string }> = [
 const ABSOLUTE_CWD_OPT_RE = /(?:\{|,)\s*cwd\s*:\s*(['"`])(?:\/|~|\.\.)[^'"`]*\1/;
 const WS_EXEC_CALL_RE = /\bws\s*\.\s*(?:script|host)\b/;
 
-export function checkWorkspaceApiPreflight(code: string): string | null {
-  const executable = stripNonExecutableJs(code);
+const SHARED_FORBIDDEN_WS_PATTERNS: Array<{ re: RegExp; label: string }> = [
+  {
+    re: /\bws\s*\.\s*file\s*\.\s*(?:write|edit|editLines|append|create|delete|remove|unlink|rename|move|copy|mkdir)\b/,
+    label: "mutating ws.file.*",
+  },
+  {
+    re: /\bws\s*\.\s*git\s*\.\s*(?:commit|checkout|switch|reset|restore|rebase|merge|cherryPick|push|pull|apply|revert|add|rm|mv|stash|clean)\b/,
+    label: "mutating ws.git.*",
+  },
+  { re: /\bws\s*\.\s*desktop\b/, label: "ws.desktop.*" },
+  { re: /\bws\s*\.\s*browser\b/, label: "ws.browser.*" },
+  { re: /\bws\s*\[/, label: "computed property access on ws[...]" },
+  {
+    re: /\{\s*[^}]*\b(?:file|host|desktop|browser|git|script)\b[^}]*\}\s*=\s*ws\b/,
+    label: "destructuring guarded namespaces from ws",
+  },
+  { re: /=\s*ws\b(?!\s*\.)/, label: "aliasing ws object" },
+  { re: /\b(?:eval|Function|Reflect)\b/, label: "dynamic code evaluation in workspace_api" },
+];
+
+const SCOUT_FORBIDDEN_WS_PATTERNS: Array<{ re: RegExp; label: string }> = [
+  { re: /\bws\s*\.\s*file\b/, label: "ws.file.*" },
+  { re: /\bws\s*\.\s*host\b/, label: "ws.host.*" },
+  {
+    re: /\bws\s*\.\s*script\s*\.\s*(?:create|start|run|restart|stop|delete)\b/,
+    label: "ws.script.(create|start|run|restart|stop|delete)",
+  },
+];
+
+export function checkWorkspaceApiPreflight(code: string, role?: ActiveRole): string | null {
+  const scan = scanWorkspaceCode(code);
+  if (!scan) {
+    return `[role-guard:${role ?? "quickjs"}] Malformed or unsupported JavaScript in workspace_api call; use direct ES2020 ws.* calls.`;
+  }
+  const { executable } = scan;
   for (const { re, hint } of QUICKJS_FORBIDDEN_PATTERNS) {
     if (re.test(executable)) {
       return `[role-guard:quickjs] ${hint}`;
@@ -422,22 +336,51 @@ export function checkWorkspaceApiPreflight(code: string): string | null {
   if (WS_EXEC_CALL_RE.test(executable) && ABSOLUTE_CWD_OPT_RE.test(code)) {
     return '[role-guard:quickjs] `cwd` must be workspace-relative (e.g. `cwd: "."`). For auxiliary worktrees, pass `cwd: "."` and prefix `command` with `cd /abs/worktree && ...`.';
   }
+  if (role === "scout") {
+    for (const { re, label } of SCOUT_FORBIDDEN_WS_PATTERNS) {
+      if (re.test(executable)) {
+        return `[role-guard:scout] Scout is strictly read-only and cannot invoke ${label} inside workspace_api.`;
+      }
+    }
+  }
+  if (role) {
+    for (const { re, label } of SHARED_FORBIDDEN_WS_PATTERNS) {
+      if (re.test(executable)) {
+        return `[role-guard:${role}] ${role === "scout" ? "Scout" : "Test Runner / Verifier"} cannot invoke ${label} inside workspace_api.`;
+      }
+    }
+  }
   return null;
 }
 
 export default function roleGuard(pi: ExtensionAPI) {
   let activeRole: GuardedRole = null;
+  let sessionId = "";
 
-  pi.on("session_start", (_event, ctx) => {
+  function syncSession(ctx: ExtensionContext): void {
+    const id = ctx.sessionManager?.getSessionId?.() ?? "";
+    if (id !== sessionId) {
+      sessionId = id;
+      activeRole = null;
+    }
+  }
+
+  const refreshRole = (_event: unknown, ctx: ExtensionContext) => {
+    syncSession(ctx);
     activeRole = detectGuardedRole(ctx);
-  });
+  };
+
+  pi.on("session_start", refreshRole);
+  pi.on("session_tree", refreshRole);
 
   pi.on("before_agent_start", (event, ctx) => {
+    syncSession(ctx);
     const userPrompt = event.messageType === "user" ? event.prompt : undefined;
     activeRole = activeRole ?? detectGuardedRole(ctx, event.systemPrompt, userPrompt);
   });
 
   pi.on("tool_call", (event, ctx) => {
+    syncSession(ctx);
     const role = activeRole ?? detectGuardedRole(ctx);
     if (!role) return;
     activeRole = role;
@@ -488,7 +431,7 @@ export default function roleGuard(pi: ExtensionAPI) {
 
     if (toolName === "workspace_api" || toolName.endsWith("__workspace_api")) {
       const code = typeof input.code === "string" ? input.code : "";
-      const violation = checkWorkspaceApiPreflight(code);
+      const violation = checkWorkspaceApiPreflight(code, role);
       if (violation) {
         return { block: true, reason: violation };
       }

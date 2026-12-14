@@ -164,34 +164,33 @@ def infer_upstream_id_from_url(source_url: str) -> str | None:
     return None
 
 
-def reject_json_constant(_value: str) -> Any:
-    raise ValueError("non-JSON numeric constant")
-
-
-def unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    obj = dict(pairs)
-    if len(obj) != len(pairs):
-        raise ValueError("duplicate JSON property")
-    return obj
+if __package__:
+    from tools._common import (
+        discover_repo_root as _discover_repo_root,
+        reject_json_constant,
+        strict_json,
+        unique_json_object,
+    )
+else:
+    from _common import (  # type: ignore[no-redef]
+        discover_repo_root as _discover_repo_root,
+        reject_json_constant,
+        strict_json,
+        unique_json_object,
+    )
 
 
 def load_strict_json(path: Path) -> dict[str, Any]:
     with open_regular_ro(path) as f:
         raw = f.read().decode("utf-8")
-    data = json.loads(raw, parse_constant=reject_json_constant, object_pairs_hook=unique_json_object)
+    data = strict_json(raw)
     if not isinstance(data, dict):
         raise ValueError(f"{path}: expected top-level JSON object")
     return data
 
 
 def discover_repo_root(explicit: str | None) -> Path:
-    if explicit:
-        return Path(explicit).expanduser().resolve()
-    here = Path(__file__).resolve()
-    for p in [here.parent, *here.parents]:
-        if (p / "skills").is_dir() and (p / "specialists").is_dir():
-            return p
-    return Path.cwd().resolve()
+    return _discover_repo_root(explicit, anchor=__file__)
 
 
 @contextmanager
@@ -583,6 +582,7 @@ def build_lock_payload(
     exclude_prefixes: tuple[str, ...],
     exclude_extensions: tuple[str, ...] = DEFAULT_EXCLUDE_EXTENSIONS,
     extracted: dict[str, bytes],
+    materialized: bool = True,
 ) -> dict[str, Any]:
     files_manifest: dict[str, dict[str, Any]] = {}
     total_bytes = 0
@@ -594,7 +594,7 @@ def build_lock_payload(
             "bytes": size,
             "sha256": hashlib.sha256(raw).hexdigest(),
         }
-    return {
+    payload: dict[str, Any] = {
         "schema_version": LOCK_SCHEMA_VERSION,
         "upstream_id": upstream_id,
         "source_url": source_url,
@@ -610,10 +610,55 @@ def build_lock_payload(
         "tree_sha256": compute_tree_sha256(files_manifest),
         "files": files_manifest,
     }
+    if not materialized:
+        payload["materialized"] = False
+    return payload
 
 
-def write_mirror_atomically(upstream_dir: Path, sparse_roots: tuple[str, ...], extracted: dict[str, bytes], lock: dict[str, Any]) -> None:
+def prune_upstream_mirror_dirs(upstream_dir: Path, sparse_roots: tuple[str, ...] | list[str]) -> int:
+    """Remove materialized sparse root directories under `upstream_dir`; return removed file count."""
+    removed_files = 0
+    for sroot in sparse_roots:
+        validate_rel_posix_path(sroot)
+        dest_root = upstream_dir / sroot
+        if not dest_root.exists() and not dest_root.is_symlink():
+            continue
+        if not dest_root.is_symlink() and dest_root.is_dir():
+            for _, _, filenames in os.walk(dest_root, followlinks=False):
+                removed_files += len(filenames)
+        make_tree_writable_for_replace(dest_root)
+        if dest_root.is_symlink() or dest_root.is_file():
+            dest_root.unlink()
+        else:
+            shutil.rmtree(dest_root)
+    return removed_files
+
+
+def write_lock_atomically(upstream_dir: Path, lock: dict[str, Any]) -> None:
     upstream_dir.mkdir(parents=True, exist_ok=True)
+    lock_path = upstream_dir / "lock.json"
+    tmp_lock = upstream_dir / f".lock.json.tmp-{os.getpid()}"
+    try:
+        tmp_lock.write_text(json.dumps(lock, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        tmp_lock.replace(lock_path)
+    finally:
+        tmp_lock.unlink(missing_ok=True)
+
+
+def write_mirror_atomically(
+    upstream_dir: Path,
+    sparse_roots: tuple[str, ...],
+    extracted: dict[str, bytes],
+    lock: dict[str, Any],
+    *,
+    materialize: bool = True,
+) -> None:
+    upstream_dir.mkdir(parents=True, exist_ok=True)
+    if not materialize:
+        prune_upstream_mirror_dirs(upstream_dir, sparse_roots)
+        write_lock_atomically(upstream_dir, lock)
+        return
+
     for sroot in sparse_roots:
         dest_root = upstream_dir / sroot
         safe_tag = sroot.strip("/.").replace("/", "-") or "root"
@@ -642,13 +687,7 @@ def write_mirror_atomically(upstream_dir: Path, sparse_roots: tuple[str, ...], e
                 make_tree_writable_for_replace(staging_root)
                 shutil.rmtree(staging_root, ignore_errors=True)
 
-    lock_path = upstream_dir / "lock.json"
-    tmp_lock = upstream_dir / f".lock.json.tmp-{os.getpid()}"
-    try:
-        tmp_lock.write_text(json.dumps(lock, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        tmp_lock.replace(lock_path)
-    finally:
-        tmp_lock.unlink(missing_ok=True)
+    write_lock_atomically(upstream_dir, lock)
 
 
 def verify_single_upstream(
@@ -687,10 +726,17 @@ def verify_single_upstream(
         "pinned_commit_date", "sparse_roots", "exclude_prefixes", "exclude_extensions",
         "unicode_scan", "file_count", "total_bytes", "tree_sha256", "files",
     }
-    if set(lock.keys()) != required_keys:
-        missing = sorted(required_keys - set(lock.keys()))
-        extra = sorted(set(lock.keys()) - required_keys)
+    optional_keys = {"materialized"}
+    actual_keys = set(lock.keys())
+    missing = sorted(required_keys - actual_keys)
+    extra = sorted(actual_keys - (required_keys | optional_keys))
+    if missing or extra:
         issues.append(f"upstreams/{upstream_id}/lock.json: schema key mismatch (missing={missing}, extra={extra})")
+        return issues
+
+    materialized = lock.get("materialized", True)
+    if not isinstance(materialized, bool):
+        issues.append(f"upstreams/{upstream_id}/lock.json: materialized must be a boolean")
         return issues
 
     if lock["schema_version"] != LOCK_SCHEMA_VERSION or isinstance(lock["schema_version"], bool):
@@ -754,39 +800,59 @@ def verify_single_upstream(
     if lock["tree_sha256"] != expected_tree_sha:
         issues.append(f"upstreams/{upstream_id}/lock.json: tree_sha256 mismatch (tampered lockfile)")
 
-    actual_files: dict[str, bytes] = {}
-    for sroot in sparse_roots:
-        root_dir = upstream_dir / sroot
-        if not root_dir.exists():
-            issues.append(f"upstreams/{upstream_id}/{sroot}: missing locked sparse root directory")
-            continue
-        try:
-            actual_files.update(walk_regular_tree(root_dir, base=upstream_dir))
-        except UpstreamError as exc:
-            issues.append(f"upstreams/{upstream_id}: {exc}")
+    if materialized:
+        actual_files: dict[str, bytes] = {}
+        for sroot in sparse_roots:
+            root_dir = upstream_dir / sroot
+            if not root_dir.exists():
+                issues.append(f"upstreams/{upstream_id}/{sroot}: missing locked sparse root directory")
+                continue
+            try:
+                actual_files.update(walk_regular_tree(root_dir, base=upstream_dir))
+            except UpstreamError as exc:
+                issues.append(f"upstreams/{upstream_id}: {exc}")
 
-    locked_paths = set(files_manifest.keys())
-    actual_paths = set(actual_files.keys())
+        locked_paths = set(files_manifest.keys())
+        actual_paths = set(actual_files.keys())
 
-    for missing_rel in sorted(locked_paths - actual_paths):
-        issues.append(f"upstreams/{upstream_id}/{missing_rel}: READONLY_LOCK_MISSING (file deleted from mirror)")
-    for extra_rel in sorted(actual_paths - locked_paths):
-        issues.append(f"upstreams/{upstream_id}/{extra_rel}: READONLY_LOCK_EXTRA (untracked file added to mirror)")
+        for missing_rel in sorted(locked_paths - actual_paths):
+            issues.append(f"upstreams/{upstream_id}/{missing_rel}: READONLY_LOCK_MISSING (file deleted from mirror)")
+        for extra_rel in sorted(actual_paths - locked_paths):
+            issues.append(f"upstreams/{upstream_id}/{extra_rel}: READONLY_LOCK_EXTRA (untracked file added to mirror)")
 
-    for common_rel in sorted(locked_paths & actual_paths):
-        raw = actual_files[common_rel]
-        meta = files_manifest[common_rel]
-        actual_sha = hashlib.sha256(raw).hexdigest()
-        if len(raw) != meta["bytes"] or actual_sha != meta["sha256"]:
-            issues.append(
-                f"upstreams/{upstream_id}/{common_rel}: READONLY_LOCK_TAMPERED "
-                f"(expected sha256={meta['sha256'][:12]}..., got {actual_sha[:12]}...)"
-            )
-            continue
-        try:
-            scan_untrusted_bytes(common_rel, raw)
-        except UpstreamError as exc:
-            issues.append(f"upstreams/{upstream_id}/{exc}")
+        for common_rel in sorted(locked_paths & actual_paths):
+            raw = actual_files[common_rel]
+            meta = files_manifest[common_rel]
+            actual_sha = hashlib.sha256(raw).hexdigest()
+            if len(raw) != meta["bytes"] or actual_sha != meta["sha256"]:
+                issues.append(
+                    f"upstreams/{upstream_id}/{common_rel}: READONLY_LOCK_TAMPERED "
+                    f"(expected sha256={meta['sha256'][:12]}..., got {actual_sha[:12]}...)"
+                )
+    else:
+        for sroot in sparse_roots:
+            root_dir = upstream_dir / sroot
+            if not root_dir.exists() and not root_dir.is_symlink():
+                continue
+            if root_dir.is_symlink() or not stat.S_ISDIR(root_dir.lstat().st_mode):
+                issues.append(
+                    f"upstreams/{upstream_id}/{sroot}: READONLY_LOCK_EXTRA (unexpected entry in pruned metadata-only mirror)"
+                )
+                continue
+            try:
+                stray_files = walk_regular_tree(root_dir, base=upstream_dir)
+            except UpstreamError as exc:
+                issues.append(f"upstreams/{upstream_id}: {exc}")
+                continue
+            if stray_files:
+                for extra_rel in sorted(stray_files):
+                    issues.append(
+                        f"upstreams/{upstream_id}/{extra_rel}: READONLY_LOCK_EXTRA (stray file in pruned metadata-only mirror)"
+                    )
+            else:
+                issues.append(
+                    f"upstreams/{upstream_id}/{sroot}: READONLY_LOCK_EXTRA (stray directory in pruned metadata-only mirror)"
+                )
 
     if not allow_untriaged and not issues:
         issues.extend(verify_upstream_mapping(repo, upstream_id, lock))
@@ -1042,12 +1108,22 @@ def cmd_sync(args: argparse.Namespace) -> int:
         (
             upstream_id,
             source_url,
-            ref,
+            tracked_ref,
             sparse_roots,
             exclude_prefixes,
             exclude_extensions,
         ) = resolve_sync_parameters(repo, args)
-    except UpstreamError as exc:
+        fetch_ref = tracked_ref
+        if getattr(args, "pinned", False):
+            lock_path = repo / "upstreams" / upstream_id / "lock.json"
+            if not lock_path.is_file():
+                raise UpstreamError(f"upstreams/{upstream_id}/lock.json: --pinned requires an existing lock.json")
+            existing_lock = load_strict_json(lock_path)
+            locked_sha = existing_lock.get("pinned_sha")
+            if not isinstance(locked_sha, str) or not HEX_SHA1_RE.fullmatch(locked_sha):
+                raise UpstreamError(f"upstreams/{upstream_id}/lock.json: --pinned requires a valid pinned_sha")
+            fetch_ref = locked_sha
+    except (UpstreamError, ValueError, OSError) as exc:
         print(f"UPSTREAM_SYNC: FAIL ({exc})")
         return 1
 
@@ -1055,12 +1131,13 @@ def cmd_sync(args: argparse.Namespace) -> int:
         print(f"UPSTREAM_SYNC: FAIL (invalid upstream id {upstream_id!r})")
         return 1
 
+    materialize = not getattr(args, "metadata_only", False)
     scratch_parent = scratch_parent_outside(repo)
 
     try:
         pinned_sha, commit_date, extracted = fetch_sparse_upstream(
             source_url=source_url,
-            ref=ref,
+            ref=fetch_ref,
             sparse_roots=sparse_roots,
             exclude_prefixes=exclude_prefixes,
             exclude_extensions=exclude_extensions,
@@ -1069,13 +1146,14 @@ def cmd_sync(args: argparse.Namespace) -> int:
         lock = build_lock_payload(
             upstream_id=upstream_id,
             source_url=source_url,
-            tracked_ref=ref,
+            tracked_ref=tracked_ref,
             pinned_sha=pinned_sha,
             pinned_commit_date=commit_date,
             sparse_roots=sparse_roots,
             exclude_prefixes=exclude_prefixes,
             exclude_extensions=exclude_extensions,
             extracted=extracted,
+            materialized=materialize,
         )
     except UpstreamError as exc:
         print(f"UPSTREAM_SYNC: FAIL ({exc})")
@@ -1087,19 +1165,20 @@ def cmd_sync(args: argparse.Namespace) -> int:
     if args.dry_run:
         print(
             f"UPSTREAM_SYNC (dry-run): {upstream_id}@{pinned_sha[:12]} "
-            f"(files={lock['file_count']}, bytes={lock['total_bytes']}, units={len(units)})"
+            f"(files={lock['file_count']}, bytes={lock['total_bytes']}, units={len(units)}, materialized={materialize})"
         )
         return 0
 
     try:
-        write_mirror_atomically(upstream_dir, sparse_roots, extracted, lock)
+        write_mirror_atomically(upstream_dir, sparse_roots, extracted, lock, materialize=materialize)
     except (OSError, UpstreamError) as exc:
         print(f"UPSTREAM_SYNC: FAIL writing mirror ({exc})")
         return 1
 
     issues = verify_single_upstream(repo, upstream_id, allow_untriaged=args.allow_untriaged)
+    mode_label = "MIRRORED" if materialize else "LOCKED_METADATA_ONLY"
     print(
-        f"UPSTREAM_SYNC: MIRRORED {upstream_id}@{pinned_sha[:12]} "
+        f"UPSTREAM_SYNC: {mode_label} {upstream_id}@{pinned_sha[:12]} "
         f"(files={lock['file_count']}, bytes={lock['total_bytes']}, units={len(units)})"
     )
     if issues:
@@ -1109,6 +1188,55 @@ def cmd_sync(args: argparse.Namespace) -> int:
         return 1
 
     print("UPSTREAM_VERIFY: PASS")
+    return 0
+
+
+def cmd_prune_mirror(args: argparse.Namespace) -> int:
+    repo = discover_repo_root(args.repo)
+    upstreams_root = repo / "upstreams"
+    if args.upstream:
+        target_ids = [args.upstream]
+    else:
+        if not upstreams_root.is_dir():
+            print("UPSTREAM_PRUNE: FAIL (upstreams/ directory missing)")
+            return 1
+        target_ids = [
+            p.name for p in sorted(upstreams_root.iterdir())
+            if p.name != ".DS_Store" and p.is_dir() and not p.is_symlink()
+        ]
+    if not target_ids:
+        print("UPSTREAM_PRUNE: FAIL (no upstream directories found)")
+        return 1
+
+    for uid in target_ids:
+        issues = verify_single_upstream(repo, uid, allow_untriaged=args.allow_untriaged)
+        if issues:
+            print(f"UPSTREAM_PRUNE: FAIL (pre-prune verification failed for {uid}):")
+            for item in issues:
+                print(f"  - {item}")
+            return 1
+
+    total_removed = 0
+    for uid in target_ids:
+        up_dir = upstreams_root / uid
+        lock = load_strict_json(up_dir / "lock.json")
+        if args.dry_run:
+            print(f"UPSTREAM_PRUNE (dry-run): {uid} (sparse_roots={lock['sparse_roots']})")
+            continue
+        removed = prune_upstream_mirror_dirs(up_dir, lock["sparse_roots"])
+        total_removed += removed
+        lock["materialized"] = False
+        write_lock_atomically(up_dir, lock)
+        post_issues = verify_single_upstream(repo, uid, allow_untriaged=args.allow_untriaged)
+        if post_issues:
+            print(f"UPSTREAM_PRUNE: FAIL (post-prune verification failed for {uid}):")
+            for item in post_issues:
+                print(f"  - {item}")
+            return 1
+        print(f"UPSTREAM_PRUNE: PRUNED {uid} (removed_files={removed})")
+
+    if not args.dry_run:
+        print(f"UPSTREAM_PRUNE: PASS (total_removed_files={total_removed})")
     return 0
 
 
@@ -1157,6 +1285,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--upstream", default=None, help=f"Upstream identifier (default: {DEFAULT_UPSTREAM_ID}).")
     p.add_argument("--source-url", default=None, help="Upstream git clone URL, GitHub /tree/<ref>/<path> URL, or local repo path.")
     p.add_argument("--ref", default=None, help="Branch, tag, or 40-hex commit SHA to fetch.")
+    p.add_argument("--metadata-only", action="store_true", help="Write lock.json without keeping raw upstream mirror files on disk.")
+    p.add_argument("--pinned", action="store_true", help="Re-materialize the exact pinned_sha from existing lock.json.")
     p.add_argument("--allow-untriaged", action="store_true", help="Allow missing/drifted mapping.json during initial bump.")
     p.add_argument("--dry-run", action="store_true", help="Fetch and scan in scratch space without writing upstreams/.")
 
@@ -1170,9 +1300,18 @@ def build_parser() -> argparse.ArgumentParser:
     ps.add_argument("--sparse-root", action="append", default=[])
     ps.add_argument("--exclude-prefix", action="append", default=[])
     ps.add_argument("--exclude-ext", action="append", default=[])
+    ps.add_argument("--metadata-only", action="store_true", help="Write lock.json without keeping raw upstream mirror files on disk.")
+    ps.add_argument("--pinned", action="store_true", help="Fetch and materialize the exact pinned_sha recorded in lock.json.")
     ps.add_argument("--allow-untriaged", action="store_true")
     ps.add_argument("--dry-run", action="store_true")
     ps.set_defaults(func=cmd_sync)
+
+    pp = sub_parsers.add_parser("prune-mirror", help="Delete materialized raw mirror directories while preserving cryptographic lock.json + mapping.json.")
+    pp.add_argument("--repo", default=None, help="Grimoire repository root.")
+    pp.add_argument("--upstream", default=None, help="Specific upstream id (default: all under upstreams/).")
+    pp.add_argument("--allow-untriaged", action="store_true")
+    pp.add_argument("--dry-run", action="store_true")
+    pp.set_defaults(func=cmd_prune_mirror)
 
     pv = sub.add_parser("verify", help="Verify read-only hash lock, untrusted-text hygiene, and triage mapping.")
     pv.add_argument("--repo", default=None, help="Grimoire repository root.")

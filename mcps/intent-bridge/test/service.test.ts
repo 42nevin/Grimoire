@@ -2080,3 +2080,45 @@ for (const plain of [true, false]) {
     }
   });
 }
+
+test("LeaseFile.locked retries transient lock contention before throwing LockBusy", async () => {
+  const cfg = loadConfig({});
+  const leaseA = new LeaseFile(cfg.leaseDir, "ws-active", "transient-lock-note");
+  const leaseB = new LeaseFile(cfg.leaseDir, "ws-active", "transient-lock-note");
+  const order: string[] = [];
+
+  const first = leaseA.locked(async () => {
+    order.push("A:enter");
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    order.push("A:exit");
+    return "first";
+  });
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const second = leaseB.locked(async () => {
+    order.push("B:enter");
+    return "second";
+  });
+
+  assert.deepEqual(await Promise.all([first, second]), ["first", "second"]);
+  assert.deepEqual(order, ["A:enter", "A:exit", "B:enter"]);
+});
+
+test("noteWorkspaceCache skips repeated note.list scans and evicts moved notes", async () => {
+  const f = await approvedNoteFixture();
+  assert.equal(f.calls.length, 0);
+  await f.service.readNote({ ...f.access, noteId: "spec" }, currentPolicy);
+  assert.equal(f.calls.some((c) => c.method === "note.list"), false);
+  assert.equal(f.calls.filter((c) => c.method === "workspace.list").length, 2); // 2 mock pages once, no duplicate inside lock
+
+  // Move note-open-1 to ws-plain and verify cache eviction + re-discovery
+  const wsActiveNotes = f.notesByWorkspace["ws-active"]!;
+  const idx = wsActiveNotes.findIndex((n) => n.id === "note-open-1");
+  const [moved] = wsActiveNotes.splice(idx, 1);
+  moved!.workspaceId = "ws-plain";
+  f.notesByWorkspace["ws-plain"]!.push(moved!);
+  f.calls.length = 0;
+
+  const detail = await f.service.readHandoff({ noteId: "note-open-1" });
+  assert.equal(detail.workspaceId, "ws-plain");
+  assert.ok(f.calls.some((c) => c.method === "note.list"));
+});

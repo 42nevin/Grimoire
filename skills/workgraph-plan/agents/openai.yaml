@@ -1,6 +1,0 @@
-interface:
-  display_name: "Workgraph Plan"
-  short_description: "Plan multi-segment DAGs and disjoint Intent mission leases."
-  default_prompt: "Use $workgraph-plan to decompose this milestone into model-neutral vertical slices, segment checkpoints, and disjoint Intent task leases across foundation, prototype, integration, and productization missions before binding specialists."
-policy:
-  allow_implicit_invocation: false

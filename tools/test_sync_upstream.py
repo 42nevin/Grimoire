@@ -486,6 +486,52 @@ class TestSyncUpstream(unittest.TestCase):
             self.assertIn("Upstreams lock:  PASS", ok_check.stdout)
             self.assertIn("DEPLOY_CHECK: PASS", ok_check.stdout)
 
+    def test_prune_mirror_and_on_demand_pinned_rematerialization(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            remote, sha = self._init_upstream_git_repo(root)
+            repo = self._make_grimoire_repo(root)
+
+            sync_proc = run_sync_cli("sync", "--repo", str(repo), "--source-url", str(remote), "--allow-untriaged")
+            self.assertEqual(sync_proc.returncode, 0, sync_proc.stdout + sync_proc.stderr)
+            self._write_valid_mapping(repo)
+            up_dir = repo / "upstreams/cursor-plugins"
+            self.assertTrue((up_dir / "pstack/skills/blast-radius/SKILL.md").is_file())
+
+            prune = run_sync_cli("prune-mirror", "--repo", str(repo))
+            self.assertEqual(prune.returncode, 0, prune.stdout + prune.stderr)
+            self.assertFalse((up_dir / "pstack").exists())
+            lock = su.load_strict_json(up_dir / "lock.json")
+            self.assertIs(lock["materialized"], False)
+            self.assertEqual(su.verify_repo_upstreams(repo, require_present=True), [])
+
+            # Stray directory under unmaterialized lock fails closed
+            self._write(up_dir, "pstack/rogue.md", "stray\n")
+            stray_issues = su.verify_repo_upstreams(repo, require_present=True)
+            self.assertTrue(any("READONLY_LOCK_EXTRA" in e for e in stray_issues), stray_issues)
+            shutil.rmtree(up_dir / "pstack")
+
+            # Advance remote HEAD; --pinned re-materializes the exact locked SHA, not remote HEAD
+            self._write(remote, "pstack/skills/brand-new/SKILL.md", "---\nname: brand-new\n---\n")
+            env = {
+                **os.environ,
+                "GIT_AUTHOR_NAME": "Test",
+                "GIT_AUTHOR_EMAIL": "test@example.com",
+                "GIT_COMMITTER_NAME": "Test",
+                "GIT_COMMITTER_EMAIL": "test@example.com",
+            }
+            subprocess.run(["git", "add", "."], cwd=remote, env=env, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "advance remote"], cwd=remote, env=env, check=True)
+
+            remat = run_sync_cli("sync", "--repo", str(repo), "--pinned")
+            self.assertEqual(remat.returncode, 0, remat.stdout + remat.stderr)
+            self.assertTrue((up_dir / "pstack/skills/blast-radius/SKILL.md").is_file())
+            self.assertFalse((up_dir / "pstack/skills/brand-new").exists())
+            remat_lock = su.load_strict_json(up_dir / "lock.json")
+            self.assertEqual(remat_lock["pinned_sha"], sha)
+            self.assertNotIn("materialized", remat_lock)
+            self.assertEqual(su.verify_repo_upstreams(repo, require_present=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()

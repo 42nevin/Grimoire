@@ -4,6 +4,7 @@ import {
   HANDOFF_STATUSES,
   HANDOFF_TAG,
   formatReportAppend,
+  inspectApprovedNotes,
   mergeAcceptanceCriteria,
   parseHandoffContent,
   parseApprovedNotes,
@@ -288,4 +289,16 @@ test("claimed report framing does not peel edited Markdown and does not alias in
   assert.equal(peelClaimReport(task + report.replace('Hi "there"', "Edited")), null);
   assert.throws(() => formatReportAppend("\ud800"), /valid Unicode/);
   assert.throws(() => formatReportAppend("😀".repeat(64_001)), /maximum allowed length/);
+});
+
+test("inspectApprovedNotes and parseHandoffContent surface explicit diagnostics on malformed headers", () => {
+  const badId = inspectApprovedNotes("---\napproved_read_notes: [facts]\n---");
+  assert.equal(badId.ok, false);
+  if (!badId.ok) assert.match(badId.error, /invalid note ID/);
+
+  const dup = parseHandoffContent("---\napproved_read_notes: spec, spec\n---\nBody");
+  assert.match(dup.frontmatter.approvedNotesError ?? "", /duplicate note ID 'spec'/);
+
+  const clean = parseHandoffContent("---\napproved_read_notes: spec\n---\nBody");
+  assert.equal(clean.frontmatter.approvedNotesError, undefined);
 });

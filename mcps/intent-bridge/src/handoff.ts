@@ -89,36 +89,85 @@ export function planReads(input: unknown, outputLimit: number) {
   return batches;
 }
 
-/** Read only a closed, flat, leading header; absence or malformed declarations grant nothing. */
-export function parseApprovedNotes(content: string) {
-  const lines = content.replace(/\r\n/g, "\n").split("\n");
+export interface ApprovedNotesGrants {
+  readonly read: Set<string>;
+  readonly append: Set<string>;
+}
+
+export type ApprovedNotesInspection =
+  | { readonly ok: true; readonly grants: ApprovedNotesGrants }
+  | { readonly ok: false; readonly error: string };
+
+interface ExtractedFrontmatter {
+  readonly lines: string[];
+  readonly body: string;
+}
+
+/** Extract a closed leading `---` frontmatter block before any handoff report heading. */
+function extractLeadingFrontmatter(content: string): ExtractedFrontmatter | null {
+  const normalized = content.replace(/\r\n/g, "\n");
+  const lines = normalized.split("\n");
   if (lines[0] !== "---") return null;
-  const end = lines.indexOf("---", 1);
+  let end = -1;
+  for (let i = 1; i < lines.length; i++) {
+    const line = lines[i]!;
+    if (/^\s*##\s+Gemini Handoff Report\b/i.test(line)) return null;
+    if (line === "---") {
+      end = i;
+      break;
+    }
+  }
   if (end < 0) return null;
+  const body = lines.slice(end + 1).join("\n").replace(/^\n+/, "");
+  return { lines: lines.slice(1, end), body };
+}
+
+/** Validate closed leading frontmatter note grants and return explicit diagnostics on malformed headers. */
+export function inspectApprovedNotes(content: string): ApprovedNotesInspection {
+  const extracted = extractLeadingFrontmatter(content);
+  if (!extracted) {
+    return { ok: false, error: "missing or unclosed leading YAML frontmatter block" };
+  }
   const read = new Set<string>();
   const append = new Set<string>();
   const seen = new Set<string>();
-  for (const line of lines.slice(1, end)) {
-    if (/^\s*##\s+Gemini Handoff Report\b/i.test(line)) return null;
+  for (const line of extracted.lines) {
     if (/^[ \t]*(?:#.*)?$/.test(line)) continue;
     const field = /^([A-Za-z][A-Za-z0-9_-]*)[ \t]*:[ \t]*(.*)$/.exec(line);
-    if (!field) return null;
+    if (!field) {
+      return { ok: false, error: `malformed frontmatter field line: ${line.trim()}` };
+    }
     const key = field[1]!;
     const value = field[2]!;
     const normalized = key.toLowerCase();
-    if (seen.has(normalized)) return null;
+    if (seen.has(normalized)) {
+      return { ok: false, error: `duplicate frontmatter key '${normalized}'` };
+    }
     seen.add(normalized);
     const grant = normalized === "approved_read_notes" ? read
       : normalized === "approved_append_notes" ? append : null;
     if (!grant) continue;
-    if (key !== normalized) return null;
+    if (key !== normalized) {
+      return { ok: false, error: `grant key '${key}' must be lowercase '${normalized}'` };
+    }
     if (value.trim() === "") continue;
     for (const id of value.split(",").map((part) => part.trim())) {
-      if (!NOTE_ID_RE.test(id) || grant.has(id)) return null;
+      if (!NOTE_ID_RE.test(id)) {
+        return { ok: false, error: `invalid note ID '${id}' in '${normalized}'` };
+      }
+      if (grant.has(id)) {
+        return { ok: false, error: `duplicate note ID '${id}' in '${normalized}'` };
+      }
       grant.add(id);
     }
   }
-  return { read, append };
+  return { ok: true, grants: { read, append } };
+}
+
+/** Read only a closed, flat, leading header; absence or malformed declarations grant nothing. */
+export function parseApprovedNotes(content: string): ApprovedNotesGrants | null {
+  const result = inspectApprovedNotes(content);
+  return result.ok ? result.grants : null;
 }
 
 export function isNoteAppendMarkdown(markdown: string): boolean {
@@ -131,6 +180,7 @@ export interface HandoffFrontmatter {
   readonly ownerAgentId: string | null;
   readonly workspaceFolder?: string;
   readonly status?: string;
+  readonly approvedNotesError?: string;
 }
 
 export interface ParsedHandoffContent {
@@ -244,48 +294,46 @@ function extractAcceptanceCriteria(body: string): string[] {
 /** Parse optional YAML frontmatter and Acceptance Criteria list from handoff markdown. */
 export function parseHandoffContent(content: string): ParsedHandoffContent {
   const normalized = content.replace(/\r\n/g, "\n");
+  const extracted = extractLeadingFrontmatter(normalized);
   let body = normalized;
   let ownerAgentIdRaw: string | undefined;
   let workspaceFolder: string | undefined;
   let status: string | undefined;
+  let approvedNotesError: string | undefined;
 
-  if (normalized.startsWith("---\n")) {
-    const headerRegion = normalized.split(/^## Gemini Handoff Report \(/m, 1)[0]!;
-    const closeIdx = headerRegion.indexOf("\n---", 4);
-    if (closeIdx !== -1) {
-      const afterClose = normalized.slice(closeIdx + 4);
-      if (afterClose === "" || afterClose.startsWith("\n")) {
-        const block = normalized.slice(4, closeIdx);
-        body = afterClose.replace(/^\n+/, "");
+  if (extracted) {
+    body = extracted.body;
+    const grantCheck = inspectApprovedNotes(normalized);
+    if (!grantCheck.ok) {
+      approvedNotesError = grantCheck.error;
+    }
 
-        for (const rawLine of block.split("\n")) {
-          const line = rawLine.trim();
-          if (line.length === 0 || line.startsWith("#")) {
-            continue;
-          }
-          const colonIdx = line.indexOf(":");
-          if (colonIdx <= 0) {
-            continue;
-          }
-          const key = line.slice(0, colonIdx).trim().toLowerCase();
-          const val = stripMatchingQuotes(line.slice(colonIdx + 1));
-          if (val.length === 0) {
-            continue;
-          }
+    for (const rawLine of extracted.lines) {
+      const line = rawLine.trim();
+      if (line.length === 0 || line.startsWith("#")) {
+        continue;
+      }
+      const colonIdx = line.indexOf(":");
+      if (colonIdx <= 0) {
+        continue;
+      }
+      const key = line.slice(0, colonIdx).trim().toLowerCase();
+      const val = stripMatchingQuotes(line.slice(colonIdx + 1));
+      if (val.length === 0) {
+        continue;
+      }
 
-          if (key === "owner_agent_id" || key === "owneragentid") {
-            ownerAgentIdRaw = val;
-          } else if (
-            key === "workspace_folder" ||
-            key === "workspacefolder" ||
-            key === "target_folder" ||
-            key === "targetfolder"
-          ) {
-            workspaceFolder = val;
-          } else if (key === "status") {
-            status = val;
-          }
-        }
+      if (key === "owner_agent_id" || key === "owneragentid") {
+        ownerAgentIdRaw = val;
+      } else if (
+        key === "workspace_folder" ||
+        key === "workspacefolder" ||
+        key === "target_folder" ||
+        key === "targetfolder"
+      ) {
+        workspaceFolder = val;
+      } else if (key === "status") {
+        status = val;
       }
     }
   }
@@ -296,6 +344,7 @@ export function parseHandoffContent(content: string): ParsedHandoffContent {
       ownerAgentId: validateAgentId(ownerAgentIdRaw),
       ...(workspaceFolder !== undefined ? { workspaceFolder } : {}),
       ...(status !== undefined ? { status } : {}),
+      ...(approvedNotesError !== undefined ? { approvedNotesError } : {}),
     },
     acceptanceCriteria: extractAcceptanceCriteria(body),
     body,

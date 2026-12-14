@@ -699,16 +699,32 @@ class TestSpecialistsAudit(unittest.TestCase):
                 self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
                 self.assertIn(reason, proc.stdout)
 
-    def test_released_capability_manifest_lists_exact_new_and_updated_entries(self) -> None:
+    def test_released_capability_manifest_lists_exact_deduplicated_entries_and_covers_all_disk_skills(self) -> None:
         suite = json.loads(CAPABILITY_SUITE.read_text(encoding="utf-8"))
         self.assertEqual(set(suite["skills"]), {
-            "spec-workflow", "delivery-authority", "pm-self-rotation", "outsourced-patch-gate",
-            "gui-e2e-verification", "qa-verification-protocol", "local-verification-run",
-            "static-fact-pack", "empirical-root-cause-spike", "workspace-assistance",
-            "maintenance-lanes", "change-review", "accessible-ui-verification",
-            "defensive-code-assessment", "gemini-visual-launch",
+            "delivery-authority",
+            "outsourced-patch-gate",
+            "workspace-assistance",
+            "defensive-code-assessment",
         })
-        self.assertEqual(sum(len(item["files"]) for item in suite["skills"].values()), 20)
+        self.assertEqual(sum(len(item["files"]) for item in suite["skills"].values()), 4)
+        repo = str(BENCHMARK_PY.parents[2])
+        for cmd in ("validate-suite", "audit"):
+            proc = run_cli(cmd, "--repo", repo, "--suite", str(CAPABILITY_SUITE))
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_capability_inventory_rejects_uncovered_disk_skill_and_duplicate_manifest_entry(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            suite_path = self._routing_fixture(repo)
+            self._write(repo, "skills/orphan-skill/SKILL.md", "---\nname: orphan-skill\ndescription: Orphan\n---\n")
+            suite = json.loads(suite_path.read_text(encoding="utf-8"))
+            suite["skills"]["oracle"] = {"name": "oracle", "files": ["skills/oracle/SKILL.md"]}
+            suite_path.write_text(json.dumps(suite), encoding="utf-8")
+            proc = run_cli("validate-suite", "--repo", td, "--suite", str(suite_path))
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+            self.assertIn("oracle: duplicated in capability-protocol-skills.json", proc.stdout)
+            self.assertIn("skills/orphan-skill/SKILL.md: skill on disk is not covered by any benchmark suite", proc.stdout)
 
     def test_specialist_suite_validate_and_audit(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -1602,6 +1618,94 @@ class TestPortableTransports(unittest.TestCase):
                 release.set()
             self.assertTrue(requested.is_set())
             self.assertLess(time.monotonic() - start, 3)
+
+    def test_http_request_in_process_trickle_deadline_and_wire_contracts_without_socket(self):
+        timeouts: list[float] = []
+
+        class FakeSock:
+            def settimeout(self, value: float) -> None:
+                timeouts.append(value)
+
+        class FakeResponse:
+            chunked = False
+
+            def __init__(self, status: int, chunks: list[bytes], content_length: int | None = None):
+                self.status = status
+                self._chunks = list(chunks)
+                self._content_length = content_length
+
+            def getheader(self, name: str):
+                if name == "Content-Length" and self._content_length is not None:
+                    return str(self._content_length)
+                return None
+
+            def read(self, _amt: int = 65536) -> bytes:
+                if not self._chunks:
+                    return b""
+                item = self._chunks.pop(0)
+                if isinstance(item, BaseException):
+                    raise item
+                return item
+
+        class FakeConn:
+            last_request = None
+            closed = 0
+
+            def __init__(self, host, port, timeout=None):
+                self.host = host
+                self.port = port
+                self.timeout = timeout
+                self.sock = FakeSock()
+
+            def connect(self) -> None:
+                return None
+
+            def request(self, method, path, body=None, headers=None) -> None:
+                FakeConn.last_request = (method, path, body, dict(headers or {}))
+
+            def getresponse(self):
+                return current_response
+
+            def close(self) -> None:
+                FakeConn.closed += 1
+
+        schema = workflow.object_schema(value={"type": "string"})
+        ok_bytes = json.dumps(completion('{"value":"ok"}')).encode("utf-8")
+        current_response = FakeResponse(200, [ok_bytes[:12], ok_bytes[12:]], len(ok_bytes))
+        with mock.patch.object(workflow.http.client, "HTTPConnection", FakeConn):
+            out = workflow.http_request("http://api.example.test:8080/v1/", "secret", "hello", "m1", schema, 5)
+        self.assertEqual(out, '{"value":"ok"}')
+        method, path, raw_body, headers = FakeConn.last_request
+        self.assertEqual((method, path), ("POST", "/v1/chat/completions"))
+        self.assertEqual(headers.get("Authorization"), "Bearer secret")
+        sent = json.loads(raw_body.decode("utf-8"))
+        self.assertNotIn("tools", sent)
+        self.assertEqual(sent["response_format"]["json_schema"]["strict"], True)
+        self.assertGreaterEqual(len(timeouts), 3)
+
+        # Truncated Content-Length raises repairable InvalidReply
+        current_response = FakeResponse(200, [ok_bytes[:10]], len(ok_bytes))
+        with mock.patch.object(workflow.http.client, "HTTPConnection", FakeConn):
+            with self.assertRaisesRegex(workflow.InvalidReply, "truncated"):
+                workflow.http_request("http://api.example.test/v1", None, "hello", "m1", None, 5)
+
+        # Redirects are never followed; 429/503 are Retryable; 401 is terminal RunError
+        for status, exc_cls in ((302, workflow.RunError), (401, workflow.RunError),
+                                (429, workflow.Retryable), (503, workflow.Retryable)):
+            current_response = FakeResponse(status, [b"{}"])
+            with mock.patch.object(workflow.http.client, "HTTPConnection", FakeConn):
+                with self.assertRaisesRegex(exc_cls, f"HTTP {status}"):
+                    workflow.http_request("http://api.example.test/v1", None, "hello", "m1", None, 5)
+                if exc_cls is workflow.RunError:
+                    self.assertNotIsInstance(exc_cls(f"HTTP {status}"), workflow.InvalidReply)
+
+        # Trickling body exceeding total wall budget raises DeadlineExceeded
+        clock = mock.Mock(side_effect=[10.0, 10.0, 10.1, 10.2, 10.4, 11.2])
+        current_response = FakeResponse(200, [b'{"choices":', b"never-reached"])
+        with (mock.patch.object(workflow.http.client, "HTTPConnection", FakeConn),
+              mock.patch.object(workflow.time, "monotonic", clock)):
+            with self.assertRaisesRegex(workflow.DeadlineExceeded, "deadline exceeded"):
+                workflow.http_request("http://api.example.test/v1", None, "hello", "m1", None, 1.0)
 
 
     @unittest.skipUnless(os.name == "posix", "Pi process groups require POSIX")

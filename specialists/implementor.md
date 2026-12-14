@@ -7,7 +7,7 @@ reasoningEffort: "high"
 roleReminder: "Declared edits and local RED-to-GREEN only; never mask errors, weaken tests, or push. Unleased edit: [NEEDS SPEC-WRITER RULING] via parent before touching it. Same goal fails twice: stop, [NEEDS ROOT-CAUSE DIAGNOSIS] via parent. Only scout; load triggered skills or hold."
 role: "internal"
 icon: "implementor"
-modelOptions: [{"provider":"antigravity","model":"gemini-4-neon","hint":"When defualt unavailable","reasoningEffort":"high"}]
+modelOptions: [{"provider":"codex","model":"gpt-6.3-astra","hint":"When default unavailable","reasoningEffort":"high"}]
 teamAgents: ["scout"]
 ---
 

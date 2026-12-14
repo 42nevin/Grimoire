@@ -24,6 +24,12 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
+_TOOLS_DIR = Path(__file__).resolve().parents[1]
+if str(_TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(_TOOLS_DIR))
+
+from _common import discover_repo_root as _discover_repo_root, load_strict_json  # noqa: E402
+
 SCHEMA_VERSION = 1
 DEFAULT_PORTABILITY_PATTERNS = [
     (r"/Users/[A-Za-z0-9._-]+/", "hardcoded macOS user home path"),
@@ -332,21 +338,14 @@ def git_read(repo: Path, ref: str, rel_path: str) -> str | None:
 
 
 def load_suite(path: Path) -> dict[str, Any]:
-    with path.open("r", encoding="utf-8") as f:
-        data = json.load(f)
+    data = load_strict_json(path)
     if not isinstance(data, dict) or "skills" not in data:
         raise ValueError(f"Invalid suite file (missing 'skills'): {path}")
     return data
 
 
 def discover_repo_root(explicit: str | None) -> Path:
-    if explicit:
-        return Path(explicit).resolve()
-    here = Path(__file__).resolve()
-    for p in [here.parent, *here.parents]:
-        if (p / ".git").exists():
-            return p
-    return Path.cwd().resolve()
+    return _discover_repo_root(explicit, anchor=Path(__file__))
 
 
 @dataclass
@@ -422,7 +421,7 @@ def activated_skill_errors(repo: Path, paths: object, label: str) -> list[str]:
 def capability_inventory_errors(repo: Path, suite: dict[str, Any]) -> list[str]:
     """Check the routing manifest against role declarations and the actual skill tree."""
     errors: list[str] = []
-    inventory = set()
+    manifest_skills: set[str] = set()
     for key, cfg in suite["skills"].items():
         files = cfg.get("files", [])
         entry = f"skills/{key}/SKILL.md"
@@ -443,9 +442,10 @@ def capability_inventory_errors(repo: Path, suite: dict[str, Any]) -> list[str]:
                 target = path.parent / ref
                 if target.relative_to(repo).as_posix() not in files:
                     errors.append(f"{rel}: missing inventory reference {ref}")
-        inventory.add(key)
+        manifest_skills.add(key)
 
-    # Include skills covered by sibling skill benchmark suites alongside the capability manifest.
+    # Verify every skill on disk is covered by a benchmark suite without duplicate manifest entries.
+    sibling_owners: dict[str, str] = {}
     suites_dir = (repo / CAPABILITY_SUITE).parent
     for sibling in sorted(suites_dir.glob("*.json")) if suites_dir.is_dir() else ():
         if sibling.name == CAPABILITY_SUITE.name:
@@ -453,11 +453,19 @@ def capability_inventory_errors(repo: Path, suite: dict[str, Any]) -> list[str]:
         other = load_suite(sibling)
         if other.get("target_kind", "skill") != "skill":
             continue
-        inventory.update(
-            cfg["name"]
-            for cfg in other["skills"].values()
-            if isinstance(cfg, dict) and "name" in cfg and cfg.get("files", [None])[0] == f"skills/{cfg['name']}/SKILL.md"
-        )
+        for cfg in other["skills"].values():
+            if isinstance(cfg, dict) and "name" in cfg and cfg.get("files", [None])[0] == f"skills/{cfg['name']}/SKILL.md":
+                sibling_owners.setdefault(cfg["name"], sibling.name)
+
+    for dup in sorted(manifest_skills & sibling_owners.keys()):
+        errors.append(f"{dup}: duplicated in {CAPABILITY_SUITE.name} (already covered by {sibling_owners[dup]})")
+
+    covered_skills = manifest_skills | sibling_owners.keys()
+    skills_dir = repo / "skills"
+    if skills_dir.is_dir():
+        disk_skills = {entry.parent.name for entry in skills_dir.glob("*/SKILL.md")}
+        for uncovered in sorted(disk_skills - covered_skills):
+            errors.append(f"skills/{uncovered}/SKILL.md: skill on disk is not covered by any benchmark suite")
 
     profiles = {path.stem: path for path in (repo / "specialists").glob("*.md")}
     for missing in sorted(CORE_SPECIALIST_IDS - profiles.keys()):

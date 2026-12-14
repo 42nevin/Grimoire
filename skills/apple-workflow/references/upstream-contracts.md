@@ -57,15 +57,7 @@ Excludes SwiftUI-only upstream skills; does not vendor upstream tutorials or too
 ## Audit triggers & procedure
 
 Audit on upstream plugin updates, major Xcode/Swift/OS SDK releases, or routing/safeguard gaps:
-1. Run `scripts/audit_upstream.py` against upstream `HEAD` and local plugin directories.
-2. Classify `[NEW UPSTREAM]` skills into Routed, Ignored, or Dynamic discovery.
+1. Check remote upstream commits (`git ls-remote <repo> HEAD`) or mirror tracked subtrees via `python3 tools/sync_upstream.py` in a scratch/upstream lock directory, comparing upstream skill directories against the depended-on surface above.
+2. Classify newly added upstream skills into Routed, Ignored (SwiftUI-only), or Dynamic discovery.
 3. Prune safeguards fixed upstream; harden where upstream defaults conflict with local scope/deployment rules.
-4. Smoke-check representative prompts (AppKit, signing, iOS simulator, memgraph/ETTrace, App Intents, `xctrace`, build-time opt, missing plugin).
-
-```sh
-python3 skills/apple-workflow/scripts/audit_upstream.py --check-remote
-python3 skills/apple-workflow/scripts/audit_upstream.py \
-  --build-macos-apps-dir "/path/to/build-macos-apps" \
-  --build-ios-apps-dir "/path/to/build-ios-apps" \
-  --xcode-build-opt-dir "/path/to/Xcode-Build-Optimization-Agent-Skill"
-```
+4. Smoke-check representative prompts via `python3 tools/skill-benchmark/benchmark.py audit --suite tools/skill-benchmark/suites/platform-domain-skills.json` (AppKit, signing, iOS simulator, memgraph/ETTrace, App Intents, `xctrace`, build-time opt, missing plugin).

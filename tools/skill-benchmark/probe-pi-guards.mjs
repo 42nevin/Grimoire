@@ -706,11 +706,6 @@ async function probeGates(install) {
   await red.start(snapshot({ activeSubAgents: 2 }));
   await red.begin(create); // Red can stage behind the barrier while children execute.
 
-  const inter = await rotation(install, PM_MARKER, { model: { api: "google-interactions" } });
-  assert.match((await inter.call("compress", {})).reason, /follow the PM rotation cue/);
-  await inter.emit("model_select", { model: { api: "openai-responses" } });
-  inter.fixture.model = { api: "openai-responses" };
-  assert.equal(await inter.call("compress", {}), undefined);
   const fallback = await rotation(install, "<specialist_role>\n## Product Manager\n</specialist_role>",
     { usage: { tokens: 900, contextWindow: 1000 } });
   await fallback.begin(delegate, true);
@@ -1026,7 +1021,8 @@ async function probePmContext(install) {
 }
 
 async function probeRoleContext(install) {
-  const scout = await mockPiSession(install, "<!-- intent-guard:scout-readonly -->");
+  const scoutFixture = { sessionId: "s-scout", branch: [] };
+  const scout = await mockPiSession(install, "<!-- intent-guard:scout-readonly -->", scoutFixture);
   const runner = await mockPiSession(install, "<!-- intent-guard:test-runner-readonly -->");
   const legacy = await mockPiSession(install, "<!-- intent-guard:verifier-readonly -->");
   const exec = (p, language, code) => p.call("ctx_execute", { language, code });
@@ -1048,6 +1044,24 @@ async function probeRoleContext(install) {
   for (const [p, command] of [[scout, "npm run build"], [runner, "sleep 60"], [legacy, "rm src/a"]]) {
     assert.ok((await p.call("ctx_batch", { commands: ["git status", command] }))?.block, command);
   }
+  // Scout & Verifier workspace_api enforcement + regex literal immunity
+  for (const code of [
+    'ws.file.read("src/x")',
+    'ws.file.write("src/x", "bad")',
+    'ws.host.exec({command:"cargo test"})',
+    'ws.desktop.clients()',
+    'ws.browser.listTabs()',
+    'ws.script.create("run", "cargo test", "command", {cwd:"."})',
+    'ws.git.commit("msg")',
+    'const h = ws; h.host.exec({command:"ls"})',
+  ]) assert.ok((await scout.call("workspace_api", { code }))?.block, `scout workspace_api: ${code}`);
+  assert.equal(await scout.call("workspace_api", {
+    code: String.raw`const note = await ws.note.read("spec"); return /"\/;\s*Buffer|process\.env/.test(note.content);`,
+  }), undefined, "regex literal mentioning Buffer/process must not false-positive");
+  assert.ok((await runner.call("workspace_api", { code: 'ws.file.write("src/x", "bad")' }))?.block);
+  assert.equal(await runner.call("workspace_api", {
+    code: 'return await ws.script.create("gate", "cargo test", "command", {cwd:".", purpose:"oneOff"});',
+  }), undefined);
   assert.match((await exec(runner, "shell", "cargo test"))?.reason ?? "", /bash.*headless-run/);
   assert.equal(await runner.call("bash", { command: "cargo test" }), undefined);
   assert.equal(await scout.call("ctx_batch", { commands: ["git status", "cat src/x"] }), undefined);
@@ -1058,6 +1072,13 @@ async function probeRoleContext(install) {
   assert.equal(await exec(scout, "shell", 'rg "=>|>" src'), undefined);
   assert.equal(await exec(scout, "python", 'subprocess.run(["git", "status"])'), undefined);
   assert.equal(await exec(scout, "javascript", 'fs.writeFileSync("records/out.txt", text)'), undefined);
+
+  // Switching sessionId resets sticky activeRole so an unmarked session can edit
+  assert.ok((await scout.call("edit", { path: "src/x.ts" }))?.block);
+  scoutFixture.sessionId = "s-implementor";
+  scoutFixture.branch = [];
+  await scout.emit("session_tree", {});
+  assert.equal(await scout.call("edit", { path: "src/x.ts" }), undefined, "session switch clears sticky scout role");
 }
 
 // Mirror Pi's ordered tool_result pipeline: later handlers see earlier patches.

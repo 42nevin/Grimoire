@@ -8,9 +8,37 @@ import type {
 } from "@earendil-works/pi-coding-agent"
 
 const REWRITE_TIMEOUT_MS = 2_000
+const OPT_OUT_RE = /^(?:1|true|yes)$/i
+const ALREADY_WRAPPED_RE = /^\s*(?:headless-run|headless-exec|headless_exec\.py|nohup|script)\b/
+const QUOTED_OR_ESCAPED_RE = /['"\\]/
+const UNQUOTED_COMPOUND_OR_REDIRECT_RE = /[;|<>`()]|\$\(|[\r\n]/
+const BATCH_CANDIDATE_TOKEN_RE =
+  /\b(?:rtk|cargo|pytest|py\.test|ctest|mvn|gradlew?|python3?(?:\.\d+)?|python|uv|swift|xcodebuild|npm|pnpm|yarn|bun|go|cmake|bazel)\b/
 
-function isBashToolCallEvent(event: ToolCallEvent): event is BashToolCallEvent {
+function isBashToolCallEvent(event: ToolCallEvent): boolean {
   return event.toolName === "bash"
+}
+
+/**
+ * Fast conservative pre-filter that skips spawning `headless-hook` for obvious
+ * non-batch commands (read-only shell utilities, pipelines, redirections, and
+ * already-wrapped invocations) while delegating every possible batch candidate
+ * or quoted command to `headless_hook.py` as the single source of truth.
+ */
+export function mayNeedHeadlessRewrite(
+  cmd: string,
+  env: NodeJS.ProcessEnv = process.env
+): boolean {
+  const trimmed = cmd.trim()
+  if (!trimmed) return false
+  if (OPT_OUT_RE.test(env.HEADLESS_DISABLED ?? "")) return false
+  if (ALREADY_WRAPPED_RE.test(trimmed)) return false
+
+  if (!QUOTED_OR_ESCAPED_RE.test(trimmed)) {
+    if (UNQUOTED_COMPOUND_OR_REDIRECT_RE.test(trimmed)) return false
+    if (!BATCH_CANDIDATE_TOKEN_RE.test(trimmed)) return false
+  }
+  return true
 }
 
 async function rewriteHeadlessCommand(
@@ -37,13 +65,13 @@ export default async function (pi: ExtensionAPI) {
     try {
       if (!isBashToolCallEvent(event)) return
 
-      const cmd = event.input.command
-      if (typeof cmd !== "string" || cmd.trim() === "") return
-      if (process.env.HEADLESS_DISABLED === "1") return
+      const bashEvent = event as BashToolCallEvent
+      const cmd = bashEvent.input.command
+      if (typeof cmd !== "string" || !mayNeedHeadlessRewrite(cmd)) return
 
       const rewritten = await rewriteHeadlessCommand(pi, cmd, ctx.signal)
       if (rewritten && rewritten !== cmd) {
-        event.input.command = rewritten
+        bashEvent.input.command = rewritten
       }
     } catch (err) {
       // Fail open: never block execution on an unexpected error.

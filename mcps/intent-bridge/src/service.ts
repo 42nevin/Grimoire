@@ -303,10 +303,38 @@ function matchesFolder(parent: string | undefined, folder: string | null) {
   const rel = relative(parent, folder);
   return rel !== ".." && !rel.startsWith("../") && !isAbsolute(rel);
 }
+async function mapConcurrent<T, R>(
+  items: readonly T[],
+  concurrency: number,
+  worker: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+  const runners = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (cursor < items.length) {
+      const index = cursor++;
+      results[index] = await worker(items[index]!);
+    }
+  });
+  await Promise.all(runners);
+  return results;
+}
+
+function jsonEscapeWidths(point: string): { encoded: number; wrapped: number } {
+  const cp = point.codePointAt(0)!;
+  if (cp === 0x22 || cp === 0x5c) return { encoded: 2, wrapped: 4 };
+  if (cp === 0x08 || cp === 0x09 || cp === 0x0a || cp === 0x0c || cp === 0x0d) {
+    return { encoded: 2, wrapped: 3 };
+  }
+  if (cp < 0x20 || (cp >= 0xd800 && cp <= 0xdfff)) return { encoded: 6, wrapped: 7 };
+  return { encoded: point.length, wrapped: point.length };
+}
+
 export class HandoffBridgeService {
   readonly config: BridgeConfig;
   private readonly client: IntentdClient;
   private readonly nowFn: () => Date;
+  private readonly noteWorkspaceCache = new Map<string, string>();
 
   constructor(
     client: IntentdClient,
@@ -422,13 +450,23 @@ export class HandoffBridgeService {
     const note = await this.getApprovedTarget(workspaceId, row.noteId, MAX_READ_FETCH_BYTES);
     if (typeof note.content !== "string") throw new ScopedNoteError("RPC_ERROR");
     const content = redactClaimMarkers(note.content);
+    const innerEscaped = JSON.stringify(content).slice(1, -1);
+    const fullSerialized = innerEscaped.length;
+    const fullWrapped = escapedUnits(innerEscaped);
+    if (content.length <= budget.raw && fullSerialized <= budget.serialized && fullWrapped <= budget.wrapped) {
+      budget.raw -= content.length;
+      budget.serialized -= fullSerialized;
+      budget.wrapped -= fullWrapped;
+      row.content = content;
+      row.truncated = note.contentTruncated === true;
+      return;
+    }
     let chars = 0;
     for (const point of content) {
-      const encoded = JSON.stringify(point).slice(1, -1);
-      const wrapped = escapedUnits(encoded);
-      if (point.length > budget.raw || encoded.length > budget.serialized || wrapped > budget.wrapped) break;
+      const { encoded, wrapped } = jsonEscapeWidths(point);
+      if (point.length > budget.raw || encoded > budget.serialized || wrapped > budget.wrapped) break;
       budget.raw -= point.length;
-      budget.serialized -= encoded.length;
+      budget.serialized -= encoded;
       budget.wrapped -= wrapped;
       chars += point.length;
     }
@@ -462,6 +500,10 @@ export class HandoffBridgeService {
     workspace: WorkspaceRecord, lease: Lease | null, input: NoteBatchInput,
     assertPolicyCurrent: () => void, maxOutputChars: number,
   ): Promise<{ notes: NoteBatchRow[] }> {
+    if (workspace.status !== "Active" || !isWorkspaceActive(workspace) ||
+        (this.config.workspaceAllowlist && !this.config.workspaceAllowlist.has(workspace.id))) {
+      throw new ScopedNoteError("DENIED");
+    }
     const assertLease = () => {
       checkScopedPolicy(assertPolicyCurrent);
       if (lease?.phase !== "active" || lease.claimToken !== input.claimToken ||
@@ -470,8 +512,6 @@ export class HandoffBridgeService {
     };
     const liveGrants = async () => {
       assertLease();
-      const active = await this.listAllowedWorkspaces(workspace.id);
-      if (active.length !== 1 || active[0]?.status !== "Active") throw new ScopedNoteError("DENIED");
       const live = await this.tryGetActiveHandoffNote(workspace, input.handoffId);
       assertLease();
       if (!live || live.note.workspaceId !== workspace.id || live.note.isArchived !== false ||
@@ -546,8 +586,9 @@ export class HandoffBridgeService {
       const file = new LeaseFile(this.config.leaseDir, workspace.id, input.handoffId);
       return await file.locked(async () => {
         checkScopedPolicy(assertPolicyCurrent);
-        const active = await this.listAllowedWorkspaces(workspace.id);
-        if (active.length !== 1 || active[0]?.status !== "Active") throw new ScopedNoteError("DENIED");
+        if (workspace.status !== "Active" || !isWorkspaceActive(workspace)) {
+          throw new ScopedNoteError("DENIED");
+        }
         const lease = await file.read();
         const recheck = () => {
           checkScopedPolicy(assertPolicyCurrent);
@@ -1429,21 +1470,29 @@ export class HandoffBridgeService {
   }
 
   private async resolveWorkspaceForNote(noteId: string): Promise<WorkspaceRecord> {
-    const workspaces = await this.listAllowedWorkspaces();
-
-    const matches: WorkspaceRecord[] = [];
-    for (const ws of workspaces) {
-      const notes = await this.listWorkspaceNotesSlim(ws.id);
-      for (const note of notes) {
-        if (
-          note.id === noteId &&
-          note.isArchived !== true &&
-          hasHandoffTag(note.tags)
-        ) {
-          matches.push(ws);
+    const cachedId = this.noteWorkspaceCache.get(noteId);
+    if (cachedId !== undefined) {
+      if (!this.config.workspaceAllowlist || this.config.workspaceAllowlist.has(cachedId)) {
+        const active = await this.listAllowedWorkspaces(cachedId);
+        if (active.length === 1) {
+          const live = await this.tryGetActiveHandoffNote(active[0]!, noteId);
+          if (live) {
+            return active[0]!;
+          }
         }
       }
+      this.noteWorkspaceCache.delete(noteId);
     }
+
+    const workspaces = await this.listAllowedWorkspaces();
+    const scanned = await mapConcurrent(workspaces, 8, async (ws) => {
+      const notes = await this.listWorkspaceNotesSlim(ws.id);
+      const matched = notes.some(
+        (note) => note.id === noteId && note.isArchived !== true && hasHandoffTag(note.tags),
+      );
+      return matched ? ws : null;
+    });
+    const matches = scanned.filter((ws): ws is WorkspaceRecord => ws !== null);
 
     if (matches.length === 0) {
       throw new HandoffLookupError(
@@ -1456,6 +1505,7 @@ export class HandoffBridgeService {
       );
     }
 
+    this.noteWorkspaceCache.set(noteId, matches[0]!.id);
     return matches[0]!;
   }
 

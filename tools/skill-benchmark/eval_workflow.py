@@ -13,16 +13,23 @@ import subprocess
 import sys
 import tempfile
 import threading
+import http.client
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from http.client import IncompleteRead
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path, PurePosixPath, PureWindowsPath
+
+_BENCHMARK_DIR = Path(__file__).resolve().parent
+_TOOLS_DIR = _BENCHMARK_DIR.parent
+for _path in (str(_BENCHMARK_DIR), str(_TOOLS_DIR)):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
+
+from _common import strict_json  # noqa: E402
 
 SCHEMA_VERSION = 1
 REQUIRED = ("repo", "suite", "output", "grader_model")
@@ -57,20 +64,6 @@ class InvalidReply(RunError):
 class DeadlineExceeded(RunError):
     """A single invocation used up its wall-clock budget."""
 
-
-def strict_json(text):
-    def pairs(items):
-        result = {}
-        for key, value in items:
-            if key in result:
-                raise ValueError(f"duplicate JSON key {key!r}")
-            result[key] = value
-        return result
-
-    def constant(value):
-        raise ValueError(f"invalid JSON constant {value}")
-
-    return json.loads(text, object_pairs_hook=pairs, parse_constant=constant)
 
 
 def require_exact_coverage(actual, expected, label):
@@ -509,12 +502,39 @@ def process(command, *, cwd, timeout_s, stdin=None, env=None):
         return child.returncode, stdout, stderr
 
 
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
+def _read_http_body_bounded(conn, response, deadline: float) -> bytes:
+    chunks = []
+    expected_raw = response.getheader("Content-Length")
+    expected_len = None
+    if expected_raw is not None and not getattr(response, "chunked", False):
+        try:
+            expected_len = int(expected_raw)
+        except ValueError as exc:
+            raise InvalidReply("invalid HTTP Content-Length") from exc
+    total = 0
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise DeadlineExceeded("model call deadline exceeded")
+        if conn.sock is not None:
+            conn.sock.settimeout(remaining)
+        try:
+            chunk = response.read(65536)
+        except IncompleteRead as exc:
+            raise InvalidReply("HTTP response body was truncated") from exc
+        if not chunk:
+            break
+        chunks.append(chunk)
+        total += len(chunk)
+    if expected_len is not None and total < expected_len:
+        raise InvalidReply("HTTP response body was truncated")
+    return b"".join(chunks)
 
 
 def http_request(base_url, api_key, prompt, model, schema, timeout_s):
+    if timeout_s <= 0:
+        raise DeadlineExceeded("model call deadline exceeded")
+    deadline = time.monotonic() + timeout_s
     payload = {"model": model, "messages": [{"role": "system", "content": SYSTEM},
                                            {"role": "user", "content": prompt}]}
     if schema is not None:
@@ -522,34 +542,46 @@ def http_request(base_url, api_key, prompt, model, schema, timeout_s):
             "type": "json_schema",
             "json_schema": {"name": "evaluation", "strict": True, "schema": schema},
         }
-    headers = {"Content-Type": "application/json", "Accept": "application/json"}
+    headers = {"Content-Type": "application/json", "Accept": "application/json", "Connection": "close"}
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
-    request = urllib.request.Request(base_url.rstrip("/") + "/chat/completions",
-                                     data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
-    # No ambient proxy or redirects may receive the benchmark prompt or credentials.
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+
+    parsed = urllib.parse.urlsplit(base_url.rstrip("/") + "/chat/completions")
+    conn_cls = http.client.HTTPSConnection if parsed.scheme == "https" else http.client.HTTPConnection
+    # Direct http.client connection never consults ambient proxy env vars or follows redirects.
+    conn = conn_cls(parsed.hostname, parsed.port, timeout=max(0.001, deadline - time.monotonic()))
     try:
-        with opener.open(request, timeout=timeout_s) as response:
-            try:
-                body = response.read()
-            except IncompleteRead as exc:
-                raise InvalidReply("HTTP response body was truncated") from exc
-            try:
-                data = strict_json(body.decode("utf-8"))
-            except (ValueError, RecursionError) as exc:
-                raise InvalidReply("invalid HTTP response JSON") from exc
-    except urllib.error.HTTPError as exc:
-        with exc:
-            if exc.code == 429 or 500 <= exc.code <= 599:
-                raise Retryable(f"HTTP {exc.code}") from exc
-            raise RunError(f"HTTP {exc.code}") from exc
+        conn.connect()
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise DeadlineExceeded("model call deadline exceeded")
+        if conn.sock is not None:
+            conn.sock.settimeout(remaining)
+        conn.request("POST", parsed.path or "/", body=json.dumps(payload).encode("utf-8"), headers=headers)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise DeadlineExceeded("model call deadline exceeded")
+        if conn.sock is not None:
+            conn.sock.settimeout(remaining)
+        response = conn.getresponse()
+        if response.status == 429 or 500 <= response.status <= 599:
+            raise Retryable(f"HTTP {response.status}")
+        if response.status != 200:
+            raise RunError(f"HTTP {response.status}")
+        body = _read_http_body_bounded(conn, response, deadline)
+        try:
+            data = strict_json(body.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError, RecursionError) as exc:
+            raise InvalidReply("invalid HTTP response JSON") from exc
+    except (Retryable, InvalidReply, DeadlineExceeded, RunError):
+        raise
     except TimeoutError as exc:
         raise DeadlineExceeded("model call deadline exceeded") from exc
-    except urllib.error.URLError as exc:
-        if isinstance(exc.reason, TimeoutError):
-            raise DeadlineExceeded("model call deadline exceeded") from exc
-        raise
+    except (OSError, http.client.HTTPException) as exc:
+        raise RunError("invalid HTTP payload or transport failure") from exc
+    finally:
+        conn.close()
+
     if isinstance(data, dict) and data.get("error") is not None:
         raise RunError("HTTP returned a provider error envelope")
     choices = data.get("choices") if isinstance(data, dict) else None
@@ -572,45 +604,13 @@ def http_request(base_url, api_key, prompt, model, schema, timeout_s):
     return message["content"]
 
 
-def http_worker():
-    # Run blocking urllib in a process so a trickling body cannot renew the wall deadline.
-    try:
-        result = {"text": http_request(**strict_json(sys.stdin.buffer.read().decode("utf-8")))}
-    except Retryable as exc:
-        result = {"retry": str(exc)}
-    except InvalidReply as exc:
-        result = {"invalid_reply": str(exc)}
-    except DeadlineExceeded as exc:
-        result = {"deadline": str(exc)}
-    except RunError as exc:
-        result = {"error": str(exc)}
-    except (OSError, ValueError):
-        result = {"error": "invalid HTTP payload or transport failure"}
-    print(json.dumps(result))
-
-
 class OpenAIHTTP:
     def __init__(self, base_url):
         self.base_url = base_url
         self.key = os.environ.get("OPENAI_API_KEY")
 
     def complete(self, prompt, *, model, schema, role, timeout_s, cwd):
-        stdin = json.dumps({"base_url": self.base_url, "api_key": self.key, "prompt": prompt,
-                            "model": model, "schema": schema, "timeout_s": timeout_s})
-        command = [sys.executable, "-I", str(Path(__file__).resolve()), "--_http-worker"]
-        code, out, _ = process(command, cwd=cwd, timeout_s=timeout_s, stdin=stdin)
-        if code != 0:
-            raise RunError("HTTP worker exited unsuccessfully")
-        result = strict_json(out)
-        if "retry" in result:
-            raise Retryable(result["retry"])
-        if "invalid_reply" in result:
-            raise InvalidReply(result["invalid_reply"])
-        if "deadline" in result:
-            raise DeadlineExceeded(result["deadline"])
-        if "error" in result:
-            raise RunError(result["error"])
-        return result["text"]
+        return http_request(self.base_url, self.key, prompt, model, schema, timeout_s)
 
 
 PI_FLAGS = ("--no-tools", "--no-context-files", "--no-skills", "--no-extensions", "--no-mcp",
@@ -1072,7 +1072,4 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--_http-worker"]:
-        http_worker()
-    else:
-        sys.exit(main())
+    sys.exit(main())

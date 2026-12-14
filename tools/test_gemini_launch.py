@@ -39,7 +39,7 @@ def sample():
                 mode="verified", line=(
                     "On magpie use named MCP tools: read_handoff, claim_handoff, read_notes, settle_handoff. "
                     "Read, verify owner and folder, claim once and follow handoff sample in /work/jobs/demo. "
-                    "Read planned noteIds batches sequentially on that claim; block on truncation. "
+                    "Read planned noteIds batches sequentially on that claim; block on missing IDs, truncation or client omissions. "
                     "Stop on missing tools, denial or failed claim. No run_code, CLI, shell or repo writes."),
                 eligible=True, briefApproved=True, ownerActive=True, serverPassed=True,
                 grant=dict(issuer="principal", hostPolicy="bounded-lcu", app="Gemini.app",

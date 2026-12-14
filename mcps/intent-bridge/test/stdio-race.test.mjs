@@ -23,9 +23,10 @@ test("plan-reads consumes a large pipe through EOF without policy, lease or body
     input: JSON.stringify({ notes }), encoding: "utf8", env: { HOME: "/nonexistent" },
   });
   assert.equal(result.status, 0, result.stderr);
+  const text = JSON.stringify({ notes: notes.map(n => ({ ...n, truncated: false })) });
   assert.deepEqual(JSON.parse(result.stdout), { batches: [{
     noteIds: notes.map(n => n.noteId), rawChars: 96000,
-    outputChars: JSON.stringify({ notes: notes.map(n => ({ ...n, truncated: false })) }).length,
+    outputChars: text.length, resultChars: JSON.stringify({ content: [{ type: "text", text }] }).length,
   }] });
 });
 

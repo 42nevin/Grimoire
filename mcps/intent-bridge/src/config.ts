@@ -9,8 +9,8 @@ export const DEFAULT_TIMEOUT_MS = 15_000;
 export const MIN_TIMEOUT_MS = 1_000;
 export const DEFAULT_MAX_NOTE_BYTES = 128 * 1024;
 export const DEFAULT_MAX_OUTPUT_CHARS = 48_000;
-// Compact JSON for standalone approved reads, including metadata and escapes.
-export const DEFAULT_MAX_BATCH_OUTPUT_CHARS = 480_000;
+// Leave headroom below the observed 256k client cut, including the MCP text wrapper.
+export const MAX_MCP_RESULT_CHARS = 240_000;
 export const DEFAULT_MAX_REPORT_CHARS = 128_000;
 export const DEFAULT_MAX_MESSAGE_CHARS = 8_000;
 export const DEFAULT_MAX_LIST_PAGES = 20;
@@ -54,7 +54,7 @@ function boundedInt(raw: string | undefined, min: number, max: number): number {
 }
 
 export function batchOutputLimit(env: NodeJS.ProcessEnv): number {
-  return boundedInt(env.INTENT_BRIDGE_MAX_OUTPUT_CHARS, 1_000, DEFAULT_MAX_BATCH_OUTPUT_CHARS);
+  return boundedInt(env.INTENT_BRIDGE_MAX_OUTPUT_CHARS, 1_000, MAX_MCP_RESULT_CHARS);
 }
 
 function readPolicy(path: string) {

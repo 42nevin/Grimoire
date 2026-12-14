@@ -1,4 +1,4 @@
-import type { BridgeConfig } from "./config.js";
+import { MAX_MCP_RESULT_CHARS, type BridgeConfig } from "./config.js";
 import { randomUUID } from "node:crypto";
 import { isAbsolute, relative } from "node:path";
 import { LeaseFile, LockBusy, unresolved, unresolvedMutation, type ActiveLease, type ConfirmedLease, type FinishWarning, type Lease } from "./leases.js";
@@ -17,6 +17,8 @@ import {
   parseApprovedNotes,
   noteAccessSchema,
   noteBatchSchema,
+  escapedUnits,
+  mcpTextResult,
   MAX_BATCH_TOTAL_CHARS,
   MAX_READ_FETCH_BYTES,
   type NoteBatchInput,
@@ -190,9 +192,11 @@ type NoteBatchRow = { noteId: string; content: string; truncated: boolean };
 
 // Reserve metadata up front: false is one unit longer than true.
 function readBudget(envelope: NoteBatchRow | { notes: NoteBatchRow[] }, output: number, raw = MAX_BATCH_TOTAL_CHARS) {
-  const serialized = output - JSON.stringify(envelope).length;
-  if (serialized < 0) throw new ScopedNoteError("RPC_ERROR");
-  return { raw, serialized };
+  const text = JSON.stringify(envelope);
+  const serialized = output - text.length;
+  const wrapped = MAX_MCP_RESULT_CHARS - JSON.stringify(mcpTextResult(text)).length;
+  if (serialized < 0 || wrapped < 0) throw new ScopedNoteError("RPC_ERROR");
+  return { raw, serialized, wrapped };
 }
 
 const BUNDLE_ERROR = "The approved note bundle could not be read.";
@@ -420,10 +424,12 @@ export class HandoffBridgeService {
     const content = redactClaimMarkers(note.content);
     let chars = 0;
     for (const point of content) {
-      const encoded = JSON.stringify(point).length - 2;
-      if (point.length > budget.raw || encoded > budget.serialized) break;
+      const encoded = JSON.stringify(point).slice(1, -1);
+      const wrapped = escapedUnits(encoded);
+      if (point.length > budget.raw || encoded.length > budget.serialized || wrapped > budget.wrapped) break;
       budget.raw -= point.length;
-      budget.serialized -= encoded;
+      budget.serialized -= encoded.length;
+      budget.wrapped -= wrapped;
       chars += point.length;
     }
     row.content = content.slice(0, chars);

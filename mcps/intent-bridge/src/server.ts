@@ -1,12 +1,14 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
-import { noteAccessSchema, noteAppendSchema, noteBatchSchema, truncateText } from "./handoff.js";
+import { MAX_MCP_RESULT_CHARS } from "./config.js";
+import { mcpTextResult, noteAccessSchema, noteAppendSchema, noteBatchSchema, truncateText } from "./handoff.js";
 import { ScopedNoteError, type HandoffBridgeService } from "./service.js";
 
 function jsonResult(payload: unknown, maxChars: number): CallToolResult {
   const text = JSON.stringify(payload);
-  if (text.length > maxChars) {
+  const result = mcpTextResult(text);
+  if (text.length > maxChars || JSON.stringify(result).length > MAX_MCP_RESULT_CHARS) {
     return errorResult(
       new Error(
         "Result exceeds the connector limit. Narrow the workspace filter or shorten the handoff note.",
@@ -14,9 +16,7 @@ function jsonResult(payload: unknown, maxChars: number): CallToolResult {
       maxChars,
     );
   }
-  return {
-    content: [{ type: "text", text }],
-  };
+  return result;
 }
 
 function errorResult(error: unknown, maxChars: number): CallToolResult {

@@ -498,22 +498,40 @@ test("approved reads request enough UTF-8 bytes for a batch of three-byte charac
   const content = "文".repeat(400_000);
   spec.content = content + "!";
   const row = await f.service.readNote({ ...f.access, noteId: "spec" }, currentPolicy);
-  assert.equal(row.content.length, content.length);
+  assert.ok(row.content.length > 239_800 && row.content.length < 240_000);
   assert.equal(row.truncated, true);
   const batch = await f.service.readNotes({ ...f.access, noteIds: ["spec"] }, currentPolicy);
-  assert.deepEqual(batch.notes, [row]);
+  assert.ok(batch.notes[0]!.content.length > 239_800 && batch.notes[0]!.content.length < row.content.length);
+  assert.equal(batch.notes[0]!.truncated, true);
   const fetches = f.calls.filter(c => c.method === "note.get" && c.params?.noteId === "spec");
   assert.deepEqual(fetches.map(c => c.params?.maxContentBytes), [Buffer.byteLength(content), Buffer.byteLength(content)]);
 });
 
-test("the default raw budget is shared in caller order, not reset per row", async () => {
+test("a narrower raw budget is shared in caller order, not reset per row", async () => {
   const f = await approvedNoteFixture();
   const notes = f.notesByWorkspace["ws-active"]!;
-  notes.find(n => n.id === "spec")!.content = "a".repeat(399_998);
+  notes.find(n => n.id === "spec")!.content = "a".repeat(199_998);
   notes.find(n => n.id === "note-untagged")!.content = "😀!";
-  const batch = await f.service.readNotes(f.access, currentPolicy);
+  const batch = await f.service.readNotes({ ...f.access, totalMaxChars: 200_000 }, currentPolicy);
   assert.equal(batch.notes[0]?.truncated, false);
   assert.deepEqual(batch.notes[1], { noteId: "note-untagged", content: "😀", truncated: true });
+});
+
+test("outer escaping forces sequential whole-note batches on one claim", async () => {
+  const f = await approvedNoteFixture();
+  const notes = ["spec", "note-untagged"].map(noteId => {
+    const note = f.notesByWorkspace["ws-active"]!.find(n => n.id === noteId)!;
+    note.content = '"'.repeat(40_000) + "\n😀";
+    return { noteId, content: note.content };
+  });
+  const unplanned = await f.service.readNotes(f.access, currentPolicy);
+  assert.deepEqual(unplanned.notes.map(n => n.truncated), [false, true]);
+  const batches = planReads({ notes }, f.config.maxBatchOutputChars);
+  assert.deepEqual(batches.map(b => b.noteIds), [["spec"], ["note-untagged"]]);
+  for (const [i, batch] of batches.entries()) {
+    const read = await f.service.readNotes({ ...f.access, noteIds: batch.noteIds }, currentPolicy);
+    assert.deepEqual(read.notes, [{ ...notes[i], truncated: false }]);
+  }
 });
 
 function unclaimedBatchFixture(read = "spec") {

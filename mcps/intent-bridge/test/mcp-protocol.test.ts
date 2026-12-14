@@ -129,6 +129,8 @@ async function readApproved(approved: Map<string, string>, limits = {}, name = "
     const { claimToken } = parseFirstText(claim);
     const result = await client.callTool({ name, arguments: { handoffId: "handoff-1", claimToken, ...limits } });
     assert.equal(result.isError, undefined);
+    const resultChars = JSON.stringify(result).length;
+    assert.ok(resultChars <= 240_000, name + " returned " + resultChars + " wrapped units");
     return parseFirstText(result);
   } finally {
     await client.close();
@@ -151,14 +153,14 @@ test("read_notes delivers all nine Markdown tails with a 48k raw batch budget", 
 
 test("read_notes admits a batch of escaped text by default", async () => {
   const notes = Array.from({ length: 8 }, (_, i) => ({
-    noteId: "item-" + i, content: '"\\\n'.repeat(4000), truncated: false,
+    noteId: "item-" + i, content: '"\\\n'.repeat(2500), truncated: false,
   }));
   const result = await readApproved(new Map(notes.map(n => [n.noteId, n.content])));
   assert.deepEqual(result, { notes });
 });
 
-test("both MCP reads deliver a single full-budget note without a per-note ceiling", async () => {
-  const content = "文".repeat(399_998) + "😀";
+test("both MCP reads deliver a large note without a separate per-note ceiling", async () => {
+  const content = "文".repeat(239_798) + "😀";
   const approved = new Map([["spec", content]]);
   const expected = { noteId: "spec", content, truncated: false };
   const single = await readApproved(approved, { noteId: "spec" }, "read_note");
@@ -168,11 +170,14 @@ test("both MCP reads deliver a single full-budget note without a per-note ceilin
   assert.deepEqual(batch, { notes: [expected] });
 });
 
-test("read_notes clips escaped output at the serialized budget, not the raw budget", async () => {
-  const result = await readApproved(new Map([["spec", '"'.repeat(240_000)]]));
-  const size = JSON.stringify(result).length;
-  assert.ok(size >= 479_998 && size <= 480_000, String(size));
-  assert.ok(Array.isArray(result.notes) && result.notes[0].truncated === true);
+test("unplanned reads bound the outer MCP result even when inner JSON fits", async () => {
+  const approved = new Map([["spec", '"'.repeat(100_000)]]);
+  const single = await readApproved(approved, { noteId: "spec" }, "read_note");
+  assert.equal(single.truncated, true);
+  assert.ok(typeof single.content === "string" && single.content.length > 59_900);
+  const batch = await readApproved(approved);
+  assert.ok(Array.isArray(batch.notes) && batch.notes[0].truncated === true);
+  assert.ok(batch.notes[0].content.length > 59_900);
 });
 
 test("MCP server exposes handoff tools and preserves the manual workflow over MCP", async () => {

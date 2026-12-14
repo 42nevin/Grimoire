@@ -16,14 +16,19 @@ import {
   validateNoteId,
 } from "../src/handoff.js";
 
+function sizes(rows: { noteId: string; content: string }[]) {
+  const text = JSON.stringify({ notes: rows.map(n => ({ ...n, truncated: false })) });
+  const result = { content: [{ type: "text", text }] };
+  return { outputChars: text.length, resultChars: JSON.stringify(result).length };
+}
+
 test("plan-reads counts compact JSON in UTF-16 and splits at one escaped unit over budget", () => {
   const notes = [{ noteId: "a", content: "😀\n" }, { noteId: "b", content: '"\\\u0001' }];
-  const size = (rows: typeof notes) => JSON.stringify({ notes: rows.map(n => ({ ...n, truncated: false })) }).length;
-  const exact = size(notes);
-  assert.deepEqual(planReads({ notes }, exact), [{ noteIds: ["a", "b"], rawChars: 6, outputChars: exact }]);
+  const exact = sizes(notes).outputChars;
+  assert.deepEqual(planReads({ notes }, exact), [{ noteIds: ["a", "b"], rawChars: 6, ...sizes(notes) }]);
   assert.deepEqual(planReads({ notes }, exact - 1), [
-    { noteIds: ["a"], rawChars: 3, outputChars: size(notes.slice(0, 1)) },
-    { noteIds: ["b"], rawChars: 3, outputChars: size(notes.slice(1)) },
+    { noteIds: ["a"], rawChars: 3, ...sizes(notes.slice(0, 1)) },
+    { noteIds: ["b"], rawChars: 3, ...sizes(notes.slice(1)) },
   ]);
 });
 
@@ -38,12 +43,30 @@ test("plan-reads respects raw and selection limits and rejects incomplete or uns
   assert.throws(() => planReads({ notes: [{ ...notes[0], contentTruncated: true }] }, 48000));
 });
 
-test("one note can use the entire raw budget, with JSON still enforced independently", () => {
-  const first = { noteId: "a", content: "文".repeat(400_000) };
-  const second = { noteId: "b", content: "!" };
-  const batches = planReads({ notes: [first, second] }, 480_000);
-  assert.deepEqual(batches.map(b => b.rawChars), [400_000, 1]);
-  assert.throws(() => planReads({ notes: [{ ...first, content: '"'.repeat(240_000) }] }, 480_000));
+test("plan-reads fits the exact MCP boundary and rejects a single oversized result", () => {
+  const note = { noteId: "a", content: '"'.repeat(50_000) };
+  note.content += "文".repeat(240_000 - sizes([note]).resultChars);
+  assert.equal(sizes([note]).resultChars, 240_000);
+  assert.ok(sizes([note]).outputChars < 240_000);
+  assert.deepEqual(planReads({ notes: [note] }, 480_000), [
+    { noteIds: ["a"], rawChars: note.content.length, ...sizes([note]) },
+  ]);
+  assert.throws(() => planReads({ notes: [{ ...note, content: note.content + "!" }] }, 480_000), /cannot fit/);
+});
+
+test("plan-reads splits 333144 units even with a stale larger connector budget", () => {
+  const notes = Array.from({ length: 22 }, (_, i) => ({
+    noteId: "sample-" + String(i + 1).padStart(2, "0"),
+    content: '# "Title"\n'.repeat(100).padEnd(i === 20 ? 44_000 : i === 21 ? 1_000 : 11_400, "文"),
+  }));
+  notes[21]!.content += "z".repeat(333_144 - sizes(notes).outputChars);
+  assert.equal(sizes(notes).outputChars, 333_144);
+  const batches = planReads({ notes, maxOutputChars: 480_000 }, 480_000);
+  assert.equal(batches.length, 2);
+  assert.deepEqual(batches.flatMap(b => b.noteIds), notes.map(n => n.noteId));
+  const split = batches[0]!.noteIds.length;
+  assert.deepEqual(batches.map(b => b.outputChars), [sizes(notes.slice(0, split)).outputChars, sizes(notes.slice(split)).outputChars]);
+  assert.ok([notes.slice(0, split), notes.slice(split)].every(rows => sizes(rows).resultChars <= 240_000));
 });
 
 test("note grants are exact, disjoint, and only taken from the closed leading header", () => {

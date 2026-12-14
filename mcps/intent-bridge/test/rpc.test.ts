@@ -90,9 +90,9 @@ test("buildSanitizedChildEnv strips unrelated and secret env vars", () => {
 test("standalone approved reads respect a smaller connector limit without raising receipt limits", () => {
   const home = policyFixture();
   assert.equal(loadPolicy({}, home).maxOutputChars, 48_000);
-  assert.equal(loadPolicy({}, home).maxBatchOutputChars, 480_000);
+  assert.equal(loadPolicy({}, home).maxBatchOutputChars, 240_000);
   assert.equal(loadPolicy({ INTENT_BRIDGE_MAX_OUTPUT_CHARS: "42000" }, home).maxBatchOutputChars, 42_000);
-  assert.equal(loadPolicy({ INTENT_BRIDGE_MAX_OUTPUT_CHARS: "999999" }, home).maxBatchOutputChars, 480_000);
+  assert.equal(loadPolicy({ INTENT_BRIDGE_MAX_OUTPUT_CHARS: "999999" }, home).maxBatchOutputChars, 240_000);
 });
 
 test("config.json binds policy, including empty scope, and ignores legacy binding overrides", () => {

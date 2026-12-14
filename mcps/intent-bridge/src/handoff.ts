@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { DEFAULT_MAX_REPORT_CHARS } from "./config.js";
+import { DEFAULT_MAX_REPORT_CHARS, MAX_MCP_RESULT_CHARS } from "./config.js";
 
 export const HANDOFF_TAG = "gemini-handoff";
 export const HANDOFF_STATUSES = ["in_progress", "complete", "blocked"] as const;
@@ -40,6 +40,12 @@ export const noteBatchSchema = noteAccessSchema.omit({ noteId: true }).extend({
 }).strict(scopedInputError);
 export type NoteBatchInput = z.infer<typeof noteBatchSchema>;
 
+export const mcpTextResult = (text: string) => ({ content: [{ type: "text" as const, text }] });
+
+// The payload is itself a JSON string inside the MCP result. Its quotes and
+// backslashes escape again; only count a fragment's characters, not its delimiters.
+export const escapedUnits = (fragment: string) => JSON.stringify(fragment).length - 2;
+
 const planSchema = noteBatchSchema.pick({ totalMaxChars: true }).extend({
   notes: z.array(z.object({
     noteId: scopedId, content: z.string(), contentTruncated: z.literal(false).optional(),
@@ -51,26 +57,32 @@ const planSchema = noteBatchSchema.pick({ totalMaxChars: true }).extend({
 export function planReads(input: unknown, outputLimit: number) {
   const { notes, totalMaxChars = MAX_BATCH_TOTAL_CHARS,
     maxOutputChars = outputLimit } = planSchema.parse(input);
-  const cap = Math.min(maxOutputChars, outputLimit);
+  const cap = Math.min(maxOutputChars, outputLimit, MAX_MCP_RESULT_CHARS);
   const seen = new Set<string>();
-  const envelope = JSON.stringify({ notes: [] }).length;
-  const batches: { noteIds: string[]; rawChars: number; outputChars: number }[] = [];
+  const empty = JSON.stringify({ notes: [] });
+  const emptyResult = JSON.stringify(mcpTextResult(empty)).length;
+  const batches: { noteIds: string[]; rawChars: number; outputChars: number; resultChars: number }[] = [];
   for (const note of notes) {
     const { noteId } = note;
     if (seen.has(noteId)) throw Error("Duplicate note ID");
     seen.add(noteId);
     const content = redactClaimMarkers(note.content);
-    const row = JSON.stringify({ noteId, content, truncated: false }).length;
+    const row = JSON.stringify({ noteId, content, truncated: false });
+    const wrapped = escapedUnits(row);
     if (Buffer.byteLength(note.content) > MAX_READ_FETCH_BYTES ||
-        content.length > totalMaxChars || envelope + row > cap)
+        content.length > totalMaxChars || empty.length + row.length > cap ||
+        emptyResult + wrapped > MAX_MCP_RESULT_CHARS)
       throw Error("Note cannot fit in one read");
     let batch = batches.at(-1);
     if (!batch || batch.noteIds.length === MAX_BATCH_IDS ||
-        batch.rawChars + content.length > totalMaxChars || batch.outputChars + 1 + row > cap) {
-      batch = { noteIds: [], rawChars: 0, outputChars: envelope };
+        batch.rawChars + content.length > totalMaxChars || batch.outputChars + 1 + row.length > cap ||
+        batch.resultChars + 1 + wrapped > MAX_MCP_RESULT_CHARS) {
+      batch = { noteIds: [], rawChars: 0, outputChars: empty.length, resultChars: emptyResult };
       batches.push(batch);
     }
-    batch.outputChars += row + (batch.noteIds.length ? 1 : 0);
+    const comma = batch.noteIds.length ? 1 : 0;
+    batch.outputChars += row.length + comma;
+    batch.resultChars += wrapped + comma;
     batch.rawChars += content.length;
     batch.noteIds.push(noteId);
   }

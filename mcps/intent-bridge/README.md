@@ -142,14 +142,17 @@ Absent or empty lists grant nothing. No wildcards, links, body declarations, quo
 
 ### Plan approved reads before Send
 
-Standalone `read_note` and `read_notes` use the same two budgets per call, measured in UTF-16 code units. One note may use the entire budget.
+Standalone `read_note` and `read_notes` enforce the same limits for every client. The first limit reached wins. There is no separate per-note quota.
 
-| Budget | Default and maximum |
+| Per call, in UTF-16 code units | Default and maximum |
 | --- | ---: |
-| Sum of redacted bodies | 400,000 |
-| Compact JSON text including IDs, flags, punctuation and escapes | 480,000 |
+| Sum of redacted bodies (`rawChars`) | 400,000 |
+| Compact JSON including IDs, flags and escapes (`outputChars`) | 240,000 |
+| Serialized MCP text result, including the escaped JSON string (`resultChars`) | 240,000 |
 
-A newline, quote or backslash costs two units in JSON. Some controls cost six. The bridge clips at code-point boundaries and flags upstream truncation. `INTENT_BRIDGE_MAX_OUTPUT_CHARS` can lower the serialized limit. Other tools retain their 48,000-unit ceiling, including the **entire** `claim_handoff` receipt with any bundled notes. Use standalone reads for planned batches.
+The raw limit is not a delivery guarantee. A quote costs two units in the payload and four inside the MCP result. The 240,000 ceiling leaves 16,000 units below an observed client cutoff of 256,000. It does not measure additional hub wrappers, JSON-RPC frames or model tokens.
+
+`INTENT_BRIDGE_MAX_OUTPUT_CHARS` can lower the inner JSON limit, never raise the result ceiling. Unplanned reads can return partial content at code-point boundaries with `truncated:true`. Other tools retain their 48,000-unit JSON ceiling, including the **entire** `claim_handoff` receipt with any bundled notes. Use standalone reads for planned batches.
 
 Remove `maxCharsPerNote` from existing calls and plans. Both reject this obsolete parameter. To request a smaller raw batch, pass `totalMaxChars` to `read_notes` and the planner.
 
@@ -161,11 +164,11 @@ node mcps/intent-bridge/dist/index.js plan-reads <<'JSON'
 JSON
 ```
 
-Pass real inputs privately on stdin, not in command arguments or the trigger. Include any lower `totalMaxChars` or effective `maxOutputChars` at the top level. Use the running connector's limits, not a newer build's, until it reloads. The planner counts the bridge's JSON text, not outer transport frames or model tokens. It neither fetches notes nor accesses leases.
+Pass real inputs privately on stdin, not in command arguments or the trigger. Include any lower `totalMaxChars` or effective `maxOutputChars` at the top level. Use the running connector's limits, not a newer build's, until it reloads. The planner neither fetches notes nor accesses leases.
 
-- Exit 0 returns ordered `batches` with `noteIds`, `rawChars` and `outputChars`, never bodies. Check exact ID coverage and put the ordered groups in the handoff. Replan if inputs or limits change.
+- Exit 0 returns ordered `batches` with `noteIds`, `rawChars`, `outputChars` and `resultChars`, never bodies. Check exact ID coverage and put the ordered groups in the handoff. Replan if inputs or limits change.
 - Exit 2: hold before Send. Check for duplicate IDs, incomplete sources or a note that cannot fit alone. Split oversized notes at the source and renew the approved ID list. Smaller groups cannot repair a single oversized note.
-- Gemini claims once. Issue one `read_notes` per group with the same `handoffId` and winning `claimToken`, **sequentially**, never concurrently. Verify IDs, order and `truncated:false` on every row before continuing. On missing or truncated evidence, stop work and report blocked; never resend or re-claim.
+- Gemini claims once. Issue one `read_notes` per group with the same `handoffId` and winning `claimToken`, **sequentially**, never concurrently. Verify IDs, order and `truncated:false` on every row. Block on missing rows, incomplete JSON or client omission warnings even if every visible flag is false. Never resend or re-claim.
 
 ### Claim bundles
 

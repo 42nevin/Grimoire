@@ -11,7 +11,7 @@ the matching specialist headings for older, resumed sessions.
 | `role-guard.ts` | `<!-- intent-guard:test-runner-readonly -->`, `<!-- intent-guard:verifier-readonly -->` (legacy) | Limits direct edits to designated records/scratch, blocks shell polling, and checks QuickJS calls for common unsupported APIs. |
 | `role-guard.ts` | `<!-- intent-guard:scout-readonly -->` | Blocks direct edits, allows writes only to designated records/scratch, and rejects recognized build/test gates and mutating Git commands. Also checks QuickJS calls. |
 | `plain-language-rewrite.ts` | None | Rewrites the English-only sentence opening Intent's exact “Plain language for the user” section on input or in the system prompt to honor the language configured in `AGENTS.md`. Other text and already-rewritten prompts pass through unchanged. |
-| `openai-reasoning-dedupe.ts` | None | Dormant, optional workaround for OpenAI-compatible Chat Completions streams that repeat reasoning summaries or send reasoning after the answer starts. It leaves visible text and tool calls unchanged. |
+| `openai-reasoning-dedupe.ts` | None | Optional workaround for OpenAI-compatible Chat Completions streams that repeat reasoning summaries or send reasoning after the answer starts. It leaves visible text and tool calls unchanged. |
 
 To opt in, load each desired file with Pi's `--extension <path>` option for
 one session (for example, `--extension pi-extensions/role-guard.ts` from the

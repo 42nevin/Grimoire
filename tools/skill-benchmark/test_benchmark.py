@@ -661,7 +661,7 @@ class TestSpecialistsAudit(unittest.TestCase):
         self._write(repo, "skills/oracle/SKILL.md", "---\nname: oracle\ndescription: Test oracle\n---\n")
         for role in CORE_IDS:
             self._write(repo, f"specialists/{role}.md",
-                        "---\nname: Role\ndescription: Fixture\n---\nRequired skills: seat, oracle\n"
+                        "---\nname: Role\ndescription: Fixture\n---\n"
                         "Load seat and oracle.\n")
         self._write(repo, "tools/skill-benchmark/suites/engineering-four-skills.json", json.dumps({
             "schema_version": 1, "skills": {"legacy": {"name": "oracle", "files": ["skills/oracle/SKILL.md"]}},
@@ -685,74 +685,19 @@ class TestSpecialistsAudit(unittest.TestCase):
                 self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
                 self.assertIn("specialists/spec-bench.md: missing core specialist", bad.stdout)
 
-    def test_required_skill_omission_and_typo_fail_closed(self) -> None:
-        for names, reason in (
-            ("oracle", "routed skill 'seat' omitted from Required skills"),
-            ("seet, oracle", "missing required skill entry skills/seet/SKILL.md"),
-        ):
-            with self.subTest(names=names), tempfile.TemporaryDirectory() as td:
-                repo = Path(td)
-                self._routing_fixture(repo)
-                bench = repo / "specialists/spec-bench.md"
-                bench.write_text(bench.read_text().replace("Required skills: seat, oracle",
-                                                          f"Required skills: {names}"))
-                proc = run_cli("audit-specialists", "--repo", td)
-                self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
-                self.assertIn(f"specialists/spec-bench.md: {reason}", proc.stdout)
-
-    def test_on_demand_skills_declaration_and_live_minimal_required_bounds(self) -> None:
+    def test_capability_inventory_rejects_absent_skills_and_unlisted_reference(self) -> None:
+        reason = "skills/seat/SKILL.md: missing inventory reference references/seat.md"
         with tempfile.TemporaryDirectory() as td:
             repo = Path(td)
-            self._routing_fixture(repo)
-            bench = repo / "specialists/spec-bench.md"
-            bench.write_text(
-                "---\nname: Role\ndescription: Fixture\n---\n"
-                "Required skills: seat\nOn-demand skills: oracle\nLoad seat; load oracle when triggered.\n"
-            )
-            ok = run_cli("audit-specialists", "--repo", td)
-            self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
-
-            for bad_block, reason in (
-                ("Required skills: seat\nOn-demand skills: seat, oracle\n",
-                 "skill(s) duplicated across Required skills and On-demand skills: seat"),
-                ("Required skills: seat\nOn-demand skills: oracel\n",
-                 "missing on-demand skill entry skills/oracel/SKILL.md"),
-                ("Required skills: seat\nOn-demand skills: \n",
-                 "expected at most one nonempty, duplicate-free On-demand skills declaration"),
-            ):
-                with self.subTest(reason=reason):
-                    bench.write_text(f"---\nname: Role\ndescription: Fixture\n---\n{bad_block}Load seat.\n")
-                    bad = run_cli("audit-specialists", "--repo", td)
-                    self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
-                    self.assertIn(f"specialists/spec-bench.md: {reason}", bad.stdout)
-
-        live_repo = BENCHMARK_PY.parents[2]
-        for path in sorted((live_repo / "specialists").glob("*.md")):
-            text = path.read_text(encoding="utf-8")
-            req = [line.split(":", 1)[1] for line in text.splitlines() if line.startswith("Required skills:")]
-            self.assertEqual(len(req), 1, path.name)
-            req_ids = [s.strip() for s in req[0].split(",") if s.strip()]
-            self.assertTrue(1 <= len(req_ids) <= 3, f"{path.name} Required skills ({len(req_ids)}) exceeds 1..3 cap")
-
-    def test_capability_inventory_rejects_absent_skills_and_unlisted_reference(self) -> None:
-        for omit_entry, reason in (
-            (True, "required skill 'seat' missing from suite inventory"),
-            (False, "skills/seat/SKILL.md: missing inventory reference references/seat.md"),
-        ):
-            with self.subTest(omit_entry=omit_entry), tempfile.TemporaryDirectory() as td:
-                repo = Path(td)
-                suite_path = self._routing_fixture(repo)
-                suite = json.loads(suite_path.read_text())
-                suite["skills"]["oracle"] = {"name": "oracle", "files": ["skills/oracle/SKILL.md"]}
-                if omit_entry:
-                    del suite["skills"]["seat"]
-                else:
-                    suite["skills"]["seat"]["files"].pop()
-                suite_path.write_text(json.dumps(suite))
-                for command in ("validate-suite", "audit"):
-                    proc = run_cli(command, "--repo", td, "--suite", str(suite_path))
-                    self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
-                    self.assertIn(reason, proc.stdout)
+            suite_path = self._routing_fixture(repo)
+            suite = json.loads(suite_path.read_text())
+            suite["skills"]["oracle"] = {"name": "oracle", "files": ["skills/oracle/SKILL.md"]}
+            suite["skills"]["seat"]["files"].pop()
+            suite_path.write_text(json.dumps(suite))
+            for command in ("validate-suite", "audit"):
+                proc = run_cli(command, "--repo", td, "--suite", str(suite_path))
+                self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+                self.assertIn(reason, proc.stdout)
 
     def test_released_capability_manifest_lists_exact_new_and_updated_entries(self) -> None:
         suite = json.loads(CAPABILITY_SUITE.read_text(encoding="utf-8"))

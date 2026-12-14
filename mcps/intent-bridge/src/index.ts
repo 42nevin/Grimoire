@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { accessSync, constants, statSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { json } from "node:stream/consumers";
 import { planReads, verifyDelivery } from "./handoff.js";
@@ -8,7 +9,27 @@ import { IntentdCliClient } from "./rpc.js";
 import { createBridgeServer } from "./server.js";
 import { HandoffBridgeService } from "./service.js";
 
+function verifyExecutableRegularFile(binPath: string): void {
+  if (!statSync(binPath).isFile()) {
+    throw Error(`intentdBin is not an executable regular file: ${binPath}`);
+  }
+  accessSync(binPath, constants.X_OK);
+}
+
 async function main(): Promise<void> {
+  if (process.argv[2] === "check-config") {
+    if (process.argv.length > 3) {
+      throw Error("Usage: intent-bridge check-config");
+    }
+    const config = loadConfig(process.env);
+    verifyExecutableRegularFile(config.intentdBin);
+    process.stdout.write(JSON.stringify({
+      ok: true,
+      intentdBin: config.intentdBin,
+      leaseDir: config.leaseDir,
+    }) + "\n");
+    return;
+  }
   if (process.argv[2] === "plan-reads") {
     try {
       const batches = planReads(await json(process.stdin), batchOutputLimit(process.env));

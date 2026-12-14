@@ -3,6 +3,12 @@
 Pinned upstream: `https://github.com/cursor/plugins.git` (`main` @ `8b41f6814e682e6c9614ab8537724a0dc72bdc3a`, `2026-12-10T14:16:56-08:00`)
 Full 84-unit inventory (`36` skills, `24` principles, `22` playbooks, `2` subagents): see [LEDGER.md](LEDGER.md) and [mapping.json](mapping.json).
 
+The checkout tracks provenance and triage, not raw pstack files. To inspect
+the exact pin, run `python3 tools/sync_upstream.py sync --upstream cursor-plugins --pinned`.
+Do not commit the materialized files. After inspection, run
+`python3 tools/sync_upstream.py prune-mirror --upstream cursor-plugins`.
+
+
 ## 1. Non-Negotiable Authority & Portability Rulings
 
 When distilling clauses from `upstreams/cursor-plugins/pstack/` into `skills/` or `specialists/`, Grimoire's authority and empirical token invariants strictly govern:

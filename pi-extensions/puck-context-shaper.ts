@@ -91,11 +91,26 @@ function shape(messages: ContextEvent["messages"], restored: Map<string, Fold>) 
 export default function puckContextShaper(pi: ExtensionAPI) {
   const restored = new Map<string, Fold>();
   let pm = false;
-  pi.on("session_start", (_event, ctx) => {
-    restored.clear();
+  let sessionId = "";
+
+  function syncSession(ctx: ExtensionContext) {
+    const id = ctx.sessionManager?.getSessionId?.() ?? "";
+    if (id !== sessionId) {
+      sessionId = id;
+      restored.clear();
+      pm = false;
+    }
+  }
+
+  const refreshSession = (_event: unknown, ctx: ExtensionContext) => {
+    syncSession(ctx);
     pm = isGuardedPmSession(ctx);
-  });
+  };
+
+  pi.on("session_start", refreshSession);
+  pi.on("session_tree", refreshSession);
   pi.on("before_agent_start", (event, ctx) => {
+    syncSession(ctx);
     pm ||= isGuardedPmSession(ctx, event.systemPrompt, event.messageType === "user" ? event.prompt : undefined);
     const sections = event.systemPromptOptions?.sections;
     if (sections && !pm && stateless(ctx)) sections.puck_batch = BATCH;

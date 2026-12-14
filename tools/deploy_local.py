@@ -6,14 +6,14 @@ Keeps a local Grimoire checkout (typically `main`) as the Single Source of Truth
     Exact counts require both the tiktoken package and local encoding data.
   - Verifies `meta_skill` (`ms`) indexes `<repo>/skills` directly and detects stale
     duplicate Grimoire copies in sibling `ms` global skill paths.
-  - Syncs `<repo>/specialists/*.md` <-> `~/.intent/specialists/` (with drift checks
-    and pull-back support).
+  - Syncs `<repo>/specialists/*.md` <-> `~/.intent/specialists/` (with drift checks,
+    `--preserve-local-models`, and pull-back support).
   - Compares Pi extensions by default; audited installation and strict checks are opt-in.
   - Refreshes the local `ms` index via `ms index --force`.
 
 Usage:
-  python3 tools/deploy_local.py deploy [--dry-run] [--dedup-stale] [--prune] [--intent-bridge] [--sync-pi-extensions]
-  python3 tools/deploy_local.py check [--intent-bridge] [--require-pi-extensions]
+  python3 tools/deploy_local.py deploy [--dry-run] [--preserve-local-models] [--dedup-stale] [--prune] [--intent-bridge] [--sync-pi-extensions]
+  python3 tools/deploy_local.py check [--preserve-local-models] [--intent-bridge] [--require-pi-extensions]
   python3 tools/deploy_local.py check --intent-bridge-only
   python3 tools/deploy_local.py pull-specialists [--dry-run]
 """
@@ -21,13 +21,13 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import ast
 import ctypes
 import hashlib
+import importlib.util
+import io
 import json
 import os
 import platform
-from importlib.util import find_spec
 import re
 import selectors
 import shutil
@@ -37,10 +37,12 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 from collections.abc import Collection
 from contextlib import contextmanager
-from uuid import uuid4
+from importlib.util import find_spec
 from pathlib import Path
+from typing import Any
 
 if __package__:
     try:
@@ -55,6 +57,8 @@ else:
 
 
 UPSTREAM_MODULE_ISSUE = "upstream lock: tools/sync_upstream.py is required next to deploy_local.py"
+MODEL_ROUTING_KEYS = ("codingAgent", "model", "reasoningEffort", "modelOptions")
+_BENCHMARK_MOD_CACHE: dict[tuple[str, int], Any] = {}
 
 
 def discover_repo_root(explicit: str | None, *, allow_cwd: bool = True) -> Path:
@@ -77,44 +81,18 @@ def default_ms_config_path() -> Path:
 
 
 def parse_ms_global_paths(config_path: Path) -> list[Path]:
-    """Extract `global = [...]` entries under `[skill_paths]` without external TOML deps."""
+    """Extract `global = [...]` entries under `[skill_paths]` using stdlib tomllib."""
     if not config_path.is_file():
         return []
-    text = config_path.read_text(encoding="utf-8")
-    in_section = False
-    buf: list[str] = []
-    collecting = False
-    for raw in text.splitlines():
-        line = re.sub(r"#.*$", "", raw).strip()
-        if not line:
-            continue
-        if line.startswith("[") and line.endswith("]"):
-            in_section = line == "[skill_paths]"
-            collecting = False
-            continue
-        if not in_section:
-            continue
-        if not collecting:
-            m = re.match(r"^global\s*=\s*(.+)$", line)
-            if m:
-                rhs = m.group(1).strip()
-                buf.append(rhs)
-                if "]" in rhs:
-                    break
-                collecting = True
-        else:
-            buf.append(line)
-            if "]" in line:
-                break
-    if not buf:
-        return []
     try:
-        items = ast.literal_eval(" ".join(buf))
-    except Exception:
+        data = tomllib.loads(config_path.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
         return []
+    skill_paths = data.get("skill_paths")
+    items = skill_paths.get("global") if isinstance(skill_paths, dict) else None
     if not isinstance(items, list):
         return []
-    return [Path(str(x)).expanduser().resolve() for x in items if isinstance(x, str)]
+    return [Path(x).expanduser().resolve() for x in items if isinstance(x, str)]
 
 
 def list_repo_skill_names(repo: Path) -> list[str]:
@@ -140,11 +118,67 @@ def find_stale_duplicates(repo: Path, ms_global_paths: list[Path]) -> list[Path]
     return dupes
 
 
-def run_specialist_audit(repo: Path, *, env: dict[str, str] | None = None,
-                         read_only: bool = False) -> str | None:
+def _load_benchmark_module(bench: Path) -> Any:
+    resolved = bench.resolve()
+    key = (str(resolved), resolved.stat().st_mtime_ns)
+    cached = _BENCHMARK_MOD_CACHE.get(key)
+    if cached is not None:
+        return cached
+    spec = importlib.util.spec_from_file_location("_grimoire_skill_benchmark", resolved)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Cannot load benchmark module from {bench}")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    _BENCHMARK_MOD_CACHE.clear()
+    _BENCHMARK_MOD_CACHE[key] = mod
+    return mod
+
+
+def _can_audit_in_process(env: dict[str, str] | None) -> bool:
+    return env is None and find_spec("tiktoken") is not None
+
+
+def _run_benchmark_in_process(bench: Path, argv: list[str], shared_tokenizer: Any = None) -> tuple[int, str]:
+    bm = _load_benchmark_module(bench)
+    parser = bm.build_parser()
+    parsed = parser.parse_args(argv)
+    buf = io.StringIO()
+    err_buf = io.StringIO()
+    from contextlib import redirect_stderr, redirect_stdout
+    from unittest.mock import patch as _patch
+
+    ctx = _patch.object(bm, "Tokenizer", return_value=shared_tokenizer) if shared_tokenizer is not None else None
+    try:
+        with redirect_stdout(buf), redirect_stderr(err_buf):
+            if ctx is not None:
+                with ctx:
+                    rc = parsed.func(parsed)
+            else:
+                rc = parsed.func(parsed)
+    except Exception as exc:
+        rc = 1
+        err_buf.write(f"{exc}\n")
+    combined = "\n".join(s.strip() for s in (buf.getvalue(), err_buf.getvalue()) if s.strip())
+    return rc, combined
+
+
+def run_specialist_audit(
+    repo: Path,
+    *,
+    env: dict[str, str] | None = None,
+    read_only: bool = False,
+) -> str | None:
     bench = repo / "tools" / "skill-benchmark" / "benchmark.py"
     if not bench.is_file():
         return f"Missing benchmark CLI: {bench}"
+
+    if _can_audit_in_process(env):
+        rc, diagnostic = _run_benchmark_in_process(bench, ["audit-specialists", "--repo", str(repo)])
+        if rc != 0:
+            return f"audit-specialists failed (exit {rc}):\n{diagnostic}"
+        return None
+
     hint = ""
     if find_spec("tiktoken") is not None:
         python = [sys.executable]
@@ -167,8 +201,12 @@ def run_specialist_audit(repo: Path, *, env: dict[str, str] | None = None,
     return None
 
 
-def run_repo_audits(repo: Path, *, env: dict[str, str] | None = None,
-                    read_only: bool = False) -> tuple[bool, list[str]]:
+def run_repo_audits(
+    repo: Path,
+    *,
+    env: dict[str, str] | None = None,
+    read_only: bool = False,
+) -> tuple[bool, list[str]]:
     bench = repo / "tools" / "skill-benchmark" / "benchmark.py"
     if not bench.is_file():
         return False, [f"Missing benchmark CLI: {bench}"]
@@ -176,6 +214,27 @@ def run_repo_audits(repo: Path, *, env: dict[str, str] | None = None,
 
     suites_dir = repo / "tools" / "skill-benchmark" / "suites"
     suites = sorted(suites_dir.glob("*.json")) if suites_dir.is_dir() else []
+
+    if _can_audit_in_process(env):
+        try:
+            bm = _load_benchmark_module(bench)
+            shared_tok = bm.Tokenizer()
+        except Exception as exc:
+            return False, [f"audit initialization failed:\n{exc}"]
+        for suite in suites:
+            for subcmd in ("validate-suite", "audit"):
+                rc, diagnostic = _run_benchmark_in_process(
+                    bench, [subcmd, "--repo", str(repo), "--suite", str(suite)], shared_tokenizer=shared_tok
+                )
+                if rc != 0:
+                    errors.append(f"{subcmd} failed for {suite.name}:\n{diagnostic}")
+        rc, spec_diag = _run_benchmark_in_process(
+            bench, ["audit-specialists", "--repo", str(repo)], shared_tokenizer=shared_tok
+        )
+        if rc != 0:
+            errors.append(f"audit-specialists failed (exit {rc}):\n{spec_diag}")
+        return not errors, errors
+
     for suite in suites:
         for subcmd in ("validate-suite", "audit"):
             proc = subprocess.run(
@@ -194,7 +253,88 @@ def run_repo_audits(repo: Path, *, env: dict[str, str] | None = None,
     return not errors, errors
 
 
-def compare_specialists(repo: Path, target_dir: Path) -> dict[str, list[str]]:
+def _split_frontmatter_lines(text: str) -> tuple[list[str], str] | None:
+    normalized = text.replace("\r\n", "\n")
+    if not normalized.startswith("---\n"):
+        return None
+    end_idx = normalized.find("\n---", 4)
+    if end_idx == -1:
+        return None
+    after = normalized[end_idx + 4:]
+    if after and not after.startswith("\n"):
+        return None
+    header_lines = normalized[4:end_idx].split("\n")
+    return header_lines, after
+
+
+def merge_preserved_specialist_models(repo_text: str, local_text: str) -> str:
+    """Keep repo prompt/metadata authoritative while preserving local model-routing keys."""
+    repo_parts = _split_frontmatter_lines(repo_text)
+    local_parts = _split_frontmatter_lines(local_text)
+    if repo_parts is None or local_parts is None:
+        return repo_text
+
+    repo_lines, repo_after = repo_parts
+    local_lines, _ = local_parts
+
+    key_pattern = re.compile(r"^([A-Za-z][A-Za-z0-9_]*)\s*:")
+
+    def blocks(lines: list[str]):
+        start = 0
+        while start < len(lines):
+            line = lines[start]
+            match = key_pattern.match(line)
+            key = match.group(1) if match else None
+            end = start + 1
+            if key in MODEL_ROUTING_KEYS:
+                # A top-level YAML key can own a multiline value.
+                while end < len(lines) and lines[end].startswith((" ", "\t", "- ")):
+                    end += 1
+            yield key, lines[start:end]
+            start = end
+
+    local_models = {key: block for key, block in blocks(local_lines) if key in MODEL_ROUTING_KEYS}
+    if not local_models:
+        return repo_text
+
+    merged_lines: list[str] = []
+    seen_keys: set[str] = set()
+    insert_at = 0
+    for key, block in blocks(repo_lines):
+        if key in MODEL_ROUTING_KEYS:
+            seen_keys.add(key)
+            merged_lines.extend(local_models.get(key, block))
+            insert_at = len(merged_lines)
+        else:
+            merged_lines.extend(block)
+
+    extras = [line for key in MODEL_ROUTING_KEYS if key not in seen_keys for line in local_models.get(key, [])]
+    if extras:
+        if not seen_keys:
+            insert_at = len(merged_lines)
+        merged_lines[insert_at:insert_at] = extras
+
+    return "---\n" + "\n".join(merged_lines) + "\n---" + repo_after
+
+
+def expected_specialist_bytes(src_path: Path, dst_path: Path | None, *, preserve_local_models: bool) -> bytes:
+    raw_src = src_path.read_bytes()
+    if not preserve_local_models or dst_path is None or not dst_path.is_file():
+        return raw_src
+    try:
+        src_text = raw_src.decode("utf-8")
+        dst_text = dst_path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return raw_src
+    return merge_preserved_specialist_models(src_text, dst_text).encode("utf-8")
+
+
+def compare_specialists(
+    repo: Path,
+    target_dir: Path,
+    *,
+    preserve_local_models: bool = False,
+) -> dict[str, list[str]]:
     src_dir = repo / "specialists"
     src_files = {p.name: p for p in sorted(src_dir.glob("*.md"))}
     dst_files = {p.name: p for p in sorted(target_dir.glob("*.md"))} if target_dir.is_dir() else {}
@@ -208,7 +348,7 @@ def compare_specialists(repo: Path, target_dir: Path) -> dict[str, list[str]]:
         dp = dst_files.get(name)
         if dp is None:
             missing.append(name)
-        elif sp.read_bytes() != dp.read_bytes():
+        elif expected_specialist_bytes(sp, dp, preserve_local_models=preserve_local_models) != dp.read_bytes():
             modified.append(name)
         else:
             unchanged.append(name)
@@ -237,6 +377,23 @@ def report_pi_extensions(repo: Path, configured_dir: str) -> list[str]:
     for name in uninstalled:
         print(f"  Pi extensions: NOT INSTALLED (optional): {name}")
     return drift
+
+
+def atomic_write_regular_file(directory: Path, name: str, data: bytes, mode: int = 0o644) -> None:
+    target = directory / name
+    if target.is_symlink() or (target.exists() and not stat.S_ISREG(target.lstat().st_mode)):
+        raise ValueError(f"{name}: expected a regular file")
+    with tempfile.NamedTemporaryFile(dir=directory, prefix=".pi-sync-", delete=False) as tmp:
+        tmp_path = Path(tmp.name)
+        try:
+            tmp.write(data)
+            tmp.flush()
+            os.fsync(tmp.fileno())
+            tmp.close()
+            os.chmod(tmp_path, mode)
+            os.replace(tmp_path, target)
+        finally:
+            tmp_path.unlink(missing_ok=True)
 
 
 @contextmanager
@@ -1040,6 +1197,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     repo = discover_repo_root(args.repo, allow_cwd=not args.intent_bridge)
     target_dir = Path(args.specialists_dir).expanduser().resolve()
     ms_cfg = (Path(args.ms_config) if args.ms_config is not None else default_ms_config_path()).expanduser().resolve()
+    preserve_models = bool(getattr(args, "preserve_local_models", False))
     issues: list[str] = []
 
     audit_env = bridge_read_environment() if args.intent_bridge else None
@@ -1047,7 +1205,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     if specialist_error:
         issues.append(specialist_error)
 
-    diff = compare_specialists(repo, target_dir)
+    diff = compare_specialists(repo, target_dir, preserve_local_models=preserve_models)
     for name in diff["missing"]:
         issues.append(f"specialists: MISSING in {target_dir}: {name}")
     for name in diff["modified"]:
@@ -1066,12 +1224,18 @@ def cmd_check(args: argparse.Namespace) -> int:
     upstream_issues = (
         [UPSTREAM_MODULE_ISSUE]
         if has_up and sync_upstream is None
-        else sync_upstream.verify_repo_upstreams(repo, require_present=require_up) if has_up else []
+        else sync_upstream.verify_repo_upstreams(repo, require_present=require_up)
+        if has_up
+        else []
     )
     issues.extend(upstream_issues)
 
     print(f"Repo:            {repo}")
-    print(f"Specialists dir: {target_dir} (synced={len(diff['unchanged'])}, missing={len(diff['missing'])}, drifted={len(diff['modified'])}, extra={len(diff['extra'])})")
+    print(
+        f"Specialists dir: {target_dir} "
+        f"(synced={len(diff['unchanged'])}, missing={len(diff['missing'])}, "
+        f"drifted={len(diff['modified'])}, extra={len(diff['extra'])})"
+    )
     print(f"Specialist audit (budgets, hygiene, Pi guard sentinel parity): {'FAIL' if specialist_error else 'PASS'}")
     if has_up:
         print(f"Upstreams lock:  {'FAIL' if upstream_issues else 'PASS'}")
@@ -1099,6 +1263,7 @@ def cmd_deploy(args: argparse.Namespace) -> int:
     target_dir = Path(args.specialists_dir).expanduser().resolve()
     ms_cfg = (Path(args.ms_config) if args.ms_config is not None else default_ms_config_path()).expanduser().resolve()
     dry = bool(args.dry_run)
+    preserve_models = bool(getattr(args, "preserve_local_models", False))
     audit_env = bridge_read_environment() if args.intent_bridge else None
 
     # 1. Fail-closed offline audit & read-only upstream lock gate
@@ -1142,14 +1307,17 @@ def cmd_deploy(args: argparse.Namespace) -> int:
 
     # 2. Sync specialists/*.md -> target_dir
     src_dir = repo / "specialists"
-    diff = compare_specialists(repo, target_dir)
+    diff = compare_specialists(repo, target_dir, preserve_local_models=preserve_models)
     if not dry:
         target_dir.mkdir(parents=True, exist_ok=True)
     for name in diff["missing"] + diff["modified"]:
         tag = "CREATE" if name in diff["missing"] else "UPDATE"
         print(f"  [{tag}{'/DRY' if dry else ''}] {target_dir / name}")
         if not dry:
-            shutil.copy2(src_dir / name, target_dir / name)
+            src_path = src_dir / name
+            dst_path = target_dir / name
+            payload = expected_specialist_bytes(src_path, dst_path, preserve_local_models=preserve_models)
+            atomic_write_regular_file(target_dir, name, payload, 0o644)
     if args.prune:
         for name in diff["extra"]:
             print(f"  [PRUNE{'/DRY' if dry else ''}] {target_dir / name}")
@@ -1177,7 +1345,10 @@ def cmd_deploy(args: argparse.Namespace) -> int:
                     else:
                         shutil.rmtree(dupe)
         else:
-            print(f"WARNING: found {len(dupes)} stale duplicate Grimoire skill(s) in sibling ms paths (pass --dedup-stale to remove):")
+            print(
+                f"WARNING: found {len(dupes)} stale duplicate Grimoire skill(s) in sibling ms paths "
+                "(pass --dedup-stale to remove):"
+            )
             for dupe in dupes:
                 print(f"  - {dupe}")
 
@@ -1252,30 +1423,76 @@ def build_parser() -> argparse.ArgumentParser:
             help="Pi extensions directory (default: ~/.pi/agent/extensions); writes require opt-in.",
         )
 
-    pd = sub.add_parser("deploy", help="Run audits, sync specialists, optionally deduplicate stale copies, and refresh ms index.")
+    pd = sub.add_parser(
+        "deploy",
+        help="Run audits, sync specialists, optionally deduplicate stale copies, and refresh ms index.",
+    )
     add_common(pd)
     add_pi_extensions_dir(pd)
     pd.add_argument("--skip-audit", action="store_true", help="Skip offline benchmark/specialists audit gate.")
+    pd.add_argument(
+        "--preserve-local-models",
+        action="store_true",
+        help="Preserve existing codingAgent/model/reasoningEffort/modelOptions frontmatter in target specialists.",
+    )
     pd.add_argument("--sync-pi-extensions", action="store_true", help="Install repo-owned .ts extensions after audits.")
     pd.add_argument("--prune", action="store_true", help="Remove extra .md files in target specialists dir not in repo.")
-    pd.add_argument("--dedup-stale", action="store_true", help="Remove stale duplicate Grimoire skill dirs in sibling ms global paths.")
+    pd.add_argument(
+        "--dedup-stale",
+        action="store_true",
+        help="Remove stale duplicate Grimoire skill dirs in sibling ms global paths.",
+    )
     pd.add_argument("--skip-ms-index", action="store_true", help="Skip running `ms index --force`.")
     pd.add_argument("--dry-run", action="store_true", help="Print planned actions without writing or deleting files.")
-    pd.add_argument("--intent-bridge", action="store_true", help="Validate policy and prepare the checkout's intent-bridge package.")
-    pd.add_argument("--require-upstreams", action="store_true", help="Require upstreams/ directory and verified read-only upstream locks.")
+    pd.add_argument(
+        "--intent-bridge",
+        action="store_true",
+        help="Validate policy and prepare the checkout's intent-bridge package.",
+    )
+    pd.add_argument(
+        "--require-upstreams",
+        action="store_true",
+        help="Require upstreams/ directory and verified read-only upstream locks.",
+    )
     pd.set_defaults(func=cmd_deploy)
 
-    pc = sub.add_parser("check", help="Check specialist audits, specialists sync, Pi extension drift, upstream locks, and ms config.")
+    pc = sub.add_parser(
+        "check",
+        help="Check specialist audits, specialists sync, Pi extension drift, upstream locks, and ms config.",
+    )
     add_common(pc)
     add_pi_extensions_dir(pc)
-    pc.add_argument("--intent-bridge", action="store_true", help="Also verify policy and the checkout's intent-bridge build.")
-    pc.add_argument("--intent-bridge-only", action="store_true",
-                    help="Verify policy, sealed build and live stdio without specialist, Pi or ms checks.")
-    pc.add_argument("--require-pi-extensions", action="store_true", help="Fail if a repo-owned Pi extension is missing or drifted.")
-    pc.add_argument("--require-upstreams", action="store_true", help="Require upstreams/ directory and verified read-only upstream locks.")
+    pc.add_argument(
+        "--preserve-local-models",
+        action="store_true",
+        help="Ignore local codingAgent/model/reasoningEffort/modelOptions differences in target specialists.",
+    )
+    pc.add_argument(
+        "--intent-bridge",
+        action="store_true",
+        help="Also verify policy and the checkout's intent-bridge build.",
+    )
+    pc.add_argument(
+        "--intent-bridge-only",
+        action="store_true",
+        help="Verify policy, build stamp and live stdio without specialist, Pi or ms checks.",
+    )
+    pc.add_argument(
+        "--require-pi-extensions",
+        action="store_true",
+        help="Fail if a repo-owned Pi extension is missing or drifted.",
+    )
+    pc.add_argument(
+        "--require-upstreams",
+        action="store_true",
+        help="Require upstreams/ directory and verified read-only upstream locks.",
+    )
     pc.set_defaults(func=cmd_check)
 
-    pp = sub.add_parser("pull-specialists", help="Pull edited specialists from ~/.intent/specialists back into repo and audit.")
+    pp = sub.add_parser(
+        "pull-specialists",
+        help="Pull edited specialists from ~/.intent/specialists back into repo and audit.",
+    )
     add_common(pp)
     pp.add_argument("--skip-audit", action="store_true", help="Skip audit-specialists after pulling.")
     pp.add_argument("--dry-run", action="store_true", help="Print planned pulls without editing repo files.")

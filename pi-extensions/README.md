@@ -21,14 +21,14 @@ local copy and the repository copy in the same session.
 
 ## Install with context-mode
 
-Check for local specialist edits first. A full deploy replaces local
-specialist definitions, including model choices, and refreshes the skills index.
-To keep those settings, stage the specialist copies separately:
+A full deploy replaces local specialist definitions and refreshes the skills
+index. Pass `--preserve-local-models` to sync prompt updates and Pi extensions
+without overwriting your local `codingAgent`, `model`, `reasoningEffort`, or
+`modelOptions` frontmatter choices in `~/.intent/specialists`:
 
 ```sh
-stage=$(mktemp -d) &&
-python3 tools/deploy_local.py deploy --sync-pi-extensions --skip-ms-index --specialists-dir "$stage" &&
-python3 tools/deploy_local.py check --require-pi-extensions --specialists-dir "$stage"
+python3 tools/deploy_local.py deploy --preserve-local-models --sync-pi-extensions --skip-ms-index &&
+python3 tools/deploy_local.py check --preserve-local-models --require-pi-extensions
 ```
 
 Run from the stable checkout registered in the skills index.

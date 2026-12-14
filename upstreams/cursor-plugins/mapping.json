@@ -917,7 +917,7 @@
       "grimoire_targets": [
         "skills/index-librorum-prohibitorum/SKILL.md"
       ],
-      "rationale": "TLC / Lean 4 state-graph extractor rendering Mermaid diagrams and shortest counterexample traces; runtime scripts preserved in upstreams/cursor-plugins/pstack/skills/statechart/scripts/ for Tier-2 formal spikes."
+      "rationale": "TLC / Lean 4 state-graph extractor rendering Mermaid diagrams and shortest counterexample traces; materialize the pinned mirror before using pstack/skills/statechart/scripts/ for Tier-2 formal spikes."
     },
     "skill:swarm": {
       "kind": "skill",

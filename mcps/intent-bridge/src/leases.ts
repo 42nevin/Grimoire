@@ -214,17 +214,25 @@ export class LeaseFile {
     await mkdir(this.dir, { recursive: true, mode: 0o700 });
     const lock = this.path + ".lock";
     const owner = { pid: process.pid, lockId: randomUUID(), acquiredAtMs: Date.now() };
+    const retryDelaysMs = [15, 30, 60];
     let acquired = false;
     try {
       await writeTemp(lock, owner, async (tmp) => {
-        try {
-          await link(tmp, lock);
-        } catch (e) {
-          if (errno(e, "EEXIST"))
-            throw new LockBusy("Handoff busy. Retry after the current operation.");
-          throw e;
+        for (let attempt = 0; ; attempt++) {
+          try {
+            await link(tmp, lock);
+            acquired = true;
+            return;
+          } catch (e) {
+            if (!errno(e, "EEXIST")) throw e;
+            const baseDelay = retryDelaysMs[attempt];
+            if (baseDelay === undefined) {
+              throw new LockBusy("Handoff busy. Retry after the current operation.");
+            }
+            const jitterMs = Math.floor(Math.random() * 8);
+            await new Promise((resolve) => setTimeout(resolve, baseDelay + jitterMs));
+          }
         }
-        acquired = true;
       });
       return await action();
     } finally {

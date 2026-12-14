@@ -24,6 +24,12 @@ from http.client import IncompleteRead
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
+_TOOLS_DIR = Path(__file__).resolve().parents[1]
+if str(_TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(_TOOLS_DIR))
+
+from _common import strict_json  # noqa: E402
+
 SCHEMA_VERSION = 1
 REQUIRED = ("repo", "suite", "output", "grader_model")
 DEFAULTS = {"experiments": ["A", "B"], "baseline_ref": "HEAD", "seed": 20261207,
@@ -56,21 +62,6 @@ class InvalidReply(RunError):
 
 class DeadlineExceeded(RunError):
     """A single invocation used up its wall-clock budget."""
-
-
-def strict_json(text):
-    def pairs(items):
-        result = {}
-        for key, value in items:
-            if key in result:
-                raise ValueError(f"duplicate JSON key {key!r}")
-            result[key] = value
-        return result
-
-    def constant(value):
-        raise ValueError(f"invalid JSON constant {value}")
-
-    return json.loads(text, object_pairs_hook=pairs, parse_constant=constant)
 
 
 def require_exact_coverage(actual, expected, label):

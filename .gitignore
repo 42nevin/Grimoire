@@ -5,8 +5,8 @@
 # Thumbnails
 ._*
 
-# Custom folder icons
-Icon
+# Custom folder icons (Finder Icon\r)
+Icon?
 
 # Volume root files
 .DocumentRevisions-V100
@@ -16,6 +16,9 @@ Icon
 .Trashes
 .VolumeIcon.icns
 .com.apple.timemachine.donotpresent
-__pycache__
-tools/skill-benchmark/results/
 
+### Python & Tooling
+__pycache__/
+*.py[cod]
+.pytest_cache/
+tools/skill-benchmark/results/

@@ -65,7 +65,7 @@ export const UNROUTED_BILI_TOOL_NAMES = new Set([
 // Keep executable template substitutions but make strings, comments and regex
 // bodies opaque to the workspace call parser. A slash after a value is division.
 const REGEX_KEYWORDS = new Set("return case throw typeof void delete in instanceof await yield".split(" "));
-function scanWorkspaceCode(code: string): { executable: string; strings: string[] } | null {
+export function scanWorkspaceCode(code: string): { executable: string; strings: string[] } | null {
   const out: string[] = [];
   const strings: string[] = [];
   let i = 0;

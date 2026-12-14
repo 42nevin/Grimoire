@@ -73,6 +73,7 @@ class TestDeployLocal(unittest.TestCase):
         # Copy real benchmark.py so audit gate runs cleanly without mocking it away
         real_bench = Path(__file__).resolve().parent / "skill-benchmark" / "benchmark.py"
         self._write(repo, "tools/skill-benchmark/benchmark.py", real_bench.read_text(encoding="utf-8"))
+        shutil.copy2(real_bench.parents[1] / "_common.py", repo / "tools")
         shutil.copy2(real_bench.with_name("probe-pi-guards.mjs"), repo / "tools" / "skill-benchmark")
         self._write(
             repo,
@@ -99,6 +100,119 @@ class TestDeployLocal(unittest.TestCase):
         proc = run_cli("check", "--repo", str(repo), "--specialists-dir", str(spec_target),
                        "--ms-config", str(ms_cfg), "--pi-extensions-dir", str(live.parent))
         return proc, live
+
+    def test_parse_ms_global_paths_handles_toml_literal_strings_and_comments(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            p1 = root / "dir#one"
+            p2 = root / "dir-two"
+            cfg = self._write(
+                root,
+                "config.toml",
+                f"""
+[other]
+global = ["/ignored"]
+
+[skill_paths] # comment
+global = [
+  '{p1}', # literal string containing # inside quotes
+  "{p2}",
+]
+""",
+            )
+            self.assertEqual(deploy.parse_ms_global_paths(cfg), [p1.resolve(), p2.resolve()])
+
+    def test_preserve_local_models_keeps_model_routing_while_syncing_prompt_updates(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            repo, spec_target, _, ms_cfg = self._make_fake_repo(root)
+            ms_cfg.write_text(f'[skill_paths]\nglobal = ["{repo / "skills"}"]\n', encoding="utf-8")
+            self._write(
+                repo,
+                "specialists/scout.md",
+                '---\nname: "Scout"\ndescription: "Mapper v2"\ncodingAgent: "codex"\nmodel: "gpt-6.3-astra"\n---\n\n## Scout\nUpdated repo body.\n',
+            )
+            self._write(
+                spec_target,
+                "scout.md",
+                '---\nname: "Scout"\ndescription: "Mapper v1"\ncodingAgent: "pi"\nmodel: "magpie/group/puck"\nreasoningEffort: "medium"\n---\n\n## Scout\nOld local body.\n',
+            )
+            shutil.copy2(repo / "specialists/test-runner.md", spec_target / "test-runner.md")
+
+            # Prompt body & description drifted -> check fails before deploy even with --preserve-local-models
+            pre_chk = run_cli(
+                "check",
+                "--preserve-local-models",
+                "--repo",
+                str(repo),
+                "--specialists-dir",
+                str(spec_target),
+                "--ms-config",
+                str(ms_cfg),
+                "--pi-extensions-dir",
+                str(root / "pi"),
+            )
+            self.assertEqual(pre_chk.returncode, 1, pre_chk.stdout + pre_chk.stderr)
+            self.assertIn("DRIFTED", pre_chk.stdout)
+
+            dep = run_cli(
+                "deploy",
+                "--preserve-local-models",
+                "--skip-ms-index",
+                "--repo",
+                str(repo),
+                "--specialists-dir",
+                str(spec_target),
+                "--ms-config",
+                str(ms_cfg),
+                "--pi-extensions-dir",
+                str(root / "pi"),
+            )
+            self.assertEqual(dep.returncode, 0, dep.stdout + dep.stderr)
+            merged = (spec_target / "scout.md").read_text(encoding="utf-8")
+            self.assertIn('description: "Mapper v2"', merged)
+            self.assertIn("Updated repo body.", merged)
+            self.assertIn('codingAgent: "pi"', merged)
+            self.assertIn('model: "magpie/group/puck"', merged)
+            self.assertIn('reasoningEffort: "medium"', merged)
+
+            # With --preserve-local-models, check passes; without it, check flags model drift
+            ok_chk = run_cli(
+                "check",
+                "--preserve-local-models",
+                "--repo",
+                str(repo),
+                "--specialists-dir",
+                str(spec_target),
+                "--ms-config",
+                str(ms_cfg),
+                "--pi-extensions-dir",
+                str(root / "pi"),
+            )
+            self.assertEqual(ok_chk.returncode, 0, ok_chk.stdout + ok_chk.stderr)
+
+            strict_chk = run_cli(
+                "check",
+                "--repo",
+                str(repo),
+                "--specialists-dir",
+                str(spec_target),
+                "--ms-config",
+                str(ms_cfg),
+                "--pi-extensions-dir",
+                str(root / "pi"),
+            )
+            self.assertEqual(strict_chk.returncode, 1, strict_chk.stdout + strict_chk.stderr)
+            self.assertIn("DRIFTED", strict_chk.stdout)
+
+    def test_preserve_local_models_replaces_multiline_model_options_as_one_field(self) -> None:
+        repo = "---\nmodelOptions:\n  - model: repo\nroleReminder: Keep it.\n---\nRepo prompt.\n"
+        local = "---\nmodelOptions:\n  - model: local\n    hint: Local choice.\n---\nLocal prompt.\n"
+
+        self.assertEqual(
+            deploy.merge_preserved_specialist_models(repo, local),
+            "---\nmodelOptions:\n  - model: local\n    hint: Local choice.\nroleReminder: Keep it.\n---\nRepo prompt.\n",
+        )
 
     def test_check_detects_unhandled_sentinel_even_when_the_guard_is_synced(self) -> None:
         with tempfile.TemporaryDirectory() as td:

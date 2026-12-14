@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFile, spawn, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { chmod, copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, copyFile, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -71,6 +71,17 @@ async function fixture(t) {
   const env = { PATH: process.env.PATH, HOME: dir };
   return { dir, env, path, policy };
 }
+
+test("check-config accepts a symlink to an executable regular file without creating a lease", async (t) => {
+  const f = await fixture(t);
+  const intentdBin = join(f.dir, "intentd-link");
+  await symlink(f.policy.intentdBin, intentdBin);
+  await writeFile(f.path, JSON.stringify({ ...f.policy, intentdBin }));
+
+  const result = await exec(process.execPath, [entry, "check-config"], { env: f.env });
+  assert.deepEqual(JSON.parse(result.stdout), { ok: true, intentdBin, leaseDir: f.policy.leaseDir });
+  await assert.rejects(stat(f.policy.leaseDir), { code: "ENOENT" });
+});
 
 async function connect(env, name) {
   const client = new Client({ name, version: "1" });

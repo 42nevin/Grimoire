@@ -699,16 +699,32 @@ class TestSpecialistsAudit(unittest.TestCase):
                 self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
                 self.assertIn(reason, proc.stdout)
 
-    def test_released_capability_manifest_lists_exact_new_and_updated_entries(self) -> None:
+    def test_released_capability_manifest_lists_exact_deduplicated_entries_and_covers_all_disk_skills(self) -> None:
         suite = json.loads(CAPABILITY_SUITE.read_text(encoding="utf-8"))
         self.assertEqual(set(suite["skills"]), {
-            "spec-workflow", "delivery-authority", "pm-self-rotation", "outsourced-patch-gate",
-            "gui-e2e-verification", "qa-verification-protocol", "local-verification-run",
-            "static-fact-pack", "empirical-root-cause-spike", "workspace-assistance",
-            "maintenance-lanes", "change-review", "accessible-ui-verification",
-            "defensive-code-assessment", "gemini-visual-launch",
+            "delivery-authority",
+            "outsourced-patch-gate",
+            "workspace-assistance",
+            "defensive-code-assessment",
         })
-        self.assertEqual(sum(len(item["files"]) for item in suite["skills"].values()), 20)
+        self.assertEqual(sum(len(item["files"]) for item in suite["skills"].values()), 4)
+        repo = str(BENCHMARK_PY.parents[2])
+        for cmd in ("validate-suite", "audit"):
+            proc = run_cli(cmd, "--repo", repo, "--suite", str(CAPABILITY_SUITE))
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_capability_inventory_rejects_uncovered_disk_skill_and_duplicate_manifest_entry(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            suite_path = self._routing_fixture(repo)
+            self._write(repo, "skills/orphan-skill/SKILL.md", "---\nname: orphan-skill\ndescription: Orphan\n---\n")
+            suite = json.loads(suite_path.read_text(encoding="utf-8"))
+            suite["skills"]["oracle"] = {"name": "oracle", "files": ["skills/oracle/SKILL.md"]}
+            suite_path.write_text(json.dumps(suite), encoding="utf-8")
+            proc = run_cli("validate-suite", "--repo", td, "--suite", str(suite_path))
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+            self.assertIn("oracle: duplicated in capability-protocol-skills.json", proc.stdout)
+            self.assertIn("skills/orphan-skill/SKILL.md: skill on disk is not covered by any benchmark suite", proc.stdout)
 
     def test_specialist_suite_validate_and_audit(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -1603,6 +1619,44 @@ class TestPortableTransports(unittest.TestCase):
             self.assertTrue(requested.is_set())
             self.assertLess(time.monotonic() - start, 3)
 
+    def test_http_trickling_body_does_not_extend_wall_deadline(self):
+        wrote = threading.Event()
+        release = threading.Event()
+
+        class Endpoint(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(200)
+                self.send_header("Content-Length", "100")
+                self.end_headers()
+                try:
+                    for _ in range(30):
+                        self.wfile.write(b" ")
+                        self.wfile.flush()
+                        wrote.set()
+                        if release.wait(0.1):
+                            break
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+
+            def log_message(self, *_):
+                pass
+
+        with ThreadingHTTPServer(("127.0.0.1", 0), Endpoint) as server:
+            thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02})
+            thread.start()
+            try:
+                backend = workflow.OpenAIHTTP(f"http://127.0.0.1:{server.server_port}/v1")
+                start = time.monotonic()
+                with self.assertRaisesRegex(workflow.DeadlineExceeded, "deadline exceeded"):
+                    backend.complete("hello", model="id", schema=None, role=workflow.ROLE,
+                                     cwd=self.cwd, timeout_s=0.8)
+                self.assertTrue(wrote.is_set())
+                self.assertLess(time.monotonic() - start, 2)
+            finally:
+                release.set()
+                server.shutdown()
+                thread.join()
 
     @unittest.skipUnless(os.name == "posix", "Pi process groups require POSIX")
     def test_pi_length_is_repairable_but_a_nontext_action_is_terminal(self):

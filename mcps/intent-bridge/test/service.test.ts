@@ -439,15 +439,19 @@ test("read_notes withholds the whole batch on missing, archived or revoked autho
   f.handoff.content = scopedHeader("spec,missing");
   await assert.rejects(f.service.readNotes(f.access, currentPolicy), /^Error: DENIED/);
   f.handoff.content = scopedHeader();
-  for (const revoke of ["grant", "status", "policy", "expiry"] as const) {
+  for (const revoke of ["grant", "status", "policy", "workspace", "expiry"] as const) {
     let current = true;
     const client: IntentdClient = {
       async call<T>(method: AllowedRpcMethod, params?: Record<string, unknown>): Promise<T> {
         const result = await f.client.call<T>(method, params);
+        if (method === "workspace.list" && revoke === "workspace" && !current) {
+          const page = result as { workspaces: { id: string }[] };
+          page.workspaces = page.workspaces.filter((ws) => ws.id !== "ws-active");
+        }
         if (method === "note.get" && params?.noteId === ordinary.id) {
           if (revoke === "grant") f.handoff.content = scopedHeader("spec");
           if (revoke === "status") f.status("blocked");
-          if (revoke === "policy") current = false;
+          if (revoke === "policy" || revoke === "workspace") current = false;
           if (revoke === "expiry") f.expire();
         }
         return result;
@@ -455,7 +459,7 @@ test("read_notes withholds the whole batch on missing, archived or revoked autho
     };
     const service = new HandoffBridgeService(client, f.config, f.now);
     await assert.rejects(service.readNotes(f.access, () => {
-      if (!current) throw Error("CONFIG_RESTART_REQUIRED: private");
+      if (!current && revoke === "policy") throw Error("CONFIG_RESTART_REQUIRED: private");
     }), /^Error: DENIED/);
     f.handoff.content = scopedHeader();
     f.status("in_progress");
@@ -2080,3 +2084,44 @@ for (const plain of [true, false]) {
     }
   });
 }
+
+test("LeaseFile.locked retries transient lock contention before throwing LockBusy", async () => {
+  const cfg = loadConfig({});
+  const leaseA = new LeaseFile(cfg.leaseDir, "ws-active", "transient-lock-note");
+  const leaseB = new LeaseFile(cfg.leaseDir, "ws-active", "transient-lock-note");
+  const order: string[] = [];
+
+  const first = leaseA.locked(async () => {
+    order.push("A:enter");
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    order.push("A:exit");
+    return "first";
+  });
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const second = leaseB.locked(async () => {
+    order.push("B:enter");
+    return "second";
+  });
+
+  assert.deepEqual(await Promise.all([first, second]), ["first", "second"]);
+  assert.deepEqual(order, ["A:enter", "A:exit", "B:enter"]);
+});
+
+test("handoff lookup rejects a new ambiguous match after a successful claim", async () => {
+  const f = await approvedNoteFixture();
+  f.notesByWorkspace["ws-plain"]!.push({ ...f.handoff, workspaceId: "ws-plain" });
+
+  await assert.rejects(f.service.readHandoff({ noteId: f.access.handoffId }), /Ambiguous handoff noteId/);
+});
+
+test("handoff lookup follows a moved note without using the previous workspace", async () => {
+  const f = await approvedNoteFixture();
+  const previous = f.notesByWorkspace["ws-active"]!;
+  const index = previous.indexOf(f.handoff);
+  assert.notEqual(index, -1);
+  previous.splice(index, 1);
+  f.notesByWorkspace["ws-plain"]!.push({ ...f.handoff, workspaceId: "ws-plain" });
+
+  const detail = await f.service.readHandoff({ noteId: f.access.handoffId });
+  assert.equal(detail.workspaceId, "ws-plain");
+});

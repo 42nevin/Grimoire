@@ -394,9 +394,8 @@ class HeadlessExecTests(unittest.TestCase):
     def _speculative_disposal_command(
         self, base: Path, *, force_selector: bool, stall: bool, receipt: bool,
     ) -> list[str]:
-        driver = (
-            f"import os, sys, threading, time; sys.path.insert(0, {str(TOOL_DIR)!r}); import headless_exec as he\n"
-            f"if {force_selector!r} and hasattr(he.select, 'KQ_FILTER_PROC'): del he.select.KQ_FILTER_PROC\n"
+        driver = self._loop_driver(force_selector) + (
+            "import os, threading, time\n"
             "original = he.os.unlink\n"
             "def unlink(path, *, dir_fd=None):\n"
             "    if path == 'tree.json' and dir_fd is not None:\n"
@@ -731,7 +730,10 @@ class HeadlessExecTests(unittest.TestCase):
     def _loop_driver(self, selector: bool) -> str:
         return (
             f"import sys; sys.path.insert(0, {str(TOOL_DIR)!r}); import headless_exec as he\n"
-            f"if {selector!r} and hasattr(he.select, 'KQ_FILTER_PROC'): del he.select.KQ_FILTER_PROC\n"
+            # Do not mutate the stdlib module: subprocess also uses kqueue.
+            "from types import SimpleNamespace\n"
+            f"if {selector!r}: he.select = SimpleNamespace(**{{k: v for k, v in vars(he.select).items() "
+            "if k != 'KQ_FILTER_PROC'})\n"
         )
 
     def test_post_loop_outcome_sink_receipt_matrix(self) -> None:
@@ -1095,11 +1097,7 @@ class HeadlessExecTests(unittest.TestCase):
                 "    time.sleep(0.05)\n"
             ),
         )
-        driver = (
-            f"import sys; sys.path.insert(0, {str(TOOL_DIR)!r}); import headless_exec as he\n"
-            "if hasattr(he.select, 'KQ_FILTER_PROC'): del he.select.KQ_FILTER_PROC\n"
-            "raise SystemExit(he.main())"
-        )
+        driver = self._loop_driver(True) + "raise SystemExit(he.main())"
         start = time.monotonic()
         proc = subprocess.run([
             sys.executable, "-c", driver, "--idle-timeout", "0.45", "--wall-timeout", "1.1", "--kill-grace", "0.15",

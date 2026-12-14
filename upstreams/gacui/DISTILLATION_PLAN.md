@@ -3,6 +3,12 @@
 Pinned upstream: `https://github.com/vczh-libraries/GacUI.git` (`master` @ `85947f21cf3dcf84d43ffc7fb80afa79fef9a13e`, `2026-12-11T02:09:00-08:00`)
 Full 53-unit inventory (`1` root instruction, `6` prompts, `13` guidelines, `8` verification jobs/SOPs, `4` frequency-ranked learning ledgers, `16` coding-agent & harness guides, `5` build/execution wrapper helpers across `338` locked files): see [LEDGER.md](LEDGER.md) and [mapping.json](mapping.json).
 
+The checkout tracks provenance and triage, not raw GacUI files. To inspect
+the exact pin, run `python3 tools/sync_upstream.py sync --upstream gacui --pinned`.
+Do not commit the materialized files. After inspection, run
+`python3 tools/sync_upstream.py prune-mirror --upstream gacui`.
+
+
 ## 1. Non-Negotiable Authority & Portability Rulings
 
 When distilling clauses from `upstreams/gacui/.github/` into `skills/` or `specialists/`, Grimoire's authority and empirical token invariants strictly govern:

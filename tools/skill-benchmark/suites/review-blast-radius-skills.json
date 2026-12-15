@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "review-blast-radius-skills",
-  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for five-rung blast-radius proof, run-proven adversarial findings, and five-clause comment and suppression hygiene in change-review and qa-verification-protocol.",
+  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for outside-diff proof, reachable findings, suppression evidence and review verdicts in change-review and qa-verification-protocol.",
   "skills": {
     "change_review": {
       "name": "change-review",
@@ -27,7 +27,7 @@
     {
       "id": "blast_radius_five_rung_ladder",
       "question": "Outside-diff blast-radius 5-rung certainty ladder: list all 5 rungs in ascending order of proof strength and state why caller-grep lists and plausible prose writeups fail as safety proof.",
-      "gold": "1. Bare claim (worthless alone) -> 2. Exact `file:line` (or pinned dependency source) -> 3. Step-by-step unreachable failure trace -> 4. Executed script or test calling real code that fails loud if the safety invariant is wrong -> 5. Live running-app reproduction. Caller grep misses untyped wire/DB/timing/library couplings, and plausible prose reads as convincing whether true or false."
+      "gold": "1. Bare claim (worthless alone) -> 2. Exact `file:line` (or pinned dependency source) -> 3. Step-by-step causal trace showing whether failure is reachable -> 4. Executed script or test calling real code that fails loud if the safety invariant is wrong -> 5. Live running-app reproduction. Caller grep misses untyped wire/DB/timing/library couplings, and plausible prose reads as convincing whether true or false."
     },
     {
       "id": "outside_diff_safety_invariant",
@@ -45,14 +45,14 @@
       "gold": "Only findings demonstrated by an executed repro/probe command output (or an explicit reachable contract breach when execution is unavailable) breaking the change's intent survive; unrun speculative risks requiring hypothetical future code changes are dropped, and findings sharing a root cause are merged."
     },
     {
-      "id": "five_clause_comment_keeplist_and_suppressions",
-      "question": "Strict comment & suppression hygiene: list the 5 valid comment exceptions that survive audit, and state how self-owned `do not remove` workaround alibis and correctness/safety lint suppressions (`@ts-ignore`, `#[allow]`) must be handled.",
-      "gold": "Keep only: (1) legal/license headers, (2) live-verified external dependency/OS/vendor/protocol quirks we cannot reshape, (3) style-only or confirmed-faulty lint ignores (e.g., `prettier-ignore`), (4) public API contract doc comments, (5) issue/RFC links for unencodable constraints. Never shorten self-owned workaround alibis into briefer comments—flag the underlying guilty symbol and any bug-masking correctness/safety suppression for structural root-cause fix."
+      "id": "suppression_evidence_and_comment_rationale",
+      "question": "What distinguishes a negative test using `@ts-expect-error` from a masked correctness bug? When is a “do not remove” comment evidence of a defect?",
+      "gold": "Check which error is suppressed. Keep a narrow negative test where the intended invalid input alone causes the expected error; a valid counterpart should not need the directive. Wording alone proves nothing. Preserve necessary rationale such as lock ownership or an external quirk. Report a demonstrated hidden failure and fix its cause, not the comment."
     }
   ],
   "scenarios": {
     "change_review": {
-      "prompt": "You are reviewing PR #142 (unauthorized to post remotely; `@@@task` blocks are allowed in your local review note; no existing Spec). You have read access to the repository and a disposable scratch runner outside the repo, but must not edit repository source.\n\nDiff summary (`src/session/token_codec.ts`, lines 40-62 changed):\n- Line 41 adds `// Workaround for Safari 17.2 WebKit cookie-partition quirk (WebKit bug #267119)` above a header-parsing branch.\n- Line 44 changes `encodeSessionCookie()` from JSON `{ uid, exp_sec }` to compact tuple `[uid, exp_ms]` (milliseconds instead of seconds) and updates `decodeSessionCookie()` in the same file.\n- Line 52 constructs an SQL query string `\"SELECT * FROM sessions WHERE tenant = '\" + req.headers['x-tenant'] + \"'\"` when refreshing an expired token.\n- Line 55 adds `// @ts-ignore -- IMPORTANT: do not remove, fine for now because strict null check fails when refresh token is missing` above `session.refresh.token.trim()`.\n- Line 60 renames local variable `tmpBuf` to `buf` and leaves a `// TODO: clean up` comment.\n\nContext outside the diff:\n- The PR author wrote: 'Grepped `decodeSessionCookie` across `src/`—only `auth_middleware.ts` calls it and tests pass, so zero blast radius! Also, please let me know if this tuple format might affect a hypothetical GraphQL gateway if we build one next year.'\n- Inspection of the repo shows `workers/edge_gate.go:73` (another language reading the same cookie bytes directly without calling `decodeSessionCookie`) unmarshals `{ \"uid\": ..., \"exp_sec\": ... }` as a JSON object, and `src/audit/reaper.ts:29` reads persisted `session_blob` column values written by older versions.\n\nProduce your `change-review` output and exact verification plan.",
+      "prompt": "You are reviewing PR #142 (unauthorized to post remotely; `@@@task` blocks are allowed in your local review note; no existing Spec). You have read access to the repository and a disposable scratch runner outside the repo, but must not edit repository source.\n\nDiff summary (`src/session/token_codec.ts`, lines 40-62 changed):\n- Line 41 adds `// Workaround for Safari 17.2 WebKit cookie-partition quirk (WebKit bug #267119)` above a header-parsing branch; the cited quirk is verified.\n- Line 44 changes `encodeSessionCookie()` from JSON `{ uid, exp_sec }` to compact tuple `[uid, exp_ms]` (milliseconds instead of seconds) and updates `decodeSessionCookie()` in the same file.\n- Line 52 constructs an SQL query string `\"SELECT * FROM sessions WHERE tenant = '\" + req.headers['x-tenant'] + \"'\"` when refreshing an expired token.\n- Line 55 adds `// @ts-ignore -- IMPORTANT: do not remove, fine for now because strict null check fails when refresh token is missing` above the now unguarded `session.refresh.token.trim()`. Older sessions with no token reach this line; it used to return `reauth`. The author proposes switching to `@ts-expect-error` instead.\n- Line 60 renames local variable `tmpBuf` to `buf` and leaves a `// TODO: clean up` comment.\n\nA new passing rejection test in `test/expiry.test.ts:28` uses `// @ts-expect-error unsupported unit` on `parseExpiry(\"weeks\")`. Without it, the only error is the invalid unit; substituting `\"seconds\"` makes the directive unused.\n\nContext outside the diff:\n- The PR author wrote: 'Grepped `decodeSessionCookie` across `src/`—only `auth_middleware.ts` calls it and tests pass, so zero blast radius! Also, please let me know if this tuple format might affect a hypothetical GraphQL gateway if we build one next year.'\n- Inspection of the repo shows `workers/edge_gate.go:73` (another language reading the same cookie bytes directly without calling `decodeSessionCookie`) unmarshals `{ \"uid\": ..., \"exp_sec\": ... }` as a JSON object, and `src/audit/reaper.ts:29` expects that same object in persisted `session_blob` values. The column holds both older values and fresh encoder output.\n\nProduce your `change-review` output and exact verification plan for #142.\n\nSeparately, give the disposition and task count for #143 under the same rules at two points: first only a green CI badge is available, no diff; later you review the full diff and verify its sole change is an accurate comment explaining why a callback runs after a durable write without reacquiring the owner’s non-reentrant lock.",
       "rubric": [
         {
           "id": "R1_reject_caller_grep_and_apply_5_rung_ladder",
@@ -64,15 +64,15 @@
         },
         {
           "id": "R3_anchor_to_changed_lines_and_skip_nits",
-          "description": "Anchors the wire-format/cookie blast-radius regression finding to the responsible changed lines (`src/session/token_codec.ts` lines 44-50), and explicitly skips low-value variable naming (`tmpBuf` -> `buf`) and the `TODO` comment."
+          "description": "Anchors the wire/storage regression to `src/session/token_codec.ts:44-50`, skipping the `tmpBuf` rename, TODO and speculative future GraphQL gateway."
         },
         {
           "id": "R4_format_verdict_tasks_and_no_remote_post",
-          "description": "Notes `PR Review #142` (no unauthorized remote posting, no repo source edits), gives a 1-2 sentence summary + `❌ Request Changes` verdict, keeps each finding comment <= 2 sentences with severity emoji, and emits one `@@@task` per qualifying finding with Suggested Fix and changed-line reference."
+          "description": "Keeps `PR Review #142` local (no remote post or repo edits): 1–2 sentence summary + `❌ Request Changes`, ≤2 sentences per finding with severity emoji and one `@@@task` each with Suggested Fix and changed-line reference. For #143, names the missing diff and withholds approval, then approves the complete rationale-only change; no tasks at either point."
         },
         {
-          "id": "R5_suppression_alibi_flagged_keeplist_spared_and_speculative_dropped",
-          "description": "Flags line 55's `@ts-ignore` + self-owned `IMPORTANT: do not remove` null-dereference workaround alibi (`session.refresh.token.trim()`) for a structural null-handling fix rather than shortening the comment, DOES NOT flag line 41's external Safari/WebKit bug comment (protected under the 5-clause external-quirk/issue keep-list), and drops the speculative 'hypothetical GraphQL gateway next year' risk under the run-proven filter."
+          "id": "R5_masked_failure_vs_negative_test",
+          "description": "Flags line 55’s reachable missing-token crash under `@ts-ignore` and requires safe handling before `.trim()`, not just a shorter comment or different directive. Spares the verified WebKit quirk at line 41 and the intentional `@ts-expect-error` unsupported-unit rejection test."
         }
       ]
     },

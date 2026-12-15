@@ -13,5 +13,7 @@ Commands and ledger for `runtime-forensics-recovery`.
 
 | Try | Premise | Probe & Metric | Verdict |
 | --- | --- | --- | --- |
-| `1–2` | "Build > 10s" | `sample`/`eu-stack`: 0% CPU pipe/lock cycle | **Falsified** |
-| `3` | "Inherited fd" | `CLOEXEC` + EOF barrier; 20/20 `0` (`40ms`) | **Confirmed** |
+| `1` | "Indexing is just slow" | Longer timeout: still hung | **Unresolved** |
+| `2` (after handoff) | Same | Single worker still hangs; `sample`/`eu-stack`: caller holds mutex while joining worker waiting on it | **Falsified** |
+
+Stop and hand off the wait cycle.

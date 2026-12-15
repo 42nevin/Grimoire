@@ -1700,8 +1700,8 @@ class TestPortableTransports(unittest.TestCase):
     def test_pi_probe_refuses_tool_model_or_ambient_request(self):
         with mock.patch.object(workflow.shutil, "which", return_value=sys.executable):
             backend = workflow.Pi(None)
-        for rejection in (None, "model", "tools", "ambient"):
-            with self.subTest(rejection=rejection):
+        for case in ("plain", "annotation", "wrong_annotation", "extra_context", "model", "tools", "ambient"):
+            with self.subTest(case=case):
                 def launch(prompt, model, schema, cwd, url, key, timeout, *, canary):
                     messages = [
                         {"role": "system", "content": f"{workflow.SYSTEM}\n\n<cwd>\n{cwd}\n</cwd>"},
@@ -1709,11 +1709,17 @@ class TestPortableTransports(unittest.TestCase):
                             f'<file name="{cwd.parent / "prompt.txt"}">\n{prompt}\n</file>\n'}]},
                     ]
                     payload = {"model": model, "messages": messages}
-                    if rejection == "model":
+                    if case in ("annotation", "wrong_annotation", "extra_context"):
+                        label = "other" if case == "wrong_annotation" else model
+                        annotation = f"<model>\nYou are powered by the model {label} (provider: eval-provider).\n</model>"
+                        messages[0]["content"] = f"{workflow.SYSTEM}\n\n{annotation}\n\n<cwd>\n{cwd}\n</cwd>"
+                        if case == "extra_context":
+                            messages[0]["content"] += "\n\nProject notes"
+                    elif case == "model":
                         payload["model"] = "wrong"
-                    elif rejection == "tools":
+                    elif case == "tools":
                         payload["tools"] = [{"name": "read"}]
-                    elif rejection == "ambient":
+                    elif case == "ambient":
                         messages[0]["content"] += canary
                     req = urllib.request.Request(url + "/chat/completions", data=json.dumps(payload).encode())
                     with urllib.request.urlopen(req, timeout=timeout) as reply:
@@ -1721,7 +1727,7 @@ class TestPortableTransports(unittest.TestCase):
                     return "isolation-ok"
 
                 with mock.patch.object(backend, "launch", side_effect=launch):
-                    if rejection is None:
+                    if case in ("plain", "annotation"):
                         backend.verify("model", self.cwd, 5)
                     else:
                         with self.assertRaisesRegex(ValueError, "did not prove"):

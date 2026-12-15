@@ -1,11 +1,11 @@
 ---
 name: apple-workflow
-description: "Route Apple-ecosystem engineering tasks across macOS, iOS, iPadOS, watchOS, tvOS, and visionOS—covering AppKit, UIKit, RealityKit, Swift/Obj-C/C interop, system frameworks, Xcode/SwiftPM builds, simulator debugging, testing, Instruments/ETTrace/memgraph profiling, signing, entitlements, notarization, and distribution—between installed Apple plugins with dynamic discovery and local scope/evidence safeguards."
+description: "Route macOS, iOS/iPadOS, watchOS, tvOS and visionOS work: AppKit, UIKit, RealityKit, Swift interop, Xcode/SwiftPM builds, testing, simulator debugging, profiling, signing and distribution."
 ---
 
 # Apple Workflow
 
-Route Apple-platform tasks across matching installed plugins, composing multiple skills freely when a task spans domains while keeping API tutorials in plugins and enforcing scope/target/evidence safeguards here. Upstream audit: [references/upstream-contracts.md](references/upstream-contracts.md).
+Use installed plugins for API workflows. Upstream audit: [references/upstream-contracts.md](references/upstream-contracts.md).
 
 ## 1. Plugin Routing & Missing-Tool Honesty
 
@@ -19,8 +19,8 @@ Resolve installed plugins dynamically via skill listing / `meta_skill` (never pi
 ## 2. Non-Negotiable Safeguards
 
 1. **Multi-skill composition (no unrequested diagnostics)**: combine all Apple and general engineering skills relevant to the task, carrying forward verified targets, Swift mode, and evidence across phases (`setup -> fix -> build/test -> requested profile`); keep unrequested profiling/build-speed workflows off during ordinary fixes.
-2. **Inspect targets & toolchain first**: check `Package.swift`/`.xcodeproj` (`SUPPORTED_PLATFORMS`, deployment targets, `SWIFT_VERSION`, `SWIFT_STRICT_CONCURRENCY`), `xcodebuild -version`, `xcrun --show-sdk-version`, `xcrun simctl list devices available`, and `xcodebuild -showdestinations`. Never infer API availability across platforms.
-3. **Single path within deployment target**: add `#available`/`@available`/`#if os(...)` **only** for OS versions/platforms above the repo's minimum deployment target (zero dead `#available` fallback branches below minimum target).
+2. **Inspect the affected targets**: check supported platforms, deployment minima, Swift mode and strict concurrency in `Package.swift`/`.xcodeproj`; verify relevant Xcode and SDK versions. For destination selection use `xcodebuild -showdestinations`; list available simulators (`xcrun simctl list devices available`) only for simulator work.
+3. **Platform ≠ version**: use `#if os(...)`, `canImport` or `targetEnvironment` for target-specific code, even at the minimum OS. Check shared sources against every affected sibling target. Gate newer APIs per platform (`@available` declarations, `#available` at runtime); omit fallbacks unreachable on all supported versions.
 4. **Zero silent security/concurrency/layout churn**: never disable Hardened Runtime, App Sandbox, entitlements, team/bundle IDs, or `PrivacyInfo.xcprivacy`, downgrade `SWIFT_STRICT_CONCURRENCY`, spray `@unchecked Sendable`/`nonisolated(unsafe)` (use structured concurrency/actor isolation; document invariants on unavoidable escapes), or reshape repo folders to plugin templates.
 5. **`xctrace` safety**: quote `.trace` paths (spaces break parsing), gate `xctrace export` strictly on `xctrace record` exit status (never pipe stdout), require explicit authorization before system-wide capture, and treat hot symbols/stalls as **leads, not proven causes**.
 6. **Honest Simulator/headless limits**: Simulator and `swift test` **do not** verify Camera, CoreBluetooth, HealthKit, Push Notifications, live StoreKit/IAP, Metal GPU parity, App Sandbox, or Gatekeeper/Notarization—report those as **`unverified`**.

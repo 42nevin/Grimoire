@@ -11,7 +11,7 @@ description: "Find and prioritize evidence-backed improvements, vet performance 
 
 1. **Intent vs reality**: separate required behavior, accidental drift, and superseded assumptions; trace user/data flows across boundaries (redundant serialization/work, over-invalidation, split ownership, unfinished migrations); check existing repo utilities/deps and version-matched upstream docs before inventing (leak zero private code/secrets).
 2. **Disprove & order remedies**: check callers, crash-recovery/rollback guards, and `rg`-invisible codegen/registrations. Separate **bug fixes**, **product/design changes**, **structural simplification** (must name exact eliminated sync/rule obligation—never `"maintainability"`), and **runtime optimization**. Rank runtime remedies cheapest-first, stopping at the earliest sufficient rung:
-   **(1) don't do it** (delete unused work) → **(2) don't do it again** (cache/reuse) → **(3) do it less** (batch/coalesce) → **(4) do it later** (off critical path) → **(5) off-peak** → **(6) concurrently** → **(7) cheaper** (sketching 2 caller-first boundary shapes when crossing modules).
+   **(1) don't do it** (delete unused work) → **(2) don't do it again** (cache/reuse) → **(3) do it less** (batch/coalesce) → **(4) do it later** (off critical path) → **(5) off-peak** → **(6) concurrently** → **(7) cheaper** (compare two caller-facing shapes for open cross-module decisions).
 
 ## 2. Seven-Question Benchmark Audit & Hillclimb Contract
 
@@ -26,7 +26,10 @@ Source complexity counts != measured speedups—**never invent `%`**. Vet every 
 
 Lead verdicts with `faster | slower | no measurable difference | inconclusive` (**`inconclusive`** if limiter unknown, either side untuned, or Q4/Q7 unchecked; requested 1-run ballparks still require Q4+Q7 + explicit `1-run` label and never decide winners).
 
-**Sustained hillclimb loop** (for iterative metric optimization): **(a)** target delta + minimum iteration floor; **(b)** contrasting sensitivity workloads + **frozen single-command harness** printing error & executed-work counts + green regression gate; **(c)** **1 causal hypothesis per attempt** (keep only noise-clearing green wins; **revert non-improving/red diffs in full**); **(d)** log every kept/reverted attempt in out-of-tree `decision.tsv` (`id, hypothesis, change, before, after, delta, tests, verdict, note`) without relaxing the stop predicate.
+**Propose, never run, the edit/revert loop.** For a separately authorized implementer:
+- Set target delta and iteration floor. Freeze a single-command harness with contrasting sensitivity workloads, error and executed-work counts, and regression tests.
+- Test **one causal hypothesis per attempt** on that frozen harness. Keep only gains beyond noise with correct outputs and green tests; otherwise revert just that attempt in full.
+- Log every attempt in out-of-tree `decision.tsv` (`id, hypothesis, change, before, after, delta, tests, verdict, note`). Never relax the stop predicate.
 
 ## 3. Deliverable
 

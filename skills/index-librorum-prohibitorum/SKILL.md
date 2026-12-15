@@ -10,8 +10,8 @@ Alias: `/index`. Load **every distinct triggered owner** (no one-skill cap). Res
 ## 1. Admission & Portability
 
 - **Relevance > availability**: mapping Rust declarations → `execution-discipline` + structural search (`ast-grep-code-search` shapes, `use-ast-grep-outline` declarations), not Rust prod guidance or edit rights.
-- **Stack (if resolved)**: `rust-best-practices` (Rust decisions; `implementation-craft` still owns pure-core mock-I/O bans & owned cutovers), `apple-workflow` (actual Apple/AppKit signing, not just Mac host), `boltffi` (Rust FFI), `loro` (CRDT), `typescript-best-practices` (TS).
-- **Missing skill**: optional → disclose a confirmed miss once and continue locally (`graph`/AST/`rg` before targeted span reads; route conditionally if unknown; no install/invented load). Required-role → hold.
+- **Stack (if resolved)**: `rust-best-practices` (Rust decisions; `implementation-craft` still owns pure-core mock-I/O bans & owned cutovers), `apple-workflow` (Apple targets, not just a Mac host), `boltffi` (BoltFFI use/adoption, not arbitrary Rust FFI), `loro` (Loro, not arbitrary CRDTs), `typescript-best-practices` (TS).
+- **Missing skill**: optional → disclose a confirmed miss once and continue locally (follow `execution-discipline` for discovery; route conditionally if unknown; no install/invented load). Required-role → hold.
 - **Host bounds**: disclose unavailable Cursor features (Custom Modes, `/loop`, Bugbot, `pstack-models.mdc`, `cursor-team-kit` `/deslop`/`control-ui`/`control-cli`). Use Intent mechanics only when host contracts match; equivalents must keep authority & evidence (work count, oracle, failures) or block. Never claim unrun leases/wakes/receipts/checks.
 - **Scope is not authority**: answer pure routing help without edits/gates (`/poteto-help`); suggested checks/PRs still need authority. Skip heavy orchestration (`poteto-mode`, `/arena`, `/swarm`, `/interrogate`, proofs) on trivial typos. Isolate agent-env upkeep (`/reflect`, `/correct`, `/no-prose`) in dedicated maintenance PRs, never feature diffs.
 
@@ -21,16 +21,16 @@ Alias: `/index`. Load **every distinct triggered owner** (no one-skill cap). Res
 | --- | --- | --- |
 | Posture & AST discovery | `execution-discipline` | `/sharpen`, `/reframe` for prompt framing |
 | Orientation & provenance | `static-fact-pack`; `pstack` `/how` (now/where), `/why` (rationale/origin), `/teach` (plain synthesis) | Coupling → `first-principles-axiomatic-design` |
-| Architecture, coupling, OSS | `first-principles-axiomatic-design` (`FR` vs `C`, `I -> 0`); `evaluate-open-source` | Settle design first, then sketch 2 caller-facing signatures there or with `/architect`, not both |
+| Architecture & adoption | `first-principles-axiomatic-design` (`FR` vs `C`, `I -> 0`); `evaluate-open-source` **only when explicitly invoked** (research only) | For an open API choice, compare caller-facing shapes here or with `/architect`, not both |
 | Specs, waves & ops | `spec-workflow`, `delivery-authority`, `workgraph-plan` → `workgraph-execute`, `pm-self-rotation` (capacity), `outsourced-patch-gate` (external patches), `maintenance-lanes`, `workspace-assistance`, `gemini-visual-launch` | Local Spec Arena compares Spec drafts, not code branches—never co-load pstack `/arena` for the same Spec decision |
-| Prod code, codegen & FFI | `execution-discipline` + `implementation-craft` (+ stack); `codegen-and-platform-hygiene` | — |
-| Crash, hang, failed fix | `runtime-forensics-recovery` (in-turn) / `empirical-root-cause-spike` (isolated causal probe) | Skip on greenfield or first assertion miss; stop after 2 failures on one premise; never co-load both |
+| Prod code, codegen & FFI | `execution-discipline` + `implementation-craft` (+ stack) | Add `codegen-and-platform-hygiene` for generation or platform boundaries |
+| Crash, hang, failed fix | `runtime-forensics-recovery` for in-turn diagnosis; `empirical-root-cause-spike` owns isolated probes and may use the former for telemetry | Don't duplicate investigations. Skip on greenfield or ordinary first assertion miss. Carry defect and gate limits across handoffs |
 | Gates, unit tests & harnesses | `local-verification-run`; `xunit-test-patterns` (+ `/tdd`); `verification-harness-design` (M1–M6) | Runner/cache/host flakes → `verification-harness-design` |
 | UI, desktop E2E & a11y | `accessible-ui-verification` (WCAG/rendered UI); `gui-e2e-verification` (`/create-verification-skill` for `verify-*`); `multi-surface-ui-verification` (modals/geometry/TUI/split UI) | Carry M3/M4/M5 non-vacuity, causal waits & telemetry into E2E drivers |
 | Proofs (Tier 1 & 2) | Tier 1: `proof-guided-implementation`; Tier 2: `/create-formal-verification-skill`, `/maintain-formal-verification-skill`, `/statechart` (TLA+/Lean 4 + Mermaid) | Counterexamples → `xunit-test-patterns`; exhausted budget → axiomatic |
 | Parallel work | `pstack` `/arena` (competing prototypes on same brief → graft winner); `/swarm` (disjoint slices → one report) | Long-run evidence → `local-verification-run` (`/show-me-your-work` TSV) |
 | Review, security, perf & coherence | `change-review` / `qa-verification-protocol` (`/interrogate` run-proven diff attack, `/blast-radius` outside-diff proof, `/no-comments`); `defensive-code-assessment` (static security); `find-code-optimization-opportunities` (`/benchmark-checklist`); `codebase-coherence-audit` (`/correct` encode recurring-mistake fixes) | Pair perf runs with M4/M5 host quiescence |
-| Docs & catch-up | `maintain-docs` (`/no-prose` prune/test existing prose, `/reflect`); `pstack` `/ketchup`, `/recall`, `/bro` | — |
+| Docs & catch-up | `maintain-docs` **only when explicitly invoked**; `pstack` `/ketchup`, `/recall`, `/bro` | Reading docs is not a maintenance request |
 
 ## 3. Deduplication, Proportionality & Handoffs
 

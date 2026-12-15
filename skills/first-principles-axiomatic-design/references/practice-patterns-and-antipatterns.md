@@ -16,9 +16,9 @@ On-demand lookup for `first-principles-axiomatic-design`.
 | --- | --- | --- |
 | Symptom-patch induction | First Principles | Model `(T, E, τ, R)` + check mirror-image hazard (false greens). |
 | Thresholds inside `FR`s | Axiom 1 | Move all caps/bounds/bans to `C`; keep `FR`s functional & invertible. |
-| Axiom-1-only prose spec | Axiom 2 (`I -> 0`) | Sum types, closed allowlists, single CLI driver + `schema_version`. |
+| Axiom-1-only prose spec | Axiom 2 (`I -> 0`) | Closed types, one owner per state, one canonical path. |
 | Paperwork wrapper layers | Axiom 2 / Ockham | After `<= 3` retries log `Accepted Coupling` + guard tests + refactor trigger. |
 | Directory-path ownership | Axiom 1 | Partition by action/authority `FR` + explicit `Non-Responsibility`. |
 | Reversed triangular slices | Axiom 1 (Decoupled) | Build/deliver/verify strictly along lower-triangular topological order. |
-| Repeated shape workarounds | Axiom 2 (Caller-first) | Scrap and re-sketch 2 caller-first boundary shapes instead of bolting shims. |
+| Repeated shape workarounds | Axiom 2 (Caller-first) | Reopen the boundary choice: compare real caller alternatives instead of adding shims. |
 | Bare `FR1`/`DP2` jargon | Grounding | Bind 1-to-1: `User/Failure Scenario <-> FR/DP <-> Exact Code/Schema ID`. |

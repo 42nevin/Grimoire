@@ -719,15 +719,17 @@ class Pi:
                 raise InputError("pi isolation probe must make exactly one provider request")
             requested_path, request = server.requests[0]
             messages = request.get("messages", [])
-            # Pi annotates only the fresh cwd and the explicitly supplied prompt file.
+            # Pi 1.10 adds a model annotation. Drop the empty variant when older CLIs retire.
+            annotation = f"<model>\nYou are powered by the model {model} (provider: eval-provider).\n</model>\n\n"
+            prompt_text = f'<file name="{root / "prompt.txt"}">\n{probe}\n</file>\n'
+            user = {"role": "user", "content": [{"type": "text", "text": prompt_text}]}
             expected = [
-                ("system", f"{SYSTEM}\n\n<cwd>\n{cwd}\n</cwd>"),
-                ("user", [{"type": "text", "text":
-                           f'<file name="{root / "prompt.txt"}">\n{probe}\n</file>\n'}]),
+                [{"role": "system", "content": f"{SYSTEM}\n\n{note}<cwd>\n{cwd}\n</cwd>"}, user]
+                for note in ("", annotation)
             ]
             if (answer != "isolation-ok" or requested_path != path or request.get("model") != model
                     or request.get("tools") not in (None, []) or request.get("functions") not in (None, [])
-                    or [(m.get("role"), m.get("content")) for m in messages] != expected
+                    or messages not in expected
                     or canary in json.dumps(request)):
                 raise InputError("pi isolation probe did not prove exact model, zero tools and zero ambient context")
 

@@ -1,26 +1,16 @@
 ---
 name: xunit-test-patterns
-description: "Apply Gerard Meszaros's xUnit Test Patterns (15 Test Smells, 68 Patterns, Test Doubles, Design-for-Testability) to write, diagnose, and refactor unit, component, and integration tests."
+description: "Write, diagnose and refactor unit, component and integration tests with Meszaros's xUnit Test Patterns: oracles, fixtures, doubles and teardown."
 ---
 
 # xUnit Test Patterns
 
-Decision-caller over Meszaros's *xUnit Test Patterns*. Refs & companions: `references/test-smells.md` (15 smells + decision trees) | `references/patterns-catalog.md` (68 patterns + 6 refactorings) | `first-principles-axiomatic-design` (coupled SUT / Axiom 2) | `proof-guided-implementation` (universal invariants -> oracle regression tests) | `verification-harness-design` (M1–M6 runner/cache/host layer).
+Trace symptoms to causes with [test smells](references/test-smells.md) and the [pattern catalog](references/patterns-catalog.md). Never hide flakiness with retries or sleeps; wait for observable completion.
 
-## Non-Negotiable Rules
+- **Oracle first.** Specify the exact return value, persisted state, event or typed error before coding. Non-null or exit zero alone proves too little. For an uncovered change, extend the owning test first where suitable. Regression evidence: **observe the intended failure in the behavior under test before the fix → same test green afterward**. A prediction, setup failure or later pass can't establish red; report a blocked baseline. Correct characterizations stay green.
+- **Four-Phase Test.** Every required case must exercise the SUT and assert its outcome. Keep named subtests and loops that do so. Check against the required rows, not just those loaded. Fail on omissions or an unexpectedly empty matrix; never skip assertions or swallow unexpected exceptions. Use a Guard Assertion before dereferencing; fail unfinished tests explicitly.
+- **Isolation.** Fresh minimal fixtures, unique resources or database sandboxes for parallel runs; never chain tests. Share immutable data or assert the isolated change from a snapshot (Delta Assertion).
+- **Front Door First.** Assert diagnostic domain values, not `toString()`, production equality hacks or internal calls. Inject a clock or Stub (Responder supplies data, Saboteur raises errors); spy on async outputs, mock only contractual interactions. Extract logic from UI, thread or transaction hosts into a testable component behind a thin Humble Object. Never ship test dependencies.
+- **Teardown.** Roll back covered writes or register cleanup on acquisition. Attempt every cleanup even if one fails; report errors without masking the original failure. For overlapping checkouts provide capacity for all, then verify every lease returned after completion. For serial leaks, try a one-slot pool and re-checkout after release is due.
 
-1. **Smell before edit**: trace Project → Behavior → Code smell via Five Whys (`references/test-smells.md`); **never mask *Erratic* or *Fragile* tests with retries or `sleep`s**.
-2. **Pre-coding Explicit Observable Oracle**: declare exact pass/fail return value, persisted state, event, or typed error before coding; ban oracle-less smoke runs, empty-loop asserts, and bare `assertNotNull`/exit-`0` checks. For an uncovered credible behavior change, extend the owning test first where suitable. Observe the intended failure on the pre-fix baseline before fixing, or report why that proof is blocked. Do not force a correct characterization red.
-3. **Linear `Single-Condition` `Four-Phase Test`**: `<= 10–15` statements, **zero `if/else/for/try`** in test bodies (*Conditional Test Logic* → *Neverfail Test*); use `Guard Assertion` before dereferences and `Unfinished Test Assertion` on stubs.
-4. **Fixtures**: default `Transient Fresh` + `Minimal Fixture`.
-   - Varying inputs → `Delegated Setup` + `Creation Method` (`Anonymous` / `Parameterized` / `Named State Reaching`) + `Distinct Generated Value` (`Make Resource Unique` / `Database Sandbox` for *Test Run Wars*) + `Derived Value` / `One Bad Attribute`.
-   - Shared preconditions → `Implicit Setup` (`Testcase Class per Fixture`; avoid *General Fixture*).
-   - Unavoidable shared store → `Immutable Shared Fixture` or `Delta Assertion`; **ban `Chained Tests`**.
-5. **Front Door First**: prefer `State Verification` (`Expected Object` / `Custom` / `Domain Assertion`) over interaction mocks; ban *Sensitive Equality* (`toString()`), *Equality Pollution* (prod `equals()` hacks), and *Assertion Roulette*.
-6. **Minimum-coupling Test Doubles**: `Dummy < Stub (Responder/Saboteur, e.g. Virtual Clock for Context Sensitivity) < Spy (async/audit) < Fake (in-memory) < Mock (strict outgoing edge only—avoid Overspecified Software)`. Prefer `Configurable` / `Inner Test Double` over external *Hard-Coded Test Double* (*Mystery Guest*).
-7. **DfT & Teardown**:
-   - Seams: `Dependency Injection > Dependency Lookup > Test-Specific Subclass >> temporary Test Hook` (never ship *Test Dependency in Production*).
-   - Untestable UI/thread/tx hosts → `Extract Testable Component` behind a thin **`Humble Object`** (`Humble Dialog | Executable | Transaction Controller`).
-   - Cleanup: `Garbage-Collected` > `Transaction Rollback` / registry **`Automated Teardown`** (never multi-delete `try/finally` where exception 1 leaks remaining items).
-   - **Leak detector**: set test connection/resource **pool size = `1`** to surface *Resource Leakage* immediately.
-   - Layout: split `Testcase Class per Feature | Fixture`, `Parameterized`/`Data-Driven Test` for matrices, domain `Test Helper` over deep `Testcase Superclass`, fast vs slow `Subset Suites`.
+Route coupled production boundaries to `first-principles-axiomatic-design`, universal invariants to `proof-guided-implementation` and runner/cache/host issues to `verification-harness-design`.

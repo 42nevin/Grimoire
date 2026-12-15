@@ -1,6 +1,6 @@
 # `pstack` Catalog & Grimoire Ownership Map
 
-On-demand map for `index-librorum-prohibitorum` (`/index`). Locked mirror & ledger: `upstreams/cursor-plugins/`.
+Lookup, not activation: local triggers still apply, including explicit invocation for `evaluate-open-source` and `maintain-docs`. Locked mirror & ledger: `upstreams/cursor-plugins/`.
 
 ## 1. Operational Skills (36)
 
@@ -8,14 +8,14 @@ On-demand map for `index-librorum-prohibitorum` (`/index`). Locked mirror & ledg
 - **Framing & orientation**: `/in-your-own-words` (→ `execution-discipline`), `/sharpen` (refine prompt only), `/reframe` (domain terms + verified primary sources → `first-principles-axiomatic-design`, `evaluate-open-source`), `/how` (what/where → `static-fact-pack`), `/why` (git provenance → `static-fact-pack`, `empirical-root-cause-spike`), `/teach` (plain synthesis of how+why).
 - **Design & coding**: `/architect` (2-shape caller-first sketch → `first-principles-axiomatic-design`), `/tdd` (cheap local red→green), `/typescript-best-practices`, `/figure-it-out` (1 rigorous large run), `/show-me-your-work` (single-line TSV trail → `local-verification-run`, `workgraph-execute`).
 - **Parallelism**: `/arena` (N parallel attempts on *same brief* → pick base + graft winners) vs `/swarm` (N workers on *disjoint slices* → 1 report).
-- **Review & perf**: `/interrogate` (run-proven filter) + `/blast-radius` (5-rung outside-diff proof) → `change-review`, `qa-verification-protocol`; `/no-comments` (5-exception keep-list + alibi/suppression flags → `change-review`, `codebase-coherence-audit`); `/benchmark-checklist` (7-question perf audit → `find-code-optimization-opportunities`).
+- **Review & perf**: `/interrogate` (run-proven filter) + `/blast-radius` (5-rung outside-diff proof) → `change-review`, `qa-verification-protocol`; `/no-comments` (bug-masking suppressions and workaround evidence → `change-review`, `codebase-coherence-audit`); `/benchmark-checklist` (7-question perf audit → `find-code-optimization-opportunities`).
 - **Verifiers & formal**: `/create-verification-skill` (user-POV `verify-*` → `gui-e2e-verification`, `verification-harness-design`), `/maintain-verification-skill`, `/create-formal-verification-skill` (Tier-2 TLA+/Lean 4), `/maintain-formal-verification-skill`, `/statechart` (Mermaid + shortest counterexample trace).
 - **Prose, catch-up & agent-env**: `/technical-writing` (Diátaxis + STE) + `/unslop` + `/no-prose` (top-down ablation) → `maintain-docs`; `/correct` (5-rung structural mistake encoding → `codebase-coherence-audit`); `/reflect` (untrusted transcript + 6-month filter → `maintenance-lanes`, `maintain-docs`); `/ketchup` (this chat), `/ketchup-video`, `/recall` (across chats), `/bro`, `/make-bot-ui`.
 - **External (not in `pstack`)**: `/deslop`, `control-cli`, `control-ui` (`cursor-team-kit`); `/loop`, `/create-skill` (Cursor built-ins); `/orchestrate`.
 
 ## 2. Playbooks (22) & Principles (24) Ownership
 
-- **Distilled playbooks**: `Perf issue` & `Hillclimb` → `find-code-optimization-opportunities`; `Runtime forensics` → `runtime-forensics-recovery`; `Trace forensics` & `Prototype` → `empirical-root-cause-spike` (+ `spec-workflow`); `Visual parity` → `accessible-ui-verification`; `Worktree cleanup` → `maintenance-lanes` & `local-verification-run`; `Session pickup` & `Pause safely` → `pm-self-rotation` & `workgraph-execute`. (`Shipping` & `Autopilot-full` excluded under Tier-2 human merge gate.)
+- **Distilled playbooks**: `Perf issue` & `Hillclimb` → `find-code-optimization-opportunities`; `Runtime forensics` → `runtime-forensics-recovery`; `Trace forensics` & `Prototype` → `empirical-root-cause-spike` (+ `spec-workflow`); `Visual parity` → `accessible-ui-verification`; `Worktree cleanup` → `maintenance-lanes` (coordination), `local-verification-run` (read-only inventory); `Session pickup` & `Pause safely` → `pm-self-rotation` & `workgraph-execute`. (`Shipping` & `Autopilot-full` excluded under Tier-2 human merge gate.)
 - **Principle owners (already distilled into owning Grimoire skills—no need to load raw principle duplicates)**:
   - `execution-discipline`: `never-block-on-the-human`, `prove-it-works`
   - `implementation-craft`: `boundary-discipline`, `migrate-callers-then-delete-legacy-apis`, `subtract-before-you-add`, `fix-root-causes`

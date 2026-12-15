@@ -42,4 +42,4 @@ Include **only** fields for the single assigned mission (`foundation` | `prototy
   - `prototype`: decisive question answered + runnable check + merge assumptions for `I`.
   - `integration`: ordered prototype SHAs + per-source smoke + combined checks (`--no-ff` merges; escalate product conflicts).
   - `productization`: clean product `start_sha` (never `I`), per-clause `keep|adapt|rewrite|independent` obligation, restored prototype shortcuts, full `S`/regression gates.
-- **Verification & Escalation**: exact commands, receipt/evidence path, mandatory vs. optional flags (`passed|failed|not run|blocked|out of scope`), stop triggers (`[NEEDS SPEC-WRITER RULING]` on unleased edits; `[NEEDS ROOT-CAUSE DIAGNOSIS]` on 2nd same-goal failure).
+- **Verification & Escalation**: exact commands, receipt/evidence path, mandatory vs. optional flags (`passed|failed|not run|blocked|out of scope`), stop triggers (`[NEEDS SPEC-WRITER RULING]` on unleased edits; `[NEEDS ROOT-CAUSE DIAGNOSIS]` after two failed fixes for one defect or two failed runs of one acceptance gate, including inherited attempts).

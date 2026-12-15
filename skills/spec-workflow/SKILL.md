@@ -7,7 +7,7 @@ description: "Route formal Specs and architectural rulings through Solo, blind G
 
 Named Lead owns the boundary contract and alone publishes the final Spec (Solo: author; Debate: Government; Arena: Examiner/synthesizer, never candidate). Bench/external seats return drafts/critiques only in assigned notes—never patches, final Specs, or delivery dispatches. PM routes to Principal and coordinates delivery; zero plan QA.
 
-Load `first-principles-axiomatic-design` for FR/DP independence and caller-first 2-shape sketches, and [delivery-authority](../delivery-authority/SKILL.md) for threat evidence, L1/L2, budgets, and pre-edit admission (hold if unavailable). Use `scout` for large static facts and `sherlock` for empirical/prototype spikes—never spawn a second architect. Forms: [Solo](references/solo.md), [Debate](references/debate.md), [Arena](references/arena.md), [seat](references/seat.md).
+Load by assignment: `first-principles-axiomatic-design` for FR/DP decomposition and open design choices; [delivery-authority](../delivery-authority/SKILL.md) for threat evidence, L1/L2, budgets, leases or pre-edit admission. Hold if a required skill is missing. Use `scout` for large static facts and `sherlock` for empirical/prototype spikes—never spawn a second architect. Forms: [Solo](references/solo.md), [Debate](references/debate.md), [Arena](references/arena.md), [seat](references/seat.md).
 
 ## 1. Tier Selection (Evaluate in Order)
 

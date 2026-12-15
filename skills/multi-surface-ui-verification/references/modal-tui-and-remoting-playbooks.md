@@ -21,6 +21,8 @@ On-demand lookup for `multi-surface-ui-verification`.
 
 ## 3. Split Core / Renderer & RPC Fault Matrix
 
+These payloads, routes and exit states apply to the matching protocol. For other transports use their declared equivalents.
+
 - **Renderer takeover vs Wasm reload**: HTTP/pipe/native takeover connects Renderer `N+1` to a live Core—require surviving app state (without re-clicking), stale Renderer `N` detached cleanly without retry loops or fatal prompts, and fresh canonical OS shortcut labels (`Win` / `Command` / `Super`, never raw `osSuper`) re-tested on Renderer `N+1`. Self-contained Wasm pages restart the full Core + worker set (`Reload` disabled during startup, active run, canceled exit, and fatal state; enabled only after exit `0` and worker termination).
 - **Disconnect vs Core-authored `!Error` vs RPC host loss**:
   - *Local transport drop / HTTP 404 after replacement*: promote to channel disconnect immediately (`OnLocalError`), enter prompt-free disconnected state—never show a Core fatal alert.

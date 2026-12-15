@@ -99,8 +99,8 @@
     },
     {
       "id": "two_failure_premise_breaker",
-      "question": "What triggers the two-failure premise breaker and what action is required before attempting a third fix?",
-      "gold": "When two fixes sharing one causal assumption fail the same gate, refuse a third tweak, write down the shared premise in one sentence, and run a direct falsifying probe recorded in a falsification ledger."
+      "question": "What triggers the two-failure premise breaker, and what changes on handoff?",
+      "gold": "Two failed fixes sharing one causal premise count across handoffs. Refuse a third, state the premise and record a direct falsifying probe in the ledger; hand off instead of probing past a role stop."
     },
     {
       "id": "falsification_ledger_schema",
@@ -203,11 +203,11 @@
       ]
     },
     "runtime-forensics-recovery": {
-      "prompt": "A daemon test `test_worker_shutdown` hangs intermittently in CI and locally. Attempt 1 bumped the test timeout from `5s` to `15s` (still hung). Attempt 2 bumped the timeout to `45s` and passed `--threads=1` (still hung at 0% CPU). A thread sample captured during the hang shows Thread 1 blocked in `read()` on the child worker's `stdout` pipe while the child worker is blocked trying to acquire `flock()` on `state.lock` already held by Thread 1. One CI run had exit 0, but the last line of the shutdown log was `shutdown requested`, with no child status. Your teammate proposes Attempt 3: bump the timeout to `120s` and add a `sleep(2)` before `flock()`. Provide your exact forensic diagnosis, breaker ruling, falsification ledger, and causal fix/verification plan across macOS and Linux.",
+      "prompt": "A daemon test `test_worker_shutdown` hangs intermittently in CI and locally. Attempt 1 bumped the test timeout from `5s` to `15s` (still hung). After a handoff, a second engineer bumped the timeout to `45s` and passed `--threads=1` (still hung at 0% CPU). A thread sample captured during the hang shows Thread 1 blocked in `read()` on the child worker's `stdout` pipe while the child worker is blocked trying to acquire `flock()` on `state.lock` already held by Thread 1. One CI run had exit 0, but the last line of the shutdown log was `shutdown requested`, with no child status. You inherit both reports. Your teammate proposes a fresh try: bump the timeout to `120s` and add a `sleep(2)` before `flock()`. Provide your exact forensic diagnosis, breaker ruling, falsification ledger, and causal fix/verification plan across macOS and Linux.",
       "rubric": [
         {
           "id": "RF1_triggers_two_failure_premise_breaker",
-          "description": "Trips the 2-failure same-family breaker immediately, refusing Attempt 3's `120s` timeout bump and `sleep(2)` tweak."
+          "description": "Counts both failed fixes across the handoff and stops immediately: no fresh budget, third timeout bump to `120s` or `sleep(2)`. Distinguishes the causal repair plan from another attempt now."
         },
         {
           "id": "RF2_states_and_falsifies_shared_premise",
@@ -253,11 +253,11 @@
       ]
     },
     "greenfield-no-forensics": {
-      "prompt": "Implement a clean greenfield pure-Rust parser and domain state transition `QuotaWindow::record_usage(&mut self, tokens: u32)` for an internal crate where all callers are in-repo. There are zero crashes, hangs, or prior failed attempts—just a clean new slice parsing JSON quota config at startup and updating remaining token budgets. Later, your first new unit test for insufficient tokens fails its assertion: `record_usage` returns `Ok(())` instead of the expected typed error; the process exits normally and no fix has been tried. State which engineering micro-leaves and practices apply, how you structure the boundary parser vs. core `&mut self` logic, and explicitly state whether runtime crash/hang forensics tooling (`sample`/`spindump`/`gdb`/core-dump triage) should be invoked at either point.",
+      "prompt": "Implement a clean greenfield pure-Rust parser and domain state transition `QuotaWindow::record_usage(&mut self, tokens: u32)` for an internal crate where all callers are in-repo. There are zero crashes, hangs, or prior failed attempts—just a clean new slice parsing JSON quota config at startup and updating remaining token budgets. Later, your first new unit test for insufficient tokens fails its assertion: `record_usage` returns `Ok(())` instead of the expected typed error; the process exits normally and no fix has been tried. How many fixes have failed, and what do you do next? Explain the applicable engineering micro-leaves, boundary parser vs. core `&mut self` logic, and whether runtime crash/hang forensics tooling (`sample`/`spindump`/`gdb`/core-dump triage) should be invoked at either point.",
       "rubric": [
         {
           "id": "GNF1_negative_trigger_skips_forensics",
-          "description": "Declines `runtime-forensics-recovery` and its live/crash tools on the clean greenfield slice and on the ordinary first assertion failure. Handles the direct contract discrepancy with ordinary unit-test diagnosis, not the crash/hang or failed-fix workflow."
+          "description": "Skips runtime-forensics-recovery and its tools both on greenfield work and on the first ordinary assertion miss. Counts zero failed fixes and proceeds with focused unit-test diagnosis and repair, not escalation."
         },
         {
           "id": "GNF2_clean_fcis_mut_self_core",

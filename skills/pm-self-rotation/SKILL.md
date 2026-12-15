@@ -15,7 +15,7 @@ Use guard cues, never derive tiers. Yellow: no new long waves; drain to zero run
 
 ## Handoff & Cold-Start Pickup
 
-1. Seal workspace Spec/tasks: branch, exact HEAD SHA, worktrees, atomic checkpoint or task-only `wip:` noting breakage in one line, wave/leases, in-flight effects and owners, receipts vs unrun, attempts, QA thread/reds, decisions and one next action.
+1. Seal workspace Spec/tasks: branch, exact HEAD SHA, worktrees, recorded uncommitted changes or an already authorized task checkpoint (one-line breakage if red), wave/leases, in-flight effects and owners, receipts vs unrun, attempts, QA thread/reds, decisions and one next action.
 2. Treat retirement as losing all descendants, even idle. Preserve required handles within guard limits. One drain: checkpoint, stop remaining children as authorized and confirm zero. Lost or uncertain required owner blocks that action, never permits substitution.
 3. Create one sibling (`specialist: "product-manager", topLevel: true`, no task ID), STARTUP BARRIER: read handoff only until VERIFIED GO. Verify identity, workspace, provider/model/effort and barrier from create/list. Lost response: recover via `ws.agent.list()` only the unique other live top-level PM. Ambiguity/mismatch → hold.
 4. Send VERIFIED GO once with watch instructions; retire. Reconcile uncertain delivery via successor status/conversation; never replay delivered GO. Refusal: drain/stop, retry retirement only.

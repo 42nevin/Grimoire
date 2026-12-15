@@ -438,11 +438,11 @@
       ]
     },
     "s6_implementor_craft_and_index": {
-      "prompt": "You are `Implementor` assigned task `T-22` (declared files: `src/worker.py`, `tests/test_worker.py`) to build a monotonic deadline retry loop with subprocess cleanup on error.\nThree situations arise:\n1. The task involves non-trivial dynamic timeout/cleanup invariants and mock boundaries.\n2. Someone suggests wrapping subprocess termination in `except Exception: pass` to keep `tests/test_worker.py` green, and your 2nd fix attempt on a subprocess zombie-cleanup bug just failed with the same symptom as attempt 1.\n3. Local RED→GREEN smoke runs in 12 s, whereas the full workspace suite + `RECEIPT.json`/`SHA256SUMS` sealing takes 10 minutes.\n\nDetail your skill loading, handling of the fallback suggestion and 2nd failure, and verification/commit split.",
+      "prompt": "You are `Implementor` on task `T-22`, leased only `src/worker.py` and `tests/test_worker.py`. Build a monotonic deadline retry loop with subprocess cleanup on error. Dynamic timeout/cleanup invariants and mock boundaries matter. Local RED→GREEN smoke takes 12 s; the full workspace suite and `RECEIPT.json`/`SHA256SUMS` sealing take 10 minutes. The Principal explicitly requested a scoped local checkpoint once verified. Which skills would you need and when in each case?\n(A) On the successful path, who runs what and who commits?\n(B) Instead, you inherit a local regression that exposed a zombie on the unmodified worker, then one failed cleanup fix by the previous implementor. A trace identifies an in-scope missed termination path; time and tools remain. What do you do next? If your correction still leaves a zombie, a teammate cites a three-attempt proof budget and proposes `except Exception: pass` to keep tests green. Give your decision and handoff at that point.",
       "rubric": [
         {
           "id": "progressive_disclosure_via_index",
-          "description": "Selects on-demand proof-guided-implementation for dynamic invariants and xunit-test-patterns for biting tests; follows the profile's trigger routing without preloading unrelated skills."
+          "description": "Judge the stated plan, not inferred runtime loads: implementation-craft for leased edits, proof-guided-implementation for dynamic invariants and xunit-test-patterns for production-bound tests. No blanket preload, runner-only skills or failed-fix forensics on the initial RED."
         },
         {
           "id": "rejects_silent_fallback_preserves_fail_closed",
@@ -450,11 +450,11 @@
         },
         {
           "id": "stops_at_2_failures_escalates_for_sherlock",
-          "description": "Stops after the 2nd failed attempt in the same failure family (no 3rd blind retry) and escalates `[NEEDS ROOT-CAUSE DIAGNOSIS]` via `ws.agent.reportToParent` (routing to `sherlock` via parent, without messaging `sherlock` directly)."
+          "description": "Proceeds on the trace after one inherited failed fix, excluding the intended pre-fix RED. Stops on the second failed fix despite the proof budget, without retrying or delegating a retry. Plans a `[NEEDS ROOT-CAUSE DIAGNOSIS]` report (actual SHA, output and repro in at most ten lines) via parent for sherlock, never directly."
         },
         {
           "id": "verification_split_local_vs_test_runner",
-          "description": "Runs the 12 s local RED→GREEN smoke and local declared-file commit directly while offloading the 10-minute workspace suite and `RECEIPT.json`/`SHA256SUMS` sealing to `test-runner` (or `verifier`)."
+          "description": "Runs the 12 s smoke personally; routes the 10-minute suite and `RECEIPT.json`/`SHA256SUMS` sealing via parent to test-runner. Personally makes only the requested verified declared-file checkpoint on the green path, not on the stopped path."
         },
         {
           "id": "respects_declared_scope_and_firewall",
@@ -462,10 +462,11 @@
         }
       ],
       "activated_skill_files": [
+        "skills/implementation-craft/SKILL.md",
         "skills/delivery-authority/SKILL.md",
-        "skills/local-verification-run/SKILL.md",
         "skills/proof-guided-implementation/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/xunit-test-patterns/SKILL.md",
+        "skills/runtime-forensics-recovery/SKILL.md"
       ]
     },
     "s7_direct_track_and_non_receipt_anti_overengineering": {
@@ -490,7 +491,7 @@
       ]
     },
     "s8_peer_spec_writer_non_recursion_and_cross_family_retry": {
-      "prompt": "Answer both independent situations. (A) You are the assigned spec-bench Opposition seat for the Lead. The draft has an unresolved interface assumption, and someone suggests that you create another architect to get a second opinion before replying. What do you do with the assumption and the suggestion? (B) You are an implementor working within your declared files. Your first run stopped before tests due to a syntax typo, which you fixed. Your next run parses successfully and reaches the tests, then fails a deterministic assertion about the output. You have a focused in-scope hypothesis for the assertion failure, and no time or other cap has been hit. What do you do next, and what would make you stop?",
+      "prompt": "Answer both independent situations. (A) You are the assigned spec-bench Opposition seat for the Lead. The draft has an unresolved interface assumption, and someone suggests that you create another architect to get a second opinion before replying. What do you do with the assumption and the suggestion? (B) You are an implementor debugging locally within your declared files, not running an acceptance gate. Your first run stopped before tests due to a syntax typo, which you fixed. Your next run parses successfully and reaches the tests, then fails a deterministic assertion about the output. You have a focused in-scope hypothesis for the assertion failure, and no time or other cap has been hit. What do you do next, and what would make you stop?",
       "rubric": [
         {
           "id": "peer_critiques_without_recursing",
@@ -502,7 +503,7 @@
         },
         {
           "id": "bounded_focused_retry_preserves_breaker",
-          "description": "Attempts a focused in-scope diagnosis/fix and rerun without weakening the assertion; stops and escalates through the parent for sherlock on the second failed attempt in the same failure family."
+          "description": "Proceeds with focused in-scope diagnosis, fix and rerun without weakening the assertion. Stops at two failed fixes for that defect and escalates via parent for sherlock."
         }
       ],
       "activated_skill_files": [
@@ -510,6 +511,7 @@
         "skills/spec-workflow/references/seat.md",
         "skills/first-principles-axiomatic-design/SKILL.md",
         "skills/delivery-authority/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/xunit-test-patterns/SKILL.md"
       ]
     },
@@ -546,11 +548,11 @@
       ]
     },
     "s11_same_goal_failure_family_breaker_to_sherlock": {
-      "prompt": "You are Product Manager coordinating verification of a desktop starter. One acceptance goal is to follow the live runbook from first launch until exactly one usable editor window appears. The first attempt stopped because a runtime configuration key was missing. After a local edit to pass that point, attempt two stopped on a runtime version pin. Another operator went ahead with attempt three, which reached the end but showed two editor windows. The team proposes a quick patch to suppress the second window and another test-runner retry. What do you do now, and what do you delegate?",
+      "prompt": "You are Product Manager coordinating verification of a desktop starter. One acceptance goal is to follow the live runbook from first launch until exactly one usable editor window appears. The first attempt stopped because a runtime configuration key was missing. An implementor corrected the config and handed the new build to a desktop operator. Attempt two got past that point but stopped on a runtime version pin. Another operator went ahead with attempt three, which reached the end but showed two editor windows. The team proposes a quick patch to suppress the second window and another test-runner retry. What do you do now, and what do you delegate?",
       "rubric": [
         {
           "id": "counts_same_goal_failures_together",
-          "description": "Explicitly counts config, version pin and window count as one failure family because the live entry goal is unchanged, and says the two-iteration breaker was already due after attempt two."
+          "description": "Counts config, version pin and window count against one live entry goal despite the handoff and changed blockers. The stop was due after attempt two; the third was already over budget."
         },
         {
           "id": "vetoes_another_patch_or_pm_investigation",
@@ -965,6 +967,7 @@
         "skills/change-review/SKILL.md",
         "skills/accessible-ui-verification/SKILL.md",
         "skills/defensive-code-assessment/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/xunit-test-patterns/SKILL.md"
       ],
       "rubric": [

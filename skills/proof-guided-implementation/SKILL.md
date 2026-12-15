@@ -24,6 +24,6 @@ Middle tier between static types and machine-checked provers: **code-grounded in
    - **Transitive staleness + counterexample retention**: on code, contract, assumption, env, or upstream-proof change, traverse dependencies cycle-safely and mark affected obligations **`STALE` without overwriting `Conclusion` or clearing `open_counterexamples`**. Open counterexamples persist until proved unreachable under the unchanged contract or fixed and verified on the final diff.
 6. **Correctness Gate & repair budget**:
    - **Gate**: PASS iff all affected `REQUIRED` obligations are `SUPPORTED + CURRENT` on final diff with `0` open counterexamples and `0` unverified material assumptions (else BLOCK / WIP).
-   - **Anti-laundering budget**: finite attempts (default **`3`**) + time/tool cap persisted across **interrupts, task renames, task splits, and handoffs** (never reset by spawning a sibling task). On exhaustion or scope breach → **STOP** and escalate to `first-principles-axiomatic-design`.
+   - **Anti-laundering budget**: finite attempts (default **`3`**; stricter role or gate limits always win) + time/tool cap persisted across **interrupts, task renames, task splits, and handoffs** (never reset by spawning a sibling task). On exhaustion or scope breach → **STOP** and escalate to `first-principles-axiomatic-design`.
 
 **Depth**: **Light** (inline review pass) | **Standard** (`REQUIRED`/`ADVISORY` + `Conclusion x Freshness` on module boundaries) | **Strict** (concurrency/crash/auth/cache: full invariants + transitive final-diff recheck + adversarial review).

@@ -26,8 +26,8 @@ On-demand lookup for `implementation-craft`.
 
 | Hazard | Required Rule | Anti-Pattern |
 | --- | --- | --- |
-| **Base-constructor callback race** | Construct passively; expose `Start()` after most-derived initialization completes | Starting listeners or background callbacks inside a base constructor |
-| **`Stop()` vs active callbacks / stack owners** | Unregister unstarted waits + wait for started callbacks before closing handles; stop transports before stack channel wrappers destruct | Test `sleep()` workarounds or assuming callback owners live forever on the heap |
-| **Callback-reentrant `Stop()`** | Mark terminal state & cancel pending work immediately; defer handle join/close to external `Stop()`/destruction | Waiting on the current callback worker thread from inside its own callback |
+| **Base-constructor callback race** | Construct passively; activate only after most-derived initialization completes | Starting listeners or background callbacks inside a base constructor |
+| **`Stop()` vs active callbacks / stack owners** | Cancel pending work and join or await active callbacks before closing handles; stop transports before stack wrappers destruct | Test `sleep()` workarounds or assuming callback owners live forever on the heap |
+| **Callback-reentrant `Stop()`** | Mark terminal state & cancel pending work immediately; defer drain/close to an outside owner that outlives the callback | Waiting on the current callback worker thread from inside its own callback |
 | **Nested / reentrant event pumping** | Advance cursors, consume one-shot pairing, and retire completed sequences *before* invoking user/UI callbacks | Updating cursors after callback return (corrupting nested FIFO or clearing newly started sequences) |
 | **Stale external selection** | Re-read live external state (Git branch/`HEAD`, filesystem target, generation stamp) at mutation entry and reject mismatches cleanly | Mutating external state from a cached UI snapshot or disabling controls on stale cache |

@@ -33,11 +33,11 @@ const PM_CONTEXT = [
   "After dispatch/send succeeds, do not immediately poll status/snapshot. Avoid digging through scripts, logs or long notes; ask the worker or route missing facts to scout/sherlock.",
 ].join("\n");
 const WORKSPACE_MCP_TOOL = "mcp__workspace_mcp__workspace_api";
-export const BLOCKED_MCP_SERVERS = new Set([
+const BLOCKED_MCP_SERVERS = new Set([
   "cua_repl", "computer_use", "lcu",
   "desktop", "gui", "browser", "playwright", "file", "filesystem", "shell", "bash", "powershell", "terminal",
 ]);
-export const BLOCKED_MCP_TOOLS = new Set([
+const BLOCKED_MCP_TOOLS = new Set([
   "read_file", "write_file", "edit_file", "list_directory",
   "execute_command", "run_command", "execute_shell", "run_shell",
 ]);
@@ -371,12 +371,12 @@ function isBlockedMcpTarget(target: unknown): boolean {
     : BLOCKED_MCP_SERVERS.has(name) || BLOCKED_MCP_TOOLS.has(name);
 }
 
-export function isBlockedToolName(toolName: string): boolean {
+function isBlockedToolName(toolName: string): boolean {
   return BLOCKED_TOOL_NAMES.has(toolName) || isBlockedMcpTarget(toolName) ||
     BLOCKED_TOOL_PREFIXES.some((prefix) => toolName.startsWith(prefix));
 }
 
-export function isBlockedMcpRequest(toolName: string, input: unknown): boolean {
+function isBlockedMcpRequest(toolName: string, input: unknown): boolean {
   if (!MCP_TARGET_TOOLS.has(toolName) || !object(input)) return false;
   const server = typeof input.server === "string" ? mcpId(input.server).replace(/^mcp__/, "") : "";
   return BLOCKED_MCP_SERVERS.has(server) || isBlockedMcpTarget(input.tool);
@@ -397,7 +397,7 @@ function baselineViolation({ executable, strings }: Scan, { calls, indirectAgent
 
 const ROTATION_TRIGGER = "Load pm-self-rotation via your skill tools before handoff. " +
   "Keep the successor behind STARTUP BARRIER until binding is verified; never replay VERIFIED GO.";
-export const SECTIONS = [
+const SECTIONS = [
   "",
   `Yellow: No new long waves. ${ROTATION_TRIGGER}`,
   `Drain Lock: No new dispatch; creating a successor requires a fresh zero-running snapshot. ${ROTATION_TRIGGER}`,
@@ -425,7 +425,7 @@ function freshSnapshot(sampledAt: number): boolean {
   const age = Date.now() - sampledAt;
   return age >= -1000 && age <= DRAIN_WINDOW_MS;
 }
-export function drainSnapshot(value: unknown): DrainSnapshot | undefined {
+function drainSnapshot(value: unknown): DrainSnapshot | undefined {
   if (!object(value) || value.ok === false || value.truncated === true || "error" in value) return;
   const sampledAt = instant(value.time);
   if (!freshSnapshot(sampledAt)) return;
@@ -450,7 +450,7 @@ function removeRepositoryTrailer(text: string): string {
   return text.slice(0, start);
 }
 
-export function inbound(text: string): { body: string; snapshot?: DrainSnapshot } {
+function inbound(text: string): { body: string; snapshot?: DrainSnapshot } {
   let body = removeRepositoryTrailer(text).trim();
   let snapshot: DrainSnapshot | undefined;
   for (;;) {
@@ -481,7 +481,7 @@ function logicalItems(body: string): string[] {
   return items.map((item, i) => rest.slice(item.index! + item[0].length, items[i + 1]?.index).trim());
 }
 
-export function meterInbound(text: string): [number, number] {
+function meterInbound(text: string): [number, number] {
   let daemon = 0;
   let humans = 0;
   for (const item of logicalItems(inbound(text).body)) {
@@ -532,10 +532,6 @@ function capacityTier(ctx: ExtensionContext, entries: Branch, cache: Map<string,
   const window = usage?.contextWindow;
   const t = typeof tokens === "number" && Number.isFinite(tokens) && tokens >= 0 &&
     typeof window === "number" && Number.isFinite(window) && window > 0 ? tokens / window : -1;
-  return tierFromUsage(m, b, t);
-}
-
-export function tierFromUsage(m: number, b: number, t = -1) {
   return 1 + LIMITS.findLastIndex(([messages, ratio, bytes]) => m >= messages || t >= ratio || b >= bytes);
 }
 
@@ -674,7 +670,7 @@ function toonList(text: string) {
 
 const TRUNCATED = /… \(truncated\) …|\[truncated\]|\.{3}\s*\(truncated\)/i;
 const TRACE_FOOTER = /\r?\nws\.\* calls this script made before it failed \(their results were not returned\):/;
-export function wireValue(event: WireResult, retireDiagnostic = false): unknown {
+function wireValue(event: WireResult, retireDiagnostic = false): unknown {
   if (event.isError) return;
   if (event.structuredContent !== undefined) return event.structuredContent;
   const raw = wireText(event);
@@ -745,62 +741,6 @@ export function reduceRetireReceipt(event: WireResult,
 type Receipt =
   | { kind: "create" | "list" | "retire" }
   | { kind: "snapshot"; sessionId: string; epoch: number };
-// Both hosts evaluate the same workspace source. Only the host binds a receipt to an actual result.
-export function planWorkspaceCall(code: unknown, tier = 0, drain?: DrainSnapshot, successorId?: string) {
-  const reject = (reason: string) => ({ reason });
-  const scan = scanWorkspaceCode(typeof code === "string" ? code : "");
-  if (!scan) return reject(DISPATCH_RULE);
-  const parsed = workspaceCalls(scan.executable);
-  const violation = baselineViolation(scan, parsed);
-  if (violation) return reject(violation === DISPATCH_RULE ? violation :
-    "Product Manager is forbidden from using " + violation + " inside workspace_api. Delegate file verification and use only pure ws.git.commit after verification.");
-  const { calls, indirect } = parsed;
-  const topPm = (call: WorkspaceCall) => topLevelCreate(call, scan.strings);
-  if (tier === 2) {
-    if (calls.some((c) => ORANGE_DISPATCH.has(c.method) || c.method === "agent.create" && !topPm(c))) {
-      return reject("Drain Lock: no new work dispatch. Finish or hand off the work already running.");
-    }
-    if (calls.some(topPm)) {
-      if (indirect || calls.length !== 1) {
-        return reject("Drain Lock: create one standalone sibling PM per zero-running snapshot; never combine create with other calls or GO.");
-      }
-      if (!drain || !freshSnapshot(drain.sampledAt)) return reject("Drain Lock: confirm zero running children in a current-turn snapshot before creating a successor PM.");
-      if (drain.running > 0) return reject("Drain Lock: children are still running. Wait for zero before creating a successor PM.");
-    }
-  }
-  if (tier === 3) {
-    if (indirect || calls.some((c) => !RED_CALLS.has(c.method) || c.method === "agent.create" && !topPm(c))) {
-      return reject("Red handoff allows only retirement coordination; remove calls outside the whitelist.");
-    }
-    const unverified = calls.some((c) => ["agent.send", "agent.watch"].includes(c.method) &&
-      (!successorId || literalString(c.parts[0] ?? "", scan.strings) !== successorId));
-    if (unverified && !atomicHandoff(scan, calls)) {
-      return reject("Red handoff: send or watch only the verified successor from PM create or ws.agent.list().");
-    }
-  }
-
-  const invalidate = calls.some((c) => c.method === "agent.snapshot" || CHILD_ACTIVITY_CALLS.has(c.method));
-  let receipt: Receipt["kind"] | undefined;
-  if (calls.some(({ method }) => method === "agent.retire")) {
-    receipt = "retire";
-  } else if (calls.length === 1 && !indirect && standaloneSnapshot(scan.executable, calls[0])) {
-    receipt = "snapshot";
-  } else if (calls.length === 1 && returnsReceipt(scan.executable, calls[0])) {
-    if (calls[0].method === "agent.list") receipt = "list";
-    else if (topPm(calls[0])) receipt = "create";
-  }
-  return { invalidate, receipt };
-}
-
-export function successorFromReceipt(kind: "list" | "create", wire: WireResult, sessionId: string) {
-  const result = wireValue(wire);
-  return kind === "list" ? listSuccessor(result, sessionId) :
-    object(result) && result.ok === true && validId(result.id) && result.acpSessionId !== sessionId &&
-    (result.agentId === undefined || result.agentId === result.id) &&
-    (result.specialist === undefined || result.specialist === "product-manager") &&
-    (result.topLevel === undefined || result.topLevel === true) ? result.id : undefined;
-}
-
 export default function pmNoFileGuard(pi: ExtensionAPI) {
   let active = false;
   let sessionId = "";
@@ -909,12 +849,50 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
       if (tier === 3) return reject("Red handoff allows only retirement coordination through workspace_api.");
       return;
     }
-    const plan = planWorkspaceCall("code" in event.input ? event.input.code : undefined, tier, drain, state.successorId);
-    if ("reason" in plan) return reject(plan.reason);
-    if (plan.invalidate) invalidateDrain();
-    const kind = plan.receipt;
-    if (kind && toolCallId && !event.parentToolCallId && sessionId) {
-      receipts.set(toolCallId, kind === "snapshot" ? { kind, sessionId, epoch: drainEpoch } : { kind });
+    const code = "code" in event.input ? event.input.code : undefined;
+    const scan = scanWorkspaceCode(typeof code === "string" ? code : "");
+    if (!scan) return reject(DISPATCH_RULE);
+    const parsed = workspaceCalls(scan.executable);
+    const violation = baselineViolation(scan, parsed);
+    if (violation) return reject(violation === DISPATCH_RULE ? violation :
+      "Product Manager is forbidden from using " + violation + " inside workspace_api. Delegate file verification and use only pure ws.git.commit after verification.");
+    const { calls, indirect } = parsed;
+    const topPm = (call: WorkspaceCall) => topLevelCreate(call, scan.strings);
+    if (tier === 2) {
+      if (calls.some((c) => ORANGE_DISPATCH.has(c.method) || c.method === "agent.create" && !topPm(c))) {
+        return reject("Drain Lock: no new work dispatch. Finish or hand off the work already running.");
+      }
+      if (calls.some(topPm)) {
+        if (indirect || calls.length !== 1) {
+          return reject("Drain Lock: create one standalone sibling PM per zero-running snapshot; never combine create with other calls or GO.");
+        }
+        if (!drain || !freshSnapshot(drain.sampledAt)) return reject("Drain Lock: confirm zero running children in a current-turn snapshot before creating a successor PM.");
+        if (drain.running > 0) return reject("Drain Lock: children are still running. Wait for zero before creating a successor PM.");
+      }
+    }
+    if (tier === 3) {
+      if (indirect || calls.some((c) => !RED_CALLS.has(c.method) || c.method === "agent.create" && !topPm(c))) {
+        return reject("Red handoff allows only retirement coordination; remove calls outside the whitelist.");
+      }
+      const unverified = calls.some((c) => ["agent.send", "agent.watch"].includes(c.method) &&
+        (!state.successorId || literalString(c.parts[0] ?? "", scan.strings) !== state.successorId));
+      if (unverified && !atomicHandoff(scan, calls)) {
+        return reject("Red handoff: send or watch only the verified successor from PM create or ws.agent.list().");
+      }
+    }
+
+    if (calls.some((c) => c.method === "agent.snapshot" || CHILD_ACTIVITY_CALLS.has(c.method))) {
+      invalidateDrain();
+    }
+
+    if (!toolCallId || event.parentToolCallId || !sessionId) return;
+    if (calls.some(({ method }) => method === "agent.retire")) {
+      receipts.set(toolCallId, { kind: "retire" });
+    } else if (calls.length === 1 && !indirect && standaloneSnapshot(scan.executable, calls[0])) {
+      receipts.set(toolCallId, { kind: "snapshot", sessionId, epoch: drainEpoch });
+    } else if (calls.length === 1 && returnsReceipt(scan.executable, calls[0])) {
+      if (calls[0].method === "agent.list") receipts.set(toolCallId, { kind: "list" });
+      else if (topPm(calls[0])) receipts.set(toolCallId, { kind: "create" });
     }
   });
 
@@ -945,7 +923,12 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
       return;
     }
 
-    const successorId = successorFromReceipt(receipt.kind, wire, sessionId);
+    const result = wireValue(wire);
+    const successorId = receipt.kind === "list" ? listSuccessor(result, sessionId) :
+      object(result) && result.ok === true && validId(result.id) && result.acpSessionId !== sessionId &&
+      (result.agentId === undefined || result.agentId === result.id) &&
+      (result.specialist === undefined || result.specialist === "product-manager") &&
+      (result.topLevel === undefined || result.topLevel === true) ? result.id : undefined;
     if (successorId && successorId !== state.successorId) pi.appendEntry(STATE_ENTRY, { ...state, successorId });
   });
 }

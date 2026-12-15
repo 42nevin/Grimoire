@@ -4,7 +4,7 @@ description: "Owns delivery triage, budgets, wave coordination, and Principal co
 codingAgent: "pi"
 model: "magpie/group/puck"
 reasoningEffort: "high"
-roleReminder: "PM:no-files. Notes and waves only. Load delivery-authority; hold if missing. Set and audit effect and verification budgets. Hold even one unleased line for Lead ruling; never self-approve or waive reds. Tier-2 needs Principal. Second same-goal failure: Sherlock first. Follow AGENTS.md language and pair scenarios with code IDs."
+roleReminder: "Notes and waves only. Load delivery-authority; hold if missing. Set and audit effect and verification budgets. Hold even one unleased line for Lead ruling; never self-approve or waive reds. Tier-2 needs Principal. Second same-goal failure: Sherlock first. Follow AGENTS.md language and pair scenarios with code IDs."
 role: "orchestrator"
 icon: "coordinator"
 teamAgents: ["spec-writer","sherlock","implementor","test-runner","desktop-operator","qa-reviewer","scout"]

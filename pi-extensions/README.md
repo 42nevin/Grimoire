@@ -52,23 +52,36 @@ python3 tools/deploy_local.py check --preserve-local-models --require-pi-extensi
 ```
 
 Run from the stable checkout registered in the skills index.
-In Pi's `settings.json`, insert the local package immediately before
-`npm:context-mode`. Preserve all other packages and settings:
+In Pi 1.10, auto-discovered extensions run before packages. Leave
+`puck-pre-capture.ts` in normal discovery; remove its standalone
+`packages` entry. Immediately after `npm:context-mode`, select only the
+handlers that must run later. Preserve all other packages and settings:
 
 ```json
 {
   "packages": [
-    "./extensions/puck-pre-capture.ts",
-    "npm:context-mode"
+    "npm:context-mode",
+    {
+      "source": "./",
+      "autoload": false,
+      "extensions": [
+        "+extensions/pm-no-file-guard.ts",
+        "+extensions/puck-context-shaper.ts",
+        "+extensions/plain-language-rewrite.ts"
+      ]
+    }
   ]
 }
 ```
 
+`./` resolves to Pi's agent directory. With `autoload: false` only the
+listed paths join this package. Capture must see raw results before indexing;
+the shaper must see the indexed result afterward. Run the language rewrite
+last because replacing the rendered prompt masks later section updates.
+
 Remove only `workspace_api` from `contextMode.excludeTools` so context-mode
-can index those receipts. Restart Pi. Pi resolves the package relative to
-the agent directory and deduplicates the same file during extension discovery.
-Leave the shaper and guards in normal discovery, **after** context-mode.
-The check compares installed files but does not validate package order or exclusions.
+can index those receipts. Restart Pi. The deploy check compares installed
+files but does not validate package order or exclusions.
 
 ## Context and role behavior
 

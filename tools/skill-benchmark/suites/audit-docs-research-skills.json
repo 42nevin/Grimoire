@@ -28,7 +28,8 @@
     "maintain_docs": {
       "name": "maintain-docs",
       "files": [
-        "skills/maintain-docs/SKILL.md"
+        "skills/maintain-docs/SKILL.md",
+        "skills/maintain-docs/references/ablation-protocol.md"
       ],
       "companion_skills": []
     }

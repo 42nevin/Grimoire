@@ -400,6 +400,20 @@ else:
         return ["--repo", str(repo), "--specialists-dir", str(spec_target), "--ms-config", str(ms_cfg),
                 "--pi-extensions-dir", str(root / "pi-extensions")], tracked
 
+    def test_sync_pi_extensions_installs_missing_and_replaces_drifted_files(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            args, tracked = self._pi_extension_fixture(root, PLAIN_LANGUAGE_REWRITE.with_name("gemini-url-preserve.ts"))
+            guard = self._write(root, "pi-extensions/role-guard.ts", "old guard")
+            unrelated = self._write(root, "pi-extensions/unrelated.ts", "local extension")
+
+            proc = run_cli("deploy", "--sync-pi-extensions", "--skip-ms-index", *args)
+
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertEqual((guard.parent / tracked.name).read_bytes(), tracked.read_bytes())
+            self.assertEqual(guard.read_text(encoding="utf-8"), SCOUT_GUARD)
+            self.assertEqual(unrelated.read_text(encoding="utf-8"), "local extension")
+
     def test_check_lists_uninstalled_plain_language_rewrite_as_optional(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             args, _ = self._pi_extension_fixture(Path(td), PLAIN_LANGUAGE_REWRITE)

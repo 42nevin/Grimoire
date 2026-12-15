@@ -11,6 +11,7 @@ Grimoire collects reusable instructions and tools for coding agents. A **special
 | Measure prompt size and test agent behavior | [Skill benchmark](tools/skill-benchmark/README.md) |
 | Hand off an Intent task to Gemini | [Intent Bridge setup and visual launch](mcps/intent-bridge/README.md) |
 | Configure Pi workflow guards | [Pi extensions](pi-extensions/README.md) |
+| Test the native Antigravity PM guard | [Offline plugin checks](#antigravity-pm-guard) |
 | Run non-interactive checks or annotate MCP tools | [Headless execution](tools/headless-exec/README.md) and [stdio annotations](tools/mcp-annotate-stdio/README.md) |
 
 ## Evaluate a change
@@ -57,3 +58,11 @@ python3 tools/deploy_local.py check
 ```
 
 [`deploy_local.py`](tools/deploy_local.py) runs offline audits before syncing specialists and refreshing the `ms` index. The check reports drift and duplicate skills. Pi extension installation and Intent Bridge builds are separate opt-ins; follow their guides above.
+
+### Antigravity PM guard
+
+Run `node --test tools/test-agy-pm-guard.mjs` with native TypeScript stripping. It runs the [plugin](antigravity-plugins/pm-no-file-guard/) commands in a temporary directory, not a live session. Package `plugin.json`, `hooks.json`, `guard.mjs` and the **contents** of [the shared policy](pi-extensions/pm-no-file-guard.ts) at the plugin root. Copying the relative symlink as a link breaks standalone installs. Neither `deploy_local.py` nor its Pi flags install or verify this plugin.
+
+Before switching providers, check a fresh PM and a non-PM control in Intent. The PM needs the `PM:no-files.` role reminder, not just the Pi system prompt marker. Verify a native denial, a permitted note read and a complete handoff. User hooks can deny calls but cannot hide tools; process errors and timeouts fail open. The reminder is a workflow cue, not authentication.
+
+Rotation uses completed responses, daemon messages and compact transcript bytes. Token counts alone do not establish a context-window percentage. For handoff receipts, use standalone direct workspace calls: the post-tool hook lacks results, so the guard pairs a single planner call with its next indexed result in the compact transcript. Missing or ambiguous results cannot confirm a successor or unlock a create. Recheck this adapter when the host exposes structured results directly.

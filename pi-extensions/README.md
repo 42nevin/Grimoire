@@ -7,6 +7,7 @@ the matching specialist headings for older, resumed sessions.
 | --- | --- | --- |
 | `puck-pre-capture.ts` | None | Captures large text before context-mode replaces it. Load first as described below. |
 | `puck-context-shaper.ts` | None | Restores or previews indexed results and folds stale snapshots for Puck and Gwion. Requires the capture and PM guard modules alongside it. |
+| `gemini-url-preserve.ts` | None | Preserves filenames and local Intent links in assistant text on Magpie's Puck and direct Gemini Web routes. |
 | `pm-no-file-guard.ts` | `<!-- intent-guard:pm-no-file-access -->` | Guards a fixed set of PM activities: selected native file/shell/code/GUI tools, explicitly denylisted MCP targets, forbidden direct workspace calls, out-of-team dispatch, and rotation interlocks. |
 | `role-guard.ts` | `<!-- intent-guard:test-runner-readonly -->`, `<!-- intent-guard:verifier-readonly -->` (legacy) | Limits direct edits to designated records/scratch, blocks shell polling, and checks QuickJS calls for common unsupported APIs. |
 | `role-guard.ts` | `<!-- intent-guard:scout-readonly -->` | Blocks direct edits, allows writes only to designated records/scratch, and rejects recognized build/test gates and mutating Git commands. Also checks QuickJS calls. |
@@ -18,6 +19,25 @@ one session (for example, `--extension pi-extensions/role-guard.ts` from the
 repository root) or install it into your Pi agent's `extensions/` directory
 (`~/.pi/agent/extensions/` by default) and restart Pi. Do not load both a
 local copy and the repository copy in the same session.
+
+## Gemini Web references
+
+Try one session with `pi -e ./pi-extensions/gemini-url-preserve.ts --model magpie/group/puck`.
+The extension wraps the existing `models.json` OpenAI Completions transport in
+memory. It leaves an existing extension-owned Magpie provider alone. Pi sees
+the group ID, not the selected backend, so Puck fallbacks get the same rule.
+
+The request asks the model to write `README⟦dot⟧md` and
+`⟦intent⟧local/note/spec`. These markers are reserved in assistant text.
+Pi restores them while streaming, before saving the response. The extension
+also unwraps intact local Intent targets in single-query Google Search
+Markdown links. It never guesses a lost `[invalid URL]`, edits tool arguments,
+or rewrites older messages. Protection depends on the model following the rule.
+
+Run `node --test tools/test-gemini-url-preserve.mjs` with Pi on PATH.
+The test uses an isolated Pi configuration and loopback SSE fixture; it
+checks the request, public events and saved text, not live model compliance.
+Retire the extension when the web route preserves these references unassisted.
 
 ## Install with context-mode
 

@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """Fail-closed read-only upstream sparse mirror & triage lock for Grimoire.
 
-Tracks upstream repository subtrees (such as `pstack/` from
-`https://github.com/cursor/plugins.git` and `.github/` from
-`https://github.com/vczh-libraries/GacUI.git`) under `upstreams/<upstream-id>/`—strictly
-outside `skills/` so `meta_skill` (`ms`) never indexes raw upstream prompts:
+Tracks upstream repository subtrees and pinned engineering corpora (such as `pstack/`
+from `https://github.com/cursor/plugins.git`, `.github/` from
+`https://github.com/vczh-libraries/GacUI.git`, `docs/` from
+`https://github.com/tigerbeetle/tigerbeetle.git`, Gitiles `docs/` from
+`https://chromium.googlesource.com/chromium/src`, and verification specifications from
+`https://www.sqlite.org`) under `upstreams/<upstream-id>/`—strictly outside `skills/`
+so `meta_skill` (`ms`) never indexes raw upstream prompts:
 
-  1. Sparse blobless fetch (`git init` + `git fetch --filter=blob:none --depth 1`
-     + `git sparse-checkout set ...`) pulling only text instruction artifacts
-     while excluding noisy/binary prefixes and media extensions.
+  1. Multi-transport pinned fetch (`git_sparse` shallow blobless sparse checkout,
+     `gitiles` commit-pinned raw base64 fetch, and `http_static` content-addressed
+     specification fetch) pulling only text artifacts while excluding noisy/binary
+     prefixes and media extensions.
   2. Untrusted-text security hygiene scan rejecting symlinks, non-regular files,
      NUL/control bytes, Trojan-Source bidi overrides, and invisible Unicode tag
      smuggling before any file touches the checkout.
@@ -20,7 +24,7 @@ outside `skills/` so `meta_skill` (`ms`) never indexes raw upstream prompts:
      `--bump` fail closed until explicitly reviewed.
 
 Usage:
-  python3 tools/sync_upstream.py --bump [--upstream cursor-plugins|gacui] [--ref REF] [--allow-untriaged]
+  python3 tools/sync_upstream.py --bump [--upstream ID] [--ref REF] [--allow-untriaged]
   python3 tools/sync_upstream.py sync [--upstream ID] [--ref REF] [--source-url URL] [--dry-run]
   python3 tools/sync_upstream.py verify [--repo REPO] [--upstream ID]
   python3 tools/sync_upstream.py report [--repo REPO] [--upstream ID] [--output PATH]
@@ -29,6 +33,8 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import base64
+import email.utils
 import hashlib
 import json
 import os
@@ -38,8 +44,12 @@ import stat
 import subprocess
 import sys
 import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -61,6 +71,63 @@ GACUI_SPARSE_ROOTS = (".github",)
 GACUI_EXCLUDE_PREFIXES = (
     ".github/TaskLogs/",
 )
+TIGERBEETLE_SOURCE_URL = "https://github.com/tigerbeetle/tigerbeetle.git"
+TIGERBEETLE_TRACKED_REF = "main"
+TIGERBEETLE_SPARSE_ROOTS = ("docs",)
+TIGERBEETLE_EXCLUDE_PREFIXES = (
+    "docs/about/",
+    "docs/assets/",
+    "docs/coding/",
+    "docs/gui/",
+    "docs/operating/",
+    "docs/reference/",
+)
+CHROMIUM_SOURCE_URL = "https://chromium.googlesource.com/chromium/src"
+CHROMIUM_TRACKED_REF = "main"
+CHROMIUM_SPARSE_ROOTS = ("docs",)
+CHROMIUM_INCLUDE_FILES = (
+    "docs/callback.md",
+    "docs/dangling_ptr.md",
+    "docs/dangling_ptr_guide.md",
+    "docs/security/mojo.md",
+    "docs/security/rule-of-2.md",
+    "docs/threading_and_tasks.md",
+    "docs/unsafe_buffers.md",
+)
+SQLITE_SOURCE_URL = "https://www.sqlite.org"
+SQLITE_TRACKED_REF = "current"
+SQLITE_SPARSE_ROOTS = ("docs",)
+SQLITE_INCLUDE_FILES = (
+    "docs/assert.html",
+    "docs/atomiccommit.html",
+    "docs/malloc.html",
+    "docs/qmplan.html",
+    "docs/testing.html",
+)
+RUST_ANALYZER_SOURCE_URL = "https://github.com/rust-lang/rust-analyzer.git"
+RUST_ANALYZER_TRACKED_REF = "master"
+RUST_ANALYZER_SPARSE_ROOTS = ("CLAUDE.md", "docs/book/src/contributing")
+UV_SOURCE_URL = "https://github.com/astral-sh/uv.git"
+UV_TRACKED_REF = "main"
+UV_SPARSE_ROOTS = ("AGENTS.md",)
+BEAUTIFULRUST_SOURCE_URL = "https://github.com/morganlinton/BeautifulRust.git"
+BEAUTIFULRUST_TRACKED_REF = "main"
+BEAUTIFULRUST_SPARSE_ROOTS = ("skills", "lints")
+BEAUTIFULRUST_EXCLUDE_PREFIXES = (
+    "skills/rust-best-practices/evals/",
+    "skills/rust-review/evals/",
+    "skills/rust-port/evals/",
+    "lints/check/",
+)
+TRAILOFBITS_SKILLS_SOURCE_URL = "https://github.com/trailofbits/skills.git"
+TRAILOFBITS_SKILLS_TRACKED_REF = "main"
+TRAILOFBITS_SKILLS_SPARSE_ROOTS = ("plugins/rust-review",)
+RESERVED_UPSTREAM_META_FILES = {
+    "lock.json",
+    "mapping.json",
+    "DISTILLATION_PLAN.md",
+    "LEDGER.md",
+}
 DEFAULT_EXCLUDE_EXTENSIONS = (
     ".png",
     ".jpg",
@@ -78,11 +145,16 @@ DEFAULT_EXCLUDE_EXTENSIONS = (
     ".tar",
     ".gz",
 )
+ALLOWED_TRANSPORTS = {"git_sparse", "gitiles", "http_static"}
 HEX_SHA1_RE = re.compile(r"^[0-9a-f]{40}$")
 HEX_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 UPSTREAM_ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 GITHUB_TREE_URL_RE = re.compile(
     r"^https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?/tree/([^/]+)/(.+?)/?$"
+)
+SQLITE_LAST_UPDATED_RE = re.compile(
+    r"last updated on (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})Z",
+    re.IGNORECASE,
 )
 
 ALLOWED_DISPOSITIONS = {
@@ -118,6 +190,8 @@ class UpstreamPreset:
     sparse_roots: tuple[str, ...]
     exclude_prefixes: tuple[str, ...]
     exclude_extensions: tuple[str, ...] = DEFAULT_EXCLUDE_EXTENSIONS
+    transport: str = "git_sparse"
+    include_files: tuple[str, ...] = ()
 
 
 UPSTREAM_PRESETS: dict[str, UpstreamPreset] = {
@@ -134,6 +208,59 @@ UPSTREAM_PRESETS: dict[str, UpstreamPreset] = {
         tracked_ref=GACUI_TRACKED_REF,
         sparse_roots=GACUI_SPARSE_ROOTS,
         exclude_prefixes=GACUI_EXCLUDE_PREFIXES,
+    ),
+    "tigerbeetle": UpstreamPreset(
+        upstream_id="tigerbeetle",
+        source_url=TIGERBEETLE_SOURCE_URL,
+        tracked_ref=TIGERBEETLE_TRACKED_REF,
+        sparse_roots=TIGERBEETLE_SPARSE_ROOTS,
+        exclude_prefixes=TIGERBEETLE_EXCLUDE_PREFIXES,
+    ),
+    "chromium": UpstreamPreset(
+        upstream_id="chromium",
+        source_url=CHROMIUM_SOURCE_URL,
+        tracked_ref=CHROMIUM_TRACKED_REF,
+        sparse_roots=CHROMIUM_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        transport="gitiles",
+        include_files=CHROMIUM_INCLUDE_FILES,
+    ),
+    "sqlite": UpstreamPreset(
+        upstream_id="sqlite",
+        source_url=SQLITE_SOURCE_URL,
+        tracked_ref=SQLITE_TRACKED_REF,
+        sparse_roots=SQLITE_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        transport="http_static",
+        include_files=SQLITE_INCLUDE_FILES,
+    ),
+    "rust-analyzer": UpstreamPreset(
+        upstream_id="rust-analyzer",
+        source_url=RUST_ANALYZER_SOURCE_URL,
+        tracked_ref=RUST_ANALYZER_TRACKED_REF,
+        sparse_roots=RUST_ANALYZER_SPARSE_ROOTS,
+        exclude_prefixes=(),
+    ),
+    "uv": UpstreamPreset(
+        upstream_id="uv",
+        source_url=UV_SOURCE_URL,
+        tracked_ref=UV_TRACKED_REF,
+        sparse_roots=UV_SPARSE_ROOTS,
+        exclude_prefixes=(),
+    ),
+    "beautifulrust": UpstreamPreset(
+        upstream_id="beautifulrust",
+        source_url=BEAUTIFULRUST_SOURCE_URL,
+        tracked_ref=BEAUTIFULRUST_TRACKED_REF,
+        sparse_roots=BEAUTIFULRUST_SPARSE_ROOTS,
+        exclude_prefixes=BEAUTIFULRUST_EXCLUDE_PREFIXES,
+    ),
+    "trailofbits-skills": UpstreamPreset(
+        upstream_id="trailofbits-skills",
+        source_url=TRAILOFBITS_SKILLS_SOURCE_URL,
+        tracked_ref=TRAILOFBITS_SKILLS_TRACKED_REF,
+        sparse_roots=TRAILOFBITS_SKILLS_SPARSE_ROOTS,
+        exclude_prefixes=(),
     ),
 }
 
@@ -159,7 +286,7 @@ def infer_upstream_id_from_url(source_url: str) -> str | None:
     else:
         normalized_git = normalized
     for uid, preset in UPSTREAM_PRESETS.items():
-        if preset.source_url.lower() in (normalized.lower(), normalized_git.lower()):
+        if preset.source_url.rstrip("/").lower() in (normalized.lower(), normalized_git.lower()):
             return uid
     return None
 
@@ -265,6 +392,15 @@ def compute_tree_sha256(files_manifest: dict[str, dict[str, Any]]) -> str:
     return h.hexdigest()
 
 
+def compute_content_pinned_sha1(extracted: dict[str, bytes]) -> str:
+    h = hashlib.sha1(usedforsecurity=False)
+    for rel in sorted(extracted):
+        raw = extracted[rel]
+        file_sha = hashlib.sha256(raw).hexdigest()
+        h.update(f"{rel}\0{len(raw)}\0{file_sha}\n".encode("utf-8"))
+    return h.hexdigest()
+
+
 @dataclass(frozen=True)
 class UpstreamUnit:
     unit_id: str
@@ -273,8 +409,21 @@ class UpstreamUnit:
     sha256: str
 
 
+DOCS_GUIDELINE_STEMS = {
+    "tiger_style",
+    "style",
+    "callback",
+    "dangling_ptr",
+    "dangling_ptr_guide",
+    "threading_and_tasks",
+    "unsafe_buffers",
+    "assert",
+    "qmplan",
+}
+
+
 def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[str, UpstreamUnit]:
-    """Identify every discrete trackable instruction unit in `pstack/` or `.github/` mirrors."""
+    """Identify every discrete trackable instruction unit across upstream mirrors."""
     units: dict[str, UpstreamUnit] = {}
 
     def register(kind: str, name: str, rel: str, sha: str) -> None:
@@ -283,6 +432,12 @@ def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[
 
     for rel in sorted(files_manifest):
         sha = str(files_manifest[rel]["sha256"])
+
+        # --- Root-level agent instructions (AGENTS.md / CLAUDE.md) ---
+        m_root_instr = re.fullmatch(r"(AGENTS|CLAUDE|copilot-instructions)\.md", rel)
+        if m_root_instr:
+            register("instruction", m_root_instr.group(1), rel, sha)
+            continue
 
         # --- cursor-plugins / pstack patterns ---
         m_skill = re.fullmatch(r"pstack/skills/([A-Za-z0-9_.-]+)/SKILL\.md", rel)
@@ -404,6 +559,86 @@ def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[
             register("helper", "ubuntu-build", rel, sha)
             continue
 
+        # --- Top-level skills/ & lints/ patterns (BeautifulRust) ---
+        m_top_skill = re.fullmatch(r"skills/([A-Za-z0-9_.-]+)/SKILL\.md", rel)
+        if m_top_skill:
+            name = m_top_skill.group(1)
+            kind = "principle" if name.startswith("principle-") else "skill"
+            register(kind, name, rel, sha)
+            continue
+
+        m_top_ref = re.fullmatch(r"skills/([A-Za-z0-9_.-]+)/references/([A-Za-z0-9_./-]+)\.md", rel)
+        if m_top_ref:
+            stem = Path(rel).stem.lower()
+            if stem not in {"readme", "index"}:
+                slug = m_top_ref.group(2).replace("/", "-")
+                register("guide", f"{m_top_ref.group(1)}-{slug}", rel, sha)
+            continue
+
+        m_lint_toml = re.fullmatch(r"lints/([A-Za-z0-9_.-]+)\.toml", rel)
+        if m_lint_toml:
+            register("guideline", f"lints-{m_lint_toml.group(1)}", rel, sha)
+            continue
+
+        # --- Claude/agent plugin subtrees (Trail of Bits skills/plugins/<plugin>/...) ---
+        m_plug_skill = re.fullmatch(r"plugins/[A-Za-z0-9_.-]+/skills/([A-Za-z0-9_.-]+)/SKILL\.md", rel)
+        if m_plug_skill:
+            name = m_plug_skill.group(1)
+            kind = "principle" if name.startswith("principle-") else "skill"
+            register(kind, name, rel, sha)
+            continue
+
+        m_plug_direct_skill = re.fullmatch(r"plugins/([A-Za-z0-9_.-]+)/SKILL\.md", rel)
+        if m_plug_direct_skill:
+            register("skill", m_plug_direct_skill.group(1), rel, sha)
+            continue
+
+        m_plug_ref = re.fullmatch(
+            r"plugins/[A-Za-z0-9_.-]+/skills/([A-Za-z0-9_.-]+)/references/([A-Za-z0-9_./-]+)\.md",
+            rel,
+        )
+        if m_plug_ref:
+            stem = Path(rel).stem.lower()
+            if stem not in {"readme", "index"}:
+                slug = m_plug_ref.group(2).replace("/", "-")
+                register("guide", f"{m_plug_ref.group(1)}-{slug}", rel, sha)
+            continue
+
+        m_plug_agent = re.fullmatch(r"plugins/[A-Za-z0-9_.-]+/agents/([A-Za-z0-9_.-]+)\.md", rel)
+        if m_plug_agent:
+            name = m_plug_agent.group(1)
+            if name.lower() != "readme":
+                register("agent", name, rel, sha)
+            continue
+
+        m_plug_cmd = re.fullmatch(r"plugins/[A-Za-z0-9_.-]+/commands/([A-Za-z0-9_.-]+)\.md", rel)
+        if m_plug_cmd:
+            name = m_plug_cmd.group(1)
+            if name.lower() != "readme":
+                register("prompt", name, rel, sha)
+            continue
+
+        m_plug_cluster = re.fullmatch(r"plugins/[A-Za-z0-9_.-]+/prompts/clusters/([A-Za-z0-9_.-]+)\.md", rel)
+        if m_plug_cluster:
+            name = m_plug_cluster.group(1)
+            if name.lower() != "readme":
+                register("prompt", f"cluster-{name}", rel, sha)
+            continue
+
+        # --- docs/ engineering-corpus patterns (TigerBeetle, Chromium, SQLite, rust-analyzer) ---
+        m_doc = re.fullmatch(r"docs/([A-Za-z0-9_./-]+)\.(?:md|html)", rel)
+        if m_doc:
+            stem = Path(rel).stem.lower()
+            if stem in {"readme", "index"}:
+                continue
+            sub = m_doc.group(1)
+            slug = sub.replace("/", "-")
+            if sub.startswith("security/") or stem in DOCS_GUIDELINE_STEMS:
+                register("guideline", slug, rel, sha)
+            else:
+                register("guide", slug, rel, sha)
+            continue
+
     return units
 
 
@@ -473,6 +708,173 @@ def scratch_parent_outside(repo: Path) -> Path:
     raise UpstreamError("no writable temporary directory outside repository checkout")
 
 
+def _http_get_bytes(url: str, *, timeout: int = 60) -> tuple[bytes, dict[str, str]]:
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "grimoire-sync-upstream/1.0",
+            "Accept": "*/*",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            headers = {k.lower(): v for k, v in resp.headers.items()}
+            return resp.read(), headers
+    except urllib.error.HTTPError as exc:
+        raise UpstreamError(f"HTTP {exc.code} fetching {url}") from exc
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise UpstreamError(f"network failure fetching {url}: {exc}") from exc
+
+
+def _parse_gitiles_time(raw_time: str) -> str:
+    raw = raw_time.strip()
+    for fmt in ("%a %b %d %H:%M:%S %Y %z", "%a %b %d %H:%M:%S %Y"):
+        try:
+            dt = datetime.strptime(raw, fmt)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return dt.isoformat()
+        except ValueError:
+            continue
+    try:
+        dt = email.utils.parsedate_to_datetime(raw)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.isoformat()
+    except (TypeError, ValueError):
+        return raw
+
+
+def _validate_include_files(
+    include_files: tuple[str, ...],
+    sparse_roots: tuple[str, ...],
+    exclude_prefixes: tuple[str, ...],
+    exclude_extensions: tuple[str, ...],
+) -> None:
+    if not include_files:
+        raise UpstreamError("transport requires a non-empty include_files list")
+    for rel in include_files:
+        validate_rel_posix_path(rel)
+        if not any(rel == sr or rel.startswith(sr + "/") for sr in sparse_roots):
+            raise UpstreamError(f"include_files entry {rel!r} outside sparse_roots {sparse_roots!r}")
+        if any(rel.startswith(ex) for ex in exclude_prefixes):
+            raise UpstreamError(f"include_files entry {rel!r} matches excluded prefix")
+        if has_excluded_extension(rel, exclude_extensions):
+            raise UpstreamError(f"include_files entry {rel!r} matches excluded extension")
+
+
+def fetch_gitiles_upstream(
+    *,
+    source_url: str,
+    ref: str,
+    sparse_roots: tuple[str, ...],
+    exclude_prefixes: tuple[str, ...],
+    exclude_extensions: tuple[str, ...] = DEFAULT_EXCLUDE_EXTENSIONS,
+    include_files: tuple[str, ...],
+) -> tuple[str, str, dict[str, bytes]]:
+    """Fetch commit-pinned paths from a Gitiles host (`?format=JSON` + `?format=TEXT` base64)."""
+    _validate_include_files(include_files, sparse_roots, exclude_prefixes, exclude_extensions)
+    base_url = source_url.rstrip("/")
+    if base_url.endswith(".git"):
+        base_url = base_url[:-4]
+
+    ref_candidates = [ref]
+    if not HEX_SHA1_RE.fullmatch(ref) and not ref.startswith("refs/"):
+        ref_candidates = [f"refs/heads/{ref}", ref]
+
+    commit_obj: dict[str, Any] | None = None
+    last_err: UpstreamError | None = None
+    for cand in ref_candidates:
+        quoted_ref = urllib.parse.quote(cand, safe="/")
+        try:
+            raw_meta, _ = _http_get_bytes(f"{base_url}/+/{quoted_ref}?format=JSON")
+            if raw_meta.startswith(b")]}'\n"):
+                raw_meta = raw_meta[5:]
+            elif raw_meta.startswith(b")]}'"):
+                raw_meta = raw_meta[4:].lstrip(b"\r\n")
+            parsed = strict_json(raw_meta.decode("utf-8"))
+            if isinstance(parsed, dict) and isinstance(parsed.get("commit"), str):
+                commit_obj = parsed
+                break
+        except (UpstreamError, UnicodeDecodeError, ValueError) as exc:
+            last_err = exc if isinstance(exc, UpstreamError) else UpstreamError(str(exc))
+
+    if commit_obj is None:
+        raise last_err or UpstreamError(f"failed to resolve Gitiles ref {ref!r} at {base_url}")
+
+    pinned_sha = commit_obj["commit"]
+    if not HEX_SHA1_RE.fullmatch(pinned_sha):
+        raise UpstreamError(f"unexpected Gitiles commit SHA: {pinned_sha!r}")
+
+    committer = commit_obj.get("committer")
+    raw_time = committer.get("time") if isinstance(committer, dict) else None
+    if not isinstance(raw_time, str) or not raw_time.strip():
+        raise UpstreamError(f"missing committer timestamp in Gitiles commit {pinned_sha}")
+    commit_date = _parse_gitiles_time(raw_time)
+
+    extracted: dict[str, bytes] = {}
+    for rel in sorted(set(include_files)):
+        quoted_rel = urllib.parse.quote(rel, safe="/")
+        b64_bytes, _ = _http_get_bytes(f"{base_url}/+/{pinned_sha}/{quoted_rel}?format=TEXT")
+        try:
+            raw = base64.b64decode(b64_bytes, validate=False)
+        except Exception as exc:
+            raise UpstreamError(f"{rel}: invalid Gitiles base64 payload ({exc})") from exc
+        scan_untrusted_bytes(rel, raw)
+        extracted[rel] = raw
+
+    return pinned_sha, commit_date, extracted
+
+
+def fetch_http_static_upstream(
+    *,
+    source_url: str,
+    ref: str,
+    sparse_roots: tuple[str, ...],
+    exclude_prefixes: tuple[str, ...],
+    exclude_extensions: tuple[str, ...] = DEFAULT_EXCLUDE_EXTENSIONS,
+    include_files: tuple[str, ...],
+) -> tuple[str, str, dict[str, bytes]]:
+    """Fetch static specification pages over HTTP(S) and compute a deterministic 40-hex manifest SHA."""
+    _validate_include_files(include_files, sparse_roots, exclude_prefixes, exclude_extensions)
+    if len(sparse_roots) != 1:
+        raise UpstreamError("http_static transport requires exactly 1 sparse_root prefix")
+    base_url = source_url.rstrip("/")
+    sroot = sparse_roots[0]
+
+    extracted: dict[str, bytes] = {}
+    observed_dates: list[str] = []
+
+    for rel in sorted(set(include_files)):
+        sub_rel = Path(rel).relative_to(sroot).as_posix()
+        quoted_sub = urllib.parse.quote(sub_rel, safe="/")
+        raw, headers = _http_get_bytes(f"{base_url}/{quoted_sub}")
+        scan_untrusted_bytes(rel, raw)
+        extracted[rel] = raw
+
+        text = raw.decode("utf-8")
+        m_upd = SQLITE_LAST_UPDATED_RE.search(text)
+        if m_upd:
+            observed_dates.append(f"{m_upd.group(1)}T{m_upd.group(2)}+00:00")
+        elif "last-modified" in headers:
+            try:
+                dt = email.utils.parsedate_to_datetime(headers["last-modified"])
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                observed_dates.append(dt.astimezone(timezone.utc).isoformat())
+            except (TypeError, ValueError):
+                pass
+
+    pinned_sha = compute_content_pinned_sha1(extracted)
+    if HEX_SHA1_RE.fullmatch(ref) and pinned_sha != ref:
+        raise UpstreamError(
+            f"http_static content drifted from requested pinned_sha (expected {ref}, got {pinned_sha})"
+        )
+
+    commit_date = max(observed_dates) if observed_dates else "1970-01-01T00:00:00+00:00"
+    return pinned_sha, commit_date, extracted
+
+
 def fetch_sparse_upstream(
     *,
     source_url: str,
@@ -512,26 +914,62 @@ def fetch_sparse_upstream(
                 raise UpstreamError(f"git {' '.join(git_args)} failed (exit {proc.returncode}): {detail}")
             return proc.stdout.strip()
 
+        for sroot in sparse_roots:
+            validate_rel_posix_path(sroot)
+            if sroot in RESERVED_UPSTREAM_META_FILES:
+                raise UpstreamError(f"sparse root {sroot!r} collides with reserved upstream metadata filename")
+
         run_git("init", "--quiet")
         run_git("remote", "add", "origin", source_url)
-        run_git("sparse-checkout", "init", "--cone")
-        run_git("sparse-checkout", "set", *sparse_roots)
         run_git("fetch", "--quiet", "--filter=blob:none", "--depth", "1", "--no-tags", "origin", ref)
-        run_git("checkout", "--quiet", "--detach", "FETCH_HEAD")
 
-        pinned_sha = run_git("rev-parse", "--verify", "HEAD")
+        pinned_sha = run_git("rev-parse", "--verify", "FETCH_HEAD")
         if not HEX_SHA1_RE.fullmatch(pinned_sha):
             raise UpstreamError(f"unexpected upstream HEAD SHA: {pinned_sha!r}")
-        commit_date = run_git("show", "-s", "--format=%cI", "HEAD")
+        commit_date = run_git("show", "-s", "--format=%cI", "FETCH_HEAD")
+
+        tree_roots: list[str] = []
+        blob_roots: list[str] = []
+        for sroot in sparse_roots:
+            try:
+                obj_type = run_git("cat-file", "-t", f"FETCH_HEAD:{sroot}")
+            except UpstreamError as exc:
+                raise UpstreamError(
+                    f"sparse root {sroot!r} not found in upstream {source_url}@{pinned_sha}"
+                ) from exc
+            if obj_type == "tree":
+                tree_roots.append(sroot)
+            elif obj_type == "blob":
+                blob_roots.append(sroot)
+            else:
+                raise UpstreamError(f"sparse root {sroot!r} has unsupported git object type {obj_type!r}")
+
+        run_git("sparse-checkout", "init", "--cone")
+        if tree_roots:
+            run_git("sparse-checkout", "set", *tree_roots)
+        run_git("checkout", "--quiet", "--detach", "FETCH_HEAD")
+        for broot in blob_roots:
+            if not (tmp_repo / broot).exists():
+                run_git("checkout", "--quiet", "FETCH_HEAD", "--", broot)
 
         extracted: dict[str, bytes] = {}
         for sroot in sparse_roots:
-            validate_rel_posix_path(sroot)
             root_path = tmp_repo / sroot
-            if not root_path.exists():
+            if not root_path.exists() and not root_path.is_symlink():
                 raise UpstreamError(f"sparse root {sroot!r} not found in upstream {source_url}@{pinned_sha}")
-            if root_path.is_symlink() or not root_path.is_dir():
-                raise UpstreamError(f"sparse root {sroot!r} must be a regular directory")
+            st_root = root_path.lstat()
+            if stat.S_ISLNK(st_root.st_mode):
+                raise UpstreamError(f"symlink forbidden in upstream: {sroot}")
+            if stat.S_ISREG(st_root.st_mode):
+                if any(sroot.startswith(ex) for ex in exclude_prefixes) or has_excluded_extension(sroot, exclude_extensions):
+                    continue
+                with open_regular_ro(root_path) as f:
+                    raw = f.read()
+                scan_untrusted_bytes(sroot, raw)
+                extracted[sroot] = raw
+                continue
+            if not stat.S_ISDIR(st_root.st_mode):
+                raise UpstreamError(f"sparse root {sroot!r} must be a regular file or directory")
 
             for dirpath, dirnames, filenames in os.walk(root_path, topdown=True, followlinks=False):
                 dp = Path(dirpath)
@@ -583,6 +1021,8 @@ def build_lock_payload(
     exclude_extensions: tuple[str, ...] = DEFAULT_EXCLUDE_EXTENSIONS,
     extracted: dict[str, bytes],
     materialized: bool = True,
+    transport: str = "git_sparse",
+    include_files: tuple[str, ...] = (),
 ) -> dict[str, Any]:
     files_manifest: dict[str, dict[str, Any]] = {}
     total_bytes = 0
@@ -610,31 +1050,58 @@ def build_lock_payload(
         "tree_sha256": compute_tree_sha256(files_manifest),
         "files": files_manifest,
     }
+    if transport != "git_sparse":
+        payload["transport"] = transport
+    if include_files:
+        payload["include_files"] = list(include_files)
     if not materialized:
         payload["materialized"] = False
     return payload
 
 
-def mirror_root(upstream_dir: Path, sparse_root: str) -> Path:
+def mirror_root(upstream_dir: Path, sparse_root: str, *, allow_file: bool = False) -> Path:
     validate_rel_posix_path(sparse_root)
+    if sparse_root in RESERVED_UPSTREAM_META_FILES:
+        raise UpstreamError(f"sparse root {sparse_root!r} collides with reserved upstream metadata filename")
+    parts = sparse_root.split("/")
     path = upstream_dir
-    for part in sparse_root.split("/"):
+    for idx, part in enumerate(parts):
         path /= part
-        if path.is_symlink() or (path.exists() and not path.is_dir()):
-            raise UpstreamError(f"expected regular mirror directory: {path}")
+        if path.is_symlink():
+            raise UpstreamError(f"symlink forbidden in upstream mirror: {path}")
+        is_last = idx == len(parts) - 1
+        if path.exists():
+            if is_last and allow_file and path.is_file():
+                continue
+            if not path.is_dir():
+                raise UpstreamError(f"expected regular mirror directory: {path}")
     return path
 
 
 def prune_upstream_mirror_dirs(upstream_dir: Path, sparse_roots: tuple[str, ...] | list[str]) -> int:
-    """Remove materialized sparse root directories under `upstream_dir`; return removed file count."""
-    roots = [mirror_root(upstream_dir, root) for root in sparse_roots]
+    """Remove materialized sparse root files or directories under `upstream_dir`; return removed file count."""
+    roots = [mirror_root(upstream_dir, root, allow_file=True) for root in sparse_roots]
     removed_files = 0
     for root in roots:
         if not root.exists():
             continue
-        removed_files += sum(len(filenames) for _, _, filenames in os.walk(root, followlinks=False))
-        make_tree_writable_for_replace(root)
-        shutil.rmtree(root)
+        if root.is_file():
+            try:
+                root.chmod(0o644)
+            except OSError:
+                pass
+            root.unlink()
+            removed_files += 1
+        else:
+            removed_files += sum(len(filenames) for _, _, filenames in os.walk(root, followlinks=False))
+            make_tree_writable_for_replace(root)
+            shutil.rmtree(root)
+        parent = root.parent
+        while parent != upstream_dir and parent.exists() and not parent.is_symlink():
+            if any(p.name != ".DS_Store" for p in parent.iterdir()):
+                break
+            shutil.rmtree(parent)
+            parent = parent.parent
     return removed_files
 
 
@@ -669,9 +1136,31 @@ def write_mirror_atomically(
         write_lock_atomically(upstream_dir, lock)
         return
 
-    destinations = [mirror_root(upstream_dir, root) for root in sparse_roots]
+    destinations = [mirror_root(upstream_dir, root, allow_file=True) for root in sparse_roots]
     for sroot, dest_root in zip(sparse_roots, destinations):
         safe_tag = sroot.strip("/.").replace("/", "-") or "root"
+        if sroot in extracted:
+            staging_file = upstream_dir / f".staging-file-{safe_tag}-{os.getpid()}"
+            staging_file.unlink(missing_ok=True)
+            try:
+                staging_file.write_bytes(extracted[sroot])
+                staging_file.chmod(0o444)
+                if dest_root.exists():
+                    if dest_root.is_dir():
+                        make_tree_writable_for_replace(dest_root)
+                        shutil.rmtree(dest_root)
+                    else:
+                        try:
+                            dest_root.chmod(0o644)
+                        except OSError:
+                            pass
+                        dest_root.unlink()
+                dest_root.parent.mkdir(parents=True, exist_ok=True)
+                staging_file.rename(dest_root)
+            finally:
+                staging_file.unlink(missing_ok=True)
+            continue
+
         staging_root = upstream_dir / f".staging-{safe_tag}-{os.getpid()}"
         if staging_root.exists():
             make_tree_writable_for_replace(staging_root)
@@ -679,15 +1168,22 @@ def write_mirror_atomically(
         staging_root.mkdir(parents=True, exist_ok=True)
         try:
             for rel, raw in sorted(extracted.items()):
-                if rel == sroot or rel.startswith(sroot + "/"):
+                if rel.startswith(sroot + "/"):
                     sub_rel = Path(rel).relative_to(sroot)
                     out_file = staging_root / sub_rel
                     out_file.parent.mkdir(parents=True, exist_ok=True)
                     out_file.write_bytes(raw)
                     out_file.chmod(0o444)
             if dest_root.exists():
-                make_tree_writable_for_replace(dest_root)
-                shutil.rmtree(dest_root)
+                if dest_root.is_dir():
+                    make_tree_writable_for_replace(dest_root)
+                    shutil.rmtree(dest_root)
+                else:
+                    try:
+                        dest_root.chmod(0o644)
+                    except OSError:
+                        pass
+                    dest_root.unlink()
             dest_root.parent.mkdir(parents=True, exist_ok=True)
             staging_root.rename(dest_root)
         finally:
@@ -734,7 +1230,7 @@ def verify_single_upstream(
         "pinned_commit_date", "sparse_roots", "exclude_prefixes", "exclude_extensions",
         "unicode_scan", "file_count", "total_bytes", "tree_sha256", "files",
     }
-    optional_keys = {"materialized"}
+    optional_keys = {"materialized", "transport", "include_files"}
     actual_keys = set(lock.keys())
     missing = sorted(required_keys - actual_keys)
     extra = sorted(actual_keys - (required_keys | optional_keys))
@@ -745,6 +1241,19 @@ def verify_single_upstream(
     materialized = lock.get("materialized", True)
     if not isinstance(materialized, bool):
         issues.append(f"upstreams/{upstream_id}/lock.json: materialized must be a boolean")
+        return issues
+
+    transport = lock.get("transport", "git_sparse")
+    if not isinstance(transport, str) or transport not in ALLOWED_TRANSPORTS:
+        issues.append(f"upstreams/{upstream_id}/lock.json: unsupported transport {transport!r}")
+        return issues
+
+    include_files = lock.get("include_files", [])
+    if not isinstance(include_files, list) or any(not isinstance(f, str) or not f for f in include_files):
+        issues.append(f"upstreams/{upstream_id}/lock.json: include_files must be a string list")
+        return issues
+    if transport in {"gitiles", "http_static"} and not include_files:
+        issues.append(f"upstreams/{upstream_id}/lock.json: transport {transport!r} requires non-empty include_files")
         return issues
 
     if lock["schema_version"] != LOCK_SCHEMA_VERSION or isinstance(lock["schema_version"], bool):
@@ -774,6 +1283,9 @@ def verify_single_upstream(
         return issues
     if not isinstance(files_manifest, dict) or not files_manifest:
         issues.append(f"upstreams/{upstream_id}/lock.json: files must be a non-empty object")
+        return issues
+    if include_files and set(files_manifest.keys()) != set(include_files):
+        issues.append(f"upstreams/{upstream_id}/lock.json: files keys must match declared include_files")
         return issues
 
     calc_total_bytes = 0
@@ -809,18 +1321,27 @@ def verify_single_upstream(
         issues.append(f"upstreams/{upstream_id}/lock.json: tree_sha256 mismatch (tampered lockfile)")
 
     try:
-        roots = [(root, mirror_root(upstream_dir, root)) for root in sparse_roots]
+        roots = [
+            (root, mirror_root(upstream_dir, root, allow_file=(root in files_manifest)))
+            for root in sparse_roots
+        ]
     except UpstreamError as exc:
         return [*issues, f"upstreams/{upstream_id}: {exc}"]
 
     if materialized:
         actual_files: dict[str, bytes] = {}
         for sroot, root_dir in roots:
+            is_file_root = sroot in files_manifest
             if not root_dir.exists():
-                issues.append(f"upstreams/{upstream_id}/{sroot}: missing locked sparse root directory")
+                kind_word = "file" if is_file_root else "directory"
+                issues.append(f"upstreams/{upstream_id}/{sroot}: missing locked sparse root {kind_word}")
                 continue
             try:
-                actual_files.update(walk_regular_tree(root_dir, base=upstream_dir))
+                if is_file_root:
+                    with open_regular_ro(root_dir) as f:
+                        actual_files[sroot] = f.read()
+                else:
+                    actual_files.update(walk_regular_tree(root_dir, base=upstream_dir))
             except UpstreamError as exc:
                 issues.append(f"upstreams/{upstream_id}: {exc}")
 
@@ -849,6 +1370,11 @@ def verify_single_upstream(
     else:
         for sroot, root_dir in roots:
             if not root_dir.exists() and not root_dir.is_symlink():
+                continue
+            if root_dir.is_file() and not root_dir.is_symlink():
+                issues.append(
+                    f"upstreams/{upstream_id}/{sroot}: READONLY_LOCK_EXTRA (stray file in pruned metadata-only mirror)"
+                )
                 continue
             try:
                 stray_files = walk_regular_tree(root_dir, base=upstream_dir)
@@ -1040,8 +1566,8 @@ def render_markdown_report(lock: dict[str, Any], mapping: dict[str, Any]) -> str
 def resolve_sync_parameters(
     repo: Path,
     args: argparse.Namespace,
-) -> tuple[str, str, str, tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
-    """Resolve `(upstream_id, source_url, ref, sparse_roots, exclude_prefixes, exclude_extensions)`."""
+) -> tuple[str, str, str, tuple[str, ...], tuple[str, ...], tuple[str, ...], str, tuple[str, ...]]:
+    """Resolve `(upstream_id, source_url, ref, sparse_roots, exclude_prefixes, exclude_extensions, transport, include_files)`."""
     raw_url: str | None = getattr(args, "source_url", None)
     parsed_tree = parse_github_tree_url(raw_url) if raw_url else None
     url_clone, url_ref, url_sparse = parsed_tree if parsed_tree else (raw_url, None, None)
@@ -1112,7 +1638,38 @@ def resolve_sync_parameters(
     else:
         exclude_extensions = DEFAULT_EXCLUDE_EXTENSIONS
 
-    return upstream_id, source_url, ref, sparse_roots, exclude_prefixes, exclude_extensions
+    cli_transport: str | None = getattr(args, "transport", None)
+    if cli_transport:
+        transport = cli_transport
+    elif isinstance(existing_lock.get("transport"), str):
+        transport = str(existing_lock["transport"])
+    elif preset:
+        transport = preset.transport
+    else:
+        transport = "git_sparse"
+    if transport not in ALLOWED_TRANSPORTS:
+        raise UpstreamError(f"unsupported transport {transport!r}")
+
+    cli_include = getattr(args, "include_file", None) or []
+    if cli_include:
+        include_files = tuple(cli_include)
+    elif isinstance(existing_lock.get("include_files"), list) and existing_lock["include_files"]:
+        include_files = tuple(str(x) for x in existing_lock["include_files"])
+    elif preset:
+        include_files = preset.include_files
+    else:
+        include_files = ()
+
+    return (
+        upstream_id,
+        source_url,
+        ref,
+        sparse_roots,
+        exclude_prefixes,
+        exclude_extensions,
+        transport,
+        include_files,
+    )
 
 
 def cmd_sync(args: argparse.Namespace) -> int:
@@ -1125,6 +1682,8 @@ def cmd_sync(args: argparse.Namespace) -> int:
             sparse_roots,
             exclude_prefixes,
             exclude_extensions,
+            transport,
+            include_files,
         ) = resolve_sync_parameters(repo, args)
         fetch_ref = tracked_ref
         if getattr(args, "pinned", False):
@@ -1141,17 +1700,39 @@ def cmd_sync(args: argparse.Namespace) -> int:
         return 1
 
     materialize = not getattr(args, "metadata_only", False)
-    scratch_parent = scratch_parent_outside(repo)
 
     try:
-        pinned_sha, commit_date, extracted = fetch_sparse_upstream(
-            source_url=source_url,
-            ref=fetch_ref,
-            sparse_roots=sparse_roots,
-            exclude_prefixes=exclude_prefixes,
-            exclude_extensions=exclude_extensions,
-            scratch_parent=scratch_parent,
-        )
+        if transport == "git_sparse":
+            scratch_parent = scratch_parent_outside(repo)
+            pinned_sha, commit_date, extracted = fetch_sparse_upstream(
+                source_url=source_url,
+                ref=fetch_ref,
+                sparse_roots=sparse_roots,
+                exclude_prefixes=exclude_prefixes,
+                exclude_extensions=exclude_extensions,
+                scratch_parent=scratch_parent,
+            )
+        elif transport == "gitiles":
+            pinned_sha, commit_date, extracted = fetch_gitiles_upstream(
+                source_url=source_url,
+                ref=fetch_ref,
+                sparse_roots=sparse_roots,
+                exclude_prefixes=exclude_prefixes,
+                exclude_extensions=exclude_extensions,
+                include_files=include_files,
+            )
+        elif transport == "http_static":
+            pinned_sha, commit_date, extracted = fetch_http_static_upstream(
+                source_url=source_url,
+                ref=fetch_ref,
+                sparse_roots=sparse_roots,
+                exclude_prefixes=exclude_prefixes,
+                exclude_extensions=exclude_extensions,
+                include_files=include_files,
+            )
+        else:
+            raise UpstreamError(f"unsupported transport {transport!r}")
+
         lock = build_lock_payload(
             upstream_id=upstream_id,
             source_url=source_url,
@@ -1163,6 +1744,8 @@ def cmd_sync(args: argparse.Namespace) -> int:
             exclude_extensions=exclude_extensions,
             extracted=extracted,
             materialized=materialize,
+            transport=transport,
+            include_files=include_files,
         )
     except UpstreamError as exc:
         print(f"UPSTREAM_SYNC: FAIL ({exc})")
@@ -1296,8 +1879,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--bump", action="store_true", help="Shortcut for `sync` pulling the latest tracked upstream ref.")
     p.add_argument("--repo", default=None, help="Grimoire repository root (default: auto-detected).")
     p.add_argument("--upstream", default=None, help=f"Upstream identifier (default: {DEFAULT_UPSTREAM_ID}).")
-    p.add_argument("--source-url", default=None, help="Upstream git clone URL, GitHub /tree/<ref>/<path> URL, or local repo path.")
-    p.add_argument("--ref", default=None, help="Branch, tag, or 40-hex commit SHA to fetch.")
+    p.add_argument("--source-url", default=None, help="Upstream git/Gitiles/HTTP URL, GitHub /tree/<ref>/<path> URL, or local repo path.")
+    p.add_argument("--ref", default=None, help="Branch, tag, or 40-hex commit/manifest SHA to fetch.")
+    p.add_argument("--transport", choices=sorted(ALLOWED_TRANSPORTS), default=None, help="Override upstream transport.")
+    p.add_argument("--include-file", action="append", default=[], help="Explicit relative file path to fetch (for gitiles/http_static).")
     p.add_argument("--metadata-only", action="store_true", help="Write lock.json without keeping raw upstream mirror files on disk.")
     p.add_argument("--pinned", action="store_true", help="Re-materialize the exact pinned_sha from existing lock.json.")
     p.add_argument("--allow-untriaged", action="store_true", help="Allow missing/drifted mapping.json during initial bump.")
@@ -1310,6 +1895,8 @@ def build_parser() -> argparse.ArgumentParser:
     ps.add_argument("--upstream", default=None)
     ps.add_argument("--source-url", default=None)
     ps.add_argument("--ref", default=None)
+    ps.add_argument("--transport", choices=sorted(ALLOWED_TRANSPORTS), default=None)
+    ps.add_argument("--include-file", action="append", default=[])
     ps.add_argument("--sparse-root", action="append", default=[])
     ps.add_argument("--exclude-prefix", action="append", default=[])
     ps.add_argument("--exclude-ext", action="append", default=[])

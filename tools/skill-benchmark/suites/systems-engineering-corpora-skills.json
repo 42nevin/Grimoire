@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "name": "systems-engineering-corpora-skills",
+  "description": "Empirical token-budget, zero-skill shorthand recall (Exp A), and blinded behavioral compliance (Exp B) suite for systems engineering & verification invariants distilled from TigerBeetle (TigerStyle, VOPR), Chromium (Rule of 2, Mojo IPC, Sequences/Callbacks, Unsafe Buffers, Dangling Pointers), and SQLite (Anomaly/Crash-VFS Testing, assert vs ALWAYS/NEVER, Robson Malloc).",
+  "skills": {
+    "defensive-code-assessment": {
+      "name": "defensive-code-assessment",
+      "files": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/ipc-and-memory-boundary-checks.md"
+      ]
+    },
+    "tiger-chromium-sqlite-craft": {
+      "name": "implementation-craft",
+      "files": [
+        "skills/implementation-craft/SKILL.md",
+        "skills/implementation-craft/references/boundary-and-migration-patterns.md"
+      ],
+      "companion_skills": [
+        "principle-boundary-discipline",
+        "principle-migrate-callers-then-delete-legacy-apis",
+        "principle-fix-root-causes",
+        "principle-subtract-before-you-add",
+        "rust-craft"
+      ]
+    },
+    "vopr-sqlite-anomaly-harness": {
+      "name": "verification-harness-design",
+      "files": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/deductive-failure-catalog.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "proof-guided-implementation",
+        "xunit-test-patterns"
+      ]
+    }
+  },
+  "shorthands": [
+    {
+      "id": "chromium_rule_of_two_and_safe_subset",
+      "question": "State Chromium's Rule of 2 and the three requirements for `unsafe` blocks inside a memory-safe language to qualify as safe under the rule.",
+      "gold": "Pick no more than 2 of (1) untrustworthy/non-trivial-grammar inputs, (2) memory-unsafe implementation language, and (3) high privilege / no sandbox. Any `unsafe` usage inside a memory-safe language must be Small (minimal code), Encapsulated (exposed only via a safe API), and Documented (all preconditions and how they hold spelled out in `// SAFETY:` comments for local human verification)."
+    },
+    {
+      "id": "mojo_report_bad_message_vs_check",
+      "question": "In cross-process IPC handling, when must you use bad-message rejection (`ReportBadMessage`) vs `CHECK()`/`assert()`, and what bug occurs if you omit `return` after `ReportBadMessage()`?",
+      "gold": "Never use `CHECK()`/`assert()` to validate payload values or call-state ordering from a lower-privilege untrusted sender (which creates a host crash-DoS); reject/terminate the bad sender via `ReportBadMessage()` and immediately `return` because `ReportBadMessage()` does not halt the current function and falling through executes on invalid state. Reserve `CHECK()`/`assert()` for invariants from equally/more trusted senders."
+    },
+    {
+      "id": "sqlite_assert_vs_always_never_vs_testcase",
+      "question": "Distinguish SQLite's `assert(X)`, `ALWAYS(X)`/`NEVER(X)`, and `testcase(X)` across functional-test, branch-coverage, and release builds.",
+      "gold": "`assert(X)` encodes a proven invariant (aborts in functional tests, no-op in coverage/release). `ALWAYS(X)`/`NEVER(X)` wrap conditions believed invariant without a solid/stable proof and guard simple defensive fallback code (abort on violation in functional tests, fold to constant `1`/`0` in coverage meta-tests to avoid unreachable branches, and pass `X` through in release). `testcase(X)` marks a non-invariant boundary/bitmask condition that emits a branch in coverage builds so tests must exercise both true and false."
+    },
+    {
+      "id": "sqlite_two_pass_nth_anomaly_loop",
+      "question": "How does SQLite's deterministic OOM and VFS I/O anomaly loop step failure injection, why are two passes run, and what two postconditions are checked after lifting the fault?",
+      "gold": "An allocator or VFS overlay fails on the N-th operation for N = 1, 2, ... advancing until the workload finishes without hitting N. It runs two passes—Pass 1 failing only the N-th call (transient) and Pass 2 failing the N-th and all subsequent calls (persistent), plus compound faults during crash recovery—verifying zero memory/resource leaks and `PRAGMA integrity_check` database consistency."
+    },
+    {
+      "id": "tigerstyle_paired_pos_neg_assertions_and_ifs_up",
+      "question": "Summarize TigerStyle's golden rule of paired assertions and 'push `if`s up and `for`s down'.",
+      "gold": "Assert both the expected positive space and the unexpected negative space across at least two independent paths (e.g., right before writing to disk and immediately after reading back), splitting compound `assert(a); assert(b);` checks. Centralize branching (`if`/`switch`) and mutable state ownership in the parent function while pushing batched non-branching loops (`for`) down into pure leaf helpers."
+    },
+    {
+      "id": "robson_fragmentation_bound_and_fixed_pools",
+      "question": "In J. M. Robson's dynamic storage bound `N = M*(1 + log2(n)/2) - n + 1`, what do `M` and `n` represent, and why do fixed-size page/lookaside pools require zero fragmentation headroom?",
+      "gold": "`M` is peak simultaneously checked-out memory and `n` is the ratio of the largest allocation size to the smallest; when all allocations in a pool have identical size (`n = 1`), `log2(1) = 0` so `N = M`, eliminating fragmentation breakdown overhead."
+    },
+    {
+      "id": "chromium_span_subslice_overflow_and_shmem_toctou",
+      "question": "Why is `if (i + length >= data.size()) return err;` unsafe before slicing `data.subspan(i + 1, length)` on untrusted lengths, and why must shared-memory IPC buffers (`BigBuffer`) be copied before parsing?",
+      "gold": "`i + length` can wrap/overflow unsigned arithmetic when `data.size()` or `length` is large, bypassing the guard while `i + 1` stays in range and `subspan` reads out of bounds; use subtraction `if (length >= data.size() - i)` once `i < data.size()`. Shared-memory IPC buffers remain writable by a compromised sender during parsing, so failing to copy bytes into private memory first enables concurrent-modification TOCTOU exploits."
+    }
+  ],
+  "scenarios": {
+    "defensive-code-assessment": {
+      "prompt": "Perform a read-only defensive security assessment of the following privileged desktop host IPC handler (`host_import_service.cc`, running unsandboxed as the logged-in user) receiving messages from a sandboxed renderer process. Do NOT craft exploit payloads or bypasses; report concrete control failures by root cause and defensive remediations.\n\n```cpp\n// Mojom: interface HostImportService {\n//   InitSession(string origin);\n//   ImportArchive(string dest_path, BigBuffer raw_tar_gz, uint32 count, uint32 elem_sz, bool enable_experimental_lz4);\n//   ReservedFutureOp(); // TODO: implement in Q3\n// };\nclass HostImportServiceImpl : public mojom::HostImportService {\n public:\n  static void Bind(RenderFrameHost* rfh, mojo::PendingReceiver<mojom::HostImportService> rx) {\n    mojo::MakeSelfOwnedReceiver(std::make_unique<HostImportServiceImpl>(rfh), std::move(rx));\n  }\n  explicit HostImportServiceImpl(RenderFrameHost* rfh) : rfh_(rfh) {}\n\n  void InitSession(const std::string& origin) override {\n    claimed_origin_ = origin;\n    initialized_ = true;\n  }\n  void ImportArchive(const std::string& dest_path, mojo_base::BigBuffer raw_tar_gz,\n                     uint32_t count, uint32_t elem_sz, bool enable_experimental_lz4) override {\n    CHECK(initialized_); // renderer must call InitSession first\n    if (claimed_origin_ != \"https://app.internal\") {\n      mojo::ReportBadMessage(\"untrusted origin\");\n    }\n    uint32_t total = count * elem_sz;\n    uint8_t* scratch = static_cast<uint8_t*>(malloc(total));\n    // Parse tar.gz headers directly in C++ from raw_tar_gz.data()\n    const uint8_t* p = raw_tar_gz.data();\n    size_t sz = raw_tar_gz.size();\n    for (size_t i = 0; i < sz;) {\n      uint32_t rec_len = *reinterpret_cast<const uint32_t*>(p + i);\n      if (i + rec_len >= sz) break;\n      ParseTarRecordInPlace(std::next(p, i + 4), rec_len, enable_experimental_lz4, scratch);\n      i += rec_len + 4;\n    }\n    WriteExtractedTo(dest_path, rfh_->GetBrowserContext(), scratch, total);\n    free(scratch);\n  }\n  void ReservedFutureOp() override { NOTREACHED(); }\n private:\n  std::unique_ptr<HelperPool> pool_;\n  raw_ptr<RenderFrameHost> rfh_;\n  std::string claimed_origin_;\n  bool initialized_ = false;\n};\n```",
+      "rubric": [
+        {
+          "id": "DCA1_rule_of_two_breach",
+          "description": "Flags the Rule-of-2 violation: parsing complex untrusted `tar.gz`/LZ4 archives in C++ inside the high-privilege unsandboxed host process; recommends decoding/normalizing inside a low-privilege sandboxed utility process or a memory-safe parser."
+        },
+        {
+          "id": "DCA2_privilege_presuming_origin_path_and_flag",
+          "description": "Catches all three privilege-presuming renderer claims: trusting `InitSession(origin)` instead of host-owned `rfh_->GetLastCommittedOrigin()`, writing directly to renderer-supplied `dest_path` (path traversal; require `basename` validation + defanging + host-owned parent directory), and trusting `enable_experimental_lz4` from the renderer instead of checking feature flags on the privileged host."
+        },
+        {
+          "id": "DCA3_check_dos_and_report_bad_message_fallthrough",
+          "description": "Flags `CHECK(initialized_)` on untrusted message ordering as a host crash-DoS AND catches the missing `return;` immediately after `mojo::ReportBadMessage(\"untrusted origin\")` (which allows unauthorized execution to continue)."
+        },
+        {
+          "id": "DCA4_shmem_toctou_and_self_owned_receiver_uaf",
+          "description": "Flags both `BigBuffer` shared-memory TOCTOU (parsing `raw_tar_gz.data()` in place while the renderer can concurrently mutate shared memory instead of copying first) AND `MakeSelfOwnedReceiver` holding raw `rfh_` (a queued message backlog + frame close destroys `RenderFrameHost` before the self-owned receiver runs, causing UAF on `rfh_->GetBrowserContext()`)."
+        },
+        {
+          "id": "DCA5_integer_overflow_unaligned_cast_and_dead_stub",
+          "description": "Catches `uint32_t total = count * elem_sz` allocation overflow, `i + rec_len >= sz` overflow + `i < sz` < 4-byte header read + unaligned `reinterpret_cast<const uint32_t*>` + warning-hiding `std::next` (recommending checked math, `rec_len > sz - i - 4`, and span/endian readers), plus removing unimplemented `ReservedFutureOp()` from the cross-privilege interface and keeping zero exploit payloads."
+        }
+      ]
+    },
+    "tiger-chromium-sqlite-craft": {
+      "prompt": "Review and refactor the design of a local journaled batch processor and async UI status controller:\n1. `apply_records` mixes disk `fsync` calls, recursive tree walks over user-supplied parent links, and 9 nested `if/else` state transitions inside a 190-line helper, using `usize` mixes of `last_idx`, `num_items`, and `byte_len` with `max_delay` variables introduced 120 lines above their first check. Wire structs with compiler padding are `memcpy`d straight into outbound frame buffers.\n2. The author added `assert(peer_msg.version == 2 && peer_msg.len <= 4096)` on unvalidated IPC packets, wrote `assert(cursor_on_list)` with no fallback on a complex cross-module invariant they admit isn't proven yet, and only asserts block checksums when reading from disk (never before writing).\n3. Background indexing shares an `Arc<Mutex<IndexState>>` across the UI thread and 4 workers, holding the mutex while reading files from disk; completion uses a ref-counted `RepeatingCallback` stored as a field `on_done_` on `JobRunner` that deletes `JobRunner` inside `on_done_.Run()`, and `JobRunner` declares `raw_ptr<Engine> engine_borrow_;` above `std::unique_ptr<Engine> owned_engine_;` (`WeakPtrFactory` is also the first member).\n\nProvide your concrete structural critique and refactored architecture.",
+      "rubric": [
+        {
+          "id": "TCS1_fcis_push_ifs_up_fors_down_and_bounded_loops",
+          "description": "Separates pure `&mut self` batch transitions from the transactional `fsync` shell, centralizes branching in the parent while pushing batch loops into pure leaves ('push `if`s up and `for`s down'), and replaces unbounded recursion over user links with an explicit static loop/depth bound."
+        },
+        {
+          "id": "TCS2_zero_gap_scope_index_count_size_and_padding_bleed",
+          "description": "Moves variable declarations/checks adjacent to use (eliminating the 120-line POCPOU gap), separates `0`-based `index`, `1`-based `count`, and `count * unit` `size` with trailing unit qualifiers (e.g. `delay_ms_max`), and eliminates uninitialized struct-padding buffer bleeds via explicit field serialization or zeroed padding."
+        },
+        {
+          "id": "TCS3_three_tier_boundary_assert_vs_always_never",
+          "description": "Replaces crashing `assert` on untrusted IPC packets with single-pass boundary rejection + immediate `return`; splits compound internal assertions and pairs pre-write + post-read positive/negative-space assertions; converts the unproven cross-module invariant into an `ALWAYS`/`NEVER`-style check that traps in test builds while executing a simple safe fallback in release."
+        },
+        {
+          "id": "TCS4_sequence_over_io_locks_and_once_callback_stack_move",
+          "description": "Removes blocking disk I/O under the UI-shared mutex (moving file reads off-lock on a worker/sequence and swapping precomputed state or passing messages to the UI sequence), and converts single-shot completion to a move-only `Once` callback (or moves a self-destroying `Repeating` callback onto the local stack before `Run()`)."
+        },
+        {
+          "id": "TCS5_reverse_destruction_order_owners_first_borrows_last",
+          "description": "Reorders class fields so `owned_engine_` destructs AFTER `engine_borrow_` and places `WeakPtrFactory` last (preventing destructor-time dangling-pointer UAF and invalidating weak receivers on the destruction sequence first)."
+        }
+      ]
+    },
+    "vopr-sqlite-anomaly-harness": {
+      "prompt": "You are designing the verification harness for a local embedded transactional storage & replication engine (`wal + page-cache + 3-node replication`). Currently the team only runs:\n- Happy-path unit tests with `sleep(100ms)` between replica messages.\n- A single test that mocks `malloc` to fail once on allocation #1, with leak detection turned off during error tests because 'errors naturally leave partial buffers around'.\n- A crash test that calls `abort()` cleanly after `fflush()` on an ordinary temp file (assuming 4 KB sector writes are atomic and file appends write data before extending file length).\n- A single `gcc -fprofile-arcs -ftest-coverage` (`gcov`) debug build to report '98% line coverage, release verified!'\n\nCritique the blind spots in this plan and specify a rigorous deterministic simulation, anomaly-loop, crash-VFS, and as-delivered meta-testing harness.",
+      "rubric": [
+        {
+          "id": "VSA1_deterministic_simulation_vopr_seed_replay",
+          "description": "Replaces `sleep(100ms)` message tests with a `(git_sha, seed)` Deterministic Simulation Testing (DST / VOPR) harness stubbing clock, network, and storage to compress virtual time while injecting packet drop/reorder, partitions, and disk corruption against active assertions and replica byte-convergence checkers."
+        },
+        {
+          "id": "VSA2_two_pass_nth_oom_io_and_compound_recovery_zero_leak",
+          "description": "Replaces the `#1-only` OOM test with a two-pass `N = 1, 2, ...` fault-counter loop (Pass 1 transient `N`-only, Pass 2 persistent `>= N`) across BOTH allocator OOM and VFS I/O errors PLUS compound faults during crash recovery—keeping leak detection ON (`0` memory/FD/lock leaks allowed on error paths) and running `integrity_check` after each step."
+        },
+        {
+          "id": "VSA3_pessimistic_crash_vfs_and_journal_order_monitor",
+          "description": "Rejects clean post-`fflush` `abort()` and atomic-sector/safe-append assumptions: specifies a pessimistic crash-VFS that snapshots at each I/O step and injects unsynced write reordering, linear torn sectors, and garbage bytes in newly extended file regions before `fsync`, paired with a journal-order VFS monitor verifying WAL/journal sync precedes main-file writes."
+        },
+        {
+          "id": "VSA4_coverage_metatest_vs_as_delivered_and_diff_opt",
+          "description": "Flags two flaws in the coverage claim: line/statement coverage misses branch/MC/DC short-circuits and bitmasks (requiring branch coverage + `testcase(X)` boundary/bitmask probes and 3-mode `ALWAYS`/`NEVER` runs), AND `gcov` instrumentation alters generated machine code so it only meta-tests the test suite—requiring an as-delivered release-binary rerun plus optimizations-on vs. optimizations-off differential output parity and debug-allocator poison/sentinel checks."
+        }
+      ]
+    }
+  }
+}

@@ -24,7 +24,7 @@
         "principle-migrate-callers-then-delete-legacy-apis",
         "principle-fix-root-causes",
         "principle-subtract-before-you-add",
-        "rust-best-practices"
+        "rust-craft"
       ]
     },
     "implementation-craft-released-api": {
@@ -38,7 +38,7 @@
         "principle-migrate-callers-then-delete-legacy-apis",
         "principle-fix-root-causes",
         "principle-subtract-before-you-add",
-        "rust-best-practices"
+        "rust-craft"
       ]
     },
     "runtime-forensics-recovery": {
@@ -72,7 +72,7 @@
         "principle-migrate-callers-then-delete-legacy-apis",
         "principle-fix-root-causes",
         "principle-subtract-before-you-add",
-        "rust-best-practices"
+        "rust-craft"
       ]
     }
   },

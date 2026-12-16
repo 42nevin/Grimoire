@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "upstream_id": "beautifulrust",
+  "source_url": "https://github.com/morganlinton/BeautifulRust.git",
+  "tracked_ref": "main",
+  "pinned_sha": "355776404b0a115df476401f86e3cbe2bc9cd15d",
+  "pinned_commit_date": "2026-12-10T18:04:43-08:00",
+  "sparse_roots": [
+    "skills",
+    "lints"
+  ],
+  "exclude_prefixes": [
+    "skills/rust-best-practices/evals/",
+    "skills/rust-review/evals/",
+    "skills/rust-port/evals/",
+    "lints/check/"
+  ],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 11,
+  "total_bytes": 120078,
+  "tree_sha256": "a52de4b5709e709c251474fd9328736c963ae3a20b2df00ce27f581cd79ead25",
+  "files": {
+    "lints/clippy.toml": {
+      "bytes": 605,
+      "sha256": "965e59e8ed23fbe42a260229d6fa2a99ae9ae207b5f4338c3c9ef2526d4b24d5"
+    },
+    "lints/lints.toml": {
+      "bytes": 3775,
+      "sha256": "ec06c539416d1f807e64d93048f18ae3646ee1c20a03dd7dd232183dd11be41e"
+    },
+    "skills/rust-best-practices/SKILL.md": {
+      "bytes": 29775,
+      "sha256": "ec2fe213c261efde2e64566bae9fa1a665680b08a0d1c09d03c53102919857f9"
+    },
+    "skills/rust-best-practices/references/bevy.md": {
+      "bytes": 7193,
+      "sha256": "f8a96bccecd2e3faa2d79d206c24061ac9c5eb2dab3269573717b910ba5e8899"
+    },
+    "skills/rust-best-practices/references/effective-rust.md": {
+      "bytes": 14190,
+      "sha256": "c0fe4ea29d2601224ac68b307d8c6137dd932b2565c141c1527c88ba1c5d5415"
+    },
+    "skills/rust-best-practices/references/google-rust-style-guide.md": {
+      "bytes": 10970,
+      "sha256": "cfe61cd554c9dc32b412bb22dec7bd58e9eb4b3931db79124a61b8c2f573542c"
+    },
+    "skills/rust-best-practices/references/microsoft-rust-guidelines.md": {
+      "bytes": 16612,
+      "sha256": "648cfee06cea304e3d9c525e6de9047c296ce353e156a8117111094418ccc4b8"
+    },
+    "skills/rust-best-practices/references/rust-api-guidelines.md": {
+      "bytes": 11432,
+      "sha256": "392a94ed5151a7eeaf6f0d0f0cbd29904fa41ae4c4ae5ae98d79e7da3ba2a8af"
+    },
+    "skills/rust-best-practices/references/rust-design-patterns.md": {
+      "bytes": 8429,
+      "sha256": "3102f45153ac7c75179ee43b12d143b33e4aaba9b2209c454dd4f0542cae7ae7"
+    },
+    "skills/rust-port/SKILL.md": {
+      "bytes": 8293,
+      "sha256": "f7c8ee4f328ae52086245b4ef628a9ed5d8f306c4dbee7f41551871cac93d073"
+    },
+    "skills/rust-review/SKILL.md": {
+      "bytes": 8804,
+      "sha256": "50d381f9774bda9a674fe93e47fcd62cb688f95f20dd258cfd2d73b49aa795f7"
+    }
+  },
+  "materialized": false
+}

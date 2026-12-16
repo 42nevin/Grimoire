@@ -5,12 +5,12 @@ description: "Index Librorum Prohibitorum (/index): compose orthogonal multi-ski
 
 # Index Librorum Prohibitorum
 
-Alias: `/index`. Load **every distinct triggered owner** (no one-skill cap). Resolve via active catalog or `meta_skill__search`/`show`/`load`; verify content, not just exit status. Never pin home/cache paths. Upstream catalogs: [references/pstack-map.md](references/pstack-map.md), [references/gacui-map.md](references/gacui-map.md).
+Alias: `/index`. Load **every distinct triggered owner** (no one-skill cap). Resolve via active catalog or `meta_skill__search`/`show`/`load`; verify content, not just exit status. Never pin home/cache paths. Upstream catalogs: [references/pstack-map.md](references/pstack-map.md), [references/gacui-map.md](references/gacui-map.md), [references/systems-corpora-map.md](references/systems-corpora-map.md), [references/rust-corpora-map.md](references/rust-corpora-map.md).
 
 ## 1. Admission & Portability
 
 - **Relevance > availability**: mapping Rust declarations → `execution-discipline` + structural search (`ast-grep-code-search` shapes, `use-ast-grep-outline` declarations), not Rust prod guidance or edit rights.
-- **Stack (if resolved)**: `rust-best-practices` (Rust decisions; `implementation-craft` still owns pure-core mock-I/O bans & owned cutovers), `apple-workflow` (Apple targets, not just a Mac host), `boltffi` (BoltFFI use/adoption, not arbitrary Rust FFI), `loro` (Loro, not arbitrary CRDTs), `typescript-best-practices` (TS).
+- **Stack (if resolved)**: `rust-craft` (self-maintained Rust writing, App-vs-Library API/error design, Cargo/Clippy hygiene, snapshots, porting, and unsafe/concurrency/FFI soundness; `implementation-craft` still owns pure-core mock-I/O bans & owned cutovers), `apple-workflow` (Apple targets, not just a Mac host), `boltffi` (BoltFFI use/adoption, not arbitrary Rust FFI), `loro` (Loro, not arbitrary CRDTs), `typescript-best-practices` (TS).
 - **Missing skill**: optional → disclose a confirmed miss once and continue locally (follow `execution-discipline` for discovery; route conditionally if unknown; no install/invented load). Required-role → hold.
 - **Host bounds**: disclose unavailable Cursor features (Custom Modes, `/loop`, Bugbot, `pstack-models.mdc`, `cursor-team-kit` `/deslop`/`control-ui`/`control-cli`). Use Intent mechanics only when host contracts match; equivalents must keep authority & evidence (work count, oracle, failures) or block. Never claim unrun leases/wakes/receipts/checks.
 - **Scope is not authority**: answer pure routing help without edits/gates (`/poteto-help`); suggested checks/PRs still need authority. Skip heavy orchestration (`poteto-mode`, `/arena`, `/swarm`, `/interrogate`, proofs) on trivial typos. Isolate agent-env upkeep (`/reflect`, `/correct`, `/no-prose`) in dedicated maintenance PRs, never feature diffs.

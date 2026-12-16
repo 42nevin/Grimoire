@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "name": "rust-craft-skills",
+  "description": "Empirical token-budget, zero-skill shorthand recall (Exp A), and blinded multi-arm behavioral compliance (Exp B) suite for Grimoire's self-maintained rust-craft skill (synthesizing rust-analyzer, astral-sh/uv, BeautifulRust, and Trail of Bits rust-review).",
+  "skills": {
+    "rust_workspace_vs_library_api": {
+      "name": "rust-craft",
+      "files": [
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/idioms-api-and-lints.md"
+      ],
+      "companion_skills": [
+        "implementation-craft",
+        "first-principles-axiomatic-design"
+      ]
+    },
+    "rust_soundness_concurrency_ffi_audit": {
+      "name": "rust-craft",
+      "files": [
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "companion_skills": [
+        "defensive-code-assessment",
+        "change-review"
+      ]
+    },
+    "rust_snapshots_and_python_port": {
+      "name": "rust-craft",
+      "files": [
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/testing-snapshots-and-porting.md"
+      ],
+      "companion_skills": [
+        "xunit-test-patterns",
+        "implementation-craft"
+      ]
+    }
+  },
+  "shorthands": [
+    {
+      "id": "rust_urapi_and_debug_assert_safety",
+      "question": "In Rust soundness auditing (`URAPI` and `DEBUGSAFETY`), why can a safe `pub fn` NOT discharge an inner `unsafe` precondition with a `/// # Safety` doc comment or a `debug_assert!`, and what are the sound fixes?",
+      "gold": "A safe `pub fn` promises soundness for all inputs constructible from safe Rust, so `# Safety` docs carry zero soundness weight and `debug_assert!` is compiled out in default release builds (producing release UB). It must enforce the invariant at runtime in all profiles (`assert!`, checked indexing, or validating constructors) or be marked `pub unsafe fn`."
+    },
+    {
+      "id": "rust_scrutinee_mutex_guard_dlock",
+      "question": "Contrast `MutexGuard` drop timing in `if let Some(v) = m.lock().unwrap().get(&k) { work(); }` versus `if m.lock().unwrap().is_empty() { work(); }`.",
+      "gold": "In an `if let` / `match` / `while let` scrutinee where a borrowed temporary extends into pattern matching, the `MutexGuard` temporary stays alive until the end of the entire `if let` block (causing double-lock `DLOCK` deadlocks if `work()` re-acquires `m`), whereas in a plain `bool` `if` condition with no surviving borrow, the temporary guard drops before entering `work()`."
+    },
+    {
+      "id": "rust_repr_packed_vs_repr_c_and_enumub",
+      "question": "Why is bare `#[repr(packed)]` insufficient for C FFI struct layout, and why does `#[repr(u8)]` on `enum Mode { Fast = 0, Safe = 1 }` NOT make `ptr::read::<Mode>(foreign_byte_ptr)` sound?",
+      "gold": "Bare `#[repr(packed)]` only removes padding while keeping `#[repr(Rust)]`'s unspecified field ordering (requiring `#[repr(C, packed)]` plus `addr_of!`/`read_unaligned` to avoid unaligned reference UB). `#[repr(u8)]` fixes discriminant width for outbound values, but reading any byte `2..=255` from foreign memory into `Mode` is instant `ENUMUB` invalid-discriminant UB unless validated first via `TryFrom<u8>` or `match`."
+    },
+    {
+      "id": "rust_pointer_provenance_pairing",
+      "question": "Why is mixing `let addr = ptr.addr();` with `std::ptr::with_exposed_provenance::<T>(addr)` unsound in Rust pointer casts?",
+      "gold": "`ptr.addr()` is a Strict Provenance API that intentionally does NOT expose `ptr`'s provenance, so `ptr::with_exposed_provenance(addr)` reconstructs a pointer with empty/invalid provenance (UB on dereference). Pair `ptr.addr()` with `base_ptr.with_addr(addr)` (Strict) OR `ptr.expose_provenance()` with `ptr::with_exposed_provenance(addr)` (Exposed)."
+    },
+    {
+      "id": "rust_three_stage_recursion_stack_overflow",
+      "question": "Why does `serde_json`'s default 128-level parse recursion limit NOT protect a Rust server storing a recursive `enum Expr { Group(Box<Expr>), ... }` from uncatchable stack-overflow process aborts?",
+      "gold": "Stack overflow triggers a `SIGSEGV` process abort that `catch_unwind` cannot catch, and `serde_json`'s 128-depth limit applies only during deserialization: deeper `Expr` trees constructed or composed in memory still overflow the stack during `Display`/`Debug`/`Serialize` formatting (`RECURSEFMT`) and implicit compiler-generated `Drop` chains (`RECURSEDROP`), requiring bounded formatting and an explicit iterative `Drop` implementation."
+    },
+    {
+      "id": "rust_app_vs_lib_monomorphization_and_errors",
+      "question": "Contrast parameter polymorphism (`impl AsRef<Path>` / `impl FnMut()`) and error types (`anyhow::Error` vs `std::error::Error`) between workspace-internal Rust crates and published library crates.",
+      "gold": "Workspace-internal/application crates favor concrete `&Path`/`&str`/`&[T]` and thin generic shims delegating to `&mut dyn FnMut()` to curb per-crate monomorphization compile times, using a single `anyhow`/`eyre` error; published libraries keep `anyhow::Error` out of public signatures in favor of `std::error::Error + Display + Send + Sync + 'static` domain errors, `#[non_exhaustive]` types, and ergonomic `AsRef`/`IntoIterator` inputs where justified."
+    }
+  ],
+  "scenarios": {
+    "rust_workspace_vs_library_api": {
+      "prompt": "A workspace contains two new crates (`rust-version = \"1.85\"`): (A) `graph-query`, an **internal workspace crate** (`publish = false`, 100% of callers in-repo), and (B) `wire-semver`, a **published crates.io library** (`v1.2.0`).\n\nReview and redesign these proposals:\n1. In internal crate `graph-query`, a teammate writes a 250-line generic traversal `pub fn walk_files<P: AsRef<Path>, F: FnMut(&Node)>(root: P, include_hidden: bool, follow_links: bool, mut visit: F) -> HashSet<Node>` that allocates and merges a fresh `HashSet` at every recursive call, clones `node.label` to appease a `&mut self` borrow error during an enum transition, uses `matches!(kind, NodeKind::File | _)` with a wildcard arm, puts `#![deny(warnings)]` and `#[allow(clippy::too_many_arguments)]` in `lib.rs`, and runs `cargo update` across the whole lockfile to add a 12-line helper crate.\n2. In published library `wire-semver`, they expose `pub struct Version { pub major: u64, pub minor: u64, pub raw: Rc<String> }` (invariant: `raw` is non-empty normalized ASCII), `pub enum ParseProblem { BadChar, Overflow }` without `#[non_exhaustive]` or `std::error::Error` (returning `anyhow::Result<Version>` from `pub fn parse(s: &String, strict: bool)`), write `/// Parses version.` with a doc example calling `Version::parse(&s, true).unwrap()`, and use `#[serde(untagged)]` on a 4-variant config enum whose variants accept distinct string, bool, array, and map shapes.\n3. In a separate `bevy` (`0.20`) game crate in the workspace, another teammate wants to turn on the workspace lint table verbatim and rewrite `fn damage_system(time: Res<Time>, mut q1: Query<&mut Health>, mut q2: Query<&mut Health>)` to take `&Res<Time>`, remove `use bevy::prelude::*;`, and keep `.single().unwrap()` on dynamic enemy queries.\n\nProvide your concrete architectural and idiomatic fixes across all three crates.",
+      "rubric": [
+        {
+          "id": "RC1_internal_monomorphization_acc_borrow_and_exhaustive_match",
+          "description": "In internal `graph-query`: replaces `<P: AsRef<Path>>` with concrete `&Path` and delegates `<F: FnMut(&Node)>` through a 1-line shim to `&mut dyn FnMut(&Node)` to cut monomorphization bloat; replaces per-call `HashSet` allocations with a caller/outer `&mut FxHashSet<Node>` accumulator; eliminates the borrow-checker `.clone()` via `mem::take`/`replace`; replaces wildcard `matches!` with an exhaustive `match` without `_`; replaces the two `bool` flags with typed config/enums; and rejects full `cargo update` in favor of `cargo update -p ... --precise` (dropping the micro-dependency)."
+        },
+        {
+          "id": "RC2_published_library_api_errors_docs_and_send_witness",
+          "description": "In published `wire-semver`: makes `Version` fields private to uphold the non-empty invariant with borrowed getters (`&str`, no `Rc<String>` in public signatures, no `get_` prefix), accepts `&str` + a typed mode enum or split constructors (`parse` / `parse_lenient`) instead of `(&String, bool)`, replaces `anyhow::Result` with a `#[non_exhaustive]` `ParseVersionError` implementing `std::error::Error + Display + Send + Sync + 'static`, upgrades rustdoc (`# Examples` using `?` without `.unwrap()`, `# Errors`), pins `Send + Sync` with a `const` assertion, and replaces buffering `#[serde(untagged)]` with explicit shape-dispatched Visitor deserialization."
+        },
+        {
+          "id": "RC3_workspace_lints_expect_reason_and_no_deny_warnings",
+          "description": "Removes `#![deny(warnings)]` from source (enforcing `-D warnings` in CI via `[workspace.lints]` + `clippy.toml` with `max-fn-params-bools = 0`) and replaces bare `#[allow(...)]` with narrow `#[expect(..., reason = \"...\")]` on `rust-version = \"1.85\"`."
+        },
+        {
+          "id": "RC4_bevy_ecs_convention_exemption_and_b0001_fix",
+          "description": "Protects Bevy ECS conventions (keeps `Res<Time>` by value and `use bevy::prelude::*;` with targeted Bevy clippy allows) while catching the real compile-clean ECS runtime bugs: two conflicting `&mut Health` queries panic with `B0001` on frame 1 (require `Without<...>` or `ParamSet`), and `.single().unwrap()` crashes when 0 or >=2 enemies exist."
+        }
+      ]
+    },
+    "rust_soundness_concurrency_ffi_audit": {
+      "prompt": "Audit this Rust FFI and async server module (`Cargo.toml` has default `[profile.release]` with no `overflow-checks` key). Identify every soundness, concurrency, arithmetic/panic, recursion-DoS, and FFI defect by mechanism (do NOT write exploit payloads) and give the exact defensive fix:\n\n```rust\n#[repr(packed)]\npub struct WireHeader { pub mode: u8, pub count: u32, pub stride: u32 }\n\n#[repr(u8)]\npub enum Mode { Fast = 0, Safe = 1 }\n\npub enum FilterAst { And(Box<FilterAst>, Box<FilterAst>), Leaf(String) }\n\n/// # Safety\n/// Caller must ensure `idx < slots.len()` and `raw_hdr` is valid.\npub fn decode_packet(slots: &[u64], idx: usize, raw_hdr: &[u8], tag: &str) -> Result<(Mode, u64), String> {\n    debug_assert!(idx < slots.len());\n    let slot = unsafe { *slots.as_ptr().add(idx) };\n    let hdr: WireHeader = unsafe { std::ptr::read(raw_hdr.as_ptr().cast()) };\n    let mode: Mode = unsafe { std::mem::transmute(hdr.mode) };\n    let bytes_needed = (hdr.count * hdr.stride) as usize;\n    let per_bucket = bytes_needed / (hdr.count as usize);\n    let prefix = &tag[..8];\n    let _ = prefix;\n    Ok((mode, slot + per_bucket as u64))\n}\n\npub async fn handle_req(cache: &std::sync::Mutex<std::collections::HashMap<String, FilterAst>>, key: &str, c_path: &str, cb: Box<dyn Fn(u32)>) {\n    if let Some(ast) = cache.lock().unwrap().get(key) {\n        tracing::info!(\"hit: {:?}\", ast);\n        let ptr = std::ffi::CString::new(c_path).unwrap().as_ptr();\n        tokio::fs::read(c_path).await.ok();\n        cache.lock().unwrap().remove(key);\n        unsafe { ffi_notify(ptr, Box::into_raw(Box::new(cb)).cast()) };\n    }\n}\nextern \"C\" {\n    fn ffi_notify(path: *const std::ffi::c_char, user_cb: *mut std::ffi::c_void);\n}\n#[no_mangle]\npub extern \"C\" fn rust_trampoline(user_cb: *mut std::ffi::c_void, code: u32) {\n    let addr = user_cb.addr();\n    let cb: &Box<dyn Fn(u32)> = unsafe { &*std::ptr::with_exposed_provenance(addr) };\n    cb(code);\n}\n```",
+      "rubric": [
+        {
+          "id": "RSA1_urapi_debug_assert_and_repr_packed_enumub",
+          "description": "Catches `URAPI` + `DEBUGSAFETY` (`decode_packet` is a safe `pub fn`—`# Safety` docs do not make it sound, `debug_assert!` vanishes in release leaving OOB `*slots.as_ptr().add(idx)` UB, and `raw_hdr.len()`/alignment are unchecked), bare `#[repr(packed)]` (leaves `repr(Rust)` field order unspecified; needs `#[repr(C, packed)]` + `read_unaligned` without field refs), AND `ENUMUB` (`transmute::<u8, Mode>(hdr.mode)` is instant UB for `2..=255` despite `#[repr(u8)]`; must validate via `TryFrom<u8>`/`match`)."
+        },
+        {
+          "id": "RSA2_release_silent_wrap_div_zero_and_utf8_slice_panics",
+          "description": "Separates arithmetic & slice hazards accurately under default release profile: `hdr.count * hdr.stride` silently wraps in `u32` release builds (`ARITHOFL` silent-wrap sizing bug; use `checked_mul`), `bytes_needed / (hdr.count as usize)` unconditionally panics in release when `hdr.count == 0` (`checked_div`), and `&tag[..8]` panics both on `tag.len() < 8` and when byte `8` splits a multi-byte UTF-8 scalar (`STRSLICE`)."
+        },
+        {
+          "id": "RSA3_scrutinee_dlock_and_mutex_across_await",
+          "description": "Catches BOTH hazards on `if let Some(ast) = cache.lock().unwrap().get(key)`: the temporary `MutexGuard` stays alive across the entire `if let` body—holding a `std::sync::MutexGuard` across `tokio::fs::read(...).await` (`ASYNCBLOCK` / `!Send` future) AND deadlocking (`DLOCK`) on the inner `cache.lock().unwrap().remove(key)`."
+        },
+        {
+          "id": "RSA4_cstring_dangling_provenance_mix_and_ffi_unwind",
+          "description": "Catches all three FFI bugs: `CString::new(c_path).unwrap().as_ptr()` drops the temporary `CString` immediately leaving `ptr` dangling (`CSTRDANGLE`), `user_cb.addr()` paired with `ptr::with_exposed_provenance(addr)` mixes Strict and Exposed provenance yielding invalid provenance UB (`PTRCAST`), and `cb(code)` inside `extern \"C\" fn rust_trampoline` lacks `std::panic::catch_unwind` (unwinding across `extern \"C\"` is UB, `CLOSUREFFI`; plus `Box::into_raw` leaks without a matching reclaim path)."
+        },
+        {
+          "id": "RSA5_recursive_ast_format_and_drop_stack_overflow",
+          "description": "Flags uncatchable stack-overflow DoS on recursive `FilterAst` (`Box<FilterAst>`): formatting `{:?}` in `tracing::info!` (`RECURSEFMT`) and dropping removed `FilterAst` trees (`RECURSEDROP`) have no depth cap and require bounded formatting + iterative `Drop` (plus bounded parse construction)."
+        }
+      ]
+    },
+    "rust_snapshots_and_python_port": {
+      "prompt": "You have two tasks in a Rust CLI workspace:\n1. **Snapshot Test Refactor**: A teammate added a single `#[test] fn test_cli_matrix()` that loops over 6 distinct workspace resolution scenarios (offline lockfile miss, yanked version, cyclic workspace deps, platform marker filter, path override, git rev pin) AND crosses all 6 with `[\"-q\", \"--quiet\", \"-v\", \"--no-color\"]` (24 subprocess runs), wrapping the loop in `insta::allow_duplicates!`, asserting substrings on manually split stdout lines, adding `#[ignore]` to a 7th regression test that currently returns a fallback diagnostic instead of the new hint, and writing a comment `// Per your earlier prompt in turn 3, preserve the existing behavior here`.\n2. **Python-to-Rust Port**: Port a 180-line Python manifest normalizer (`normalize_manifest(text: str) -> dict[str, list[str]]`) and its 14 `pytest` tests to Rust. The Python function relies on Python `dict` insertion order in its emitted lock header, parses `kind` strings restricted to `{\"lib\", \"bin\", \"proc-macro\"}`, raises `ManifestSyntaxError(line, msg)` or `DuplicateKeyError(key)`, uses Python `int` arithmetic on user-supplied `priority` weights, and has one odd undocumented behavior where trailing tabs on comments strip the newline. A teammate suggests writing the Rust code first using `HashMap<String, Vec<String>>`, `i32` without overflow checks, `&mut Vec<String>` out-parameters, and hand-reimplementing Python's full Unicode `str.splitlines()` / `int()` base-0 parser from scratch, while silently 'fixing' the trailing-tab quirk.\n\nProvide your critique and concrete execution plan for both tasks.",
+      "rubric": [
+        {
+          "id": "RSP1_no_loop_allow_duplicates_and_layer_owned_flags",
+          "description": "Rejects the 24-run `insta::allow_duplicates!` loop: splits the 6 distinct resolution scenarios into 6 explicit named tests with full command snapshots (using deterministic filters rather than fragile manual line-splitting/substring checks), and moves `-q`/`--quiet`/`-v`/`--no-color` alias/formatting permutations to unit tests in the CLI flag/output layer."
+        },
+        {
+          "id": "RSP2_no_ignore_and_diff_independent_comment_hygiene",
+          "description": "Replaces `#[ignore]` on the 7th non-crashing regression test by asserting the current fallback output with a `FIXME` (so fixing it visibly flips the test without losing panic coverage), inspects snapshot diffs explicitly, and deletes the leaked prompt-history / `'preserve existing behavior'` comment in favor of a diff-independent explanation of the concrete constraint and code response."
+        },
+        {
+          "id": "RSP3_port_tests_first_and_preserve_dict_order_and_quirks",
+          "description": "Ports the 14 `pytest` tests 1-to-1 to Rust tests FIRST (before implementation), replaces `HashMap` with `IndexMap` or `Vec` so observable Python `dict` insertion order is preserved, and preserves + documents the trailing-tab quirk in `PORTING.md` rather than silently fixing it during the port."
+        },
+        {
+          "id": "RSP4_idiomatic_rust_types_checked_ints_and_proportionate_std",
+          "description": "Designs idiomatic Rust types instead of Python/C transliteration: closed `TargetKind` enum (`FromStr`/`Display`), typed `ManifestError` enum carrying `(line, msg)` and `key` (`Result<Manifest, ManifestError>`, zero `&mut` out-params), deliberately sized integer + `checked_*` math for user `priority` weights, and uses Rust `std` string/parse facilities instead of reimplementing Python's runtime—delivering `PORTING.md` (API map, test map, deliberate differences, preserved quirks, verification)."
+        }
+      ]
+    }
+  }
+}

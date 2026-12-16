@@ -1,6 +1,6 @@
 ---
 name: verification-harness-design
-description: "Design and audit build/test harnesses, user-flow verifiers, caches, native/VM runners, long-run qualification and autonomous verification loops."
+description: "Design and audit build/test harnesses, deterministic simulators, anomaly/crash fault-injection loops, user-flow verifiers, caches, native/VM runners, long-run qualification and autonomous verification loops."
 ---
 
 # Verification Harness Design
@@ -15,13 +15,17 @@ Audit `Run(T, E, τ, R) -> Pass | Fail | Inconclusive` across tree, environment,
 - Key non-relocatable caches (`.pcm`, `.pch`, `.d`, `DerivedData`, `.tsbuildinfo`) by checkout-path hash; remap baked paths (`--remap-path-prefix`, `-fdebug-prefix-map`) and verify cross-worktree byte parity.
 - Keep scratch paths `< 104 B` (BSD/macOS `sun_path`); enforce Stage-0 case parity on APFS/NTFS; scrub VM/container bases (host mounts, `known_hosts`, `/tmp`, clock drift).
 
-## M3. Epistemic Soundness & Non-Vacuity (Anti-False-Green)
+## M3. Epistemic Soundness, Meta-Testing & Non-Vacuity (Anti-False-Green)
 - Fail closed on uncategorized non-doc files; mutate indirect deps (`build.rs`, `include_bytes!`, shaders, manifests, fixtures) to prove cache invalidation.
 - Runtime claims require `executed_test_count > 0` and passing SUT-PID-bound oracles for every required target. Use `set -euo pipefail`, split `local x` from `x=$(cmd)` to preserve status and reap every child. Stream logs to `<log>.unfinished`; rename atomically on exit. Fail on missing terminal summaries or trailing leak/sanitizer dumps even after passing totals. Diff scheduling-sensitive goldens byte-for-byte. Reuse verdicts only for identical `(binary, dynamic assets, env, OS/SDK)`.
+- **Coverage meta-test vs. as-delivered binary & differential oracles**: coverage-instrumented (`gcov`/profile) runs test the *test suite* (using boundary/bitmask `testcase` probes for MC/DC independent condition effects and 3-mode `ALWAYS`/`NEVER` assert/pass-through/coverage parity)—always re-verify on the **as-delivered release configuration** and compare **optimizations-on vs. optimizations-off** outputs (and debug-allocator uninit/post-free poison + sentinel overlays) to expose UB or compiler miscompiles.
 - **App/service verifier non-vacuity**: *ready* = usable from an empty data dir (migrations/seeds done, never a shallow port ping); drive real entry points via stable semantic handles (never internal setters); observe actual file/net/git touches of `--dry-run`; kill **only** owned PIDs/PGIDs (never by process name) so **proof artifacts survive cleanup**; mark stand-in env steps `unverified`.
 
-## M4. Temporal-Causal Invariants & Resource Leases
+## M4. Temporal-Causal Invariants, Deterministic Simulation & Anomaly Loops
 - Wait on complete causal postconditions or atomic transitions (ban `sleep` / indirect `settled()`).
+- **Deterministic Simulation & Anomaly Fault Loops (when testing consensus, storage, codecs, or recovery)**:
+  - **Seed-driven simulation (DST / VOPR)**: stub clock, network, and disk I/O behind a deterministic `(git_sha, seed)` simulator to compress virtual time and inject packet drop/reorder, partitions, and read/write corruption against real production assertions plus global state/replica-convergence checkers.
+  - **Two-pass $N$-th fault counter & crash-VFS loops**: step fault point $N = 1, 2, \dots$ until fault-free completion across allocator OOM and VFS I/O errors in **both** *one-shot* (fail at $N$ only) and *persistent* (fail at $\ge N$) passes—including **compound faults during crash/rollback recovery**—enforcing **`0` resource/memory leaks** and post-fault `integrity_check` at every $N$. Simulate crash/power-loss via VFS snapshots + unsynced-write reordering, torn sectors, and garbage-extended appends, verifying all-or-nothing transaction state on reopen.
 - Namespace ports (`0`), pasteboards, and scratch; gate shared host capacity with host-wide exclusion leases (`flock`/PID+TTL) **plus** pre/post host quiescence (`loadavg`, RAM/disk, thermal/AC/lock; dirty → `Inconclusive`).
 - Atomic `temp -> fsync -> rename`; PGID + parent-death fate-sharing (`kqueue`/`PR_SET_PDEATHSIG`/pipe), external `flock`+start-time recovery (cgroups/LaunchJobs for `setsid`), `boot_id` reconciliation + durable wake outbox.
 - **Long-run timeout forensics**: before the earlier idle/wall deadline arm one cancellable separate-group helper (no workload/lease FDs; one monotonic budget for census, sampling and disk). Helper output resets neither clock. Workload output resets only idle: invalidate stale idle capture, cancel/reap and re-arm before next expiry. Capture never delays timeout signals (M6) or changes exit/lease semantics. Keep bounded, private, filtered, identity-checked timeout evidence or report absence; discard on success.
@@ -40,4 +44,4 @@ Audit `Run(T, E, τ, R) -> Pass | Fail | Inconclusive` across tree, environment,
 - **3 anti-laundering caps**: per-family, heavy runs/SHA, and task/workspace runs + wall time—**persisted across interrupts/renames/splits/handoffs** (extend only via approved replanning).
 - **Headless jobs**: `setsid()` + pipes + `/dev/null` stdin → `/dev/tty` `ENXIO`; `CI=1`, `TERM=dumb`, `GIT_TERMINAL_PROMPT=0`, `PAGER=cat`, SSH `BatchMode=yes`. Bound forwarding off-watchdog. For supervised jobs, atomically choose exit/idle/wall; only a winning timeout sends `TERM` to workload `-PGID` immediately (never wait on capture, disk or joins), then `KILL` survivors after grace. Reap waitable child, verify group death and reap helper independently.
 
-**Proportionality**: no formal or mutant proofs for static allowlists, fingerprints, shell flags, counters or schemas. Exercise dynamic hazards: M3 invalidation mutations, M4 concurrency, M4/M5 `SIGKILL` atomicity and applicable long-run gate transitions.
+**Proportionality**: no formal or mutant proofs for static allowlists, fingerprints, shell flags, counters or schemas. Exercise dynamic hazards: M3 invalidation mutations, M4 concurrency/DST/anomaly loops, M4/M5 `SIGKILL` atomicity and applicable long-run gate transitions.

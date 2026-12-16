@@ -28,12 +28,6 @@
       "files": [
         "skills/workspace-assistance/SKILL.md"
       ]
-    },
-    "defensive-code-assessment": {
-      "name": "defensive-code-assessment",
-      "files": [
-        "skills/defensive-code-assessment/SKILL.md"
-      ]
     }
   }
 }

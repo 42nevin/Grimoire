@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "upstream_id": "rust-analyzer",
+  "source_url": "https://github.com/rust-lang/rust-analyzer.git",
+  "tracked_ref": "master",
+  "pinned_sha": "db130ae0da07ba15026514812b6110f71eeb2b2b",
+  "pinned_commit_date": "2026-12-16T14:09:48Z",
+  "sparse_roots": [
+    "CLAUDE.md",
+    "docs/book/src/contributing"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 10,
+  "total_bytes": 179414,
+  "tree_sha256": "8dadeffc7fccd7ca665c03f9c1496800697c577b1f9cc83bf7173ac8d5b1b6c0",
+  "files": {
+    "CLAUDE.md": {
+      "bytes": 3503,
+      "sha256": "b4ee9a7c36bf387ed9295627d6c5bb38efbac6015dd058599cbbc5f6843cb8e9"
+    },
+    "docs/book/src/contributing/README.md": {
+      "bytes": 16267,
+      "sha256": "72a5bcc6a414f1b3114443f675a0ba3a3cd7a0ed6bc7d33bddcb300d4cfeb1a2"
+    },
+    "docs/book/src/contributing/architecture.md": {
+      "bytes": 28013,
+      "sha256": "c75df88c432dd70eefac08c12d753520d778a0a7d16e322d09175eeedc53e143"
+    },
+    "docs/book/src/contributing/debugging.md": {
+      "bytes": 3695,
+      "sha256": "b093d936dabb10664164a7bc3cc87c328283e4ed2e227df4f3fb6c58f626acde"
+    },
+    "docs/book/src/contributing/guide.md": {
+      "bytes": 33266,
+      "sha256": "5c468edac70995cd3bc2eba1703d0c7ca2b332877020ab88160a69be4ee43550"
+    },
+    "docs/book/src/contributing/lsp-extensions.md": {
+      "bytes": 31668,
+      "sha256": "b97afcfd29e4748aa0f852f876df964783539a5b9655d7869fcf50853e4dc025"
+    },
+    "docs/book/src/contributing/setup.md": {
+      "bytes": 3018,
+      "sha256": "e094d9068ec624f56fb0beae3470dcbe88cb0b2bf547be8926d4d0fb9dca903c"
+    },
+    "docs/book/src/contributing/style.md": {
+      "bytes": 31461,
+      "sha256": "953f0937b9188bd64bfcb3a471041476d14824a7652be6d2ee3a16de858d5ead"
+    },
+    "docs/book/src/contributing/syntax.md": {
+      "bytes": 21102,
+      "sha256": "21fc11c5177d378429a85220597739885260ab82830bcf90a72d3827d2bcc74d"
+    },
+    "docs/book/src/contributing/testing.md": {
+      "bytes": 7421,
+      "sha256": "1e2421b61c7bc5e567fdce122712196dcbdbff3c5dbdac0c9b48362ad856c3ab"
+    }
+  },
+  "materialized": false
+}

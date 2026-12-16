@@ -1,0 +1,380 @@
+{
+  "schema_version": 1,
+  "upstream_id": "trailofbits-skills",
+  "source_url": "https://github.com/trailofbits/skills.git",
+  "tracked_ref": "main",
+  "pinned_sha": "c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5",
+  "pinned_commit_date": "2026-12-10T08:01:04-05:00",
+  "sparse_roots": [
+    "plugins/rust-review"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 86,
+  "total_bytes": 424647,
+  "tree_sha256": "562d1fc088c10fef60117ac4c5e83774f905efc5b4412bfffb0e6a7abc91da8b",
+  "files": {
+    "plugins/rust-review/.claude-plugin/plugin.json": {
+      "bytes": 530,
+      "sha256": "c1a6afc5e7905fa649e8ae99e87dacbaa6a1fd9e8ec0600c2a714dd6b0a039a0"
+    },
+    "plugins/rust-review/README.md": {
+      "bytes": 8418,
+      "sha256": "9fb4965b92b365679632fafa087a6a669078bccda0b887c600c3b0651f37a571"
+    },
+    "plugins/rust-review/agents/rust-review-dedup-judge.md": {
+      "bytes": 20862,
+      "sha256": "23f09a5af3c3cc5f350bfa937a368c10ae931dad1077ca7e7099e83170b5ed47"
+    },
+    "plugins/rust-review/agents/rust-review-fp-judge.md": {
+      "bytes": 23654,
+      "sha256": "ebb25be71a2f7d078e6c9a79be7ad6481d81423c7bc21d1dce061f04321175b8"
+    },
+    "plugins/rust-review/agents/rust-review-worker.md": {
+      "bytes": 32587,
+      "sha256": "ee116cafa60d1b64df641793b5e7c0df909a31a94e5e953db31d9a3a578c688e"
+    },
+    "plugins/rust-review/prompts/clusters/async-runtime.md": {
+      "bytes": 855,
+      "sha256": "5c1e493b1317217574cc27d45159775c2cfa3fa25090b9f9f737b525bfcc8369"
+    },
+    "plugins/rust-review/prompts/clusters/concurrency-data-race.md": {
+      "bytes": 2632,
+      "sha256": "344fdfe042ea014f920215589fa603f5e85a5056e4f8a79f49b191627f87e0d6"
+    },
+    "plugins/rust-review/prompts/clusters/concurrency-locking.md": {
+      "bytes": 7072,
+      "sha256": "a1c771a6dc73df18d244363f051ff37e54153e1bef848f130e30a3a14f456080"
+    },
+    "plugins/rust-review/prompts/clusters/error-handling.md": {
+      "bytes": 1597,
+      "sha256": "fcc8d9b999a17ced9c54e1aafa9071238a7e66538d453937196b8ebc4694b58b"
+    },
+    "plugins/rust-review/prompts/clusters/ffi-cross-language.md": {
+      "bytes": 3401,
+      "sha256": "5f1d2184a34f6d000a6e18c695c82e2607d0dd56e6a6d9380bfe5c2df4c5280b"
+    },
+    "plugins/rust-review/prompts/clusters/info-disclosure.md": {
+      "bytes": 562,
+      "sha256": "5a1c23addc4cc12ff164f98ba34678be6c9b63cf9b7987f21dedc9a43b27f52f"
+    },
+    "plugins/rust-review/prompts/clusters/input-os-safety.md": {
+      "bytes": 1082,
+      "sha256": "aa00fa03182c2c1117c3340a5d7c578b256b2be2ef376ef71840c1c3e18c35ea"
+    },
+    "plugins/rust-review/prompts/clusters/layout-safety.md": {
+      "bytes": 572,
+      "sha256": "c25e2582b9302c7de66d695f634ccb618d30fbf874661b88f0f80915eedbc127"
+    },
+    "plugins/rust-review/prompts/clusters/logic-correctness.md": {
+      "bytes": 3884,
+      "sha256": "e18dd1a9fd4d33d00399ec1ed5af05071b469095aaa6d27b4ea2455f678b4a0e"
+    },
+    "plugins/rust-review/prompts/clusters/manifest.json": {
+      "bytes": 11150,
+      "sha256": "76dbca40fa7a46df81d8af6eda3a0e66229c7277e254e86c7ab95bba0b8eb1cd"
+    },
+    "plugins/rust-review/prompts/clusters/memory-safety.md": {
+      "bytes": 4663,
+      "sha256": "24a788bd692e90870265addec88f05707bf88c422cbca097785702521eb09195"
+    },
+    "plugins/rust-review/prompts/clusters/panic-dos.md": {
+      "bytes": 6143,
+      "sha256": "bc0a365f423bdde596834f995a6a1c003fad568d52d5e9509b98d8f0a3e38d9f"
+    },
+    "plugins/rust-review/prompts/clusters/recursion-dos.md": {
+      "bytes": 5425,
+      "sha256": "4de2aec45f196b36584226fd70b56a82df1b6d75b33056d46ae8e2c292022947"
+    },
+    "plugins/rust-review/prompts/clusters/resource-handling.md": {
+      "bytes": 1519,
+      "sha256": "5b5702c57166f9f8cb183f7602702baf16a0a20821bf8ba1efd911a64df1aa84"
+    },
+    "plugins/rust-review/prompts/clusters/static-hygiene.md": {
+      "bytes": 746,
+      "sha256": "d9045ccb6e90f64273845c43d6b9b79bf77df2e520b2ac2714de890cc467e90a"
+    },
+    "plugins/rust-review/prompts/clusters/unsafe-boundary.md": {
+      "bytes": 15998,
+      "sha256": "10f7dabee93a1ff0b9229ba7e23c5b0900da64825d2b3d186ffcc297f6da4dfd"
+    },
+    "plugins/rust-review/prompts/general/abi-mismatch-finder.md": {
+      "bytes": 705,
+      "sha256": "235bbd82a8794e6a2b8d5c360811a362a5927ca1d417a8508e4e0abba9fb04ee"
+    },
+    "plugins/rust-review/prompts/general/adversarial-trait-finder.md": {
+      "bytes": 1558,
+      "sha256": "7cd0587f25560c80bca17767931ca3cbd833dbc6a7b352c82a1d54ebdfe63e16"
+    },
+    "plugins/rust-review/prompts/general/arithmetic-overflow-finder.md": {
+      "bytes": 2187,
+      "sha256": "f2a1fb7fc32898a7f54c4da1467db149bce55e6d4b1d2ee08e01648862b63488"
+    },
+    "plugins/rust-review/prompts/general/assertion-reachable-finder.md": {
+      "bytes": 879,
+      "sha256": "9bab8d87093e4dabf3461d9575dd23fc66c3f83949eafd5e30b9fab94bd7dc30"
+    },
+    "plugins/rust-review/prompts/general/async-blocking-finder.md": {
+      "bytes": 1236,
+      "sha256": "05cd757a948d102fdd547874d8267167ca0895d393119f9af6fc3a08167b48d1"
+    },
+    "plugins/rust-review/prompts/general/atomic-race-finder.md": {
+      "bytes": 1292,
+      "sha256": "3128365d7e44adf4b69058b77bb63432648cbc9adb10e8b6d4a902da25ce54e1"
+    },
+    "plugins/rust-review/prompts/general/buffer-overflow-unsafe-finder.md": {
+      "bytes": 2701,
+      "sha256": "13c538ed4dbc0535a0fbef691f4c79fe538ed9d675af0c88ff6d48594ff08570"
+    },
+    "plugins/rust-review/prompts/general/bufwriter-unflushed-finder.md": {
+      "bytes": 995,
+      "sha256": "d6bb277a0ea6575862b6620f7820c425f4321dc9d8f7d7627b026f01d169517c"
+    },
+    "plugins/rust-review/prompts/general/cancel-safety-finder.md": {
+      "bytes": 1227,
+      "sha256": "75fea515a1e818c90ec1ff024b7e3d595e4247fb8a9f6c5b2004baa56bc3c51c"
+    },
+    "plugins/rust-review/prompts/general/cargo-lint-config-finder.md": {
+      "bytes": 2502,
+      "sha256": "ae2eddc58db7394b212ac8b7b8cc38a2a94138a5cc932f073ce7beb639b1036a"
+    },
+    "plugins/rust-review/prompts/general/closure-ffi-finder.md": {
+      "bytes": 3991,
+      "sha256": "e02de116960cd52bc81074e11a522ace6ab70fa4773fe9235c86d85154f7f36a"
+    },
+    "plugins/rust-review/prompts/general/closure-panic-finder.md": {
+      "bytes": 1091,
+      "sha256": "9ec22b968985aa82e068996107bb2027eaf7aadb4ae135f5871ed562984a750b"
+    },
+    "plugins/rust-review/prompts/general/collection-key-mutation-finder.md": {
+      "bytes": 1935,
+      "sha256": "ade9461584d12c45fa434bfd55a83e974dbef1e8315a133dc08bccfcf12d0089"
+    },
+    "plugins/rust-review/prompts/general/cstring-dangling-finder.md": {
+      "bytes": 1368,
+      "sha256": "3bbd4e310ad0fac5303729f5d693eaba4ffee77aa32dd408877412c0e002b26c"
+    },
+    "plugins/rust-review/prompts/general/deprecated-api-finder.md": {
+      "bytes": 1968,
+      "sha256": "2356c3a229d51939bb377c2d1ce32fd1df4959411c679c62fb1199fff01ec63a"
+    },
+    "plugins/rust-review/prompts/general/destructor-skip-finder.md": {
+      "bytes": 1406,
+      "sha256": "258025c6150e5f4edda8669743bcb556ea50c87b070b5221032b0b7630f03b8c"
+    },
+    "plugins/rust-review/prompts/general/double-free-finder.md": {
+      "bytes": 1685,
+      "sha256": "c6b15798988e9a05bd03ff49ee27cd180224c44545b91b2dd53d9db580b701a3"
+    },
+    "plugins/rust-review/prompts/general/drop-panic-finder.md": {
+      "bytes": 973,
+      "sha256": "b37e62548f486406183b2ecfd395b1f070954ada3c7499bf65f76718e0d85968"
+    },
+    "plugins/rust-review/prompts/general/dyn-trait-ffi-finder.md": {
+      "bytes": 2849,
+      "sha256": "73dc05f43283ff438052a142a78a8bb9da18b5946ae4bbf87c07f27e5b162f56"
+    },
+    "plugins/rust-review/prompts/general/float-edge-finder.md": {
+      "bytes": 798,
+      "sha256": "c4dc578ae38787a5bc54544a9c876a7a80e3d9a0bdcec8bb239a5c6dc8790e58"
+    },
+    "plugins/rust-review/prompts/general/foreign-drop-finder.md": {
+      "bytes": 2803,
+      "sha256": "76a52b3ed8077443e8ead91faaa1c5b7e4bafab7c68e6504a081899ad683dfac"
+    },
+    "plugins/rust-review/prompts/general/invalid-free-finder.md": {
+      "bytes": 1185,
+      "sha256": "ee7faafdb62f1cd5c696b1e2afa7bfc42078fd47121af55ab2e14004006e1ffd"
+    },
+    "plugins/rust-review/prompts/general/lossy-from-into-finder.md": {
+      "bytes": 603,
+      "sha256": "104ff498f652f9fdf4d2798dfebb092dc380b708df2ea97e9960f65d8d308b75"
+    },
+    "plugins/rust-review/prompts/general/lossy-str-conversion-finder.md": {
+      "bytes": 1240,
+      "sha256": "3b7e787ee0dec3651af699293258e5997d468bc0fdf55fa8314cb6ead9903fa3"
+    },
+    "plugins/rust-review/prompts/general/msrv-mismatch-finder.md": {
+      "bytes": 401,
+      "sha256": "61663658007d08e2ef2911a096b54d837e829badf4ac92d688fb01c459d9e5d1"
+    },
+    "plugins/rust-review/prompts/general/nondeterminism-finder.md": {
+      "bytes": 1657,
+      "sha256": "dad119c84180920e4258e493d969a9598f7b8aaa22b7bd2a44437ddb5fd7e5eb"
+    },
+    "plugins/rust-review/prompts/general/opaque-pointer-finder.md": {
+      "bytes": 1948,
+      "sha256": "3469427249df12d83b82ff90b3d72837d8d4c215e98d4d35f2d35f2a197d4d40"
+    },
+    "plugins/rust-review/prompts/general/ord-eq-hash-finder.md": {
+      "bytes": 754,
+      "sha256": "58055286593db6ad08917709582f3cef6da17fd01793182abc567b4bb67a627f"
+    },
+    "plugins/rust-review/prompts/general/out-of-bounds-index-finder.md": {
+      "bytes": 727,
+      "sha256": "8629f653d73e0e267e2ba548a3c88295efe03793f5853473dda2b0cfbe42845d"
+    },
+    "plugins/rust-review/prompts/general/packed-field-ref-finder.md": {
+      "bytes": 3776,
+      "sha256": "eb28bd82060275326b718a4839e252345fd4ed86dcb828f28c5e039fa9e16f37"
+    },
+    "plugins/rust-review/prompts/general/panic-unwind-unsafe-finder.md": {
+      "bytes": 3031,
+      "sha256": "30a82a7d83ee1cbea971a2d87f6e996db077c48fc1e6b1afbed3c27dd3d26459"
+    },
+    "plugins/rust-review/prompts/general/path-traversal-join-finder.md": {
+      "bytes": 1768,
+      "sha256": "13c8e5ad1330baa012cf7014d386e61e243a0f31fa42bab498ffb4838116c934"
+    },
+    "plugins/rust-review/prompts/general/pointer-exposure-finder.md": {
+      "bytes": 1878,
+      "sha256": "e5dda8d39ec41c1d83be1de783e5c1f379913aa6467dbaba8353f8bcd7ff3e18"
+    },
+    "plugins/rust-review/prompts/general/raw-fd-lifecycle-finder.md": {
+      "bytes": 2024,
+      "sha256": "f4e485de5943cfb1128bc7a1bdd6bb23bef4c422bfbd63b2c5229a95bd4befcd"
+    },
+    "plugins/rust-review/prompts/general/recursive-deserialize-stack-overflow-finder.md": {
+      "bytes": 4945,
+      "sha256": "0f16fbc717bf048c5adbe23bbe2c056993becec796e8ec36325e6fd75ef44c5c"
+    },
+    "plugins/rust-review/prompts/general/recursive-drop-stack-overflow-finder.md": {
+      "bytes": 2757,
+      "sha256": "212ccf950aa2bd0b91950179c4d7e5d42ad7eb4a2707950ff9112017f43575b0"
+    },
+    "plugins/rust-review/prompts/general/recursive-format-stack-overflow-finder.md": {
+      "bytes": 4248,
+      "sha256": "085f4241ffa49123f1be72a9b26fab67b231ee20c90fa402e66fc3a113bfae46"
+    },
+    "plugins/rust-review/prompts/general/refcell-borrow-panic-finder.md": {
+      "bytes": 1213,
+      "sha256": "119970e1ef75547d54d76e1bb7251b83e189621e2aa817f0f5b47cede8c81414"
+    },
+    "plugins/rust-review/prompts/general/repr-c-padding-finder.md": {
+      "bytes": 2235,
+      "sha256": "31d73bff27df552ef2d8e4d9d1b203757f128ca818823ea4363f184f86995667"
+    },
+    "plugins/rust-review/prompts/general/resource-exhaustion-finder.md": {
+      "bytes": 2506,
+      "sha256": "d8a169f355cfa18d30177bb19171190c290890d51af8ebde996767c1e07098f5"
+    },
+    "plugins/rust-review/prompts/general/result-discarded-finder.md": {
+      "bytes": 1601,
+      "sha256": "99fbad8883f690e690c6509008e1acd7654b5b98f087b896bae4082b7d14c79b"
+    },
+    "plugins/rust-review/prompts/general/select-bias-finder.md": {
+      "bytes": 1278,
+      "sha256": "24c1284014a89c74327b0dc123b6c5ec0a9bf57bd0971f883ec51426ac69dfb5"
+    },
+    "plugins/rust-review/prompts/general/send-sync-bounds-finder.md": {
+      "bytes": 2639,
+      "sha256": "8f27a590734113e7094f45f2b71d115e807e9eb35d33fe8de2883c403e7957f4"
+    },
+    "plugins/rust-review/prompts/general/serialize-struct-mismatch-finder.md": {
+      "bytes": 2324,
+      "sha256": "3a4f25ef4afa7a676016fe0b1631b5b1a41c53a532a4ed5e6128f5807f52ac1e"
+    },
+    "plugins/rust-review/prompts/general/shared-memory-race-finder.md": {
+      "bytes": 2867,
+      "sha256": "400c82d7872b1e848daadd6fe3fc4834397198b6340777dbbf57cfd28a5f7daf"
+    },
+    "plugins/rust-review/prompts/general/static-mut-race-finder.md": {
+      "bytes": 2887,
+      "sha256": "dc3edd55cad150f52c6f1a2e5ccffc1d1224d831766ba9ec952e76128bc7b9d8"
+    },
+    "plugins/rust-review/prompts/general/str-slice-boundary-finder.md": {
+      "bytes": 1068,
+      "sha256": "870e5114e4d318e7cdaccf96315d67d8b3e3fafab01f497ab74d4e40dc72d4a9"
+    },
+    "plugins/rust-review/prompts/general/string-comparison-finder.md": {
+      "bytes": 1394,
+      "sha256": "bc7ec9e43749b367c4aeb88c60a8fd5139b37b98a72d1faf66f47a9d0525f548"
+    },
+    "plugins/rust-review/prompts/general/toctou-finder.md": {
+      "bytes": 1316,
+      "sha256": "87917e3b47b0f2c6ee83af499144dabca50bd91e7a87f63963c301582457e09f"
+    },
+    "plugins/rust-review/prompts/general/uninitialized-read-finder.md": {
+      "bytes": 1884,
+      "sha256": "591021ed80c16ab7e4b4552b90773b508e68cbc4aaf124f1c64a823c308623fe"
+    },
+    "plugins/rust-review/prompts/general/union-ub-finder.md": {
+      "bytes": 3541,
+      "sha256": "be8259632d1bd20dff2cc53c3fbedd48358fab381d64abef0cb0f2feee0bd9c1"
+    },
+    "plugins/rust-review/prompts/general/unsafe-sync-impl-finder.md": {
+      "bytes": 3803,
+      "sha256": "88f21b78fc146827e10ddfe823ed34057aaaedcd834141cb1ef10f1c3c4d3d65"
+    },
+    "plugins/rust-review/prompts/general/unwrap-on-untrusted-finder.md": {
+      "bytes": 1303,
+      "sha256": "49fd0889307a1ab13c32ef654f2541d1424500ebb5d50db231feede71f2cb8b7"
+    },
+    "plugins/rust-review/prompts/general/use-after-free-finder.md": {
+      "bytes": 2963,
+      "sha256": "8a8237880088a98a3b49c402672809431cda66f6e03fb0e98f84e7a96faf4bda"
+    },
+    "plugins/rust-review/prompts/general/vec-set-len-uninit-finder.md": {
+      "bytes": 2551,
+      "sha256": "b641f302ec14455aeb2a1fcfaeae4986d2b0a91fd26966e1228786d3932f2195"
+    },
+    "plugins/rust-review/scripts/build_run_plan.py": {
+      "bytes": 24572,
+      "sha256": "2fa42b567741e6735d2e1099561dae9cde5c631ea7408bc84bc1aaac74d3f782"
+    },
+    "plugins/rust-review/scripts/generate_sarif.py": {
+      "bytes": 23499,
+      "sha256": "0cfd2f1f0ff6927f64bbe0be2c75cf84954602d49cb338a15c4908b841373fe8"
+    },
+    "plugins/rust-review/scripts/pyproject.toml": {
+      "bytes": 220,
+      "sha256": "a75faeec5e7b34727236c42a2eaa3a7bf3d3935263a7bf73a764ed80d2bc09dc"
+    },
+    "plugins/rust-review/scripts/test_gating.py": {
+      "bytes": 12907,
+      "sha256": "8b1aa4e7cd8b6e083f389c9716e1421d1cebebaba41684fe02096dce491403bf"
+    },
+    "plugins/rust-review/scripts/test_generate_sarif.py": {
+      "bytes": 19936,
+      "sha256": "6d3e3e9c9af035f87f6c4a9fce74750dca88d5ffacb32702a23a6512020ecd02"
+    },
+    "plugins/rust-review/scripts/test_prompt_regexes.py": {
+      "bytes": 4444,
+      "sha256": "d3b2ad1f72623fd3f0df07e989b22e07176f0150eb0d438142ab51dbd3087d77"
+    },
+    "plugins/rust-review/scripts/test_split.py": {
+      "bytes": 10492,
+      "sha256": "067f7ac4c2a0bb8ef4e5a55862ffec900ea5a6b44e00642d1e49c576e1792b1e"
+    },
+    "plugins/rust-review/scripts/test_validate_artifacts.py": {
+      "bytes": 10564,
+      "sha256": "e8cf32c277a340c607b519d691b83f1a64951c6557d7fba7fc11bbc27ee99f75"
+    },
+    "plugins/rust-review/scripts/validate_artifacts.py": {
+      "bytes": 11677,
+      "sha256": "f373bc7dafabd027afe0fd825169440736c7425c559b7bf4a8779e9ec3ace658"
+    },
+    "plugins/rust-review/skills/rust-review/SKILL.md": {
+      "bytes": 44520,
+      "sha256": "52ee8b08876b0ad90ecdf4a58de8d41fb2d8627f1e4d259a806a35a6e187ae91"
+    }
+  },
+  "materialized": false
+}

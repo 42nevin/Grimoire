@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "upstream_id": "chromium",
+  "source_url": "https://chromium.googlesource.com/chromium/src",
+  "tracked_ref": "main",
+  "pinned_sha": "b3ed3942e636e7ad952604da55b254f17e88b3f3",
+  "pinned_commit_date": "2026-12-16T14:34:17+00:00",
+  "sparse_roots": [
+    "docs"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 7,
+  "total_bytes": 179050,
+  "tree_sha256": "a23ae7b3e15e6b277ed03977d1b0e973e86b92b2f71d5ea89f807df8415f648a",
+  "files": {
+    "docs/callback.md": {
+      "bytes": 35520,
+      "sha256": "eebe4581878e923020455c5f588a839c2e93b1c6594e89f1a25c702c34c6051f"
+    },
+    "docs/dangling_ptr.md": {
+      "bytes": 5247,
+      "sha256": "22ecd1f71a0214350186cc823903e7914336a6add3534e918d45aacbb766ea90"
+    },
+    "docs/dangling_ptr_guide.md": {
+      "bytes": 12145,
+      "sha256": "53038956d3d2123c673a43a64ed43c07577a8186c085eca96222ded6bcd173c3"
+    },
+    "docs/security/mojo.md": {
+      "bytes": 37656,
+      "sha256": "e7f2f907753bc95d74d7b7e5cdd482c41296a4061660f7d3f3fc438de674b8b0"
+    },
+    "docs/security/rule-of-2.md": {
+      "bytes": 19691,
+      "sha256": "557f0ff3e5213c7cfabd46c52440eac23034c206ba10036bf19c389706efd98c"
+    },
+    "docs/threading_and_tasks.md": {
+      "bytes": 43415,
+      "sha256": "9509b1038e0c5dc1091347599dd99e6a90987888078e65adbd9610e2a7c87999"
+    },
+    "docs/unsafe_buffers.md": {
+      "bytes": 25376,
+      "sha256": "4deff43808df775c9d9f1d54d550f088b28102cdcf92d82fb9bd240599ea1d30"
+    }
+  },
+  "transport": "gitiles",
+  "include_files": [
+    "docs/callback.md",
+    "docs/dangling_ptr.md",
+    "docs/dangling_ptr_guide.md",
+    "docs/security/mojo.md",
+    "docs/security/rule-of-2.md",
+    "docs/threading_and_tasks.md",
+    "docs/unsafe_buffers.md"
+  ],
+  "materialized": false
+}

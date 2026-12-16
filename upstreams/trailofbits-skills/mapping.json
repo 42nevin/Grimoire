@@ -1,0 +1,234 @@
+{
+  "schema_version": 1,
+  "upstream_id": "trailofbits-skills",
+  "pinned_sha": "c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5",
+  "units": {
+    "agent:rust-review-dedup-judge": {
+      "kind": "agent",
+      "upstream_path": "plugins/rust-review/agents/rust-review-dedup-judge.md",
+      "reviewed_sha256": "23f09a5af3c3cc5f350bfa937a368c10ae931dad1077ca7e7099e83170b5ed47",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/change-review/SKILL.md"
+      ],
+      "rationale": "Root-cause deduplication (collapsing multi-site or cross-class findings to highest-impact primary + sibling sites); already enforced by defensive-code-assessment and change-review."
+    },
+    "agent:rust-review-fp-judge": {
+      "kind": "agent",
+      "upstream_path": "plugins/rust-review/agents/rust-review-fp-judge.md",
+      "reviewed_sha256": "ebb25be71a2f7d078e6c9a79be7ad6481d81423c7bc21d1dce061f04321175b8",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Threat-model-calibrated reachability & severity matrix (REMOTE vs LOCAL_UNPRIVILEGED vs BOTH) and deterministic TRUE_POSITIVE+LOW rule for genuine hardening gaps (reserving FP strictly for false premises or unreachable paths); distilled into defensive-code-assessment and rust-craft."
+    },
+    "agent:rust-review-worker": {
+      "kind": "agent",
+      "upstream_path": "plugins/rust-review/agents/rust-review-worker.md",
+      "reviewed_sha256": "ee116cafa60d1b64df641793b5e7c0df909a31a94e5e953db31d9a3a578c688e",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Claude Code plugin worker harness mechanics (per-worker shard files, tool-call caps, cache-primer abort strings) coupled to external plugin runner scripts."
+    },
+    "prompt:cluster-async-runtime": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/clusters/async-runtime.md",
+      "reviewed_sha256": "5c1e493b1317217574cc27d45159775c2cfa3fa25090b9f9f737b525bfcc8369",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Async executor blocking (std::sync::Mutex/std::fs/CPU loops), tokio::select! mid-await cancel-safety loss, and biased select starvation; distilled into rust-craft."
+    },
+    "prompt:cluster-concurrency-data-race": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/clusters/concurrency-data-race.md",
+      "reviewed_sha256": "344fdfe042ea014f920215589fa603f5e85a5056e4f8a79f49b191627f87e0d6",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Safe-code non-atomic load/store RMW races, unsound unsafe impl Send/Sync, cross-process MAP_SHARED aliasing UB, and static mut races; distilled into rust-craft."
+    },
+    "prompt:cluster-concurrency-locking": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/clusters/concurrency-locking.md",
+      "reviewed_sha256": "a1c771a6dc73df18d244363f051ff37e54153e1bef848f130e30a3a14f456080",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "MutexGuard temporary lifetime extension in if-let/match/while-let scrutinees (DLOCK), ABBA lock cycles, Condvar unlocked predicate writes, OnceLock/LazyLock reentrancy, and POSIX signal-handler async-signal-safety; distilled into rust-craft."
+    },
+    "prompt:cluster-error-handling": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/clusters/error-handling.md",
+      "reviewed_sha256": "fcc8d9b999a17ced9c54e1aafa9071238a7e66538d453937196b8ebc4694b58b",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Discarded Result (let _ = ...), panics inside Drop (double-panic abort), lossy numeric/UTF-8 conversions, and unflushed BufWriter Drop error swallowing; distilled into rust-craft."
+    },
+    "prompt:cluster-ffi-cross-language": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/clusters/ffi-cross-language.md",
+      "reviewed_sha256": "5f1d2184a34f6d000a6e18c695c82e2607d0dd56e6a6d9380bfe5c2df4c5280b",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Temporary CString::as_ptr() dangling pointers, ABI width/convention mismatches, #[repr(C)] padding leaks, cross-allocator foreign Drop frees, unwind across extern C callbacks, and dyn Trait fat-pointer truncation; distilled into rust-craft."
+    },
+    "prompt:cluster-info-disclosure": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/clusters/info-disclosure.md",
+      "reviewed_sha256": "5a1c23addc4cc12ff164f98ba34678be6c9b63cf9b7987f21dedc9a43b27f52f",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Pointer/ASLR address exposure in formatted error or debug outputs (PTREXPOSE); distilled into rust-craft audit reference."
+    },
+    "prompt:cluster-input-os-safety": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/clusters/input-os-safety.md",
+      "reviewed_sha256": "aa00fa03182c2c1117c3340a5d7c578b256b2be2ef376ef71840c1c3e18c35ea",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/ipc-and-memory-boundary-checks.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Path::join rooted/absolute argument base-replacement hazard and filesystem TOCTOU; distilled into defensive-code-assessment and rust-craft."
+    },
+    "prompt:cluster-layout-safety": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/clusters/layout-safety.md",
+      "reviewed_sha256": "c25e2582b9302c7de66d695f634ccb618d30fbf874661b88f0f80915eedbc127",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Unaligned reference creation to #[repr(packed)] fields (PACKEDREF; require addr_of! + read_unaligned); distilled into rust-craft."
+    },
+    "prompt:cluster-logic-correctness": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/clusters/logic-correctness.md",
+      "reviewed_sha256": "e18dd1a9fd4d33d00399ec1ed5af05071b469095aaa6d27b4ea2455f678b4a0e",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Ord/PartialOrd/Eq/PartialEq/Hash consistency contracts, unsafe code trusting adversarial safe trait impls (ExactSizeIterator/Deref), closure panics mid-pointer-op, float NaN ordering, HashMap nondeterminism, and interior-mutable map/heap key corruption; distilled into rust-craft."
+    },
+    "prompt:cluster-memory-safety": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/clusters/memory-safety.md",
+      "reviewed_sha256": "24a788bd692e90870265addec88f05707bf88c422cbca097785702521eb09195",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "MaybeUninit/Vec::set_len initialization gaps, *uninit_ptr = val garbage Drop, ptr::read non-Copy double-free, union variant UB, and stale container len across panic unwind (PANICUNWIND); distilled into rust-craft."
+    },
+    "prompt:cluster-panic-dos": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/clusters/panic-dos.md",
+      "reviewed_sha256": "bc0a365f423bdde596834f995a6a1c003fad568d52d5e9509b98d8f0a3e38d9f",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Cargo profile overflow-checks gate (release silent wrap vs unconditional / and % div-by-zero and MIN/-1 panics), untrusted Vec::with_capacity/reserve exhaustion, UTF-8 char-boundary string slice panics, and RefCell borrow panics; distilled into rust-craft."
+    },
+    "prompt:cluster-recursion-dos": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/clusters/recursion-dos.md",
+      "reviewed_sha256": "4de2aec45f196b36584226fd70b56a82df1b6d75b33056d46ae8e2c292022947",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/ipc-and-memory-boundary-checks.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Uncatchable SIGSEGV stack-overflow DoS across three independent lifecycle stages on recursive types (deserialize depth, Display/Debug/Serialize depth where parse caps do not apply, and implicit recursive Box<Node> Drop chains); distilled into both defensive-code-assessment and rust-craft."
+    },
+    "prompt:cluster-resource-handling": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/clusters/resource-handling.md",
+      "reviewed_sha256": "5b5702c57166f9f8cb183f7602702baf16a0a20821bf8ba1efd911a64df1aa84",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "RawFd/OwnedFd double-close vs leaked-descriptor ownership transfer and mem::forget/ManuallyDrop destructor-skip resource leaks; distilled into rust-craft."
+    },
+    "prompt:cluster-static-hygiene": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/clusters/static-hygiene.md",
+      "reviewed_sha256": "d9045ccb6e90f64273845c43d6b9b79bf77df2e520b2ac2714de890cc467e90a",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/idioms-api-and-lints.md"
+      ],
+      "rationale": "Cargo [lints] hardening, rust-version/MSRV compatibility checks, and deprecated API hygiene; distilled into rust-craft."
+    },
+    "prompt:cluster-unsafe-boundary": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/clusters/unsafe-boundary.md",
+      "reviewed_sha256": "10f7dabee93a1ff0b9229ba7e23c5b0900da64825d2b3d186ffcc297f6da4dfd",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "URAPI safe-fn soundness obligation, DEBUGSAFETY release-elided debug_assert! before unsafe, PTRCAST Strict-vs-Exposed provenance pairing & fat-to-thin truncation, REPRC vs bare #[repr(packed)], and ENUMUB discriminant/niche validity; distilled into rust-craft and defensive-code-assessment."
+    },
+    "skill:rust-review": {
+      "kind": "skill",
+      "upstream_path": "plugins/rust-review/skills/rust-review/SKILL.md",
+      "reviewed_sha256": "52ee8b08876b0ad90ecdf4a58de8d41fb2d8627f1e4d259a806a35a6e187ae91",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "finding_scope_root vs context_roots separation distilled into defensive-code-assessment; capability-gated Rust security audit taxonomy distilled into rust-craft (excluding Claude Code plugin runner scripts)."
+    }
+  }
+}

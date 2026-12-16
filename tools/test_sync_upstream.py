@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import io
 import json
 import os
 import shutil
@@ -12,7 +14,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 TOOLS_DIR = Path(__file__).resolve().parent
 if str(TOOLS_DIR) not in sys.path:
@@ -124,6 +128,30 @@ class TestSyncUpstream(unittest.TestCase):
         ).stdout.strip()
         return remote, sha
 
+    def _init_tigerbeetle_git_repo(self, root: Path) -> tuple[Path, str]:
+        remote = root / "upstream-tigerbeetle"
+        self._write(remote, "src/vsr.zig", "// Zig source outside docs/\n")
+        self._write(remote, "docs/TIGER_STYLE.md", "# TigerStyle\nAssert positive and negative space.\n")
+        self._write(remote, "docs/internals/vopr.md", "# The VOPR\nDeterministic simulation testing.\n")
+        self._write(remote, "docs/internals/ARCHITECTURE.md", "# Architecture\n")
+        self._write(remote, "docs/operating/hardware.md", "# Excluded ops manual\n")
+        self._write(remote, "docs/assets/logo.png", b"\x89PNG\r\n\x1a\n\x00binary")
+
+        env = {
+            **os.environ,
+            "GIT_AUTHOR_NAME": "Test",
+            "GIT_AUTHOR_EMAIL": "test@example.com",
+            "GIT_COMMITTER_NAME": "Test",
+            "GIT_COMMITTER_EMAIL": "test@example.com",
+        }
+        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=remote, env=env, check=True)
+        subprocess.run(["git", "add", "."], cwd=remote, env=env, check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "init tigerbeetle upstream"], cwd=remote, env=env, check=True)
+        sha = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=remote, env=env, capture_output=True, text=True, check=True
+        ).stdout.strip()
+        return remote, sha
+
     def _make_grimoire_repo(self, root: Path) -> Path:
         repo = root / "grimoire"
         self._write(repo, "skills/change-review/SKILL.md", "---\nname: change-review\ndescription: Review\n---\n# Change Review\n")
@@ -176,13 +204,155 @@ class TestSyncUpstream(unittest.TestCase):
                 sparse_root=[],
                 exclude_prefix=[],
                 exclude_ext=[],
+                transport=None,
+                include_file=[],
             )
-            uid, url, ref, roots, ex_pref, _ = su.resolve_sync_parameters(repo, args)
+            uid, url, ref, roots, ex_pref, _, transport, include_files = su.resolve_sync_parameters(repo, args)
             self.assertEqual(uid, "gacui")
-            self.assertEqual(url, "https://github.com/vczh-libraries/GacUI.git")
+            self.assertEqual(url, su.GACUI_SOURCE_URL)
             self.assertEqual(ref, "master")
             self.assertEqual(roots, (".github",))
             self.assertEqual(ex_pref, (".github/TaskLogs/",))
+            self.assertEqual(transport, "git_sparse")
+            self.assertEqual(include_files, ())
+
+    def test_tigerbeetle_docs_sparse_sync_and_unit_discovery(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            tb_remote, sha = self._init_tigerbeetle_git_repo(root)
+            repo = self._make_grimoire_repo(root)
+
+            proc = run_sync_cli(
+                "sync",
+                "--repo", str(repo),
+                "--upstream", "tigerbeetle",
+                "--source-url", str(tb_remote),
+                "--allow-untriaged",
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            up_dir = repo / "upstreams/tigerbeetle"
+            self.assertFalse((up_dir / "docs/operating").exists())
+            self.assertFalse((up_dir / "docs/assets").exists())
+            self.assertTrue((up_dir / "docs/TIGER_STYLE.md").is_file())
+            self.assertEqual(stat.S_IMODE((up_dir / "docs/TIGER_STYLE.md").stat().st_mode), 0o444)
+
+            lock = su.load_strict_json(up_dir / "lock.json")
+            self.assertEqual(lock["pinned_sha"], sha)
+            units = su.discover_trackable_units(lock["files"])
+            self.assertEqual(
+                set(units.keys()),
+                {"guideline:TIGER_STYLE", "guide:internals-ARCHITECTURE", "guide:internals-vopr"},
+            )
+            self._write_valid_mapping(repo, upstream_id="tigerbeetle")
+            self.assertEqual(su.verify_repo_upstreams(repo, require_present=True), [])
+
+    def test_gitiles_and_http_static_transports_prune_and_pinned_rematerialization(self) -> None:
+        sha_v1 = "1" * 40
+        sha_v2 = "2" * 40
+        state = {
+            "head": sha_v1,
+            "commits": {
+                sha_v1: {
+                    "time": "Mon Dec 14 18:22:10 2026 +0000",
+                    "files": {
+                        "docs/security/rule-of-2.md": b"# The Rule Of 2\nPick at most two.\n",
+                        "docs/threading_and_tasks.md": b"# Threading and Tasks\nPrefer sequences.\n",
+                    },
+                },
+                sha_v2: {
+                    "time": "Tue Dec 15 09:00:00 2026 +0000",
+                    "files": {
+                        "docs/security/rule-of-2.md": b"# The Rule Of 2 v2\nUpdated.\n",
+                        "docs/threading_and_tasks.md": b"# Threading and Tasks\nPrefer sequences.\n",
+                    },
+                },
+            },
+            "sqlite": {
+                "testing.html": b"<html><body><h1>How SQLite Is Tested</h1><p>This page was last updated on 2026-04-21 10:28:59Z</p></body></html>\n",
+                "assert.html": b"<html><body><h1>The Use Of assert()</h1><p>This page was last updated on 2026-10-01 12:14:56Z</p></body></html>\n",
+            },
+        }
+
+        def fake_http_get(url: str, *, timeout: int = 60) -> tuple[bytes, dict[str, str]]:
+            cr_prefix = su.CHROMIUM_SOURCE_URL + "/+/"
+            sq_prefix = su.SQLITE_SOURCE_URL + "/"
+            if url.startswith(cr_prefix):
+                rest = url[len(cr_prefix):]
+                path_part, _, query = rest.partition("?")
+                if query == "format=JSON":
+                    ref_key = state["head"] if path_part in ("refs/heads/main", "main") else path_part
+                    c_info = state["commits"][ref_key]
+                    payload = b")]}'\n" + json.dumps({
+                        "commit": ref_key,
+                        "committer": {"time": c_info["time"]},
+                    }).encode("utf-8")
+                    return payload, {}
+                if query == "format=TEXT":
+                    c_sha, _, rel_file = path_part.partition("/")
+                    return base64.b64encode(state["commits"][c_sha]["files"][rel_file]), {}
+            if url.startswith(sq_prefix):
+                fname = url[len(sq_prefix):]
+                return state["sqlite"][fname], {}
+            raise su.UpstreamError(f"unexpected URL {url}")
+
+        def run_inproc(*cli_args: str) -> tuple[int, str]:
+            buf = io.StringIO()
+            parsed = su.build_parser().parse_args(list(cli_args))
+            with redirect_stdout(buf):
+                rc = parsed.func(parsed)
+            return rc, buf.getvalue()
+
+        with patch.object(su, "_http_get_bytes", side_effect=fake_http_get), tempfile.TemporaryDirectory() as td:
+            repo = self._make_grimoire_repo(Path(td))
+            rc, out = run_inproc(
+                "sync", "--repo", str(repo), "--upstream", "chromium",
+                "--include-file", "docs/security/rule-of-2.md",
+                "--include-file", "docs/threading_and_tasks.md",
+                "--allow-untriaged",
+            )
+            self.assertEqual(rc, 0, out)
+            cr_dir = repo / "upstreams/chromium"
+            cr_lock = su.load_strict_json(cr_dir / "lock.json")
+            self.assertEqual(cr_lock["pinned_sha"], sha_v1)
+            self.assertEqual(cr_lock["transport"], "gitiles")
+            self.assertEqual(
+                set(su.discover_trackable_units(cr_lock["files"]).keys()),
+                {"guideline:security-rule-of-2", "guideline:threading_and_tasks"},
+            )
+            self._write_valid_mapping(repo, upstream_id="chromium")
+            self.assertEqual(su.verify_repo_upstreams(repo, require_present=True), [])
+
+            rc_p, out_p = run_inproc("prune-mirror", "--repo", str(repo), "--upstream", "chromium")
+            self.assertEqual(rc_p, 0, out_p)
+            self.assertFalse((cr_dir / "docs").exists())
+
+            state["head"] = sha_v2
+            rc_r, out_r = run_inproc("sync", "--repo", str(repo), "--upstream", "chromium", "--pinned")
+            self.assertEqual(rc_r, 0, out_r)
+            self.assertIn("Pick at most two.", (cr_dir / "docs/security/rule-of-2.md").read_text(encoding="utf-8"))
+
+            rc_sq, out_sq = run_inproc(
+                "sync", "--repo", str(repo), "--upstream", "sqlite",
+                "--include-file", "docs/testing.html",
+                "--include-file", "docs/assert.html",
+                "--allow-untriaged",
+            )
+            self.assertEqual(rc_sq, 0, out_sq)
+            sq_dir = repo / "upstreams/sqlite"
+            sq_lock = su.load_strict_json(sq_dir / "lock.json")
+            self.assertEqual(sq_lock["transport"], "http_static")
+            self.assertEqual(sq_lock["pinned_commit_date"], "2026-10-01T12:14:56+00:00")
+            self.assertEqual(
+                set(su.discover_trackable_units(sq_lock["files"]).keys()),
+                {"guide:testing", "guideline:assert"},
+            )
+            self._write_valid_mapping(repo, upstream_id="sqlite")
+            self.assertEqual(su.verify_repo_upstreams(repo, require_present=True), [])
+
+            state["sqlite"]["testing.html"] += b"<!-- mutated -->\n"
+            rc_d, out_d = run_inproc("sync", "--repo", str(repo), "--upstream", "sqlite", "--pinned")
+            self.assertEqual(rc_d, 1)
+            self.assertIn("drifted from requested pinned_sha", out_d)
 
     def test_gacui_dot_github_sparse_sync_discovery_bump_and_report(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -242,7 +412,6 @@ class TestSyncUpstream(unittest.TestCase):
             self.assertIn("Workflow Prompts", md_text)
             self.assertIn("Frequency-Ranked Learning Ledgers", md_text)
 
-            # Lock-aware --bump --upstream gacui reuses locked source_url/ref/sparse_roots
             self._write(gac_remote, ".github/prompts/ask.prompt.md", "# Analysis\nRead-only.\n")
             env = {
                 **os.environ,
@@ -396,8 +565,111 @@ class TestSyncUpstream(unittest.TestCase):
             self.assertIn("UNTRIAGED_UPSTREAM_UNIT skill:brand-new", joined)
             self.assertIn("NEEDS_RE_TRIAGE skill:blast-radius", joined)
 
+    def test_rust_corpora_file_and_dir_sparse_roots_prune_and_unit_discovery(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            env = {
+                **os.environ,
+                "GIT_AUTHOR_NAME": "Test",
+                "GIT_AUTHOR_EMAIL": "test@example.com",
+                "GIT_COMMITTER_NAME": "Test",
+                "GIT_COMMITTER_EMAIL": "test@example.com",
+            }
+            ra_remote = root / "upstream-rust-analyzer"
+            self._write(ra_remote, "CLAUDE.md", "# CLAUDE\nAssert invariants.\n")
+            self._write(ra_remote, "Cargo.toml", "[workspace]\n")
+            self._write(ra_remote, "docs/book/src/contributing/architecture.md", "# Architecture\n")
+            self._write(ra_remote, "docs/book/src/contributing/style.md", "# Style\n")
+            self._write(ra_remote, "docs/book/src/contributing/testing.md", "# Testing\n")
+            self._write(ra_remote, "crates/hir/src/lib.rs", "// excluded source\n")
+            subprocess.run(["git", "init", "-q", "-b", "master"], cwd=ra_remote, env=env, check=True)
+            subprocess.run(["git", "add", "."], cwd=ra_remote, env=env, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "init ra"], cwd=ra_remote, env=env, check=True)
+
+            br_remote = root / "upstream-beautifulrust"
+            self._write(br_remote, "skills/rust-best-practices/SKILL.md", "---\nname: rust-best-practices\n---\n")
+            self._write(br_remote, "skills/rust-best-practices/references/effective-rust.md", "# Effective Rust\n")
+            self._write(br_remote, "skills/rust-best-practices/evals/case1.md", "excluded eval\n")
+            self._write(br_remote, "lints/lints.toml", "[lints.clippy]\n")
+            self._write(br_remote, "lints/check/src/lib.rs", "// excluded check crate\n")
+            subprocess.run(["git", "init", "-q", "-b", "main"], cwd=br_remote, env=env, check=True)
+            subprocess.run(["git", "add", "."], cwd=br_remote, env=env, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "init br"], cwd=br_remote, env=env, check=True)
+
+            tob_remote = root / "upstream-tob"
+            self._write(tob_remote, "plugins/rust-review/skills/rust-review/SKILL.md", "---\nname: rust-review\n---\n")
+            self._write(tob_remote, "plugins/rust-review/skills/rust-review/references/unsafe.md", "# Unsafe\n")
+            self._write(tob_remote, "plugins/rust-review/prompts/clusters/unsafe-boundary.md", "# Cluster\n")
+            self._write(tob_remote, "plugins/other/SKILL.md", "---\nname: other\n---\n")
+            subprocess.run(["git", "init", "-q", "-b", "main"], cwd=tob_remote, env=env, check=True)
+            subprocess.run(["git", "add", "."], cwd=tob_remote, env=env, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "init tob"], cwd=tob_remote, env=env, check=True)
+
+            repo = self._make_grimoire_repo(root)
+            for uid, remote in (
+                ("rust-analyzer", ra_remote),
+                ("beautifulrust", br_remote),
+                ("trailofbits-skills", tob_remote),
+            ):
+                proc = run_sync_cli(
+                    "sync", "--repo", str(repo), "--upstream", uid,
+                    "--source-url", str(remote), "--allow-untriaged",
+                )
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                self._write_valid_mapping(repo, upstream_id=uid)
+
+            ra_dir = repo / "upstreams/rust-analyzer"
+            self.assertTrue((ra_dir / "CLAUDE.md").is_file())
+            self.assertFalse((ra_dir / "Cargo.toml").exists())
+            self.assertEqual(stat.S_IMODE((ra_dir / "CLAUDE.md").stat().st_mode), 0o444)
+            ra_units = su.discover_trackable_units(su.load_strict_json(ra_dir / "lock.json")["files"])
+            self.assertEqual(
+                set(ra_units.keys()),
+                {
+                    "instruction:CLAUDE",
+                    "guide:book-src-contributing-architecture",
+                    "guideline:book-src-contributing-style",
+                    "guide:book-src-contributing-testing",
+                },
+            )
+
+            br_units = su.discover_trackable_units(
+                su.load_strict_json(repo / "upstreams/beautifulrust/lock.json")["files"]
+            )
+            self.assertEqual(
+                set(br_units.keys()),
+                {
+                    "skill:rust-best-practices",
+                    "guide:rust-best-practices-effective-rust",
+                    "guideline:lints-lints",
+                },
+            )
+
+            tob_units = su.discover_trackable_units(
+                su.load_strict_json(repo / "upstreams/trailofbits-skills/lock.json")["files"]
+            )
+            self.assertEqual(
+                set(tob_units.keys()),
+                {"skill:rust-review", "guide:rust-review-unsafe", "prompt:cluster-unsafe-boundary"},
+            )
+
+            self.assertEqual(su.verify_repo_upstreams(repo, require_present=True), [])
+            prune = run_sync_cli("prune-mirror", "--repo", str(repo))
+            self.assertEqual(prune.returncode, 0, prune.stdout + prune.stderr)
+            self.assertFalse((ra_dir / "CLAUDE.md").exists())
+            self.assertFalse((ra_dir / "docs").exists())
+            self.assertEqual(su.verify_repo_upstreams(repo, require_present=True), [])
+
+            remat = run_sync_cli("sync", "--repo", str(repo), "--upstream", "rust-analyzer", "--pinned")
+            self.assertEqual(remat.returncode, 0, remat.stdout + remat.stderr)
+            self.assertTrue((ra_dir / "CLAUDE.md").is_file())
+            self.assertEqual(su.verify_repo_upstreams(repo, require_present=True), [])
+
     def test_skills_directory_isolation_breach_fails_closed(self) -> None:
-        for leak_dir in ("pstack", "gacui"):
+        for leak_dir in (
+            "pstack", "gacui", "tigerbeetle", "chromium", "sqlite",
+            "rust-analyzer", "uv", "beautifulrust", "trailofbits-skills",
+        ):
             with self.subTest(leak_dir=leak_dir), tempfile.TemporaryDirectory() as td:
                 repo = self._make_grimoire_repo(Path(td))
                 self._write(repo, f"skills/{leak_dir}/SKILL.md", "raw upstream leak\n")
@@ -410,6 +682,7 @@ class TestSyncUpstream(unittest.TestCase):
             remote, _ = self._init_upstream_git_repo(root)
             repo = self._make_grimoire_repo(root)
             real_bench = TOOLS_DIR / "skill-benchmark" / "benchmark.py"
+            self._write(repo, "tools/_common.py", (TOOLS_DIR / "_common.py").read_text(encoding="utf-8"))
             self._write(repo, "tools/skill-benchmark/benchmark.py", real_bench.read_text(encoding="utf-8"))
             shutil.copy2(real_bench.with_name("probe-pi-guards.mjs"), repo / "tools/skill-benchmark")
             self._write(
@@ -505,13 +778,11 @@ class TestSyncUpstream(unittest.TestCase):
             self.assertIs(lock["materialized"], False)
             self.assertEqual(su.verify_repo_upstreams(repo, require_present=True), [])
 
-            # Stray directory under unmaterialized lock fails closed
             self._write(up_dir, "pstack/rogue.md", "stray\n")
             stray_issues = su.verify_repo_upstreams(repo, require_present=True)
             self.assertTrue(any("READONLY_LOCK_EXTRA" in e for e in stray_issues), stray_issues)
             shutil.rmtree(up_dir / "pstack")
 
-            # Advance remote HEAD; --pinned re-materializes the exact locked SHA, not remote HEAD
             self._write(remote, "pstack/skills/brand-new/SKILL.md", "---\nname: brand-new\n---\n")
             env = {
                 **os.environ,

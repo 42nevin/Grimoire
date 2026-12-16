@@ -496,8 +496,7 @@ class SyntheticLaunch(unittest.TestCase):
         self.d["ui"].update(composer="user draft")
         self.blocked()
 
-    @unittest.skipUnless(shutil.which("zsh"), "requires zsh")
-    def test_resolve_from_zsh_without_lcu_on_path(self):
+    def resolve_fixture(self):
         root = self.db.parent
         skill = root / "skills/gemini-visual-launch/SKILL.md"
         skill.parent.mkdir(parents=True)
@@ -509,6 +508,19 @@ class SyntheticLaunch(unittest.TestCase):
         exe.touch(mode=0o700)
         alias = root / "alias"
         alias.symlink_to(skill)
+        return root, alias, exe
+
+    def test_resolve_in_isolated_python_ignores_cwd_deploy_local(self):
+        root, alias, exe = self.resolve_fixture()
+        proc = subprocess.run(
+            [sys.executable, "-B", "-I", launch.__file__, "resolve", "--skill", alias, "--lcu", exe],
+            cwd=root / "tools", capture_output=True, text=True, timeout=10)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout), {"root": str(root.resolve()), "lcu": str(exe.resolve())})
+
+    @unittest.skipUnless(shutil.which("zsh"), "requires zsh")
+    def test_resolve_from_zsh_without_lcu_on_path(self):
+        root, alias, exe = self.resolve_fixture()
         proc = subprocess.run([shutil.which("zsh"),"-fc",'exec "$1" "$2" resolve --skill "$3"', "test",
                                sys.executable, launch.__file__, str(alias)], capture_output=True,
                               text=True, env={"HOME":str(root),"PATH":"/bin:/usr/bin"})

@@ -15,7 +15,12 @@ from contextlib import closing
 if __package__:
     from tools.deploy_local import BRIDGE_WORKER_TOOLS, unique_json_object
 else:
-    from deploy_local import BRIDGE_WORKER_TOOLS, unique_json_object
+    # Python -I omits the script directory. Restore it only for the sibling import.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    try:
+        from deploy_local import BRIDGE_WORKER_TOOLS, unique_json_object
+    finally:
+        sys.path.pop(0)
 
 
 class Hold(Exception):

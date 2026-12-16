@@ -502,7 +502,7 @@ else:
         role_ids = (
             "chief-of-staff", "desktop-operator", "developer", "implementor",
             "maintenance-coordinator", "pr-reviewer", "product-manager", "qa-reviewer",
-            "scout", "sherlock", "spec-bench", "spec-writer", "test-runner",
+            "marshal", "scout", "sherlock", "spec-writer", "test-runner",
             "ui-designer", "vulnerability-scanner",
         )
         with tempfile.TemporaryDirectory() as td:
@@ -513,7 +513,7 @@ else:
                 name = role.replace("-", " ").title()
                 self._write(repo, f"specialists/{role}.md", f"---\nname: {name}\ndescription: Staged role\n---\n")
             expected = {p.name: p.read_bytes() for p in (repo / "specialists").glob("*.md")}
-            before = {name: data for name, data in expected.items() if name != "spec-bench.md"}
+            before = {name: data for name, data in expected.items() if name != "marshal.md"}
             before["spec-writer.md"] = b"previous spec writer\n"
             for name, data in before.items():
                 (spec_target / name).write_bytes(data)
@@ -526,7 +526,7 @@ else:
             check = run_cli("check", *args)
             self.assertEqual(check.returncode, 1, check.stdout + check.stderr)
             self.assertIn("synced=13, missing=1, drifted=1, extra=0", check.stdout)
-            self.assertIn(f"specialists: MISSING in {spec_target}: spec-bench.md", check.stdout)
+            self.assertIn(f"specialists: MISSING in {spec_target}: marshal.md", check.stdout)
             self.assertIn(f"specialists: DRIFTED vs {spec_target}: spec-writer.md", check.stdout)
             self.assertEqual(installed(), before)
 

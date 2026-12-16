@@ -51,13 +51,15 @@ const planSchema = noteBatchSchema.pick({ totalMaxChars: true }).extend({
     noteId: scopedId, content: z.string(), contentTruncated: z.literal(false).optional(),
   }).strict()).min(1),
   maxOutputChars: z.number().int().positive().optional(),
+  maxResultChars: z.number().int().positive().optional(),
 });
 
 /** Partition frozen inputs in grant order. Never emit note bodies or authorize access. */
 export function planReads(input: unknown, outputLimit: number) {
   const { notes, totalMaxChars = MAX_BATCH_TOTAL_CHARS,
-    maxOutputChars = outputLimit } = planSchema.parse(input);
-  const cap = Math.min(maxOutputChars, outputLimit, MAX_MCP_RESULT_CHARS);
+    maxOutputChars = outputLimit, maxResultChars = MAX_MCP_RESULT_CHARS } = planSchema.parse(input);
+  const resultCap = Math.min(maxResultChars, MAX_MCP_RESULT_CHARS);
+  const cap = Math.min(maxOutputChars, outputLimit, resultCap);
   const seen = new Set<string>();
   const empty = JSON.stringify({ notes: [] });
   const emptyResult = JSON.stringify(mcpTextResult(empty)).length;
@@ -71,12 +73,12 @@ export function planReads(input: unknown, outputLimit: number) {
     const wrapped = escapedUnits(row);
     if (Buffer.byteLength(note.content) > MAX_READ_FETCH_BYTES ||
         content.length > totalMaxChars || empty.length + row.length > cap ||
-        emptyResult + wrapped > MAX_MCP_RESULT_CHARS)
+        emptyResult + wrapped > resultCap)
       throw Error("Note cannot fit in one read");
     let batch = batches.at(-1);
     if (!batch || batch.noteIds.length === MAX_BATCH_IDS ||
         batch.rawChars + content.length > totalMaxChars || batch.outputChars + 1 + row.length > cap ||
-        batch.resultChars + 1 + wrapped > MAX_MCP_RESULT_CHARS) {
+        batch.resultChars + 1 + wrapped > resultCap) {
       batch = { noteIds: [], rawChars: 0, outputChars: empty.length, resultChars: emptyResult };
       batches.push(batch);
     }

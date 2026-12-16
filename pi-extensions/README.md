@@ -143,8 +143,8 @@ execution remain with the tool provider.
 In PM workspace code, use direct `ws.agent.delegate/create` calls with literal
 options. Every task needs a team specialist, either explicitly or via a literal
 batch default. `product-manager` is only valid with `create` and literal
-`topLevel: true`; PM routes architecture through `spec-writer`, not
-`spec-bench`. The source checks flag direct file/host/desktop/browser calls
+`topLevel: true`; PM routes architecture through `spec-writer` (never
+`marshal`, which is a top-level peer). The source checks flag direct file/host/desktop/browser calls
 and script create/start/run/restart, and preserve the normal commit helper.
 These checks are workflow diagnostics, not a JavaScript sandbox or a daemon
 authorization boundary. The guard does not inspect saved hook callbacks or

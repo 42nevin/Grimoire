@@ -1,20 +1,21 @@
 # Debate Record
 
-Apply [spec-workflow](../SKILL.md):
+Apply [spec-workflow](../SKILL.md) (PM = Government; distinct-family `spec-writer` = blind Opposition; `spec-writer` alone writes/publishes the final formal Spec):
 
 | Stage | Required Audit Fields |
 | --- | --- |
-| Selection | Government ID/family; Debate-eligible (`standard`) distinct families (excluding `reserve` unless Principal specifies); selected Opposition family → intra-family endpoint order (primary → declared same-family pre-dispatch fallback, logging skip reason); verified bindings |
-| Inputs | Frozen common brief + scout pack revisions; isolated return note IDs |
-| Seals | A & B `(author, note ID, rev, full SHA-256)`; whether A froze before B dispatch or wake buffering was proven |
-| Reveal | Rechecked seals; for external bridge: exact note, canonical report + SHA-256 marker, received Lead wake |
-| Critique | Counterexamples, challenged assumptions, alternatives, and dissent altering final boundary |
-| Disposition | Converged, 1 factual/prototype Sherlock spike, or Principal value ruling via PM; residual risk |
+| Selection | Government (PM ID + actual model family); eligible `standard` native `spec-writer` families (excluding `reserve` unless Principal specifies); selected distinct Opposition family + verified startup-barrier binding/effort readback |
+| Inputs | Frozen common brief + `scout` pack revisions; isolated Debate draft note IDs (never `spec`) |
+| Seals | Draft A (PM Government) & Draft B (`spec-writer` Opposition) `(author, note ID, rev, full SHA-256)`; confirm Draft A froze **before** dispatching Opposition |
+| Reveal | Rechecked both seals unchanged before exchanging drafts |
+| Critique | Counterexamples, challenged assumptions, alternatives, and resolved vs. retained dissent (`<= 2` rounds max; zero PM unilateral override) |
+| Disposition | Converged, 1 bounded factual/prototype `sherlock` spike, or Principal value ruling; residual risk |
+| Promotion | **`spec-writer` alone** verifies code-level boundaries/leases and publishes the `<= 1`-page formal Spec + disjoint `@@@task` blocks |
 
 ## Five-line value tie card
 
 1. Concrete user/failure scenario.
-2. Option A + exact `FR`/`DP`/code boundary.
-3. Option B + exact `FR`/`DP`/code boundary.
+2. Option A (Government) + exact `FR`/`DP`/code boundary.
+3. Option B (Opposition) + exact `FR`/`DP`/code boundary.
 4. Evidence, practical tradeoff, and residual uncertainty.
-5. Lead recommendation + exact Principal decision needed.
+5. Recommendation + exact Principal decision needed.

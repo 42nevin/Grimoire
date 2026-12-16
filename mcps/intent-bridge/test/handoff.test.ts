@@ -70,6 +70,21 @@ test("plan-reads splits 333144 units even with a stale larger connector budget",
   assert.ok([notes.slice(0, split), notes.slice(split)].every(rows => sizes(rows).resultChars <= 240_000));
 });
 
+test("plan-reads honors optional maxResultChars for hub headroom and clamps to 240000", () => {
+  const quoteHeavy = (id: string) => ({ noteId: id, content: '"'.repeat(40_000) });
+  const a = quoteHeavy("a");
+  const b = quoteHeavy("b");
+  assert.ok(sizes([a]).resultChars > 160_000 && sizes([a]).resultChars <= 220_000);
+  assert.ok(sizes([a, b]).outputChars < 220_000);
+  assert.ok(sizes([a, b]).resultChars > 220_000);
+  const batches = planReads({ notes: [a, b], maxResultChars: 220_000 }, 240_000);
+  assert.equal(batches.length, 2);
+  assert.ok(batches.every(batch => batch.resultChars <= 220_000));
+  assert.throws(() => planReads({ notes: [a], maxResultChars: sizes([a]).resultChars - 1 }, 240_000), /cannot fit/);
+  const over = { noteId: "big", content: "x".repeat(240_000) };
+  assert.throws(() => planReads({ notes: [over], maxResultChars: 300_000 }, 480_000), /cannot fit/);
+});
+
 test("note grants are exact, disjoint, and only taken from the closed leading header", () => {
   const parsed = parseApprovedNotes("---\r\nowner_agent_id: owner\r\napproved_read_notes: spec, Facts\r\n" +
     "approved_append_notes: findings\r\n---\r\napproved_read_notes: peer");

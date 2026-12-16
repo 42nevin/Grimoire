@@ -127,9 +127,9 @@ async function probePm(file, install) {
   };
   const invalid = {
     "delegate developer": 'ws.agent.delegate({taskNoteId: "task", specialist: "developer"})',
-    "delegate bench": 'ws.agent.delegate({taskNoteId: "task", specialist: "spec-bench"})',
-    "create bench": 'ws.agent.create("Seat", "Draft", {specialist: "spec-bench"})',
-    "batch bench override": 'ws.agent.delegate({tasks: [{taskNoteId: "bench", specialist: "spec-bench"}], specialist: "scout"})',
+    "delegate marshal": 'ws.agent.delegate({taskNoteId: "task", specialist: "marshal"})',
+    "create marshal": 'ws.agent.create("Marshal", "Run tourney", {specialist: "marshal"})',
+    "batch marshal override": 'ws.agent.delegate({tasks: [{taskNoteId: "tourney", specialist: "marshal"}], specialist: "scout"})',
     "create verifier": 'ws.agent.create({specialist: "verifier"})',
     "create unknown role": 'ws.agent.create({specialist: "other"})',
     "non-top-level PM": 'ws.agent.create({specialist: "product-manager"})',

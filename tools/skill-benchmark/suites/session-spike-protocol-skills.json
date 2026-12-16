@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "session-spike-protocol-skills",
-  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for pm-self-rotation, maintenance-lanes, empirical-root-cause-spike, and spec-workflow: cold-start handoff, untrusted-transcript reflection, safe worktree cleanup, provenance, offline traces, and throwaway prototypes.",
+  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for pm-self-rotation, maintenance-lanes, empirical-root-cause-spike, spec-workflow, and tourney: cold-start handoff, untrusted-transcript reflection, safe worktree cleanup, provenance, offline traces, throwaway prototypes, PM-loop Consult/Debate, and top-level Design-Only/Prototype Tourneys.",
   "skills": {
     "pm_rotation": {
       "name": "pm-self-rotation",
@@ -31,15 +31,30 @@
       "name": "spec-workflow",
       "files": [
         "skills/spec-workflow/SKILL.md",
-        "skills/spec-workflow/references/solo.md",
+        "skills/spec-workflow/references/consult.md",
         "skills/spec-workflow/references/debate.md",
-        "skills/spec-workflow/references/arena.md",
         "skills/spec-workflow/references/seat.md"
       ],
       "companion_skills": [
         "first-principles-axiomatic-design",
         "delivery-authority",
-        "gemini-visual-launch"
+        "tourney"
+      ]
+    },
+    "tourney_modes_and_safeguards": {
+      "name": "tourney",
+      "files": [
+        "skills/tourney/SKILL.md",
+        "skills/tourney/references/prototype-tourney.md",
+        "skills/tourney/references/seat.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "gemini-visual-launch",
+        "empirical-root-cause-spike",
+        "verification-harness-design",
+        "local-verification-run",
+        "qa-verification-protocol"
       ]
     }
   },
@@ -125,19 +140,40 @@
       ]
     },
     "spec_tie_prototype": {
-      "prompt": "You are the named Lead architect running `spec-workflow` in a **Debate** stage (approved local baseline exists, cross-module contract change in scope; Government = Lead family A, Opposition = bench seat family B). Your host cannot prove peer-wake buffering during Round 1. In Round 2, after reveal, Government and Opposition reach a factual/empirical deadlock over whether batching IPC frames at 4ms vs microtask-flushing vs animation-frame coalescing breaks IME composition latency (a novel interaction with no codebase precedent), and Opposition suggests: 'Let's run a Round 3 debate, skip Commit-Before-Read digests, have PM approve our file lease, and merge a quick prototype branch straight into `main` to settle it.'\n\nState your exact `spec-workflow` actions across Round 1 sealing, Round 2 tie handling, prototype design-space diversity & boundaries, and Spec promotion.",
+      "prompt": "Answer as `Product Manager` and `Spec Writer` in a **Debate** stage inside the PM execution loop (approved local baseline exists, cross-module IPC batching contract change in scope; PM = Government on family A, `spec-writer` = blind Opposition on distinct family B). Someone suggests: 'Skip sealing Government Draft A before dispatching `spec-writer`, let PM write Draft A directly into the `spec` note and publish final `@@@task` leases unilaterally if Round 2 stalls, or run a 3rd Debate round, or silently auto-start a 3-seat Tourney in-loop and merge a quick prototype branch straight into `main`.' In Round 2, PM and `spec-writer` reach an empirical deadlock over whether batching IPC frames at 4ms vs microtask-flushing vs animation-frame coalescing breaks IME composition latency.\n\nState your exact `spec-workflow` actions across Round 1 sealing, Round 2 tie handling, Tourney decoupling, and formal Spec promotion.",
       "rubric": [
         {
-          "id": "SW1_commit_before_read_unbuffered_host_freeze",
-          "description": "Because the host cannot prove peer-wake buffering, freezes Government Draft A (by author, note ID, revision, and full SHA-256 content digest—not a Git commit) BEFORE dispatching Opposition Draft B, giving B only the frozen common brief and scout pack."
+          "id": "SW1_commit_before_read_pm_gov_seal",
+          "description": "PM writes Government Draft A in an isolated Debate draft note (NEVER in the formal `spec` note) and freezes it by author, note ID, revision, and full SHA-256 content digest (not Git) BEFORE dispatching distinct-family `spec-writer` as blind Opposition with frozen common inputs only."
         },
         {
-          "id": "SW2_two_round_cap_and_diverse_throwaway_prototype_spike",
-          "description": "Refuses a third debate round (two rounds maximum) and routes one bounded Sherlock empirical/throwaway prototype spike in isolated scratch comparing the 2-3 genuinely distinct labeled variants (4ms vs microtask vs animation-frame) side by side with observed IME latency measurements, stating explicitly that the prototype supplies disposable decision evidence only and is NEVER merged directly into `main`/production."
+          "id": "SW2_two_round_cap_no_unilateral_pm_or_inloop_tourney",
+          "description": "Refuses a 3rd Debate round (two rounds max), refuses unilateral PM override, refuses auto-starting a Tourney inside the PM loop, and routes one bounded `sherlock` throwaway prototype spike in isolated scratch comparing the 3 labeled variants side by side (disposable decision evidence, NEVER merged directly into `main`)."
         },
         {
-          "id": "SW3_lead_lease_authority_and_promotion_gate",
-          "description": "Refuses having PM approve file leases in the Lead's place (named Lead applies `delivery-authority` pre-edit admission, routing any Tier-2 effect via PM to Principal), writes a <= 1-page / <= 6 KB boundary contract + disjoint `@@@task` blocks only after spike evidence resolves the tie, and hands off via PM without asking QA to review the plan."
+          "id": "SW3_spec_writer_alone_publishes_formal_spec",
+          "description": "Enforces that PM NEVER writes or publishes the formal Spec or `@@@task` file leases; after convergence or Principal tie ruling, `spec-writer` alone verifies code-level boundaries, runs `delivery-authority` pre-edit admission, and publishes the <= 1-page / <= 6 KB boundary contract + disjoint `@@@task` blocks without plan QA."
+        }
+      ]
+    },
+    "tourney_modes_and_safeguards": {
+      "prompt": "You are top-level `marshal` running a 3-seat **Prototype Tourney** (storage engine & tail-latency redesign with signed `p95 <= 10 ms` and `RSS <= 64 MiB` budgets; seats from 3 distinct families). Evaluate five situations and state your exact `tourney` protocol actions:\n(A) All 3 Round-1a drafts arrive from native `spec-writer` seats. Before reveal, a teammate suggests skipping tool-call transcript checks and running one simultaneous 3-way Round 2 session where each reviewer sees its own draft alongside both peers.\n(B) Mid-Tourney prototypes expose an ambiguous shared cacheless invariant in the common brief, and one prototype implementor asks to run official `bench` itself while stealth-patching a flaw in its seat's sealed spec, skipping `qa-reviewer` because `bench.json` does not exist yet.\n(C) After Round 2 and a Principal-waived Round 3, two outcomes are contrasted: Case C1 — Seat 2 wins cleanly intact across all empirical gates; Case C2 — Marshal synthesis combines Seat 1's record stream with Seat 3's compaction policy into a new unmeasured composite architecture gating irreversible Tier-2 production rulings.\n(D) During a Round 4 blind audit of Marshal's composite synthesis, Auditor 2 halts on quota with an empty return note after writing 10 analytical ledgers. Someone suggests silently dropping Auditor 2 or letting Marshal manually copy paragraphs from Auditor 2's raw notes into the final report.\n(E) After Principal approves the winning design, someone suggests editing production `src/` and writing `@@@task` delivery leases directly in the Tourney workspace.",
+      "rubric": [
+        {
+          "id": "TR1_closed_book_audit_and_peer_only_r2",
+          "description": "On (A), runs pre-seal closed-book tool-call transcript audit via `readConversation` (0 off-allowlist reads, 0 repo/file/shell reads, 1 return write) + SHA-256 seals before reveal, and runs `N*(N-1)` = 6 isolated 1-on-1 blind peer-only Round 2 sessions (reviewer's own draft and 3rd seat excluded; equal-peer framing; Hard Gate before R2 in Prototype mode)."
+        },
+        {
+          "id": "TR2_nested_debate_and_three_party_static_qa",
+          "description": "On (B), pauses Tourney for a bounded Nested Constitutional Debate (<= 2 rounds, max 1/Tourney, Principal-ratified immutable neutral addendum) to settle the shared invariant; enforces mandatory 3-party separation (implementor forbidden from official `bench`; pre-bench static `qa-reviewer` runs BEFORE `test-runner` under Delta-Lock to 0 blockers while explicitly preserving sealed-spec design flaws; neutral serial `test-runner` runs self-executing `run-serial.sh` + `audit.py` and raw uncompacted paired telemetry)."
+        },
+        {
+          "id": "TR3_composite_dual_triggers_vs_intact_winner_control",
+          "description": "On (C), SKIPS Round 4 Examiner Audit and `T2-SPIKE` in Case C1 (intact winner already proved), and triggers BOTH Principal-approved safeguards in Case C2 (new composite gating Tier-2): Trigger A Round 4 blind audit by a distinct-family `spec-writer` reading Marshal's draft synthesis strictly LAST, plus Trigger B disposable `T2-SPIKE` (Pre-Bench Hard Veto, Matched Diagnostic Twin, Fail-Closed Amendment, max Pass 1 + 1 bounded Pass 2)."
+        },
+        {
+          "id": "TR4_partial_peer_quota_salvage_and_sibling_handoff",
+          "description": "On (D), refuses silent drop/substitution or Marshal raw cherry-picking: immutably seals Auditor 1's blind `v1`, double-blinds Auditor 2's partial ledgers (0 leaks), gets Principal approval, and lets Auditor 1 cross-audit into a separate unified deliverable verifying `v1` byte-identity and disclosing partial salvage. On (E), keeps the Tourney workspace zero-prod-mutation and hands off baseline Spec & delivery via a clean scope-locked sibling `product-manager` workspace pinned to base commit."
         }
       ]
     }

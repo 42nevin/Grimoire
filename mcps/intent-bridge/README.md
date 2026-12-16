@@ -164,7 +164,7 @@ node mcps/intent-bridge/dist/index.js plan-reads <<'JSON'
 JSON
 ```
 
-Pass real inputs privately on stdin, not in command arguments or the trigger. Include any lower `totalMaxChars` or effective `maxOutputChars` at the top level. Use the running connector's limits, not a newer build's, until it reloads. The planner neither fetches notes nor accesses leases.
+Pass real inputs privately on stdin, not in command arguments or the trigger. Include any lower `totalMaxChars`, effective `maxOutputChars`, or lower `maxResultChars` (clamped `<= 240,000`, e.g. `220,000` to leave extra headroom for Magpie Hub wrapping) at the top level. Use the running connector's limits, not a newer build's, until it reloads. The planner neither fetches notes nor accesses leases.
 
 - Exit 0 returns ordered `batches` with `noteIds`, `rawChars`, `outputChars` and `resultChars`, never bodies. Check exact ID coverage and put the ordered groups in the handoff. Replan if inputs or limits change.
 - Exit 2: hold before Send. Check for duplicate IDs, incomplete sources or a note that cannot fit alone. Split oversized notes at the source and renew the approved ID list. Smaller groups cannot repair a single oversized note.

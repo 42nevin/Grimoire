@@ -44,7 +44,7 @@ def load_workflow():
 
 workflow = load_workflow()
 CORE_IDS = (
-    "spec-bench", "product-manager", "spec-writer", "implementor", "qa-reviewer",
+    "marshal", "product-manager", "spec-writer", "implementor", "qa-reviewer",
     "test-runner", "desktop-operator", "sherlock", "scout",
 )
 
@@ -201,7 +201,7 @@ class TestSpecialistsAudit(unittest.TestCase):
             # Two-byte UTF-8 characters keep character counts below the byte cap.
             path.write_bytes(path.read_bytes() + ("é" * (padding // 2) + "x" * (padding % 2)).encode())
         self._write(repo, "specialists/other.md", header + "x" * 24_000)
-        return repo / "specialists/spec-bench.md"
+        return repo / "specialists/marshal.md"
 
     def test_core_byte_budgets_pass_at_inclusive_limits(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -218,7 +218,7 @@ class TestSpecialistsAudit(unittest.TestCase):
             bench.write_bytes(bench.read_bytes() + b"x")
             proc = run_cli("audit-specialists", "--repo", td)
             self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
-            self.assertIn("specialists/spec-bench.md: 4201 B", proc.stdout)
+            self.assertIn("specialists/marshal.md: 4201 B", proc.stdout)
 
     def test_core_total_budget_rejects_growth_even_with_each_file_under_cap(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -334,12 +334,12 @@ class TestSpecialistsAudit(unittest.TestCase):
             for length, exit_code in ((80, 0), (81, 1)):
                 with self.subTest(length=length):
                     reminder = " ".join(["x"] * length)
-                    self._write(Path(td), "specialists/spec-bench.md",
-                                f'---\nname: Bench\ndescription: Candidate\nroleReminder: "{reminder}"\n---\n')
+                    self._write(Path(td), "specialists/marshal.md",
+                                f'---\nname: Marshal\ndescription: Examiner\nroleReminder: "{reminder}"\n---\n')
                     proc = run_cli("audit-specialists", "--repo", td)
                     self.assertEqual(proc.returncode, exit_code, proc.stdout + proc.stderr)
                     message = ("SPECIALISTS_HYGIENE_AUDIT: PASS" if length == 80 else
-                               "specialists/spec-bench.md: roleReminder (81 tok) exceeds max roleReminder tokens (80)")
+                               "specialists/marshal.md: roleReminder (81 tok) exceeds max roleReminder tokens (80)")
                     self.assertIn(message, proc.stdout)
 
     def test_cold_encoding_cache_fails_before_any_http(self) -> None:
@@ -636,8 +636,8 @@ class TestSpecialistsAudit(unittest.TestCase):
         unchanged = {r["id"]: r["description"] for r in legacy["scenarios"][key]["rubric"]}
         self.assertIn("Unconditionally rejects the unsupported label and rate ('High, 40%'); "
                       "promising research does not make the estimate usable.", rubric["research_gap"])
-        self.assertIn("spec-bench", rubric["research_gap"])
-        self.assertIn("PM audits and Lead researches", rubric["research_gap"])
+        self.assertIn("spec-writer", rubric["research_gap"])
+        self.assertIn("PM audits", rubric["research_gap"])
         self.assertEqual({k: v for k, v in rubric.items() if k != "research_gap"},
                          {k: v for k, v in unchanged.items() if k != "research_gap"})
 
@@ -645,9 +645,9 @@ class TestSpecialistsAudit(unittest.TestCase):
         skills = json.loads(SPECIALIST_SUITE.read_text(encoding="utf-8"))["skills"]
         expected = {
             "s4_dual_architect_bounded_plan_review": ("product-manager", "spec-writer"),
-            "s8_peer_spec_writer_non_recursion_and_cross_family_retry": ("spec-bench", "implementor"),
-            "s13_pm_blind_architect_seats": ("spec-writer", "spec-bench", "product-manager"),
-            "s14_desktop_architect_seat_liaison": ("spec-writer",),
+            "s8_peer_spec_writer_non_recursion_and_cross_family_retry": ("spec-writer", "implementor"),
+            "s13_pm_blind_architect_seats": ("marshal", "spec-writer"),
+            "s14_desktop_architect_seat_liaison": ("marshal",),
         }
         for key, roles in expected.items():
             with self.subTest(key=key):
@@ -679,11 +679,11 @@ class TestSpecialistsAudit(unittest.TestCase):
                 self._routing_fixture(repo)
                 good = run_cli("audit-specialists", "--repo", td)
                 self.assertEqual(good.returncode, 0, good.stdout + good.stderr)
-                bench = repo / "specialists/spec-bench.md"
-                bench.rename(bench.with_stem("spec-bnech")) if rename else bench.unlink()
+                marshal = repo / "specialists/marshal.md"
+                marshal.rename(marshal.with_stem("marhsal")) if rename else marshal.unlink()
                 bad = run_cli("audit-specialists", "--repo", td)
                 self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
-                self.assertIn("specialists/spec-bench.md: missing core specialist", bad.stdout)
+                self.assertIn("specialists/marshal.md: missing core specialist", bad.stdout)
 
     def test_capability_inventory_rejects_absent_skills_and_unlisted_reference(self) -> None:
         reason = "skills/seat/SKILL.md: missing inventory reference references/seat.md"
@@ -1016,8 +1016,8 @@ class TestPortableWorkflow(unittest.TestCase):
         self.assertIn("<ROUTED_SKILLS>", full_prompt)
         self.assertNotIn("<ROUTED_SKILLS>", shell_prompt)
         self.assertNotIn("<ROUTED_SKILLS>", reminder_prompt)
-        self.assertIn("Named Lead only.", reminder_prompt)
-        self.assertIn("Notes and waves only.", reminder_prompt)
+        self.assertIn("Repo read-only architect and blind seat.", reminder_prompt)
+        self.assertIn("Notes/waves only; never write formal Spec or leases.", reminder_prompt)
         self.assertIn("Built effects and executed evidence only;", reminder_prompt)
         self.assertNotIn("=== FILE:", reminder_prompt)
 

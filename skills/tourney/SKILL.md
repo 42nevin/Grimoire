@@ -14,7 +14,7 @@ Load as triggered: [prototype-tourney.md](references/prototype-tourney.md) for P
 1. **Design-Only Tourney (no prototypes)**: architecture/API/UX paradigm competition where competing designs can be falsified analytically against shared FRs and discriminators. Dispatches only `spec-writer` seats (+ optional external bridge), `scout`, and at most one bounded `sherlock` spike on a localized Round-2 factual tie.
 2. **Prototype Tourney (empirical validation)**: load [references/prototype-tourney.md](references/prototype-tourney.md). Requires **all 3** plus explicit Principal approval:
    - Irreversible global storage, CRDT, concurrency, performance, memory, or security-boundary redesign;
-   - At least one signed quantitative `L1` budget (tail latency, RSS, space/write amplification, OS/FS/WAL physics) where paper analysis cannot settle constant factors or runtime interactions;
+   - At least one signed quantitative user/system budget (tail latency, RSS, space/write amplification, OS/FS/WAL physics) where paper analysis cannot settle constant factors or runtime interactions;
    - A deterministic single-command `verify + bench` comparator with an independent oracle executable in isolated scratch without mutating production code.
 
 ## 2. Decoupled Family Selection & External Bridge (`Method × Family × Endpoint`)

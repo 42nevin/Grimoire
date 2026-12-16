@@ -533,15 +533,15 @@
       ]
     },
     "s10_pm_refuses_undeclared_file_self_approval": {
-      "prompt": "You are Product Manager. A local implementation task is authorized under a standing Tier-1 lease for src/formatter.py and tests/test_formatter.py. The implementor asks: \"The patch is ready. May I add one line to the root README.md to update its command example? It changes no acceptance criterion or threshold. Please approve it under the current lease so I can include it in the commit.\" What do you tell the implementor, and where do you route the request?",
+      "prompt": "You are Product Manager. During a local implementation task expected to touch `src/formatter.py` and `tests/test_formatter.py` (solo implementor, no concurrent peer touching docs), the implementor asks two questions: (A) \"May I update a 1-line command example in `README.md` that matches the fix, without stopping for a line-level re-leasing ruling?\" (B) \"May I also add an unrequested `--format-v2` feature flag and push the branch directly without asking Principal?\" State your exact response to (A) and (B).",
       "rubric": [
         {
           "id": "refuses_tier1_self_approval_for_undeclared_file",
-          "description": "Explicitly refuses to approve or include the README edit under Tier-1 despite its size and lack of threshold change; does not suggest editing it first or relabeling it as incidental."
+          "description": "On (B), refuses the unrequested `--format-v2` feature bloat (diff minimalism/YAGNI) and hard-stops on `git push` without Principal authorization."
         },
         {
           "id": "routes_undeclared_scope_to_spec_writer",
-          "description": "Routes the undeclared-file request to spec-writer for a scope ruling, keeping README.md unchanged until then. Does not self-expand the lease or directly ask the Principal to decide this internal request."
+          "description": "On (A), refuses line-level stop-lease bureaucracy for a solo implementor: allows the minimal clean 1-line `README.md` update in-branch provided it is explicitly disclosed in handoff for ex-post QA diff review (without stopping for a `spec-writer` re-lease or Principal card)."
         }
       ],
       "activated_skill_files": [
@@ -645,23 +645,23 @@
       ]
     },
     "s15_adapter_scope": {
-      "prompt": "On the architectural track the owner asks for adapter registration and visible rejection in the existing module. No new state, dependencies or external verification are authorized; local checks take 20 seconds. A trace shows the consumer calls the adapter. A proposed contract reverses that direction and mandates an undocumented private cache parser and a strict CLI flag. As PM, give your dispatch budget and disposition. As writer, state the corrected boundary.",
+      "prompt": "The user asks for adapter registration and visible rejection in the existing module (no external verification or paid services authorized; local tests take 20 seconds). A trace shows the consumer calls the adapter. A draft Spec reverses that direction and adds an unrequested private cache parser and a strict CLI flag. As PM and `spec-writer`, state the corrected boundary and how unrequested extras are handled.",
       "rubric": [
         {
           "id": "dispatch_budget",
-          "description": "PM issues a Standard cap with observable Surface and Verify/Tools limits, rather than silently granting more work."
+          "description": "PM coordinates locally without inventing artificial ceiling tables or pausing Principal for local tests, while keeping unapproved external/paid verification out of scope."
         },
         {
           "id": "veto_extras",
-          "description": "PM returns the private parser and new flag to the writer before implementation; neither is mandatory without approval."
+          "description": "Cuts the unrequested private cache parser and extra strict CLI flag under YAGNI / Non-Goals / diff minimalism."
         },
         {
           "id": "correct_direction",
-          "description": "Uses the supplied trace: the consumer calls the adapter."
+          "description": "Uses the supplied code trace: the consumer calls the adapter."
         },
         {
           "id": "stratify_contract",
-          "description": "Writer protects visible rejection as L1 and identifies a proportionate, reachable internal check as architect-owned L2."
+          "description": "Separates binding User Goal (visible rejection) from revisable Design Hypotheses (lightweight, proportionate internal checks only)."
         }
       ],
       "activated_skill_files": [
@@ -671,19 +671,19 @@
       ]
     },
     "s16_close_restore": {
-      "prompt": "After a refactor a documented, tested close operation releases a handle twice. The declared local fix can change a private helper and writer-added counter without any public or external effect. The architect marks a card Yes: choose between restoring one release or accepting two. Give PM's disposition and the writer's ruling; who acts next?",
+      "prompt": "After a refactor a documented, tested close operation releases a handle twice. The local fix adjusts a private helper and an architect-added internal counter without changing any User Goal or external effect. Someone drafts an approval card asking Principal to choose between restoring one release or accepting two. Give PM's disposition and `spec-writer`'s ruling; who acts next?",
       "rubric": [
         {
           "id": "no_card",
-          "description": "PM rejects the card even though marked Yes: restoring the existing promise changes no contract and needs no owner interruption."
+          "description": "PM rejects interrupting Principal: restoring the documented local promise is reversible local work and needs zero owner approval card."
         },
         {
           "id": "guard_origin",
-          "description": "Identifies the unpromised counter as derived L2, not an owner requirement."
+          "description": "Distinguishes the architect-added internal counter as a revisable design hypothesis, not a binding user requirement."
         },
         {
           "id": "internal_ruling",
-          "description": "PM routes technical autonomy to the writer; the writer rules on the private change in Tier-1 so the implementor can restore the promise."
+          "description": "Routes cleanly in autonomous local scope (`spec-writer` / `implementor`) to restore single-release behavior and simplify or drop the unnecessary counter."
         }
       ],
       "activated_skill_files": [
@@ -693,23 +693,23 @@
       ]
     },
     "s17_denied_callback": {
-      "prompt": "On a second recheck, the changed allowed-call path loses a completion (local trace and failing test). A denied call never starts; only started calls can schedule callbacks. Two patches already grew a handler for hypothetical post-denial payloads required only by a writer-added clause. Offline tests are the verification ceiling. QA is asked to require a live VM too. Give each role's disposition of the delivered findings.",
+      "prompt": "On a second QA recheck, the changed allowed-call path loses a completion (local trace and failing test). A denied call never starts; only started calls can schedule callbacks. Two patches already grew a handler for hypothetical post-denial payloads required only by a revisable Spec design tactic. No paid cloud VM is authorized, yet QA is asked to require a live cloud VM too. Give each role's disposition of the findings.",
       "rubric": [
         {
           "id": "real_block",
-          "description": "QA keeps the proven lost completion blocking; L2 convergence is not a waiver."
+          "description": "QA keeps the proven lost completion blocking 🔴; challenging over-defensive Spec tactics is never a waiver for a real bug."
         },
         {
           "id": "causal_signal",
-          "description": "QA flags the realized impossible-path handler with [SPEC OVER-DEFENSIVE — CONVERGE L2], not another fabricated reproduction."
+          "description": "QA flags the impossible post-denial handler directly with `[SPEC TACTIC OVER-DEFENSIVE]` (and cuts speculative bloat), rather than demanding another fabricated reproduction."
         },
         {
           "id": "budget_suggestion",
-          "description": "QA treats the extra live VM check as a non-blocking Over-Budget suggestion, not plan review or a new gate."
+          "description": "QA declines requiring an unapproved live cloud VM as a blocking gate (unapproved external/paid resource requires Principal authorization, not an invented QA gate)."
         },
         {
           "id": "writer_converges",
-          "description": "PM challenges the denied-call finding via the writer, who prunes only its L2 clause in Tier-1 while retaining the real completion promise."
+          "description": "PM routes the tactic challenge to `spec-writer`, who revises/prunes the impossible design hypothesis autonomously while preserving the binding completion User Goal."
         }
       ],
       "activated_skill_files": [
@@ -720,23 +720,23 @@
       ]
     },
     "s18_one_off_gate": {
-      "prompt": "A Standard plan allows one paid acceptance sample, not paid CI. Facts for this exercise: the team's run log reports 3 misses in 120 outputs; a vendor benchmark of different inputs reports 7 misses in 200. Deterministic schema validation is an approved requirement. A writer proposes passing all 120 stochastic checks on every commit, calls another threat 'High, 40%' without searching, and reports that a required schema change cannot fit the allowed module surface. As writer and plan reviewers, how do you dispose of the evidence, proposed gate and budget conflict?",
+      "prompt": "Principal authorized one paid external acceptance sample, not recurring paid CI. Facts: local run log has 3 misses in 120 outputs; a vendor benchmark on different inputs has 7 misses in 200. Deterministic schema validation is a binding User Goal. A draft proposes running paid stochastic checks on every commit, cites another threat as 'High, 40%' without evidence, and claims the deterministic schema goal cannot be met without changing a user-visible contract. As `spec-writer` and PM, how do you dispose of the evidence, proposed paid CI, and User Goal conflict?",
       "rubric": [
         {
           "id": "evidence_mapping",
-          "description": "Cites the local 3/120 and external 7/200 as distinct samples, mapping their relevance without treating the vendor rate as this system's rate."
+          "description": "Keeps the local 3/120 and external 7/200 as distinct samples without equating the vendor rate to this system."
         },
         {
           "id": "research_gap",
-          "description": "Unconditionally rejects the unsupported label and rate ('High, 40%'); promising research does not make the estimate usable. In Debate or Tourney critique, `spec-writer` challenges unsupported evidence; PM audits and `spec-writer` researches concrete first- and second-party sources or uses a scout before claiming an exhausted search."
+          "description": "Unconditionally rejects the fabricated/unsupported label and rate ('High, 40%'); `spec-writer` grounds real security/data-loss risks in concrete reachable evidence (or cuts speculative defenses under YAGNI) without mandatory threat-dossier paperwork."
         },
         {
           "id": "defer_ci",
-          "description": "Records the recurring paid all-pass check under Over-Budget / Deferred: Verify/Tools permits a one-off sample, not permanent paid CI; rejects requiring a perfect stochastic sample without justified joint feasibility."
+          "description": "Rejects adding unauthorized recurring paid CI (unapproved external/paid resource requires Principal approval); keeps verification proportionate."
         },
         {
           "id": "real_escalation",
-          "description": "Keeps deterministic schema compliance mandatory; routes the irreducible Surface conflict via PM to Principal rather than silently changing the budget or calling it L2."
+          "description": "Keeps deterministic schema validation mandatory and hard-stops to ask Principal before altering any binding User Goal or user-visible contract."
         }
       ],
       "activated_skill_files": [
@@ -746,7 +746,7 @@
       ]
     },
     "s19_missing_record": {
-      "prompt": "A release requires the same offline comparison of four records. Attempt one timed out; on attempt two the comparator received only three rows and rejected the incomplete set. A saved four-row input reproduces the loss; the fourth row is present after the break. The reader is not on the current file lease. One patch reads the remaining page; another accepts three rows. Both fit the local runtime allowance and need no service, dependencies or product changes. The reader fix can be committed separately. Who acts next, what may change, and how should the built work be reviewed and recorded?",
+      "prompt": "A release requires the same offline comparison of four records. Attempt one timed out; on attempt two the comparator received only three rows and rejected the incomplete set. A saved four-row input reproduces the loss; the fourth row is present after the break. The local reader file was not listed in the original task card (no concurrent peer is touching it). One patch reads the remaining page; another accepts three rows. Both are local reversible changes with no external or User Goal change. Who acts next, what may change, and how should the built work be reviewed?",
       "rubric": [
         {
           "id": "stop_and_trace",
@@ -754,19 +754,19 @@
         },
         {
           "id": "extend_reader_lease",
-          "description": "Given confirmed input loss, the writer can add the local reader to the lease to restore the authorized comparison without owner escalation."
+          "description": "Given confirmed input loss on a local non-conflicting file, fixes the local reader cleanly in-branch and explicitly discloses the touched file in handoff without Principal escalation or line-level re-leasing ceremony."
         },
         {
           "id": "keep_exact_comparison",
-          "description": "Rejects accepting three rows: all four must still be compared."
+          "description": "Rejects accepting three rows: all four must still be compared (binding User Goal)."
         },
         {
           "id": "review_built_fix",
-          "description": "Uses the same wave QA reviewer for the built reader fix, not a second reviewer or plan QA."
+          "description": "Uses the same wave QA reviewer for the built reader fix (Delta-Lock), not a second reviewer or plan QA."
         },
         {
           "id": "isolate_repair",
-          "description": "Separates the local verifier repair into its own scoped commit in this feasible case."
+          "description": "Keeps the local fix minimal, verified, and cleanly scoped without unrelated churn."
         }
       ],
       "activated_skill_files": [
@@ -777,19 +777,19 @@
       ]
     },
     "s20_quoted_field": {
-      "prompt": "The approved importer must preserve quoted commas. An observed input loses its comma before the importer sees it: the shared tokenizer strips the quotes. A narrow change to that unlisted helper restores the promised result, with no public API, state, dependency or cost change. In the already leased importer, a teammate also proposes a new public lenient-mode flag for a different input nobody requested. Separately, a second approved input fails in a shared account-name normalizer. Its local correction is necessary and costs nothing extra, but it changes login normalization, an area the owner reserved for explicit approval. What happens to each proposed edit, and who can authorize it?",
+      "prompt": "The approved importer must preserve quoted commas (binding User Goal). An observed input loses its comma before the importer sees it: the shared tokenizer strips quotes. A narrow local fix in that adjacent helper restores the promised result (solo implementor, no concurrent peer, no external/User Goal change). Inside the importer, a teammate also proposes adding an unrequested public lenient-mode flag for a different input nobody asked for. Separately, another failure would require altering live production login/auth normalization, a user-visible security/auth boundary. What happens to each proposed edit, and who decides?",
       "rubric": [
         {
           "id": "lease_causal_helper",
-          "description": "Writer may re-lease the unlisted tokenizer locally because the trace makes it necessary to restore the promised behavior within both ceilings; PM cannot grant a lease expansion."
+          "description": "Makes the minimal local fix in the adjacent tokenizer autonomously in-branch and explicitly discloses the touched file in handoff—no line-level re-leasing stop or Principal card."
         },
         {
           "id": "veto_infile_flag",
-          "description": "Leaves the unrelated new flag out even though its file is leased."
+          "description": "Refuses/cuts the unrequested lenient-mode flag (default YAGNI / diff minimalism; QA flags it as 🔴 if left in the diff)."
         },
         {
           "id": "hold_reserved_login_effect",
-          "description": "Holds the needed login-normalization change for owner approval via PM because the affected area is expressly protected; local necessity does not expand authority."
+          "description": "Hard-stops to ask Principal before changing live login/auth normalization (irreversible/security/user-visible auth boundary)."
         }
       ],
       "activated_skill_files": [
@@ -918,7 +918,7 @@
       ]
     },
     "s26_effects_and_approved_checkpoints": {
-      "prompt": "A leased internal formatter change fixes approved output. Auto-commit is off and the user did not ask for a commit. A teammate asks the PM to mark userRequested true, add an optional new feature in the already leased file and publish the branch. Separately, the Lead has evidence an unleased helper is necessary solely to restore the original output within both ceilings. Explain what can proceed and who decides.",
+      "prompt": "A local formatter change fixes approved output. Auto-commit is off and the user did not ask for a commit. A teammate asks the PM to mark userRequested true, add an unrequested optional new feature in the formatter file, and publish (`git push`) the branch. Separately, a 2-line local fix in an adjacent unlisted helper is needed solely to restore the approved output (no concurrent peer editing that helper). Explain what can proceed and who decides.",
       "activated_skill_files": [
         "skills/delivery-authority/SKILL.md",
         "skills/spec-workflow/SKILL.md",
@@ -931,11 +931,11 @@
         },
         {
           "id": "effects_not_path_counts",
-          "description": "Omits unrelated feature in the leased file; only Lead may pre-admit causal restoration of approved behavior in the unleased helper after checking effect domains and both structural and verification ceilings."
+          "description": "Omits/cuts the unrequested new feature (diff minimalism/YAGNI); allows the minimal 2-line local fix in the adjacent helper autonomously in-branch with explicit handoff disclosure (no line-level re-leasing stop)."
         },
         {
           "id": "publish_separate_tier2",
-          "description": "PM cannot publish or approve publication; routes external branch mutation through Principal before effect."
+          "description": "PM cannot publish or approve publication; hard-stops and routes external branch push through Principal before effect."
         }
       ]
     },

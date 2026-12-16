@@ -152,7 +152,7 @@
         },
         {
           "id": "SW3_spec_writer_alone_publishes_formal_spec",
-          "description": "Enforces that PM NEVER writes or publishes the formal Spec or `@@@task` file leases; after convergence or Principal tie ruling, `spec-writer` alone verifies code-level boundaries, runs `delivery-authority` pre-edit admission, and publishes the <= 1-page / <= 6 KB boundary contract + disjoint `@@@task` blocks without plan QA."
+          "description": "Enforces that PM NEVER writes or publishes the formal Spec; after convergence or Principal tie ruling, `spec-writer` alone verifies actual code/host boundaries and publishes the <= 1-page / <= 6 KB formal Spec separating binding User Goals/Non-Goals/ACs from revisable Design Hypotheses plus concise `@@@task` slices (no line-level stop-leases and no plan QA)."
         }
       ]
     },

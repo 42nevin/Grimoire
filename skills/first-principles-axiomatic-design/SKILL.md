@@ -23,7 +23,7 @@ Combine **First-Principles state-space reduction** with **Suh Axiom 1 (`FR = [A]
 
 1. **Make illegal states unrepresentable**: among independent designs, maximize the probability of meeting the design range. Prefer sum types, newtypes, typestate/capability tokens and closed allowlists to parallel flags, nullable bags or denylists.
 2. **Caller-first alternatives**: a settled rename needs no contest. For an open boundary, establish `FR <-> DP` independence, then trace affected callers and sketch two distinct signatures or ownership models before coding. Compare their call sites: prefer **one authority per mutable state**, one canonical path and least caller knowledge. Repeated workarounds mean redesign, not more wrappers. For formal rulings, `spec-workflow` governs tier, independent review and promotion.
-3. **Ground the contract**: pair each `FR`/`DP` 1-to-1 with a concrete user or failure scenario and exact code/schema identifier, never bare labels. Keep the boundary spec `<= 1` page: current scope, contract, oracle and order. Link to authoritative definitions instead of copying them; defer future work.
+3. **Ground the contract**: pair each `FR`/`DP` 1-to-1 with a concrete user or failure scenario and exact code/schema identifier, never bare labels. Keep the boundary spec `<= 1` page separating binding user goals/constraints (`FR`/`C`) from revisable implementation hypotheses (`DP`s—revisable immediately if reality contradicts them). Link to authoritative definitions instead of copying them; defer future work.
 
 ## 4. Verification Proportionality
 

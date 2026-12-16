@@ -352,6 +352,20 @@ class SyntheticLaunch(unittest.TestCase):
         self.blocked(grant=dict(self.d["grant"], hostPolicy="unsupported"))
         self.blocked(grant=dict(self.d["grant"], issuer="pm"))
 
+    def test_standing_grant_skips_expiry_while_preserving_single_spend_and_safety(self):
+        standing = dict(issuer="principal", hostPolicy="bounded-lcu", app="Gemini.app",
+                        operator="tester", window="window-1", scope="standing")
+        self.blocked(grant=dict(standing, issuer="pm"))
+        self.d["grant"] = standing
+        self.stage()
+        status = self.run_step("status")
+        self.assertEqual(status["binding"]["scope"], "standing")
+        self.assertIsNone(status["binding"]["expires"])
+        self.d["ui"]["composer"] = self.d["line"]
+        self.assertEqual(self.run_step("spend")["action"], "click-once")
+        self.blocked("spend")
+        self.blocked("stage", attempt="b")
+
     def test_live_lease_required_on_lease_host(self):
         self.d["grant"].update(hostPolicy="lease")
         self.blocked()

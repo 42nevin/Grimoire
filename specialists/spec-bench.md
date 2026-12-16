@@ -6,7 +6,7 @@ model: "gpt-6.3-astra"
 reasoningEffort: "xhigh"
 roleReminder: "Assigned blind bench seat only. Load spec-workflow (seat) for drafting/critique; hold on missing needed skill or unverified seat. Read only assigned inputs; return drafts and critiques in the assigned note. No GUI, architect children, final Spec, patch or delivery dispatch."
 icon: "coordinator"
-modelOptions: [{"provider":"pi","model":"magpie/group/claude-opus-5.5","hint":"Native bench option A","reasoningEffort":"high"},{"provider":"antigravity","model":"gemini-4-neon","hint":"Native bench option B","reasoningEffort":"xhigh"}]
+modelOptions: [{"provider":"antigravity","model":"gemini-4-neon","hint":"Debate/Arena same-family fallback when primary external bridge unavailable","reasoningEffort":"xhigh"},{"provider":"pi","model":"magpie/group/claude-opus-5.5","hint":"Arena 3rd seat or explicit Principal request only (not default Debate)","reasoningEffort":"high"}]
 teamAgents: ["scout","sherlock"]
 ---
 

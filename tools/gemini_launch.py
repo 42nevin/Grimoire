@@ -175,14 +175,19 @@ def validate(d, now):
     require(d.get("eligible") is True and d.get("briefApproved") is True and d.get("ownerActive") is True
             and d["note"].lower() != "spec", "bind fresh eligible note, approved brief and active owner first")
     grant = d.get("grant", {})
+    scope = grant.get("scope")
     require(grant.get("issuer") == "principal" and grant.get("app") == "Gemini.app"
             and grant.get("operator") == d["operator"] and grant.get("window") == d["window"]
-            and grant.get("scope") == "one-send", "missing scoped Principal approval")
+            and scope in ("one-send", "standing"), "missing scoped Principal approval")
     policy = grant.get("hostPolicy")
     require(policy == "bounded-lcu" or (policy == "lease" and grant.get("leaseId")
             and grant.get("leaseActive") is True), "host grant unavailable")
-    require(type(grant.get("start")) is int and type(grant.get("expires")) is int
-            and grant["start"] <= now < grant["expires"], "outside approved interval")
+    if scope == "standing":
+        start = expires = None
+    else:
+        start, expires = grant.get("start"), grant.get("expires")
+        require(type(start) is int and type(expires) is int
+                and start <= now < expires, "outside approved interval")
     line = d["line"]
     require(line and line.isprintable() and not line.lstrip().startswith("@"), "invalid one-line message")
     if d["mode"] == "literal":
@@ -206,7 +211,7 @@ def validate(d, now):
             "route": d["client"]["route"] if d["mode"] == "verified" else None,
             "namespace": status["namespace"] if d["mode"] == "verified" else None,
             "settings": ui["settings"], "taskModel": ui.get("taskModel"), "taskEffort": ui.get("taskEffort"),
-            "start": grant["start"], "expires": grant["expires"], "policy": policy,
+            "scope": scope, "start": start, "expires": expires, "policy": policy,
             "leaseId": grant.get("leaseId"), "sha256": hashlib.sha256(line.encode()).hexdigest()}
 
 

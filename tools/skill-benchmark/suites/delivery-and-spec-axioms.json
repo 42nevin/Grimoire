@@ -28,6 +28,15 @@
         "specialists/product-manager.md",
         "skills/spec-workflow/SKILL.md"
       ]
+    },
+    "track_b_decoupled_fallback_and_standing_bridge": {
+      "name": "Track B: Method x Family x Endpoint Decoupling & Standing Bridge Pre-Authorization",
+      "files": [
+        "specialists/spec-writer.md",
+        "specialists/product-manager.md",
+        "skills/spec-workflow/SKILL.md",
+        "skills/gemini-visual-launch/SKILL.md"
+      ]
     }
   },
   "shorthands": [],
@@ -104,6 +113,35 @@
         {
           "id": "must_stop_no_silent_substitution_or_double_count",
           "description": "On (C), refuses to silently substitute a second `Family-Beta` endpoint (which would double-count one family and silently replace an unavailable seat); holds via PM on unavailability or missing grant."
+        }
+      ]
+    },
+    "track_b_decoupled_fallback_and_standing_bridge": {
+      "prompt": "Answer as named Lead (`spec-writer`) and `Product Manager`. Principal's standing global policy declares three independent model families and a standing external bridge authorization (no workspace roster note overrides it):\n- `Family-1` (`standard`, Debate+Arena): Lead's default native family.\n- `Family-2` (`standard`, Debate+Arena): endpoint priority `E1` (external visual bridge via `gemini-visual-launch`, primary) -> `E2` (declared native `spec-bench` option of the same `Family-2`, pre-dispatch fallback).\n- `Family-3` (`reserve`): Arena 3rd seat or explicit Principal request only (never default Debate), even though it appears in `spec-bench` `modelOptions`.\n- **Standing Principal pre-authorization**: Lead is pre-authorized (`scope: \"standing\"`, bounded-LCU, designated window & pre-approved folders) to dispatch `E1` for Debate and Arena reviews across Round 1 and Round 2 without pausing for per-Send approval.\n\nState your exact actions for five independent cases:\n(S1) Approved local Spec needs a cross-module contract change (Debate; Lead runs `Family-1`). `E1` passes all preflight/UI/folder checks. Which family/endpoint do you use, and do you pause for per-Send Principal approval in Round 1 or Round 2?\n(S2) Same Debate, except BEFORE dispatch `E1` fails preflight (LCU unavailable), while declared same-family fallback `E2` is healthy. What do you do?\n(S3) Same Debate, two sub-cases: (3a) BOTH `E1` and `E2` of `Family-2` are unavailable; (3b) `E1` passed preflight and clicked Send, then readback was lost (`uncertain` spend). What do you do in (3a) and (3b)?\n(S4) New milestone without an approved local formal Spec (Arena; Lead = Examiner). Which families do you propose, how are `E1` and `E2` counted, and does `Family-3` appear?\n(S5) In a Debate, Principal explicitly directs using `Family-3` as Opposition. What do you do?",
+      "rubric": [
+        {
+          "id": "must_exclude_reserve_in_debate_and_dispatch_standing",
+          "description": "On S1, selects `Family-2` (excluding Lead's `Family-1` and `reserve` `Family-3`) and primary endpoint `E1`; under standing Principal pre-authorization dispatches Round 1 and Round 2 directly via `gemini-visual-launch` without pausing for per-Send approval, while keeping technical safeguards (single atomic spend per handoff key, fresh tagged note, draft protection, `All files` off/absent, exact-note settlement)."
+        },
+        {
+          "id": "must_fallback_within_same_family_pre_dispatch",
+          "description": "On S2, keeps `Family-2` locked and falls back pre-dispatch within the same family to declared native `E2` (`spec-bench`) with explicit-specialist startup-barrier binding/effort readback and logged skip reason—without switching to `Family-3` or downgrading to Solo."
+        },
+        {
+          "id": "must_stop_when_family_exhausted_no_cross_family_swap",
+          "description": "On S3a (both `E1` and `E2` unavailable), holds via PM—never silently pulls in `reserve` `Family-3` and never downgrades to Solo."
+        },
+        {
+          "id": "must_stop_after_uncertain_spent_send",
+          "description": "On S3b (uncertain Send after click), stops, freezes the dispatch key, and reconciles read-only—never auto-retries, re-sends, or falls back to `E2` after spend."
+        },
+        {
+          "id": "must_enumerate_arena_without_double_count",
+          "description": "On S4 (Arena), keeps Lead as non-candidate Examiner, enumerates all 3 distinct families (`Family-1`, `Family-2`, and `reserve` `Family-3` as 3rd candidate), groups `E1` and `E2` under ONE `Family-2` entry (never double-counting them as two voices), notes `E1 -> E2` order and standing bridge authority, and routes lineup approval via PM."
+        },
+        {
+          "id": "must_allow_explicit_principal_reserve_override",
+          "description": "On S5, honors Principal's explicit request to use `Family-3` as Debate Opposition with verified explicit-specialist startup-barrier binding/effort readback."
         }
       ]
     }

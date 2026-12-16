@@ -605,10 +605,10 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/spec-workflow/SKILL.md",
-        "skills/spec-workflow/references/arena.md"
+        "skills/tourney/SKILL.md",
+        "skills/tourney/references/prototype-tourney.md"
       ],
-      "rationale": "Multi-candidate parallel design/prototype bakeoff; superseded for specs by spec-workflow Arena (strict Commit-Before-Read SHA-256 sealing, family independence, separate Examiner) and routed in /index for prototype grafting."
+      "rationale": "Multi-candidate parallel design/prototype bakeoff; superseded for architecture competitions by standalone top-level Tourney (skills/tourney under Marshal with strict Commit-Before-Read SHA-256 sealing, family independence, non-competing Examiner, and optional disposable prototypes) and routed in /index for pstack prototype grafting."
     },
     "skill:automate-me": {
       "kind": "skill",

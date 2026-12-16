@@ -5,7 +5,7 @@ description: "Run standalone top-level blind multi-family architecture Tourneys 
 
 # Tourney
 
-Top-level **`marshal`** (peer to `product-manager`) directly orchestrates standalone blind multi-family architectural competitions with Principal—completely decoupled from PM's Consult/Debate execution loop. Marshal is sole **non-competing Examiner & synthesizer** (never a candidate, except as Government in a narrow paused Nested Constitutional Debate). Zero production repo/Git edits, formal Spec `@@@task` delivery leases, or production delivery dispatch.
+Top-level **`marshal`** (peer to `product-manager`) directly orchestrates standalone blind multi-family architectural competitions with Principal—completely decoupled from PM's Debate/execution loop. Marshal is sole **non-competing Examiner & synthesizer** (never a candidate, except as Government in a narrow paused Nested Constitutional Debate). Zero production repo/Git edits, formal Spec `@@@task` delivery leases, or production delivery dispatch.
 
 Load as triggered: [prototype-tourney.md](references/prototype-tourney.md) for Prototype Tourney; [seat.md](references/seat.md) for `spec-writer` seats; [gemini-visual-launch](../gemini-visual-launch/SKILL.md) for external bridge seats; `first-principles-axiomatic-design` (FR/DP); `empirical-root-cause-spike` (tie spikes); `verification-harness-design`, `local-verification-run`, `qa-verification-protocol` (Prototype Tourney). Hold if a required skill is missing.
 

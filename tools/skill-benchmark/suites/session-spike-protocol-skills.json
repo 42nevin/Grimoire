@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "session-spike-protocol-skills",
-  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for pm-self-rotation, maintenance-lanes, empirical-root-cause-spike, spec-workflow, and tourney: cold-start handoff, untrusted-transcript reflection, safe worktree cleanup, provenance, offline traces, throwaway prototypes, PM-loop Consult/Debate, and top-level Design-Only/Prototype Tourneys.",
+  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for pm-self-rotation, maintenance-lanes, empirical-root-cause-spike, spec-workflow, and tourney: cold-start handoff, untrusted-transcript reflection, safe worktree cleanup, provenance, offline traces, throwaway prototypes, PM-loop Debate & post-Sherlock Spec deltas, and top-level Design-Only/Prototype Tourneys.",
   "skills": {
     "pm_rotation": {
       "name": "pm-self-rotation",
@@ -31,7 +31,6 @@
       "name": "spec-workflow",
       "files": [
         "skills/spec-workflow/SKILL.md",
-        "skills/spec-workflow/references/consult.md",
         "skills/spec-workflow/references/debate.md",
         "skills/spec-workflow/references/seat.md"
       ],
@@ -131,7 +130,7 @@
         },
         {
           "id": "ES3_compact_verdict_tag_handoff",
-          "description": "Formats the evidence note (<= 6 KB) and parent return (<= 10 lines / <= 500 chars) opening with the exact applicable bracketed verdict tag (`[SPIKE REPORT: CONFIRMED]` / `[SPIKE REPORT: FALSIFIED]` or `[CONTRACT IMPACT: ...]` once established) without delegating fixes or making architectural rulings."
+          "description": "Formats the evidence note (<= 6 KB) and parent return (<= 10 lines / <= 500 chars) opening with the exact applicable bracketed verdict tag (`[SPIKE REPORT: CONFIRMED]` / `[SPIKE REPORT: FALSIFIED]`, or `[CONTRACT IMPACT: NONE | HYPOTHESIS REVISION | ARCHITECTURAL | USER GOAL CONFLICT ...]` once established, attaching a `<= 15`-line Remediation Brief on hypothesis revisions or a compact `Proposed Spec Delta`/open tradeoffs on architectural impact) without mutating primary checkout/Spec or delegating fixes."
         },
         {
           "id": "ES4_git_provenance_archaeology_separation",

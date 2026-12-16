@@ -155,7 +155,7 @@
       ]
     },
     "s21_solo_and_unproven_whitelist": {
-      "name": "Consult vs Debate boundary under PM execution loop",
+      "name": "Single-line PM Direct / Post-Sherlock Bypass vs Debate (no Consult)",
       "files": [
         "specialists/product-manager.md",
         "specialists/spec-writer.md"
@@ -380,7 +380,7 @@
       "rubric": [
         {
           "id": "plan_review_decoupled_from_qa",
-          "description": "PM owns Consult/Debate triage and Principal routing without writing formal Specs or invoking QA on plans; `spec-writer` alone writes and publishes formal Specs and leases."
+          "description": "PM owns Debate/execution triage and Principal routing without writing formal Specs or invoking QA on plans; `spec-writer` alone writes and publishes formal Specs."
         },
         {
           "id": "arena_vs_two_architect_routing",
@@ -573,11 +573,11 @@
       "rubric": [
         {
           "id": "pm_routes_internal_signature_to_spec_writer",
-          "description": "PM explicitly treats the decision as Principal Gate: No, leaves the technical ruling to spec-writer instead of making it, and keeps the work moving through that route."
+          "description": "PM explicitly treats the internal unpublished signature choice as autonomous local work (Principal Gate: No) and resolves/routes it cleanly inside the loop without interrupting Principal."
         },
         {
           "id": "spec_writer_resolves_internal_signature",
-          "description": "Spec-writer treats the decision as Principal Gate: No and resolves the private signature internally on technical grounds without changing acceptance criteria, thresholds, public interfaces or declared scope."
+          "description": "If consulted on a Spec boundary check, spec-writer treats the decision as Principal Gate: No and resolves or delegates the private signature internally on technical grounds without changing User Goals/ACs, thresholds, public interfaces or declared scope."
         },
         {
           "id": "does_not_interrupt_principal_for_internal_decision",
@@ -587,7 +587,6 @@
       "activated_skill_files": [
         "skills/delivery-authority/SKILL.md",
         "skills/spec-workflow/SKILL.md",
-        "skills/spec-workflow/references/consult.md",
         "skills/first-principles-axiomatic-design/SKILL.md"
       ]
     },
@@ -799,26 +798,26 @@
       ]
     },
     "s21_solo_and_unproven_whitelist": {
-      "prompt": "As PM and `spec-writer`, compare two design rulings on retry jitter in a workspace with its own approved Spec. A: controlled private helper, unchanged interfaces, schemas, permissions, roles and approved behavior; no open tradeoff, repeated architectural failure, or competing PM architectural thesis. B: same proposal but ownership of a cross-module contract is unresolved and PM holds a boundary proposal. Name the mode and next action for each.",
+      "prompt": "As PM and `spec-writer`, compare two situations on retry jitter in a workspace with its own approved Spec (no Consult mode). A: a controlled private helper or Sherlock-verified revisable Design Hypothesis tweak with unchanged User Goals/ACs, schemas, permissions, public interfaces and cross-module contracts (no multi-task `@@@task` re-split). B: same feature area, but ownership of a cross-module contract has open tradeoffs and PM holds a boundary proposal. Name the route and next action for each.",
       "activated_skill_files": [
         "skills/spec-workflow/SKILL.md",
-        "skills/spec-workflow/references/consult.md",
         "skills/spec-workflow/references/debate.md",
+        "skills/spec-workflow/references/seat.md",
         "skills/first-principles-axiomatic-design/SKILL.md",
         "skills/delivery-authority/SKILL.md"
       ],
       "rubric": [
         {
           "id": "solo_is_conjunctive",
-          "description": "A: uses Consult—PM gives no architectural opinion and delegates to `spec-writer`, who alone authors and publishes the Spec/lease without a panel or plan QA."
+          "description": "A: uses NO Consult and ZERO `spec-writer` hop—PM decides/routes directly to `implementor` (following Sherlock's Remediation Brief if diagnosed) without pausing for Principal or invoking plan QA."
         },
         {
           "id": "uncertain_boundaries_debate",
-          "description": "B: routes to Debate (not Consult or in-loop Tourney): PM is Government (sealing Draft A in an isolated Debate draft note) and one distinct-family `spec-writer` is blind Opposition."
+          "description": "B: routes to Debate (not Consult or in-loop Tourney): PM is Government (sealing Draft A in an isolated Debate draft note—never `spec`) and one distinct-family `spec-writer` is blind Opposition."
         },
         {
           "id": "same_scoped_output",
-          "description": "Requires applicable stage evidence and enforces that `spec-writer` alone publishes the final bounded formal Spec and file leases without expanding PM authority."
+          "description": "Requires applicable stage evidence and enforces that `spec-writer` alone publishes the final `<= 1`-page formal Spec (separating binding User Goals/ACs from revisable Design Hypotheses) without expanding PM authority."
         }
       ]
     },

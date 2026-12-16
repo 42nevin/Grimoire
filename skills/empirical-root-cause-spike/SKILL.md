@@ -12,7 +12,9 @@ Zero primary checkout, Git-history, or Spec mutation. Work solely in disposable 
    - *Live repro / bisect / provenance*: minimal repro preserving the failure and its control, disposable `git bisect run`, vetted timing/RSS counters (checking limiter, errors, executed work), or `git log -S` / `-L` / `git blame` + PR archaeology separating **verbatim author rationale**, **labeled inferences**, and **unanswered gaps**.
    - *Offline trace forensics*: treat existing captures (`.cpuprofile`, `.json.gz`, spindump, `.heapsnapshot`, core/log) as **fixed read-only datasets—never overwrite by re-running**. Load large captures into a queryable table (e.g., SQLite samples/frames/retainers) first; walk hot paths/wait states/retainer chains to `file:symbol:line` via artifact symbols (noting missing symbols plainly); mark single-capture results as strongest artifact-supported hypothesis unless paired before/after.
    - *Throwaway prototype*: for pre-Spec behavioral/timing/UI forks, build the lightest scratch instrument (`$TMPDIR`/disposable dir, never product source) placing `2–3` labeled variants behind a switcher to record timings/outputs/screenshots; state explicitly it is **throwaway decision evidence, never merged directly**. Any mid-Tourney spike findings must be **de-seated** into a neutral Common Addendum before sharing with competing seats.
-3. **Verdict**: open evidence note (`<= 6 KB`) and parent return (`<= 10` lines, `<= 500` chars) with **one** tag once proven (leave untagged if unresolved):
-   - `[CONTRACT IMPACT: NONE — ROUTE TO IMPLEMENTOR]`
-   - `[CONTRACT IMPACT: ARCHITECTURAL — ROUTE TO SPEC-WRITER]`
-   - `[SPIKE REPORT: CONFIRMED]` | `[SPIKE REPORT: FALSIFIED]`
+3. **Verdict**: open evidence note (`<= 6 KB`) and parent return (`<= 10` lines, `<= 500` chars) with **one** tag once proven (untagged if unresolved):
+   - `[CONTRACT IMPACT: NONE — ROUTE TO IMPLEMENTOR]` — code-internal fix + verification oracle.
+   - `[CONTRACT IMPACT: HYPOTHESIS REVISION — ROUTE TO IMPLEMENTOR]` — falsifies a revisable Design Hypothesis (User Goals/ACs & cross-module contracts intact; no multi-task `@@@task` re-split); attach `<= 15`-line Remediation Brief + oracle (bypasses `spec-writer`).
+   - `[CONTRACT IMPACT: ARCHITECTURAL — ROUTE TO SPEC-WRITER]` — cross-module contract/schema/multi-task `@@@task` change; attach compact `Proposed Spec Delta` (unique solution → Delta-Accept) or open tradeoffs (→ Debate).
+   - `[CONTRACT IMPACT: USER GOAL CONFLICT — ESCALATE TO PRINCIPAL]` — binding User Goal/AC impossible/disproportionate (bypasses `spec-writer` → Principal).
+   - `[SPIKE REPORT: CONFIRMED]` | `[SPIKE REPORT: FALSIFIED]` — Debate/Tourney factual tie spikes.

@@ -4,8 +4,8 @@ Apply [spec-workflow](../SKILL.md) (PM = Government; distinct-family `spec-write
 
 | Stage | Required Audit Fields |
 | --- | --- |
-| Selection | Government (PM ID + actual model family); eligible `standard` native `spec-writer` families (excluding `reserve` unless Principal specifies); selected distinct Opposition family + verified startup-barrier binding/effort readback |
-| Inputs | Frozen common brief + `scout` pack revisions; isolated Debate draft note IDs (never `spec`) |
+| Selection | Government (PM ID + actual model family); eligible `standard` native `spec-writer` families (excluding `reserve` unless Principal specifies); selected Opposition family distinct from PM (and distinct from `sherlock` when post-diagnosis with `>= 3` standard families) + verified startup-barrier binding/effort readback |
+| Inputs | Frozen common brief + `scout`/Sherlock evidence pack revisions; isolated Debate draft note IDs (never `spec`) |
 | Seals | Draft A (PM Government) & Draft B (`spec-writer` Opposition) `(author, note ID, rev, full SHA-256)`; confirm Draft A froze **before** dispatching Opposition |
 | Reveal | Rechecked both seals unchanged before exchanging drafts |
 | Critique | Counterexamples, challenged assumptions, alternatives, and resolved vs. retained dissent (`<= 2` rounds max; zero PM unilateral override) |

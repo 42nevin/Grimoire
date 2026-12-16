@@ -55,6 +55,7 @@ uv run --offline --no-project --with tiktoken python -m unittest discover -s too
 - `platform-domain-skills.json`: `apple-workflow`, `boltffi`, `loro`
 - `capability-protocol-skills.json`: offline inventory with tiered token counts and hygiene checks for protocol and support skills. Contains no behavior scenarios.
 - `specialist-workflow-v2.json`: specialist behavior probes for role authority, handoffs, and tool adapters. Uses specialist prompts rather than a capability inventory.
+- `delivery-and-spec-axioms.json`: paired must-proceed / must-stop scenarios for symmetric Tier-1/Tier-2 authority, convergence vs. jurisdiction, substance-over-ceremony, and portable model-family enumeration across Arena and Debate.
 
 ### 2. Run Empirical Recall & Blinded A/B Evaluation
 

@@ -4,7 +4,7 @@ Apply [spec-workflow](../SKILL.md):
 
 | Stage | Required Audit Fields |
 | --- | --- |
-| Selection | Government ID/family; Opposition ID/distinct family; approved order; verified effective bindings |
+| Selection | Government ID/family; enumerated independent families (native options + external bridge adapters, marking approval-gated families); Opposition ID/distinct family; approved order; verified bindings |
 | Inputs | Frozen common brief + scout pack revisions; isolated return note IDs |
 | Seals | A & B `(author, note ID, rev, full SHA-256)`; whether A froze before B dispatch or wake buffering was proven |
 | Reveal | Rechecked seals; for external bridge: exact note, canonical report + SHA-256 marker, received Lead wake |

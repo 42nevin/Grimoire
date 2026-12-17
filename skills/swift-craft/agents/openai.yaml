@@ -1,0 +1,4 @@
+interface:
+  display_name: "Swift Craft"
+  short_description: "Write, migrate, test, and audit Swift 6 code, FFI boundaries, SwiftPM packages, and Swift Testing suites"
+  default_prompt: "Use $swift-craft to write, migrate, test, or review Swift 6 concurrency, value/ARC/UTF-16 safety, C/ObjC/Rust FFI lifetimes, SwiftPM packages, and Swift Testing or XCTest suites."

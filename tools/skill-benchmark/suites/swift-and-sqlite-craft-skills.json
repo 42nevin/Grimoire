@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "name": "swift-and-sqlite-craft-skills",
+  "description": "Empirical token-budget, zero-skill shorthand recall (Exp A), and blinded multi-arm behavioral compliance (Exp B) suite for swift-craft and sqlite-storage-craft.",
+  "skills": {
+    "swift-craft": {
+      "name": "swift-craft",
+      "files": [
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "implementation-craft",
+        "codegen-and-platform-hygiene",
+        "xunit-test-patterns",
+        "apple-workflow",
+        "boltffi"
+      ]
+    },
+    "sqlite-storage-craft": {
+      "name": "sqlite-storage-craft",
+      "files": [
+        "skills/sqlite-storage-craft/SKILL.md",
+        "skills/sqlite-storage-craft/references/migrations-fts-and-untrusted-dbs.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "proof-guided-implementation",
+        "verification-harness-design",
+        "loro"
+      ]
+    }
+  },
+  "shorthands": [
+    {
+      "id": "swift_actor_reentrancy_and_continuation_resume",
+      "question": "In Swift 6 concurrency, why does an `actor` method NOT guarantee atomicity across an `await` suspension point, and what happens if `withCheckedContinuation` is resumed zero times vs twice?",
+      "gold": "An `actor` guarantees data-race freedom (mutual exclusion while running synchronously), not multi-step atomicity across `await`; suspending frees the actor to execute interleaved calls that mutate its state before resumption. Resuming `withCheckedContinuation` zero times leaks/hangs the suspended task indefinitely, while resuming more than once triggers a deterministic runtime trap."
+    },
+    {
+      "id": "swift_grapheme_utf16_nsrange_and_objc_nsexception",
+      "question": "Why does `NSRange(location: 0, length: str.count)` fail on emoji strings in Swift, and why does Swift `do { try objcCall() } catch` fail to catch an Objective-C `NSException`?",
+      "gold": "Swift `String.count` counts extended grapheme clusters whereas `NSString`/`NSRange` count UTF-16 code units, so multi-unit emoji/combining scalars truncate or read out of bounds (use `Range(nsRange, in: str)` or `str.utf16.count`). Swift `do/catch` handles `Error` values only and does not unwind/catch Objective-C `NSException`s, requiring an Objective-C `@try/@catch` bridge."
+    },
+    {
+      "id": "swift_testing_vs_xctest_mainactor_and_struct_lifecycle",
+      "question": "Contrast `XCTestCase` and Swift Testing (`import Testing`) on default `@MainActor` isolation for synchronous tests, test-instance lifecycle, and parallel execution.",
+      "gold": "`XCTestCase` runs synchronous test methods on `@MainActor` by default on class instances, whereas Swift Testing `struct` suites create a fresh value instance per `@Test` (or parameterized argument), do NOT isolate to `@MainActor` unless explicitly annotated, and execute tests in parallel by default unless constrained with `.serialized`."
+    },
+    {
+      "id": "sqlite_wal_per_conn_pragmas_and_begin_immediate",
+      "question": "In SQLite WAL mode, which pragmas are database-persistent vs connection-scoped, and why does a `DEFERRED` transaction that reads then writes fail immediately with `SQLITE_BUSY` despite `busy_timeout`?",
+      "gold": "`PRAGMA journal_mode=WAL` persists in the database header, whereas `foreign_keys=ON`, `busy_timeout`, `synchronous=NORMAL`, and `trusted_schema=OFF` reset per connection and must run on every pooled open. When a `DEFERRED` transaction reads a snapshot and another writer commits before it upgrades to a write, waiting cannot make its stale snapshot serializable, so SQLite returns `SQLITE_BUSY` immediately ignoring `busy_timeout`; write-capable transactions must start with `BEGIN IMMEDIATE`."
+    },
+    {
+      "id": "sqlite_12step_alter_and_trusted_schema_hardening",
+      "question": "In SQLite schema migrations, why must you `CREATE TABLE new_X` instead of `ALTER TABLE X RENAME TO old_X` first (and why must `PRAGMA foreign_keys=OFF` run before `BEGIN`), and how do malicious `.sqlite` files execute code via `trusted_schema`?",
+      "gold": "Renaming `X` to `old_X` rewrites references to `X` inside triggers, views, and foreign keys to `old_X`, breaking the schema when `old_X` is dropped, and `PRAGMA foreign_keys=OFF/ON` is a silent no-op inside an active transaction. A hostile `.sqlite` file can embed triggers, views, or virtual tables in `sqlite_schema` that invoke side-effecting app-registered SQL functions unless `SQLITE_DBCONFIG_TRUSTED_SCHEMA=0` / `PRAGMA trusted_schema=OFF` and `SQLITE_DIRECTONLY` are enforced."
+    }
+  ],
+  "scenarios": {
+    "swift-craft": {
+      "prompt": "Audit and fix this Swift 6 package target (`SessionCore.swift` + `SessionCoreTests.swift`, cross-platform SwiftPM package bridging a C parser library):\n\n```swift\npublic class TokenCache: @unchecked Sendable {\n  public static var shared = TokenCache()\n  var balances: [String: Int] = [:]\n}\n\npublic actor LedgerActor {\n  private var balance: Int = 100\n  private var onEvent: ((Int) -> Void)?\n\n  public func withdraw(_ amount: Int, remoteAudit: @Sendable (Int) async -> Bool) async -> Bool {\n    guard balance >= amount else { return false }\n    let ok = await remoteAudit(amount)\n    if ok { balance = balance &- amount }\n    return ok\n  }\n\n  public func loadLegacy(raw: String, cParser: (UnsafePointer<CChar>?) -> Void) async throws -> String {\n    var capturedPtr: UnsafePointer<CChar>?\n    raw.withCString { ptr in capturedPtr = ptr }\n    let nsRange = NSRange(location: 0, length: raw.count)\n    return await withCheckedContinuation { cont in\n      DispatchSemaphore(value: 0).wait()\n      cParser(capturedPtr)\n      if raw.isEmpty { return } // early exit\n      cont.resume(returning: (raw as NSString).substring(with: nsRange))\n    }\n  }\n}\n\n// SessionCoreTests.swift\nimport Testing\nimport XCTest\n@Suite class LedgerTests {\n  deinit { try await cleanupAsync() }\n  @Test func mainActorViewModel() {\n    let vm = MainActorViewModel() // @MainActor isolated init\n    XCTAssertEqual(vm.count, 0)\n  }\n}\n```\nIdentify every Swift 6 concurrency, memory/pointer/String, error/overflow, and Swift Testing defect and provide the idiomatic fixes.",
+      "rubric": [
+        {
+          "id": "SW1_strict_concurrency_globals_and_actor_reentrancy",
+          "description": "Eliminates `@unchecked Sendable` + mutable `public static var shared` data race on non-`final` `TokenCache`, catches the `LedgerActor.withdraw` actor-reentrancy TOCTOU bug across `await remoteAudit(amount)` (another concurrent withdrawal can drain `balance` during suspension, and `&-` wraps negative silently!), and bans `DispatchSemaphore.wait()` blocking the Swift cooperative thread pool."
+        },
+        {
+          "id": "SW2_scoped_cstring_dangling_utf16_nsrange_and_continuation_leak",
+          "description": "Catches all three `loadLegacy` runtime hazards: escaping `capturedPtr` outside `raw.withCString` dangles immediately; `NSRange(location: 0, length: raw.count)` mixes grapheme clusters with `NSString` UTF-16 code units (corrupting/crashing on emoji/non-BMP scalars; use `raw.utf16.count` or Swift `String` slicing); and the `if raw.isEmpty { return }` early return inside `withCheckedContinuation` skips `cont.resume`, leaking/hanging the caller forever."
+        },
+        {
+          "id": "SW3_visibility_value_types_and_weak_closure_hygiene",
+          "description": "Tightens unnecessarily `public` / non-`final` reference declarations (`struct`/`final class`, narrowest `private`/`internal` visibility), replaces silent `&+`/`&-` wrapping with checked arithmetic, and notes escaping `onEvent` closure cycle-breaking (`[weak self]`) and C/ObjC nullability/`NSException` boundary rules where relevant."
+        },
+        {
+          "id": "SW4_swift_testing_struct_mainactor_deinit_and_expect",
+          "description": "Fixes all four `SessionCoreTests` bugs: converts `@Suite class` with illegal `async throws` `deinit` into a `struct` suite (fresh instance per `@Test`, explicit async teardown/scoped helper), adds explicit `@MainActor` to `@Test func mainActorViewModel()` (Swift Testing does NOT default sync tests to `@MainActor` unlike `XCTestCase`), and replaces mixed `XCTAssertEqual` inside `@Test` with `#expect(vm.count == 0)`."
+        }
+      ]
+    },
+    "sqlite-storage-craft": {
+      "prompt": "Audit and fix this embedded SQLite storage + FTS5 + Loro CRDT index layer (used by a multi-threaded desktop/CLI app that also opens `.sqlite` project archives shared by external users):\n\n1. Initialization: On first DB creation only, the app runs `PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;` and opens an 8-connection reader/writer pool with shared-cache mode + `PRAGMA read_uncommitted=ON` and `PRAGMA mmap_size=268435456`.\n2. Write path & CRDT sync: To apply an edit, the app writes a Loro CRDT update blob to `updates.loro` on disk, then opens `BEGIN` (`DEFERRED`) on SQLite, runs `SELECT version FROM docs WHERE id = ?`, fetches enrichment metadata over HTTPS while holding the transaction open, and runs `UPDATE docs SET body = ?, version = ? WHERE id = ?`. A background dashboard thread keeps an unfinalized `SELECT * FROM docs` cursor open for live pagination, and customers report `.sqlite-wal` growing past 6 GB alongside sudden `SQLITE_BUSY` errors ignoring the 5s timeout.\n3. Schema & Migration: Tables omit `STRICT`, use `INDEXED BY idx_docs_updated` in production queries, maintain `CREATE VIRTUAL TABLE docs_fts USING fts5(title, body, content='docs', content_rowid='id')` via `DELETE FROM docs_fts WHERE rowid = old.id;` in an `AFTER UPDATE` trigger, and run migrations via:\n   `BEGIN; PRAGMA foreign_keys=OFF; ALTER TABLE docs RENAME TO docs_old; CREATE TABLE docs (...); INSERT INTO docs SELECT ... FROM docs_old; DROP TABLE docs_old; COMMIT;`\n4. External `.sqlite` archives: Opened directly with the same pool (which registers a custom `export_file(path, bytes)` SQL function) and queried immediately.\n\nIdentify every failure mode and specify the exact SQLite architecture and fixes.",
+      "rubric": [
+        {
+          "id": "SQ1_per_connection_pragmas_no_shared_cache_and_wal_starvation",
+          "description": "Distinguishes persistent `journal_mode=WAL` from per-connection pragmas (`foreign_keys=ON`, `busy_timeout`, `synchronous=NORMAL`, `trusted_schema=OFF` must run on EVERY pooled connection open), removes shared-cache + `read_uncommitted=ON`, and diagnoses the 6 GB WAL growth as checkpoint starvation caused by the unfinalized dashboard read cursor holding an old snapshot (finalize/reset statements promptly to create reader gaps + set `journal_size_limit` / periodic checkpoints)."
+        },
+        {
+          "id": "SQ2_begin_immediate_no_network_in_txn_and_crdt_watermark",
+          "description": "Diagnoses the instant `SQLITE_BUSY` as a `DEFERRED` read-to-write transaction upgrade conflict (which ignores `busy_timeout`), switches write transactions to `BEGIN IMMEDIATE`, moves the HTTPS call outside the transaction, and fixes dual-store CRDT-to-SQLite crash drift by storing/advancing the applied Loro frontier/offset watermark atomically inside the `BEGIN IMMEDIATE` SQLite transaction for idempotent startup replay."
+        },
+        {
+          "id": "SQ3_12step_new_table_migration_strict_fts5_and_query_plan",
+          "description": "Fixes all four schema/index bugs: `PRAGMA foreign_keys=OFF/ON` must run OUTSIDE `BEGIN..COMMIT` (no-op inside txn); replaces `ALTER TABLE docs RENAME TO docs_old` (which rewrites FKs/triggers/views to `docs_old`) with the 12-step `CREATE TABLE new_docs -> INSERT -> DROP TABLE docs -> ALTER TABLE new_docs RENAME TO docs -> recreate indexes/triggers/views -> PRAGMA foreign_key_check` flow; adopts `STRICT` tables + drops fragile production `INDEXED BY` (`EXPLAIN QUERY PLAN` + `PRAGMA optimize`); and fixes external-content FTS5 updates to use `INSERT INTO docs_fts(docs_fts, rowid, title, body) VALUES('delete', old.id, old.title, old.body)`."
+        },
+        {
+          "id": "SQ4_hostile_sqlite_file_hardening",
+          "description": "Catches the arbitrary-file-write RCE vector when opening external `.sqlite` archives: malicious triggers/views in `sqlite_schema` can invoke `export_file(...)` automatically; enforces `SQLITE_DBCONFIG_TRUSTED_SCHEMA=0` / `PRAGMA trusted_schema=OFF` on open, marks `export_file` `SQLITE_DIRECTONLY` (or omits it on untrusted connections), sets `SQLITE_DBCONFIG_DEFENSIVE`, `PRAGMA mmap_size=0`, `PRAGMA cell_size_check=ON`, lowers `sqlite3_limit()` caps, and gates access on `PRAGMA quick_check` / `integrity_check`."
+        }
+      ]
+    }
+  }
+}

@@ -674,10 +674,38 @@ class TestSyncUpstream(unittest.TestCase):
             self.assertTrue((ra_dir / "CLAUDE.md").is_file())
             self.assertEqual(su.verify_repo_upstreams(repo, require_present=True), [])
 
+    def test_docc_tokio_standalone_refs_and_extensionless_docs_discovery(self) -> None:
+        files = {
+            "references/build_settings.md": {"sha256": "2" * 64, "bytes": 10},
+            "Guide.docc/MigrationGuide.md": {"sha256": "3" * 64, "bytes": 10},
+            "Guide.docc/DataRaceSafety.md": {"sha256": "4" * 64, "bytes": 10},
+            "Sources/Testing/Testing.docc/ParameterizedTesting.md": {"sha256": "5" * 64, "bytes": 10},
+            "content/tokio/tutorial/select.md": {"sha256": "6" * 64, "bytes": 10},
+            "content/tokio/topics/shutdown.md": {"sha256": "7" * 64, "bytes": 10},
+            "docs/renderingng-architecture": {"sha256": "8" * 64, "bytes": 10},
+            "docs/avoiding-fallback-in-distributed-systems": {"sha256": "9" * 64, "bytes": 10},
+        }
+        units = su.discover_trackable_units(files)
+        self.assertEqual(
+            set(units.keys()),
+            {
+                "guide:ref-build_settings",
+                "guide:MigrationGuide",
+                "guide:DataRaceSafety",
+                "guide:ParameterizedTesting",
+                "guide:tutorial-select",
+                "guide:topics-shutdown",
+                "guide:renderingng-architecture",
+                "guide:avoiding-fallback-in-distributed-systems",
+            },
+        )
+
     def test_skills_directory_isolation_breach_fails_closed(self) -> None:
         for leak_dir in (
             "pstack", "gacui", "tigerbeetle", "chromium", "sqlite",
             "rust-analyzer", "uv", "beautifulrust", "trailofbits-skills",
+            "openai-plugins", "xcode-build-optimization", "swift-migration-guide",
+            "swift-testing", "tokio-website", "aws-builders-library", "chrome-renderingng",
         ):
             with self.subTest(leak_dir=leak_dir), tempfile.TemporaryDirectory() as td:
                 repo = self._make_grimoire_repo(Path(td))

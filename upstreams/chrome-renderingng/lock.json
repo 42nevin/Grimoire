@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "upstream_id": "chrome-renderingng",
+  "source_url": "https://developer.chrome.com/docs/chromium",
+  "tracked_ref": "current",
+  "pinned_sha": "3ba35c3dba461161bd91b4edb233ff3768def458",
+  "pinned_commit_date": "2021-08-24T07:00:00+00:00",
+  "sparse_roots": [
+    "docs"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 3,
+  "total_bytes": 451781,
+  "tree_sha256": "23c1375957accf480628f6d5f8a8b660207a5606097d4bf4049a5a5f7b587348",
+  "files": {
+    "docs/renderingng": {
+      "bytes": 136604,
+      "sha256": "52dbb4f7d0f40a307611ff85d91ac9724517decdad26aa1cf3133ba3c4d172e3"
+    },
+    "docs/renderingng-architecture": {
+      "bytes": 147104,
+      "sha256": "4d4c4830e381f84da19de20f410b5e19888f566ae1ba70e91d33ec3596ba6607"
+    },
+    "docs/renderingng-data-structures": {
+      "bytes": 168073,
+      "sha256": "ccb88d68f6ebf331751e0123849957c4e4715be13b56d99f20654206e389003a"
+    }
+  },
+  "transport": "http_static",
+  "include_files": [
+    "docs/renderingng",
+    "docs/renderingng-architecture",
+    "docs/renderingng-data-structures"
+  ],
+  "materialized": false
+}

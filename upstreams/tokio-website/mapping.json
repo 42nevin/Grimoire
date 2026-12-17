@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "upstream_id": "tokio-website",
+  "pinned_sha": "71cdb3858fbb943843e8cf0e8baf547fe22180f7",
+  "units": {
+    "guide:topics-bridging": {
+      "kind": "guide",
+      "upstream_path": "content/tokio/topics/bridging.md",
+      "reviewed_sha256": "c61db0f3cac78b0b2cb44c5516555692bc3c27fd726d077cec7fa0aa206e146d",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Tokio async poll leaf contracts, current_thread block_on deadlock avoidance / spawn_blocking / dedicated std::thread bridging, length-delimited framing bounds, and Instrument span propagation across .await distilled into rust-craft."
+    },
+    "guide:topics-shutdown": {
+      "kind": "guide",
+      "upstream_path": "content/tokio/topics/shutdown.md",
+      "reviewed_sha256": "0f22ad873c15b3872c4152e9c264c370cdfea47711610701b7f71f23c33b2d60",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/proof-guided-implementation/SKILL.md",
+        "skills/proof-guided-implementation/references/proof-obligations-and-counterexamples.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Cross-language cancellation/suspension-point/backpressure invariants distilled into public architecture/proof skills; tokio::select! cancel-safety matrix, tokio::pin!, sharded std::sync::Mutex vs tokio::sync::Mutex, bounded mpsc backpressure, and CancellationToken + JoinSet/sender-drop shutdown distilled into rust-craft."
+    },
+    "guide:topics-testing": {
+      "kind": "guide",
+      "upstream_path": "content/tokio/topics/testing.md",
+      "reviewed_sha256": "ba6d3e2a01bd037cafe9797ccf6c8039a04bd6702dedc0eadaf418613514d6f1",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/testing-snapshots-and-porting.md"
+      ],
+      "rationale": "Deterministic virtual-clock async tests (#[tokio::test(start_paused = true)], tokio::time::advance) and Builder::unhandled_panic distilled into rust-craft."
+    },
+    "guide:topics-tracing": {
+      "kind": "guide",
+      "upstream_path": "content/tokio/topics/tracing.md",
+      "reviewed_sha256": "4e9c4480eb33d2f29c8124a4f80b480a85c59c5bd463d7e12dc1202ca3ae0ce5",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Tokio async poll leaf contracts, current_thread block_on deadlock avoidance / spawn_blocking / dedicated std::thread bridging, length-delimited framing bounds, and Instrument span propagation across .await distilled into rust-craft."
+    },
+    "guide:topics-tracing-next-steps": {
+      "kind": "guide",
+      "upstream_path": "content/tokio/topics/tracing-next-steps.md",
+      "reviewed_sha256": "e96d5b50f0c61c2bd45edb8c846f82572c640dba0c0bcb286aebaebf2c138a66",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Tokio async poll leaf contracts, current_thread block_on deadlock avoidance / spawn_blocking / dedicated std::thread bridging, length-delimited framing bounds, and Instrument span propagation across .await distilled into rust-craft."
+    },
+    "guide:tutorial-async": {
+      "kind": "guide",
+      "upstream_path": "content/tokio/tutorial/async.md",
+      "reviewed_sha256": "95cd078fdd50d79bd014741fb71ef4199072492e9627b6d15e9ca683152f7df2",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Tokio async poll leaf contracts, current_thread block_on deadlock avoidance / spawn_blocking / dedicated std::thread bridging, length-delimited framing bounds, and Instrument span propagation across .await distilled into rust-craft."
+    },
+    "guide:tutorial-channels": {
+      "kind": "guide",
+      "upstream_path": "content/tokio/tutorial/channels.md",
+      "reviewed_sha256": "c43051f2b23be4cc9d54ef7fdb29e29b35c716b0843de4bc0c499eb5bc31e98a",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/proof-guided-implementation/SKILL.md",
+        "skills/proof-guided-implementation/references/proof-obligations-and-counterexamples.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Cross-language cancellation/suspension-point/backpressure invariants distilled into public architecture/proof skills; tokio::select! cancel-safety matrix, tokio::pin!, sharded std::sync::Mutex vs tokio::sync::Mutex, bounded mpsc backpressure, and CancellationToken + JoinSet/sender-drop shutdown distilled into rust-craft."
+    },
+    "guide:tutorial-framing": {
+      "kind": "guide",
+      "upstream_path": "content/tokio/tutorial/framing.md",
+      "reviewed_sha256": "3dfab74769dfe042477e5fb75d76c8cd2df22bcb6329a08d23667777e93b2a69",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Tokio async poll leaf contracts, current_thread block_on deadlock avoidance / spawn_blocking / dedicated std::thread bridging, length-delimited framing bounds, and Instrument span propagation across .await distilled into rust-craft."
+    },
+    "guide:tutorial-hello-tokio": {
+      "kind": "guide",
+      "upstream_path": "content/tokio/tutorial/hello-tokio.md",
+      "reviewed_sha256": "e780f9527ac8036aca0ad04e5ab392f38744cb1d82764b8473edf7f2685f85f2",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/SKILL.md"
+      ],
+      "rationale": "Introductory Cargo/Tokio project bootstrap covered by rust-craft baseline."
+    },
+    "guide:tutorial-io": {
+      "kind": "guide",
+      "upstream_path": "content/tokio/tutorial/io.md",
+      "reviewed_sha256": "9e9e70908c37395d91a18b40cbe64d0b2cabed819a9ec650c1a0d9ce89164291",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Tokio async poll leaf contracts, current_thread block_on deadlock avoidance / spawn_blocking / dedicated std::thread bridging, length-delimited framing bounds, and Instrument span propagation across .await distilled into rust-craft."
+    },
+    "guide:tutorial-select": {
+      "kind": "guide",
+      "upstream_path": "content/tokio/tutorial/select.md",
+      "reviewed_sha256": "c2c40ed0fa37866f0f935fb7661754423e21174cb0ba15ff57713fab1afcfa1b",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/proof-guided-implementation/SKILL.md",
+        "skills/proof-guided-implementation/references/proof-obligations-and-counterexamples.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Cross-language cancellation/suspension-point/backpressure invariants distilled into public architecture/proof skills; tokio::select! cancel-safety matrix, tokio::pin!, sharded std::sync::Mutex vs tokio::sync::Mutex, bounded mpsc backpressure, and CancellationToken + JoinSet/sender-drop shutdown distilled into rust-craft."
+    },
+    "guide:tutorial-setup": {
+      "kind": "guide",
+      "upstream_path": "content/tokio/tutorial/setup.md",
+      "reviewed_sha256": "cd63522c6aa069455f411e24a975efae20e64c0ab88dd6bcc980d500b0131009",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/SKILL.md"
+      ],
+      "rationale": "Introductory Cargo/Tokio project bootstrap covered by rust-craft baseline."
+    },
+    "guide:tutorial-shared-state": {
+      "kind": "guide",
+      "upstream_path": "content/tokio/tutorial/shared-state.md",
+      "reviewed_sha256": "d1ae4a52c764e3f49b3e98cf6944ab6af5d36de689e408178ae0bb1c96d6cf2b",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/proof-guided-implementation/SKILL.md",
+        "skills/proof-guided-implementation/references/proof-obligations-and-counterexamples.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Cross-language cancellation/suspension-point/backpressure invariants distilled into public architecture/proof skills; tokio::select! cancel-safety matrix, tokio::pin!, sharded std::sync::Mutex vs tokio::sync::Mutex, bounded mpsc backpressure, and CancellationToken + JoinSet/sender-drop shutdown distilled into rust-craft."
+    },
+    "guide:tutorial-spawning": {
+      "kind": "guide",
+      "upstream_path": "content/tokio/tutorial/spawning.md",
+      "reviewed_sha256": "e33cda27f527bb948586c4f371c89098c6e307e7aaff3d68a548e8a3c5c41f8d",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Tokio async poll leaf contracts, current_thread block_on deadlock avoidance / spawn_blocking / dedicated std::thread bridging, length-delimited framing bounds, and Instrument span propagation across .await distilled into rust-craft."
+    },
+    "guide:tutorial-streams": {
+      "kind": "guide",
+      "upstream_path": "content/tokio/tutorial/streams.md",
+      "reviewed_sha256": "b1f93e1a8cb0c38a7d95cbb208a6b474d318eea24fe212e05f6d310bebac1d89",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Tokio async poll leaf contracts, current_thread block_on deadlock avoidance / spawn_blocking / dedicated std::thread bridging, length-delimited framing bounds, and Instrument span propagation across .await distilled into rust-craft."
+    }
+  }
+}

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "upstream_id": "sqlite",
-  "pinned_sha": "d020f362b6aa2654bacbd844691cf4f614396e2c",
+  "pinned_sha": "2c157296d852b6cd39d4a2a07bd0243a1e1eb8d1",
   "units": {
     "guide:atomiccommit": {
       "kind": "guide",
@@ -17,6 +17,42 @@
       ],
       "rationale": "Pessimistic mass-storage fault model (non-atomic linear sector writes, reordered OS buffers before fsync, file-size extension exposing garbage before content write, full-sector journaling, super-journal multi-file commit point, and hot-journal rename/symlink hazards) plus crash-VFS power-loss testing; distilled into proof-guided-implementation and verification-harness-design."
     },
+    "guide:fts5": {
+      "kind": "guide",
+      "upstream_path": "docs/fts5.html",
+      "reviewed_sha256": "ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/sqlite-storage-craft/SKILL.md",
+        "skills/sqlite-storage-craft/references/migrations-fts-and-untrusted-dbs.md"
+      ],
+      "rationale": "FTS5 full-text search virtual tables, external-content (content=...) trigger synchronization via special 'delete' command inserts, prefix/tokenizer choices, and optimize/rebuild maintenance; distilled into sqlite-storage-craft."
+    },
+    "guide:isolation": {
+      "kind": "guide",
+      "upstream_path": "docs/isolation.html",
+      "reviewed_sha256": "23395653f04984e4310b287ed548202d874e06ecd2cba17f32b2714e5b7ebef7",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/sqlite-storage-craft/SKILL.md",
+        "skills/sqlite-storage-craft/references/migrations-fts-and-untrusted-dbs.md"
+      ],
+      "rationale": "SQLite snapshot isolation and DEFERRED read-to-write upgrade SQLITE_BUSY fast-fail semantics (ignoring busy_timeout, requiring BEGIN IMMEDIATE for write-capable transactions, avoiding shared-cache read_uncommitted); distilled into sqlite-storage-craft."
+    },
+    "guide:lang_altertable": {
+      "kind": "guide",
+      "upstream_path": "docs/lang_altertable.html",
+      "reviewed_sha256": "deb6861b7727d2d2a0bb149788579a8b7eb442bcc58d075bc92422ee2d77f370",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/sqlite-storage-craft/SKILL.md",
+        "skills/sqlite-storage-craft/references/migrations-fts-and-untrusted-dbs.md"
+      ],
+      "rationale": "12-step safe ALTER TABLE table-rebuild sequence (PRAGMA foreign_keys=OFF outside transaction, CREATE TABLE new_X -> copy -> DROP X -> RENAME new_X TO X without RENAME X TO old_X reference corruption -> PRAGMA foreign_key_check -> foreign_keys=ON); distilled into sqlite-storage-craft."
+    },
     "guide:malloc": {
       "kind": "guide",
       "upstream_path": "docs/malloc.html",
@@ -30,6 +66,54 @@
       ],
       "rationale": "Robson breakdown-free memory bound N = M*(1 + log2(n)/2) - n + 1 (n=1 fixed-size page/lookaside pools require zero fragmentation headroom), SQLITE_MEMDEBUG uninit/post-free nonsense-byte poisoning with dual-end sentinels, zero-leak invariant across two-pass OOM overlays, and wide 64-bit checked arithmetic for composite N*X + M*Y + C allocation sizes; distilled across axiomatic design, defensive assessment, and verification harness skills."
     },
+    "guide:pragma": {
+      "kind": "guide",
+      "upstream_path": "docs/pragma.html",
+      "reviewed_sha256": "9d107d4aa2397ae860a30f5d7a62007ac520103e6aaab511f9b48dbd9a399ece",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/sqlite-storage-craft/SKILL.md",
+        "skills/sqlite-storage-craft/references/migrations-fts-and-untrusted-dbs.md"
+      ],
+      "rationale": "Database-persistent vs per-connection pragma scoping (journal_mode=WAL vs foreign_keys, busy_timeout, synchronous, temp_store, cache_size, trusted_schema, optimize, user_version/application_id); distilled into sqlite-storage-craft."
+    },
+    "guide:queryplanner-ng": {
+      "kind": "guide",
+      "upstream_path": "docs/queryplanner-ng.html",
+      "reviewed_sha256": "806a712529c7cdd9567b546a946963dc8a24c93be4659f85b2f56800c1b065c9",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/sqlite-storage-craft/SKILL.md",
+        "skills/sqlite-storage-craft/references/migrations-fts-and-untrusted-dbs.md"
+      ],
+      "rationale": "Next-Generation Query Planner verification (EXPLAIN QUERY PLAN structural regression checks, ANALYZE/sqlite_stat1 + PRAGMA optimize, composite index prefix/covering design, avoiding production INDEXED BY); distilled into sqlite-storage-craft."
+    },
+    "guide:security": {
+      "kind": "guide",
+      "upstream_path": "docs/security.html",
+      "reviewed_sha256": "b9034bba326f3984cf9e8d018445d9b2551c2f19141e1ae807cb56d1da881ebd",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/sqlite-storage-craft/SKILL.md",
+        "skills/sqlite-storage-craft/references/migrations-fts-and-untrusted-dbs.md"
+      ],
+      "rationale": "Hostile/untrusted .sqlite file defense (SQLITE_DBCONFIG_TRUSTED_SCHEMA=0 / PRAGMA trusted_schema=OFF, SQLITE_DIRECTONLY on side-effecting extension functions, SQLITE_DBCONFIG_DEFENSIVE, cell_size_check=ON, mmap_size=0, lowered sqlite3_limit caps, quick_check/integrity_check); distilled into sqlite-storage-craft."
+    },
+    "guide:stricttables": {
+      "kind": "guide",
+      "upstream_path": "docs/stricttables.html",
+      "reviewed_sha256": "841b25cc7d55773425c5ec0928fd0eaf809b7d57c15e19029d7fbb130cafcd54",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/sqlite-storage-craft/SKILL.md",
+        "skills/sqlite-storage-craft/references/migrations-fts-and-untrusted-dbs.md"
+      ],
+      "rationale": "STRICT tables (INT, INTEGER, REAL, TEXT, BLOB, ANY) enforcing write-time column type checking over flexible type affinity; distilled into sqlite-storage-craft."
+    },
     "guide:testing": {
       "kind": "guide",
       "upstream_path": "docs/testing.html",
@@ -42,6 +126,18 @@
         "skills/proof-guided-implementation/SKILL.md"
       ],
       "rationale": "Two-pass N-th fault-counter anomaly loops (one-shot and persistent OOM and VFS I/O errors) plus compound recovery faults, automatic leak detection across error paths, gcov branch/MC/DC coverage as a meta-test followed by as-delivered release reruns and disabled-optimization differential checks, testcase(X) boundary/bitmask probes, journal-order monitor VFS, and joint input+database structure-aware fuzzing; distilled into verification-harness-design and proof-guided-implementation."
+    },
+    "guide:wal": {
+      "kind": "guide",
+      "upstream_path": "docs/wal.html",
+      "reviewed_sha256": "b413239fcbc674c5738d53e9c81da7777e15a55720e2a8aeee68e92f57a09ba7",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/sqlite-storage-craft/SKILL.md",
+        "skills/sqlite-storage-craft/references/migrations-fts-and-untrusted-dbs.md"
+      ],
+      "rationale": "WAL concurrency & checkpoint mechanics (readers never block writers, writer-writer serialization, checkpoint starvation under unfinalized read statements, passive vs RESTART/TRUNCATE checkpoints, journal_size_limit, SHM single-host requirement); distilled into sqlite-storage-craft."
     },
     "guideline:assert": {
       "kind": "guideline",

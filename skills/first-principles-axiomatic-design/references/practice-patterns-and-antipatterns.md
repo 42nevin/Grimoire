@@ -23,5 +23,8 @@
 | Serde derives on core domain types | Boundary Isolation | Keep core non-serializable; translate wire DTOs at outer adapter |
 | Fail-first parsers / in-proc plugins | Resilient Boundary | Emit `(T, Vec<Error>)` partial outputs; isolate crash-prone plugins in worker processes |
 | Implicit `cwd` / self-bootstrapping codegen | Cor. 6 / Cor. 7 | Explicit `AbsPath` witnesses, closed event-loop enums, target-independent codegen |
+| Multi-layer retries / cold fallback branches | Bounded Control / Constant Work | Retry at 1 layer via local token-bucket + capped exp backoff + jitter; replace cold fallbacks with primary hardening, proactive push, or continuous constant-work failover |
+| Parameter-hashed dedup / `AlreadyExists` on retry | Idempotency (`I -> 0`) | Caller `client_token` + ACID `(token, params_hash, mutation)` commit + semantically equivalent retry response + mismatch rejection |
+| Multi-step invariant split across `await` | Atomicity vs Isolation | Keep critical-section mutations synchronous; re-check state/epoch after every suspension point |
 | Open boundary vs settled rename | Caller-First | 2-shape call-site comparison on open ownership; zero ceremony on settled private renames |
 | Bare `FR1`/`DP2` labels & copied tables | Grounding / SSOT | `Scenario <-> FR/DP <-> Code ID` (`<= 1` page); link SSOT files, drop roadmaps |

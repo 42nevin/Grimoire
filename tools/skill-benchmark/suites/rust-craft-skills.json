@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "rust-craft-skills",
-  "description": "Empirical token-budget, zero-skill shorthand recall (Exp A), and blinded multi-arm behavioral compliance (Exp B) suite for Grimoire's self-maintained rust-craft skill (synthesizing rust-analyzer, astral-sh/uv, BeautifulRust, and Trail of Bits rust-review).",
+  "description": "Empirical token-budget, zero-skill shorthand recall (Exp A), and blinded multi-arm behavioral compliance (Exp B) suite for rust-craft.",
   "skills": {
     "rust_workspace_vs_library_api": {
       "name": "rust-craft",
@@ -67,6 +67,11 @@
       "id": "rust_app_vs_lib_monomorphization_and_errors",
       "question": "Contrast parameter polymorphism (`impl AsRef<Path>` / `impl FnMut()`) and error types (`anyhow::Error` vs `std::error::Error`) between workspace-internal Rust crates and published library crates.",
       "gold": "Workspace-internal/application crates favor concrete `&Path`/`&str`/`&[T]` and thin generic shims delegating to `&mut dyn FnMut()` to curb per-crate monomorphization compile times, using a single `anyhow`/`eyre` error; published libraries keep `anyhow::Error` out of public signatures in favor of `std::error::Error + Display + Send + Sync + 'static` domain errors, `#[non_exhaustive]` types, and ergonomic `AsRef`/`IntoIterator` inputs where justified."
+    },
+    {
+      "id": "rust_tokio_select_cancel_safety_and_pin",
+      "question": "In async Rust (`tokio::select!`), why is calling `reader.read_exact(&mut buf)` or `writer.write_all(&frame)` directly inside a `loop { tokio::select! { ... } }` branch a data-loss bug, and what are the two sound patterns?",
+      "gold": "When another `tokio::select!` branch wins, every losing branch's future is dropped immediately at its `.await` point; multi-step I/O futures like `read_exact`, `read_to_end`, `read_line`, and `write_all` lose partially read or partially written progress on drop. Either use cancel-safe single-step primitives (`mpsc::Receiver::recv`, `TcpListener::accept`, `AsyncReadExt::read_buf` into an outer buffer) or hoist the multi-step future outside the loop with `tokio::pin!(fut)` and poll `&mut fut` across iterations."
     }
   ],
   "scenarios": {

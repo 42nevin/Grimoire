@@ -11,7 +11,7 @@
 4. **Branch marks & anti-patterns**:
    - Pair subtle branches 1-to-1 with canonical tests (`cov_mark::hit!` / `check!`, never reused across multiple branches/tests).
    - **Ban `#[ignore]`**: on unfixed non-crashing bugs, assert current fallback output with `FIXME` so fixing flips the test while guarding against panics.
-   - **Ban `#[should_panic]`** on input/domain validation (assert `None`/`Err(...)`; reserve `#[should_panic]` for library API contract-misuse guards). Run feature-gated tests, `cargo test --doc`, `cargo fuzz`, and `cargo miri test` where applicable.
+   - **Ban `#[should_panic]`** on input/domain validation (assert `None`/`Err(...)`; reserve `#[should_panic]` for library API contract-misuse guards). Use `#[tokio::test(start_paused = true)]` + mock `AsyncRead`/`AsyncWrite` builders for deterministic zero-sleep async timeout/protocol tests; run feature-gated tests, `cargo test --doc`, `cargo fuzz`, and `cargo miri test` where applicable.
 
 ## 2. Porting C/C++, Python, Go, or JS/TS to Idiomatic Rust
 

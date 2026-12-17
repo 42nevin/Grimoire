@@ -99,10 +99,12 @@
       "kind": "guide",
       "upstream_path": "docs/internals/lsm.md",
       "reviewed_sha256": "5bb4f40a32b7544491dc1e68b80f135ca80b5b125c194c955041ca4cb1453c6e",
-      "disposition": "reference_only",
-      "priority": "P3",
-      "grimoire_targets": [],
-      "rationale": "LSM-Forest deterministic compaction bar/beat pacing design ensuring bounded worst-case write latency; engine-specific reference."
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/sqlite-storage-craft/SKILL.md"
+      ],
+      "rationale": "Deterministic compaction/maintenance pacing per write batch to eliminate unbounded background latency cliffs; distilled into sqlite-storage-craft bounded WAL/maintenance pacing."
     },
     "guide:internals-sync": {
       "kind": "guide",
@@ -137,10 +139,12 @@
       "kind": "guide",
       "upstream_path": "docs/internals/upgrades.md",
       "reviewed_sha256": "88de4c111e2d96ab215505380fd406d96f28840b1e7ed7c516ad3b0a5eea3050",
-      "disposition": "reference_only",
-      "priority": "P3",
-      "grimoire_targets": [],
-      "rationale": "Cluster-coordinated deterministic rolling binary upgrade protocol; engine-specific protocol reference."
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/sqlite-storage-craft/references/migrations-fts-and-untrusted-dbs.md"
+      ],
+      "rationale": "Explicit versioned on-disk format fencing and crash-consistent rolling migration discipline; distilled into sqlite-storage-craft schema versioning & migration invariants."
     },
     "guide:internals-vopr": {
       "kind": "guide",

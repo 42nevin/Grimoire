@@ -22,6 +22,8 @@
         "cpp-craft",
         "typescript-craft",
         "python-craft",
+        "sqlite-storage-craft",
+        "swift-craft",
         "apple-workflow",
         "static-fact-pack",
         "tourney",

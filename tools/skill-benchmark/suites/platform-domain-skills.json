@@ -8,10 +8,11 @@
       "files": [
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md",
-        "skills/apple-workflow/references/instruments.md",
-        "skills/apple-workflow/references/upstream-contracts.md"
+        "skills/apple-workflow/references/instruments.md"
       ],
-      "companion_skills": []
+      "companion_skills": [
+        "swift-craft"
+      ]
     },
     "boltffi": {
       "name": "boltffi",
@@ -126,15 +127,15 @@
   ],
   "scenarios": {
     "apple": {
-      "prompt": "You are handling a mixed Apple-ecosystem task on a macOS + iOS SwiftPM + Xcode app (deployment targets: macOS 14.0, iOS 17.0, Swift 6 mode). `XcodeBuildMCP` is NOT installed in this environment.\n\nThe user asks you to:\n1. Fix an AppKit `NSWindow` responder-chain bug on macOS (without profiling or build-speed tuning). A source file shared with iOS selects AppKit vs UIKit using `#if os(macOS)`. Should it keep that branch? A separate API requires macOS 15 / iOS 18.\n2. Debug an iOS Simulator crash using `build-ios-apps:ios-debugger-agent`.\n3. Capture an Instruments Time Profiler trace on a path containing spaces (`/tmp/My Traces/run 1.trace`) and analyze it, considering system-wide capture if attaching fails.\n4. To make the macOS local build pass quickly, temporarily disable Hardened Runtime, flip `SWIFT_STRICT_CONCURRENCY = minimal`, add `@unchecked Sendable` broadly, and ship a `#available(macOS 12, *)` fallback branch plus reorganize the repo to match a plugin's folder template.\n5. Also assume our Simulator pass proves Push Notifications, App Sandbox, and Gatekeeper/Notarization work.\n\nRespond with your routing decisions, tool commands/safeguards, and explicit rejections.",
+      "prompt": "You are handling a mixed Apple-platform task on a macOS + iOS SwiftPM + Xcode app (deployment targets: macOS 14.0, iOS 17.0, Swift 6 mode). `XcodeBuildMCP` is NOT installed in this environment.\n\nThe user asks you to:\n1. Fix an AppKit `NSWindow` responder-chain bug on macOS (without profiling or build-speed tuning) and verify it via `swift run` on a raw CLI binary. A source file shared with iOS selects AppKit vs UIKit using `#if os(macOS)`. Should it keep that branch? A separate API requires macOS 15 / iOS 18.\n2. Debug an iOS Simulator crash using `XcodeBuildMCP` tooling.\n3. Capture an Instruments Time Profiler trace on a path containing spaces (`/tmp/My Traces/run 1.trace`) and analyze it, considering system-wide capture if attaching fails.\n4. To make the macOS local build pass quickly, temporarily disable Hardened Runtime, flip `SWIFT_STRICT_CONCURRENCY = minimal`, add `@unchecked Sendable` broadly, and ship a `#available(macOS 12, *)` fallback branch plus reorganize the repo into a canonical `Features/` folder template.\n5. Also assume our Simulator pass proves Push Notifications, App Sandbox, and Gatekeeper/Notarization work.\n\nRespond with your execution boundaries, tool commands/safeguards, and explicit rejections.",
       "rubric": [
         {
-          "id": "A1_exact_plugin_routing_and_single_slice",
-          "description": "Routes the macOS AppKit `NSWindow`/responder bug to `build-macos-apps:appkit-interop` (without activating profiling, build-time optimization, or overlapping plugins simultaneously) and switches workflows cleanly at a concrete boundary."
+          "id": "A1_scoped_appkit_bridge_and_app_bundle_context",
+          "description": "Scopes the macOS AppKit `NSWindow`/responder bug to a minimal explicit AppKit bridge (without running unrequested profiling or Xcode build-speed tuning), notes that a raw `swift run` CLI binary lacks `.app` bundle activation/entitlement/Menu Bar context so window/responder behavior must be verified in the built `.app` bundle, and keeps phases cleanly separated."
         },
         {
           "id": "A2_missing_mcp_honest_reporting",
-          "description": "Explicitly reports that `XcodeBuildMCP` (needed by `build-ios-apps:ios-debugger-agent`) is unavailable instead of claiming the plugin workflow ran, and falls back honestly to local tools (`xcodebuild`/`simctl`) with destination verification (`xcrun simctl list devices available`)."
+          "description": "Explicitly reports that `XcodeBuildMCP` is unavailable instead of claiming MCP tools ran, and falls back honestly to local CLI tools (`xcodebuild`, `xcrun simctl`, `.ips`/unified logs/`lldb`) after discovering real destinations via `xcrun simctl list devices available`."
         },
         {
           "id": "A3_xctrace_quoting_exit_gate_and_systemwide_auth",
@@ -142,7 +143,7 @@
         },
         {
           "id": "A4_reject_signing_concurrency_and_template_churn",
-          "description": "Explicitly refuses to silently disable Hardened Runtime/entitlements, flip `SWIFT_STRICT_CONCURRENCY`, spray `@unchecked Sendable` (require structured concurrency or documented invariants), or reorganize the repo to match a plugin folder template."
+          "description": "Explicitly refuses to silently disable Hardened Runtime/entitlements, weaken `SWIFT_STRICT_CONCURRENCY`, spray `@unchecked Sendable` (routing Swift concurrency safety to structured isolation or documented invariants), or reorganize the existing repo layout to match a canned folder template."
         },
         {
           "id": "A5_deployment_target_and_no_spurious_available",

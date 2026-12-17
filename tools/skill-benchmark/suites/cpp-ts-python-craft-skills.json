@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "cpp-ts-python-craft-skills",
-  "description": "Empirical token-budget, zero-skill shorthand recall (Exp A), and blinded multi-arm behavioral compliance (Exp B) suite for Grimoire's self-maintained cpp-craft, typescript-craft, and python-craft language skills (synthesizing GacUI, Trail of Bits, Chromium, and astral-sh/uv).",
+  "description": "Empirical token-budget, zero-skill shorthand recall (Exp A), and blinded multi-arm behavioral compliance (Exp B) suite for cpp-craft, typescript-craft, and python-craft.",
   "skills": {
     "cpp-craft": {
       "name": "cpp-craft",
@@ -23,7 +23,8 @@
       "name": "typescript-craft",
       "files": [
         "skills/typescript-craft/SKILL.md",
-        "skills/typescript-craft/references/wasm-dom-harnesses-and-sharp-edges.md"
+        "skills/typescript-craft/references/wasm-dom-harnesses-and-sharp-edges.md",
+        "skills/typescript-craft/references/layout-and-rendering-pipeline.md"
       ],
       "companion_skills": [
         "first-principles-axiomatic-design",
@@ -80,6 +81,11 @@
       "id": "python_late_binding_identity_and_format_injection",
       "question": "Name the three bugs in `[lambda: i for i in range(3)]`, `if status_code is 200:`, and `user_template.format(context_obj)` in Python.",
       "gold": "Loop lambdas capture the cell `i` by late-binding reference (yielding `[2, 2, 2]` unless bound via `lambda i=i: i`); `is` tests object identity and only passes for `200` by accident of CPython's `[-5, 256]` small-int cache (failing for `257+`; use `==`); and `user_template.format(context_obj)` allows untrusted format strings like `{0.__init__.__globals__...}` to traverse attributes and leak secrets."
+    },
+    {
+      "id": "ts_rendering_property_trees_and_flex_min_width",
+      "question": "In browser rendering engines, which four sparse compositor property trees allow `transform`, `opacity`, and scroll updates without main-thread layout or paint, why do flex/grid children overflow instead of shrinking below long text (`min-width: auto`), and what side effect does `transform` or `filter` on an ancestor have on `position: fixed` descendants?",
+      "gold": "The compositor maintains sparse `transform`, `clip`, `effect`, and `scroll` property trees so `transform`/`opacity` animations and composited scrolling mutate tree nodes off the main thread without re-running style, layout, or paint. Flex and `1fr` grid items default to `min-width: auto` / `min-height: auto` (refusing to shrink below intrinsic content size unless `min-width: 0` / `minmax(0, 1fr)` is set). Applying `transform`, `filter`, `backdrop-filter`, `perspective`, or `contain: layout|paint` to an ancestor turns it into the containing block for `position: fixed` descendants, trapping modals/tooltips inside that subtree."
     }
   ],
   "scenarios": {

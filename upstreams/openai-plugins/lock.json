@@ -1,0 +1,510 @@
+{
+  "schema_version": 1,
+  "upstream_id": "openai-plugins",
+  "source_url": "https://github.com/openai/plugins.git",
+  "tracked_ref": "main",
+  "pinned_sha": "b81fd9eb0c96f5cfa06cab4479560bdec4c52592",
+  "pinned_commit_date": "2026-12-14T14:05:03-08:00",
+  "sparse_roots": [
+    "plugins/build-macos-apps",
+    "plugins/build-ios-apps"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 114,
+  "total_bytes": 353124,
+  "tree_sha256": "835dbe63873d875e5de50a4c265b04415539531569cf98c4fe96e2e9221eb5c3",
+  "files": {
+    "plugins/build-ios-apps/.codex-plugin/plugin.json": {
+      "bytes": 1824,
+      "sha256": "86d4a225cb929ab68f00f6258a75daffb02122dd34875dabd349c3474dc35908"
+    },
+    "plugins/build-ios-apps/.mcp.json": {
+      "bytes": 242,
+      "sha256": "31ef1307db3e60fb9b2a3612c159ccc9850b5f036c921cf77c7a405f7065ec23"
+    },
+    "plugins/build-ios-apps/README.md": {
+      "bytes": 1616,
+      "sha256": "d7ccfa9eaf361eba898bc2865260715cd85fe2ad5193b91502c1014c4a8fa9b4"
+    },
+    "plugins/build-ios-apps/agents/openai.yaml": {
+      "bytes": 319,
+      "sha256": "9acdeec5c7001ee7077c670810bf710cea733a07e8d6e74910df04355aee83f9"
+    },
+    "plugins/build-ios-apps/skills/ios-app-intents/SKILL.md": {
+      "bytes": 4613,
+      "sha256": "ecfa87ec1070bccfdfa0d21ee997bbfbfd78edfb1f22da5da9c05ff006e9fa52"
+    },
+    "plugins/build-ios-apps/skills/ios-app-intents/agents/openai.yaml": {
+      "bytes": 113,
+      "sha256": "fdbaa2b63a8b3df1cae4f29a6343be1613a2653aad5169e080eea461f7e24ab8"
+    },
+    "plugins/build-ios-apps/skills/ios-app-intents/references/code-templates.md": {
+      "bytes": 7575,
+      "sha256": "61cbb6f21a9d5086510c83cdbf1b5294ce8adb19b00aa700a2900000ea70a42b"
+    },
+    "plugins/build-ios-apps/skills/ios-app-intents/references/example-patterns.md": {
+      "bytes": 3712,
+      "sha256": "282cf1d6ec24e4c9c7ad7c90a633561beb618945b98318f5075a7cc378a2578d"
+    },
+    "plugins/build-ios-apps/skills/ios-app-intents/references/first-pass-checklist.md": {
+      "bytes": 1411,
+      "sha256": "6e2314e53e76e2cb9cbe0d97aadae7a5de2b377b21103c9d94e3689f35caeb84"
+    },
+    "plugins/build-ios-apps/skills/ios-app-intents/references/system-surfaces.md": {
+      "bytes": 1059,
+      "sha256": "fac15cd93295aec0e25756cb8354052123a7406e643f2c475b3cee706f4b1b7a"
+    },
+    "plugins/build-ios-apps/skills/ios-debugger-agent/SKILL.md": {
+      "bytes": 2643,
+      "sha256": "bb8ad932ec473cee097c9c8d106051134e9ab6cf9dc85d6a8e62ce80ad24c385"
+    },
+    "plugins/build-ios-apps/skills/ios-debugger-agent/agents/openai.yaml": {
+      "bytes": 218,
+      "sha256": "ff0c1b20fa7a4c6762eb47a34a58e3fc14b3d59583d9c328e04d7a3a7c6ffcb2"
+    },
+    "plugins/build-ios-apps/skills/ios-ettrace-performance/SKILL.md": {
+      "bytes": 8832,
+      "sha256": "1888c0b2fc6b7d9f3d54d06333e9628a2c4660b9d9b5ddf3edc37f126c773935"
+    },
+    "plugins/build-ios-apps/skills/ios-ettrace-performance/agents/openai.yaml": {
+      "bytes": 262,
+      "sha256": "3c36ae177c3b03862f6cc9a696c9b4ca6143bf27b4801af94562e516289aa2fd"
+    },
+    "plugins/build-ios-apps/skills/ios-ettrace-performance/scripts/analyze_flamegraph_json.py": {
+      "bytes": 10762,
+      "sha256": "99b3201bafc2ddfd7ba75d6c8d5a4c28dc3878a7edbc6e99d2c508eb49facf68"
+    },
+    "plugins/build-ios-apps/skills/ios-ettrace-performance/scripts/collect_ios_dsyms.sh": {
+      "bytes": 6061,
+      "sha256": "73513faf2bae123b5db626b7c624e50df2dfd29dd0cf10955c6fe4f43d13670d"
+    },
+    "plugins/build-ios-apps/skills/ios-memgraph-leaks/SKILL.md": {
+      "bytes": 3953,
+      "sha256": "f09a1e78c00b342196035f6570723f16e40e34a800d353c7c885d1dab4dc8781"
+    },
+    "plugins/build-ios-apps/skills/ios-memgraph-leaks/agents/openai.yaml": {
+      "bytes": 247,
+      "sha256": "f1ec30de8eab5a7a0861df4a35caaf40adb9728aad6b7375d7fee822aaec8359"
+    },
+    "plugins/build-ios-apps/skills/ios-memgraph-leaks/scripts/capture_sim_memgraph.sh": {
+      "bytes": 3118,
+      "sha256": "284e767f1fb90144fcb208140ba8806c2fd27d384e3e9b6733958de3aac48e19"
+    },
+    "plugins/build-ios-apps/skills/ios-memgraph-leaks/scripts/summarize_memgraph_leaks.py": {
+      "bytes": 5769,
+      "sha256": "0488f210ba3cd281f15c9e3d0597d7e9089969885ba51331e7a31ead0fb8de1e"
+    },
+    "plugins/build-ios-apps/skills/ios-simulator-browser/SKILL.md": {
+      "bytes": 3251,
+      "sha256": "f3f0216323cd7713a73f1bc4beee1b740a7867f20affef331760dd1932a1ec4b"
+    },
+    "plugins/build-ios-apps/skills/ios-simulator-browser/agents/openai.yaml": {
+      "bytes": 193,
+      "sha256": "5d8456581dff088d54021c9dddbdc2a1a693e12cab9731a7f66cdcfae2fa67dd"
+    },
+    "plugins/build-ios-apps/skills/ios-simulator-browser/scripts/lib/xcode-project.mjs": {
+      "bytes": 21443,
+      "sha256": "6afc26c8cb60b25781f190682ff7a0f2af5ac16f69653f6e95297a47eb291571"
+    },
+    "plugins/build-ios-apps/skills/ios-simulator-browser/scripts/swiftui-preview-browser.mjs": {
+      "bytes": 28706,
+      "sha256": "6d6a3c19e55e8d281cc51dadb42d618b0159315505f219925e49e27f057ecdc0"
+    },
+    "plugins/build-ios-apps/skills/ios-simulator-browser/scripts/templates/FocusedPreviewApp.swift": {
+      "bytes": 12833,
+      "sha256": "c9e5a4c920b7e93e87f38f1ce77a0b72fbf64ff893ad5c8bca1440b7c655d630"
+    },
+    "plugins/build-ios-apps/skills/ios-simulator-browser/scripts/templates/FocusedPreviewHotReloadRuntime.swift": {
+      "bytes": 1927,
+      "sha256": "5ac44063da575ac975fc85344b6ff5c8a902959a77fac2524ef2a12c3e1647c7"
+    },
+    "plugins/build-ios-apps/skills/ios-simulator-browser/scripts/templates/PreviewBrowserEntries.swift": {
+      "bytes": 2061,
+      "sha256": "9acc2fd1055e302778dc9642dfb7b66f62e81efcc9fe311dc886cc909a10335c"
+    },
+    "plugins/build-ios-apps/skills/swiftui-liquid-glass/SKILL.md": {
+      "bytes": 3745,
+      "sha256": "8e9ec37d9b6ed146672faf12c88be61d367c280ab6159bfbc7726a122030b78b"
+    },
+    "plugins/build-ios-apps/skills/swiftui-liquid-glass/agents/openai.yaml": {
+      "bytes": 221,
+      "sha256": "c0558fe64c07f3cef63a002c4dacaf32fd9424700356d2fdc1262a2b27481e56"
+    },
+    "plugins/build-ios-apps/skills/swiftui-liquid-glass/references/liquid-glass.md": {
+      "bytes": 8159,
+      "sha256": "76b075006934bd4bdba7df53fa046502db3c2f6cc3d383d58e56bff308468608"
+    },
+    "plugins/build-ios-apps/skills/swiftui-performance-audit/SKILL.md": {
+      "bytes": 5012,
+      "sha256": "6fc6bd4d49b49ccb2089be706c449f195daa7db2c36d8097d883426488eb4b1a"
+    },
+    "plugins/build-ios-apps/skills/swiftui-performance-audit/agents/openai.yaml": {
+      "bytes": 242,
+      "sha256": "64d8aba830402802fe9d01bdea7745ab249eae0e734e248c3c348c899a79ab9a"
+    },
+    "plugins/build-ios-apps/skills/swiftui-performance-audit/references/code-smells.md": {
+      "bytes": 3753,
+      "sha256": "c9834da9bde40952100147c7fa0dab12c21bcd762878da7c07b6cd260093ebb8"
+    },
+    "plugins/build-ios-apps/skills/swiftui-performance-audit/references/demystify-swiftui-performance-wwdc23.md": {
+      "bytes": 1813,
+      "sha256": "7cffafe3903293479b73f71d822fe5209d307645d55f18d4fbbdf90a5f708d52"
+    },
+    "plugins/build-ios-apps/skills/swiftui-performance-audit/references/optimizing-swiftui-performance-instruments.md": {
+      "bytes": 1837,
+      "sha256": "f3980f725406cd4158ace27e058b7b7a57478025f48d50512e99a20f9fa0fa9b"
+    },
+    "plugins/build-ios-apps/skills/swiftui-performance-audit/references/profiling-intake.md": {
+      "bytes": 1904,
+      "sha256": "636ae046936183a7ac5412458926d0a8babe4e05396955d3608f9a7320913bcd"
+    },
+    "plugins/build-ios-apps/skills/swiftui-performance-audit/references/report-template.md": {
+      "bytes": 1201,
+      "sha256": "c09e67323c3c0ebcacd647be9117f258d11ec58001ba0e5683c13c2bc4d21ff2"
+    },
+    "plugins/build-ios-apps/skills/swiftui-performance-audit/references/understanding-hangs-in-your-app.md": {
+      "bytes": 1267,
+      "sha256": "3631b56751e5853fd04c1397f7cc5eb9f8d7f057a83509244fa82a4b57fc56fc"
+    },
+    "plugins/build-ios-apps/skills/swiftui-performance-audit/references/understanding-improving-swiftui-performance.md": {
+      "bytes": 2262,
+      "sha256": "fd7a624c10af787c5673b748dee95d789ead1329e69f6471a9495682d0775643"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/SKILL.md": {
+      "bytes": 7329,
+      "sha256": "a96f078512c6c679a3504ec20e0eedff4a9be3a06eb9a95107f3556c081bb708"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/agents/openai.yaml": {
+      "bytes": 221,
+      "sha256": "25a1a4c8a8843cb959c18ef651f41a9665e6dfa15985722b077fced55f7ed247"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/app-wiring.md": {
+      "bytes": 6637,
+      "sha256": "1bc324647990b52b79cf577820b78a92193c533e7c7d5b0aec9143b507899804"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/async-state.md": {
+      "bytes": 2833,
+      "sha256": "32fda340cf74042c14b41ea06edd0df6bb595c0a61a3061615bd9c5f7220fcb2"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/components-index.md": {
+      "bytes": 4303,
+      "sha256": "a2808ff1c2a038a29e71efb56fce214da15b9352cc2cfc136105c60cf769cea5"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/controls.md": {
+      "bytes": 1682,
+      "sha256": "7cf464a6ebc7ed2fbccd6dda4e0580ec737be1e0125ab7373b95470018371950"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/deeplinks.md": {
+      "bytes": 1703,
+      "sha256": "eb9317a02c38b941d51c0e724537942ea26af1f6a1b65f55e0aad0bbf5b4fe63"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/focus.md": {
+      "bytes": 2390,
+      "sha256": "918c9b5d66c096c790f713f94682f0516e41ebf6f1ea8cfbe3a1691c160641d7"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/form.md": {
+      "bytes": 3062,
+      "sha256": "d340d0df5b785570154f508aa116ea1b1a6de3555a8cc813fe2ef72a5b7c10c5"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/grids.md": {
+      "bytes": 1851,
+      "sha256": "6156536603c0e1d47123941a7dabcd146558094d3481153c475b075ff2afb9fc"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/haptics.md": {
+      "bytes": 2049,
+      "sha256": "b24eb42d469be2547471417923b211a2567c1b10fcf1936fda08d05bfe33d89e"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/input-toolbar.md": {
+      "bytes": 1451,
+      "sha256": "4704b09633f24fa0b8f5f1be31f887ca5d03d32f7a885d17c11010631b406c1d"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/lightweight-clients.md": {
+      "bytes": 2524,
+      "sha256": "8ab515d516c1ee6ba34a72b377127c189bfd48095ac698c281679d97e914709c"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/list.md": {
+      "bytes": 2732,
+      "sha256": "08252610bb7379da7151e54ad6248bcdc39244db85ff08fdb7c0e841ffd324d8"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/loading-placeholders.md": {
+      "bytes": 1274,
+      "sha256": "d8e181e3e59c4e6b440be7615c1384f6a18eff7942680add7c548edbbb6ab391"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/macos-settings.md": {
+      "bytes": 1997,
+      "sha256": "f86a86bfbf2aa6aee99fca111b4a62cbc37949cea558f40bbdeb795a0f5212b3"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/matched-transitions.md": {
+      "bytes": 1674,
+      "sha256": "06e45d1c4143900b81882c8ba6c0e53e59ea8efee8dbe50c92b22ded2cc60899"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/media.md": {
+      "bytes": 2040,
+      "sha256": "055b26c2ae925c16de71cdbc46ef9466185eb9004398cd065318e574d85eda83"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/menu-bar.md": {
+      "bytes": 2236,
+      "sha256": "969083aafd71220edbae2152b1e1a46cb9e2f2d9225afb5a618ab23f8ecafca6"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/navigationstack.md": {
+      "bytes": 4343,
+      "sha256": "b49ae75c66b22116947447f1ed66e6467d65b38be6db31cfe8a413ff95f24440"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/overlay.md": {
+      "bytes": 1238,
+      "sha256": "74863d81b7ef60abd13a65b621b2199358adfc49b07e769b8b796a430c995fe2"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/performance.md": {
+      "bytes": 1990,
+      "sha256": "616ec9e7e475fdef34089e87e0abae2765d79e3edd99cb101b1e0f618fd12ac0"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/previews.md": {
+      "bytes": 1688,
+      "sha256": "ef4684e27b0e398b7b3d0a50ea17509db499d749041448975aa661ca00711b14"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/scroll-reveal.md": {
+      "bytes": 5299,
+      "sha256": "fb00545a6297043ff00f156dac86ee7ca039cec167392e671abb1d7f103be505"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/scrollview.md": {
+      "bytes": 2364,
+      "sha256": "fe30a174fd58408523b9321a25dd155389e1d0fbb45c0d4c2834fcd6f69d6040"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/searchable.md": {
+      "bytes": 1727,
+      "sha256": "9265654c1b4651aeb89fa73735c94fcf6e8923d89053dbb309c3fb65a11ce716"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/sheets.md": {
+      "bytes": 4272,
+      "sha256": "ceb2d48f917e2f8ecaf3a3d7b4ba283188fe8f10ddf15c480f172a248d8477ac"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/split-views.md": {
+      "bytes": 2027,
+      "sha256": "b2076e1094f8c4ed54e4e5b0fb9b5029daf39bfc72c61dc478721d0e6b5872f0"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/tabview.md": {
+      "bytes": 3486,
+      "sha256": "0e1d8143b3481e9b862cc2b2a6f0ac388cea97cb3eda9252f33349b5dd16879d"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/theming.md": {
+      "bytes": 1776,
+      "sha256": "cbf2bac6a2e115fe0d2ef55e943736e74d5652baef620ac10cd6cbc689e07981"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/title-menus.md": {
+      "bytes": 2115,
+      "sha256": "64dc98d720d848b49423adc8960116e225a28a0a527bc9c3b16b10a1268d2765"
+    },
+    "plugins/build-ios-apps/skills/swiftui-ui-patterns/references/top-bar.md": {
+      "bytes": 1359,
+      "sha256": "3b98471adcb3f5b13dff4a35bf2cebcd5c36b1f0cafa9f12ad149178998ce1d7"
+    },
+    "plugins/build-ios-apps/skills/swiftui-view-refactor/SKILL.md": {
+      "bytes": 7882,
+      "sha256": "129cbb511987985ed7bf9e3f20443632a7becdf0c2824ded6b52241cc339243a"
+    },
+    "plugins/build-ios-apps/skills/swiftui-view-refactor/agents/openai.yaml": {
+      "bytes": 226,
+      "sha256": "31e4415b55e1f04b29fb4a2c3c8267adaa3c7089ec21e5072900f38a5c95142e"
+    },
+    "plugins/build-ios-apps/skills/swiftui-view-refactor/references/mv-patterns.md": {
+      "bytes": 5568,
+      "sha256": "8140a642ad16f33d416b987ddcb04755727d2409f535bd1c83ebc7ecfd438515"
+    },
+    "plugins/build-macos-apps/.codex-plugin/plugin.json": {
+      "bytes": 1781,
+      "sha256": "d8d9c85281df68af2a2012ab6365b2789a573bd399692dacc4b2d5bfd06c0450"
+    },
+    "plugins/build-macos-apps/README.md": {
+      "bytes": 3155,
+      "sha256": "f7bf1559963f3e708e1a46bae5a2a930be441cf034e9b40b02adb6092ee89abd"
+    },
+    "plugins/build-macos-apps/agents/openai.yaml": {
+      "bytes": 356,
+      "sha256": "7080fa20d0501cfd7cb4f256f4f0431e2ebd3ec04b1de3b20dcc3461e4188b6b"
+    },
+    "plugins/build-macos-apps/commands/build-and-run-macos-app.md": {
+      "bytes": 1754,
+      "sha256": "ed7cfae2db75e58b2e93b52b461a9b084da7003214974716f6bd2248751467ef"
+    },
+    "plugins/build-macos-apps/commands/fix-codesign-error.md": {
+      "bytes": 864,
+      "sha256": "b0b2a121c0977c959adcdfe66a749f3e1b62ccaabf4d4cf643a7cfd9e75dfaf2"
+    },
+    "plugins/build-macos-apps/commands/test-macos-app.md": {
+      "bytes": 838,
+      "sha256": "3562a2a30eae6dd185e54804b67136052b8ffad28d2101671244e59d5323581e"
+    },
+    "plugins/build-macos-apps/skills/appkit-interop/SKILL.md": {
+      "bytes": 2826,
+      "sha256": "7c91be82e30340ed9c929270f102965da3d67bcf509eecf8bf207c8a679fd3b6"
+    },
+    "plugins/build-macos-apps/skills/appkit-interop/agents/openai.yaml": {
+      "bytes": 310,
+      "sha256": "a023b56dcc7df94e021eb540180c932ac22c1e0d588a909fb1d88e85cdd43185"
+    },
+    "plugins/build-macos-apps/skills/appkit-interop/references/drag-drop-pasteboard.md": {
+      "bytes": 784,
+      "sha256": "cd84d602c155679b75bee7ce4c3ff1d10baff1ed7214dfcfde4d6531db992c30"
+    },
+    "plugins/build-macos-apps/skills/appkit-interop/references/representables.md": {
+      "bytes": 1567,
+      "sha256": "858e16577ffd5fa6c37faad4d9c43f7c0f9feac84051279673ca5a8e145b1190"
+    },
+    "plugins/build-macos-apps/skills/appkit-interop/references/responder-menus.md": {
+      "bytes": 834,
+      "sha256": "df1a3a1baf83566c5984a16ce61ac9d78ffafcda4d7636e27cfc8e5b19a5bd8b"
+    },
+    "plugins/build-macos-apps/skills/appkit-interop/references/window-panels.md": {
+      "bytes": 1104,
+      "sha256": "50cda1bd49e5176fc481c396f6a2ba11e1470e4cb177e9be5fb9fecde03f9857"
+    },
+    "plugins/build-macos-apps/skills/build-run-debug/SKILL.md": {
+      "bytes": 7933,
+      "sha256": "bd32f3fa611fd731d01113450929aaeab8b40bfdda669b6cad76d877a096b722"
+    },
+    "plugins/build-macos-apps/skills/build-run-debug/agents/openai.yaml": {
+      "bytes": 301,
+      "sha256": "f1cf1fd94481aa3d337125b7d3dee67745fee01b65e16e539e396e368e64395c"
+    },
+    "plugins/build-macos-apps/skills/build-run-debug/references/run-button-bootstrap.md": {
+      "bytes": 4749,
+      "sha256": "927483096a5610c731b1bb49a106e0d4453fdb08cb872c299b86c8370ae856a7"
+    },
+    "plugins/build-macos-apps/skills/liquid-glass/SKILL.md": {
+      "bytes": 8668,
+      "sha256": "b2bbb5ea8a62523931d89d9db47cfecf6745406f17722cbe7a6f1c06026472c3"
+    },
+    "plugins/build-macos-apps/skills/liquid-glass/agents/openai.yaml": {
+      "bytes": 327,
+      "sha256": "30fa5b43fdf1c9e327eb12b1dac12bacc4d56f66dca48fa2c0e7e2c47e085d02"
+    },
+    "plugins/build-macos-apps/skills/packaging-notarization/SKILL.md": {
+      "bytes": 1432,
+      "sha256": "adc0d5e0c48e74ac6c5078b5846d00cbb798a8fd08bd775590f23793c8e69b2b"
+    },
+    "plugins/build-macos-apps/skills/packaging-notarization/agents/openai.yaml": {
+      "bytes": 304,
+      "sha256": "0721dc84ec9140f9574b68e1423c8f44b98b8732bda40a1f692556a77b444cfa"
+    },
+    "plugins/build-macos-apps/skills/signing-entitlements/SKILL.md": {
+      "bytes": 1773,
+      "sha256": "79326e5096325b53c4350db9e1586c9a2ef56976705f01c24d3643a592dc3030"
+    },
+    "plugins/build-macos-apps/skills/signing-entitlements/agents/openai.yaml": {
+      "bytes": 290,
+      "sha256": "5fd5c99a32497274c88987614203a287f20a22e44df788f8750cb72e474a8b75"
+    },
+    "plugins/build-macos-apps/skills/swiftpm-macos/SKILL.md": {
+      "bytes": 1375,
+      "sha256": "4bd2a889a2f96569773b8d408710326df715f5cfa7c4b3e942be4f895e2b382a"
+    },
+    "plugins/build-macos-apps/skills/swiftpm-macos/agents/openai.yaml": {
+      "bytes": 268,
+      "sha256": "ade556909559f350382c204e4e236494d94adfa72696d24cef2359e72021bee1"
+    },
+    "plugins/build-macos-apps/skills/swiftui-patterns/SKILL.md": {
+      "bytes": 11790,
+      "sha256": "ebfc06b1c1e11cadec83e5c204b20f33f01db1c36cb5796639567bd8eac0fe07"
+    },
+    "plugins/build-macos-apps/skills/swiftui-patterns/agents/openai.yaml": {
+      "bytes": 308,
+      "sha256": "cd39805b7030e7b047ab9295041f455536ce454398bc2367d5b5b9f7122238f8"
+    },
+    "plugins/build-macos-apps/skills/swiftui-patterns/references/commands-menus.md": {
+      "bytes": 1146,
+      "sha256": "d1319d31280eb82bd533b6018d05650b19d6a80ae4b75e8b8880b6be3cb103aa"
+    },
+    "plugins/build-macos-apps/skills/swiftui-patterns/references/components-index.md": {
+      "bytes": 998,
+      "sha256": "d2ab7e5faf4af0fdda108f0e902a3ade16d3bfa14f227c7f19c5c89960d732a0"
+    },
+    "plugins/build-macos-apps/skills/swiftui-patterns/references/menu-bar-extra.md": {
+      "bytes": 3059,
+      "sha256": "764bb146d18f1323e81dd9d9b1005927e2eff640fff3fe4166d1b7c439b79822"
+    },
+    "plugins/build-macos-apps/skills/swiftui-patterns/references/settings.md": {
+      "bytes": 1413,
+      "sha256": "612e24bd82fb3f0c6e7d0160df6d68a2385a505dd7da5316fba9efba6aae3d2f"
+    },
+    "plugins/build-macos-apps/skills/swiftui-patterns/references/split-inspectors.md": {
+      "bytes": 2845,
+      "sha256": "1ded6f878f69fdab87e3fb791de4b260cf9a872a5ff697f915d13f8def59b9ca"
+    },
+    "plugins/build-macos-apps/skills/swiftui-patterns/references/windowing.md": {
+      "bytes": 1893,
+      "sha256": "12556564d1c2287ba12da006ec50cee16acd5c7101ff33795c6c008d872fba53"
+    },
+    "plugins/build-macos-apps/skills/telemetry/SKILL.md": {
+      "bytes": 3717,
+      "sha256": "64fae6fd88c411d108b321462f90b74deb42fb043b815baae04b199a07dfbd25"
+    },
+    "plugins/build-macos-apps/skills/telemetry/agents/openai.yaml": {
+      "bytes": 343,
+      "sha256": "bf243b6d413bde9486203a3fd7cc51b01c521d5eb02a4a9f1bfe6d2083d0d533"
+    },
+    "plugins/build-macos-apps/skills/test-triage/SKILL.md": {
+      "bytes": 1564,
+      "sha256": "e6ed34d34d2b4f62a262f3ab9076ab02bfb75d7661491383493bee78545b7851"
+    },
+    "plugins/build-macos-apps/skills/test-triage/agents/openai.yaml": {
+      "bytes": 283,
+      "sha256": "6f8150c07ac8bf704b50a8048a9367e48e6b6580835aab7aba19dc9a115c92bb"
+    },
+    "plugins/build-macos-apps/skills/view-refactor/SKILL.md": {
+      "bytes": 5516,
+      "sha256": "924b1a3a6f894443d26987346bc21fa8bf0815d463d2f741cb58a3e4321dc854"
+    },
+    "plugins/build-macos-apps/skills/view-refactor/agents/openai.yaml": {
+      "bytes": 328,
+      "sha256": "75a9e18609c45534580ee17793e88d6d0d0078f5a315238211d71038ad9cd95e"
+    },
+    "plugins/build-macos-apps/skills/window-management/SKILL.md": {
+      "bytes": 8782,
+      "sha256": "9fea3f84f6cd96c629bbb45cfe2715e9669a737f088a3453a20bd6083067e64d"
+    },
+    "plugins/build-macos-apps/skills/window-management/agents/openai.yaml": {
+      "bytes": 418,
+      "sha256": "662d7dfae05139feda8c243b7ad138e82f4a2636b8b5043e924744729859bf20"
+    },
+    "plugins/build-macos-apps/skills/window-management/references/api-snippets.md": {
+      "bytes": 1601,
+      "sha256": "3eae26aac164ef8314c6d62c4b9c5feef150e321ab4c90db46fe6faf02977f40"
+    }
+  },
+  "materialized": false
+}

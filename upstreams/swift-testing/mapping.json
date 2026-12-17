@@ -1,0 +1,259 @@
+{
+  "schema_version": 1,
+  "upstream_id": "swift-testing",
+  "pinned_sha": "1a8095842fd07de0fcf85cb8ccc1d1b53d5eb8e2",
+  "units": {
+    "guide:AddingComments": {
+      "kind": "guide",
+      "upstream_path": "Sources/Testing/Testing.docc/AddingComments.md",
+      "reviewed_sha256": "0a06af239f3191264b171b461b945d12b77c6e1a412c08181490bfd5ce0f8432",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/references/concurrency-interop-and-testing.md",
+        "skills/xunit-test-patterns/SKILL.md"
+      ],
+      "rationale": "Test organization, bug metadata traits, and documentation conventions covered by swift-craft testing reference and xunit-test-patterns."
+    },
+    "guide:AddingTags": {
+      "kind": "guide",
+      "upstream_path": "Sources/Testing/Testing.docc/AddingTags.md",
+      "reviewed_sha256": "6fb43df73f3c639ab8170a910e524f5bc37255236ff4c81cee8162fb12b76eb9",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/references/concurrency-interop-and-testing.md",
+        "skills/xunit-test-patterns/SKILL.md"
+      ],
+      "rationale": "Test organization, bug metadata traits, and documentation conventions covered by swift-craft testing reference and xunit-test-patterns."
+    },
+    "guide:AssociatingBugs": {
+      "kind": "guide",
+      "upstream_path": "Sources/Testing/Testing.docc/AssociatingBugs.md",
+      "reviewed_sha256": "0691576496d1e850690db85bd82061821edb16ab1c0e25fc4f1356872d41b122",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/references/concurrency-interop-and-testing.md",
+        "skills/xunit-test-patterns/SKILL.md"
+      ],
+      "rationale": "Test organization, bug metadata traits, and documentation conventions covered by swift-craft testing reference and xunit-test-patterns."
+    },
+    "guide:Attachments": {
+      "kind": "guide",
+      "upstream_path": "Sources/Testing/Testing.docc/Attachments.md",
+      "reviewed_sha256": "01c6095da958ad03ec539e8a2b3e79bbee7375bfa7439519e8ca6ea422dce871",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Swift Testing value-type suite lifecycle, explicit @MainActor isolation vs XCTestCase, #expect/#require, confirmation(expectedCount:), parameterized @Test(arguments:) Cartesian bounds, .serialized/.timeLimit traits, known issues, and exit tests distilled into swift-craft."
+    },
+    "guide:BugIdentifiers": {
+      "kind": "guide",
+      "upstream_path": "Sources/Testing/Testing.docc/BugIdentifiers.md",
+      "reviewed_sha256": "34ebff89b6563f0e0f63ff1f582dff7e836b39414a8e15e58816b15f1a63ca56",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/references/concurrency-interop-and-testing.md",
+        "skills/xunit-test-patterns/SKILL.md"
+      ],
+      "rationale": "Test organization, bug metadata traits, and documentation conventions covered by swift-craft testing reference and xunit-test-patterns."
+    },
+    "guide:DefiningTests": {
+      "kind": "guide",
+      "upstream_path": "Sources/Testing/Testing.docc/DefiningTests.md",
+      "reviewed_sha256": "e7b76dad52e8a3fb0e96b3d453344ae2147f97ef24338ad4e795a40868ee370e",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Swift Testing value-type suite lifecycle, explicit @MainActor isolation vs XCTestCase, #expect/#require, confirmation(expectedCount:), parameterized @Test(arguments:) Cartesian bounds, .serialized/.timeLimit traits, known issues, and exit tests distilled into swift-craft."
+    },
+    "guide:Documentation": {
+      "kind": "guide",
+      "upstream_path": "Sources/Testing/Testing.docc/Documentation.md",
+      "reviewed_sha256": "88717093f66124254b73bf411b509ddce1bfd188f1d661206f7980695033b600",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/references/concurrency-interop-and-testing.md",
+        "skills/xunit-test-patterns/SKILL.md"
+      ],
+      "rationale": "Test organization, bug metadata traits, and documentation conventions covered by swift-craft testing reference and xunit-test-patterns."
+    },
+    "guide:EnablingAndDisabling": {
+      "kind": "guide",
+      "upstream_path": "Sources/Testing/Testing.docc/EnablingAndDisabling.md",
+      "reviewed_sha256": "cd0c51782b6b807f1c3802aa83427ba3e6fb4c93e1add41e2752f472ab1264f9",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Swift Testing value-type suite lifecycle, explicit @MainActor isolation vs XCTestCase, #expect/#require, confirmation(expectedCount:), parameterized @Test(arguments:) Cartesian bounds, .serialized/.timeLimit traits, known issues, and exit tests distilled into swift-craft."
+    },
+    "guide:Expectations": {
+      "kind": "guide",
+      "upstream_path": "Sources/Testing/Testing.docc/Expectations.md",
+      "reviewed_sha256": "2b7c8933c870bfded34c524c9a10a098dc7d3652a3cb6c78388d7f5c44988b4d",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Swift Testing value-type suite lifecycle, explicit @MainActor isolation vs XCTestCase, #expect/#require, confirmation(expectedCount:), parameterized @Test(arguments:) Cartesian bounds, .serialized/.timeLimit traits, known issues, and exit tests distilled into swift-craft."
+    },
+    "guide:LimitingExecutionTime": {
+      "kind": "guide",
+      "upstream_path": "Sources/Testing/Testing.docc/LimitingExecutionTime.md",
+      "reviewed_sha256": "6a5505bfae36397b60313ae4445aa78bb02051d0de2b75e0f904746d87f116cf",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Swift Testing value-type suite lifecycle, explicit @MainActor isolation vs XCTestCase, #expect/#require, confirmation(expectedCount:), parameterized @Test(arguments:) Cartesian bounds, .serialized/.timeLimit traits, known issues, and exit tests distilled into swift-craft."
+    },
+    "guide:MigratingFromXCTest": {
+      "kind": "guide",
+      "upstream_path": "Sources/Testing/Testing.docc/MigratingFromXCTest.md",
+      "reviewed_sha256": "316b3afb95088e12e47c5c9262699f561621b3fbabdd798c84bb6c50901ad600",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Swift Testing value-type suite lifecycle, explicit @MainActor isolation vs XCTestCase, #expect/#require, confirmation(expectedCount:), parameterized @Test(arguments:) Cartesian bounds, .serialized/.timeLimit traits, known issues, and exit tests distilled into swift-craft."
+    },
+    "guide:OrganizingTests": {
+      "kind": "guide",
+      "upstream_path": "Sources/Testing/Testing.docc/OrganizingTests.md",
+      "reviewed_sha256": "2d9e4748025c4b28a80ae443fe703bea27088aa05a2ea22d1330f7b63f7c5d69",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Swift Testing value-type suite lifecycle, explicit @MainActor isolation vs XCTestCase, #expect/#require, confirmation(expectedCount:), parameterized @Test(arguments:) Cartesian bounds, .serialized/.timeLimit traits, known issues, and exit tests distilled into swift-craft."
+    },
+    "guide:Parallelization": {
+      "kind": "guide",
+      "upstream_path": "Sources/Testing/Testing.docc/Parallelization.md",
+      "reviewed_sha256": "742995994dcdb3d3514e4e6a84d92f16831bf46ec8705f529ac3daf103f111e7",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Swift Testing value-type suite lifecycle, explicit @MainActor isolation vs XCTestCase, #expect/#require, confirmation(expectedCount:), parameterized @Test(arguments:) Cartesian bounds, .serialized/.timeLimit traits, known issues, and exit tests distilled into swift-craft."
+    },
+    "guide:ParameterizedTesting": {
+      "kind": "guide",
+      "upstream_path": "Sources/Testing/Testing.docc/ParameterizedTesting.md",
+      "reviewed_sha256": "c52acdabcf869d433f8e3972823e038fc014502afbfb25287b77f3806a89afe8",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Swift Testing value-type suite lifecycle, explicit @MainActor isolation vs XCTestCase, #expect/#require, confirmation(expectedCount:), parameterized @Test(arguments:) Cartesian bounds, .serialized/.timeLimit traits, known issues, and exit tests distilled into swift-craft."
+    },
+    "guide:Traits": {
+      "kind": "guide",
+      "upstream_path": "Sources/Testing/Testing.docc/Traits.md",
+      "reviewed_sha256": "eb0aaa92d1fb2a16fbd811ff7141d9f8f4d6de20c3917e82fa5f653115451951",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Swift Testing value-type suite lifecycle, explicit @MainActor isolation vs XCTestCase, #expect/#require, confirmation(expectedCount:), parameterized @Test(arguments:) Cartesian bounds, .serialized/.timeLimit traits, known issues, and exit tests distilled into swift-craft."
+    },
+    "guide:Traits-Trait": {
+      "kind": "guide",
+      "upstream_path": "Sources/Testing/Testing.docc/Traits/Trait.md",
+      "reviewed_sha256": "c2574d0e71f8238e52391b701de3c771aef4092ccd57180c5d54d7932da71a5c",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Swift Testing value-type suite lifecycle, explicit @MainActor isolation vs XCTestCase, #expect/#require, confirmation(expectedCount:), parameterized @Test(arguments:) Cartesian bounds, .serialized/.timeLimit traits, known issues, and exit tests distilled into swift-craft."
+    },
+    "guide:describing-values": {
+      "kind": "guide",
+      "upstream_path": "Sources/Testing/Testing.docc/describing-values.md",
+      "reviewed_sha256": "a7a6e47ba972e420f59037ac9ae397ed792a4d9d2ccd3825d03bf878ed569f8d",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Swift Testing value-type suite lifecycle, explicit @MainActor isolation vs XCTestCase, #expect/#require, confirmation(expectedCount:), parameterized @Test(arguments:) Cartesian bounds, .serialized/.timeLimit traits, known issues, and exit tests distilled into swift-craft."
+    },
+    "guide:exit-testing": {
+      "kind": "guide",
+      "upstream_path": "Sources/Testing/Testing.docc/exit-testing.md",
+      "reviewed_sha256": "ca5c7b12e9bf6db22e53a4239610e3d9f0ebb1d68d1bfdff8516f1afe0bc50a0",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Swift Testing value-type suite lifecycle, explicit @MainActor isolation vs XCTestCase, #expect/#require, confirmation(expectedCount:), parameterized @Test(arguments:) Cartesian bounds, .serialized/.timeLimit traits, known issues, and exit tests distilled into swift-craft."
+    },
+    "guide:known-issues": {
+      "kind": "guide",
+      "upstream_path": "Sources/Testing/Testing.docc/known-issues.md",
+      "reviewed_sha256": "cde42e39a496bc6de533dc80ac5896e8481b6ea7ca97416799e329308f878e8b",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Swift Testing value-type suite lifecycle, explicit @MainActor isolation vs XCTestCase, #expect/#require, confirmation(expectedCount:), parameterized @Test(arguments:) Cartesian bounds, .serialized/.timeLimit traits, known issues, and exit tests distilled into swift-craft."
+    },
+    "guide:testing-asynchronous-code": {
+      "kind": "guide",
+      "upstream_path": "Sources/Testing/Testing.docc/testing-asynchronous-code.md",
+      "reviewed_sha256": "5537afc08b69ac97c29ab10781942eb62e6cfd679729e0b4bb19feb9e90f0883",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Swift Testing value-type suite lifecycle, explicit @MainActor isolation vs XCTestCase, #expect/#require, confirmation(expectedCount:), parameterized @Test(arguments:) Cartesian bounds, .serialized/.timeLimit traits, known issues, and exit tests distilled into swift-craft."
+    },
+    "guide:testing-for-errors-in-swift-code": {
+      "kind": "guide",
+      "upstream_path": "Sources/Testing/Testing.docc/testing-for-errors-in-swift-code.md",
+      "reviewed_sha256": "7d4296c419df3fe1bd17a07738250b4b8df2472aa4939be60f5c4c71919968b9",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Swift Testing value-type suite lifecycle, explicit @MainActor isolation vs XCTestCase, #expect/#require, confirmation(expectedCount:), parameterized @Test(arguments:) Cartesian bounds, .serialized/.timeLimit traits, known issues, and exit tests distilled into swift-craft."
+    }
+  }
+}

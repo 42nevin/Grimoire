@@ -25,7 +25,8 @@
       "name": "verification-harness-design",
       "files": [
         "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/deductive-failure-catalog.md"
+        "skills/verification-harness-design/references/deductive-failure-catalog.md",
+        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
       ],
       "companion_skills": [
         "first-principles-axiomatic-design",

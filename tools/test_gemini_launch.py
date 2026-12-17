@@ -32,6 +32,12 @@ def on_demand_client(server="magpie"):
     return client
 
 
+def hub_registration(server="magpie-hub"):
+    prefix = server + ":" if server.startswith("custom_local_mcp__") else ""
+    return dict(app="Gemini.app", route="hub", status="enabled", server=server, bridge="intent-bridge",
+                handles=[prefix + "find_tools", prefix + "call_tool"])
+
+
 def sample():
     now = int(time.time())
     return dict(workspace="demo", note="sample", round="one", owner="lead", operator="tester",
@@ -69,6 +75,125 @@ class SyntheticLaunch(unittest.TestCase):
     def blocked(self, op="stage", **changes):
         with self.assertRaises(launch.Hold):
             self.run_step(op, **changes)
+
+    def two_stage(self, server="magpie-hub"):
+        self.d.pop("client")
+        self.d.update(mode="two-stage", twoStageApproved=True, registration=hub_registration(server))
+
+    def run_cli(self, op, expected=0, **changes):
+        proc = subprocess.run([sys.executable, "-B", "-I", launch.__file__, op],
+                              input=json.dumps(dict(self.d, **changes)), text=True,
+                              env={"HOME": str(self.db.parent)}, capture_output=True, timeout=10)
+        self.assertEqual(proc.returncode, expected, proc.stderr or proc.stdout)
+        return json.loads(proc.stdout)
+
+    def test_two_stage_hidden_task_is_not_ready_but_can_send_one_discovery_first_line(self):
+        self.two_stage()
+        self.assertEqual(self.run_cli("client", 1)["status"], "unknown")
+        self.assertNotIn("line", self.run_cli("trigger", 1, mode="verified"))
+        line = self.d["line"] = self.run_cli("trigger")["line"]
+        self.assertTrue(line.isascii() and line.isprintable())
+        self.assertLess(line.index("find_tools"), line.index("read_handoff"))
+        self.assertLess(line.index("settle_handoff"), line.index("call_tool(name, arguments)"))
+        for part in ("magpie-hub", "all four", "intent-bridge__read_handoff", "intent-bridge__claim_handoff",
+                     "intent-bridge__read_notes", "intent-bridge__settle_handoff", "sample", "/work/jobs/demo",
+                     "no retry", "claim once", "sequentially", "settle once", "No run_code"):
+            self.assertIn(part, line)
+        self.assertNotIn("list_mcp", line)
+        self.run_cli("stage", 1, line=line.replace("find_tools", "run_code"))
+        self.assertEqual(self.run_cli("stage"), {"action": "stage"})
+        state = self.run_cli("status")
+        binding = state["binding"]
+        self.assertEqual((binding["mode"], binding["route"], binding["server"], binding["namespace"]),
+                         ("two-stage", "hub", "magpie-hub", "intent-bridge__"))
+        self.assertNotIn(line, json.dumps(state))
+        self.d["ui"]["composer"] = line
+        self.assertEqual(self.run_cli("spend"), {"action": "click-once"})
+        self.assertEqual(self.run_cli("status")["stage"], "uncertain")
+        self.run_cli("spend", 1)
+        self.d["ui"]["composer"] = ""
+        self.run_cli("stage", 1, mode="literal", literalApproved=True, attempt="retry")
+
+    def test_two_stage_requires_approval_server_and_registered_on_demand_pair(self):
+        self.two_stage()
+        reg = self.d["registration"]
+        for missing in ("twoStageApproved", "registration", "serverPassed"):
+            with self.subTest(missing=missing), self.assertRaises(launch.Hold):
+                launch.compile_trigger({k: v for k, v in self.d.items() if k != missing})
+        for change in (dict(twoStageApproved=1), dict(serverPassed=False), dict(registration=None),
+                       dict(mode="literal", literalApproved=True), dict(session=""),
+                       dict(note="spec"), dict(worktree="/a\nb")):
+            with self.subTest(change=change), self.assertRaises(launch.Hold):
+                launch.compile_trigger(dict(self.d, **change))
+        for change in (dict(app="other"), dict(route="stdio"), dict(status="disabled"),
+                       dict(server="other"), dict(bridge="other"), dict(handles=["find_tools", "run_code"]),
+                       dict(handles=["find_tools", "execute_mcp"]), dict(handles=["list_mcp", "execute_mcp"])):
+            with self.subTest(change=change), self.assertRaises(launch.Hold):
+                launch.compile_trigger(dict(self.d, registration=dict(reg, **change)))
+
+    def test_two_stage_cannot_mask_existing_negative_or_cross_task_evidence(self):
+        self.two_stage()
+        client = on_demand_client("magpie-hub")
+        listing = client.pop("find_tools")
+        self.d["line"] = self.run_cli("trigger", client=client)["line"]
+        self.assertEqual(self.run_cli("client", 1, client=client)["status"], "discovery-required")
+        self.assertNotIn("next", self.run_cli("client", 1, client=dict(client, server="magpie")))
+        for change in (dict(status="disconnected"), dict(status="not-registered"), dict(version=1),
+                       dict(session="old"), dict(server="magpie"), dict(direct=["run_code"]),
+                       dict(find_tools=dict(listing, ok=False)), dict(find_tools=dict(listing, tools=[]))):
+            with self.subTest(change=change):
+                self.blocked(client=dict(client, **change))
+        self.d["client"] = client
+        self.stage()
+        self.blocked("spend", client=dict(client, status="disabled"))
+        self.assertEqual(self.run_step("spend")["action"], "click-once")
+
+    def test_two_stage_binds_local_connector_and_preserves_shared_spend_gates(self):
+        server = "custom_local_mcp__magpie-hub-a1b2c3"
+        self.two_stage(server)
+        self.d["grant"]["scope"] = "standing"
+        line = self.d["line"] = self.run_cli("trigger")["line"]
+        self.assertIn(server + ":find_tools", line)
+        self.assertIn(server + ":call_tool", line)
+        self.blocked(ui=dict(self.d["ui"], composer="draft"))
+        self.blocked(ui=dict(self.d["ui"], settings="pinned", requiredModel="example", requiredEffort="high"))
+        self.stage()
+        other = hub_registration("custom_local_mcp__magpie-hub-d4e5f6")
+        other_line = self.run_cli("trigger", registration=other)["line"]
+        self.blocked("spend", registration=other, line=other_line, ui=dict(self.d["ui"], composer=other_line))
+        self.blocked("spend", registration=dict(other, server=server))
+        self.blocked("spend", mode="literal", literalApproved=True)
+        self.blocked("spend", session="other")
+        self.blocked("spend", twoStageApproved=False)
+        self.blocked("spend", grant={})
+        self.blocked("spend", serverPassed=False)
+        self.blocked("spend", ui=dict(self.d["ui"], allFiles="on"))
+        self.assertFalse(self.run_step("status")["spent"])
+        self.assertEqual(self.run_step("spend")["action"], "click-once")
+
+    def test_two_stage_discovery_requires_one_matching_result_and_cannot_rearm(self):
+        self.two_stage()
+        self.d["line"] = self.run_cli("trigger")["line"]
+        self.stage()
+        self.run_step("spend")
+        client = on_demand_client("magpie-hub")
+        listing = client["find_tools"]
+        self.assertEqual(self.run_cli("client", client=client)["status"], "ready")
+        direct = dict(client, direct=listing["tools"])
+        del direct["find_tools"]
+        native = dict(direct, direct=["list_mcp", "execute_mcp"], list_mcp=listing)
+        for invalid in (on_demand_client("magpie"), native, direct,
+                        dict(client, find_tools=dict(listing, session="other")),
+                        dict(client, find_tools=dict(listing, truncated=True)),
+                        dict(client, find_tools=dict(listing, tools=listing["tools"][1:])),
+                        dict(client, find_tools=dict(listing, tools=[n.replace("-", "_") for n in listing["tools"]])),
+                        dict(client, find_tools=dict(listing, ok=False))):
+            with self.subTest(client=invalid):
+                status, _ = launch.task_evidence(dict(self.d, client=invalid))
+                self.assertNotEqual(status["status"], "ready")
+        self.blocked("spend")
+        self.d["ui"]["composer"] = ""
+        self.blocked("stage", attempt="second")
 
     def test_unknown_route_no_downgrade_but_explicit_literal_works(self):
         self.d.pop("client")

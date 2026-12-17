@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "upstream_id": "chromium",
+  "pinned_sha": "b3ed3942e636e7ad952604da55b254f17e88b3f3",
+  "units": {
+    "guideline:callback": {
+      "kind": "guideline",
+      "upstream_path": "docs/callback.md",
+      "reviewed_sha256": "eebe4581878e923020455c5f588a839c2e93b1c6594e89f1a25c702c34c6051f",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/implementation-craft/SKILL.md",
+        "skills/implementation-craft/references/boundary-and-migration-patterns.md"
+      ],
+      "rationale": "Move-only OnceCallback preference over shared-ownership RepeatingCallback, stack-moving self-destroying callbacks before Run(), same-sequence WeakPtr receiver binding, and WeakPtrFactory last-member ordering; distilled into implementation-craft."
+    },
+    "guideline:dangling_ptr": {
+      "kind": "guideline",
+      "upstream_path": "docs/dangling_ptr.md",
+      "reviewed_sha256": "22ecd1f71a0214350186cc823903e7914336a6add3534e918d45aacbb766ea90",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/ipc-and-memory-boundary-checks.md"
+      ],
+      "rationale": "BackupRefPtr dangling-pointer detection model (cross-task UAF hazard and allocation/free/owner-destruction 3-stack triage); distilled into defensive-code-assessment."
+    },
+    "guideline:dangling_ptr_guide": {
+      "kind": "guideline",
+      "upstream_path": "docs/dangling_ptr_guide.md",
+      "reviewed_sha256": "53038956d3d2123c673a43a64ed43c07577a8186c085eca96222ded6bcd173c3",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/implementation-craft/SKILL.md",
+        "skills/implementation-craft/references/boundary-and-migration-patterns.md",
+        "skills/defensive-code-assessment/references/ipc-and-memory-boundary-checks.md"
+      ],
+      "rationale": "Remediation taxonomy for dangling pointers: declaring owning members before unowned borrows (reverse member destruction order), observer/cyclic pointer clearing in Shutdown/teardown, replacing long-lived raw fields with tokens/IDs or WeakPtr, custom-deleter RAII for C-API handles, and atomic ExtractAsDangling before external free; distilled into implementation-craft and defensive-code-assessment."
+    },
+    "guideline:security-mojo": {
+      "kind": "guideline",
+      "upstream_path": "docs/security/mojo.md",
+      "reviewed_sha256": "e7f2f907753bc95d74d7b7e5cdd482c41296a4061660f7d3f3fc438de674b8b0",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/ipc-and-memory-boundary-checks.md",
+        "skills/implementation-craft/SKILL.md",
+        "skills/codegen-and-platform-hygiene/references/codegen-guards-and-abi-boundaries.md"
+      ],
+      "rationale": "Hostile low-privilege IPC review rules: host-owned policy/origin/feature-gates and defanged basenames, ReportBadMessage + immediate return instead of CHECK crash-DoS on untrusted peers, copying writable shared memory (BigBuffer) before parsing, avoiding MakeSelfOwnedReceiver UAF against shorter-lived frame/profile hosts, checked allocation arithmetic, structured sum/element types over parallel arrays, and schema-gated [EnableIf] without unimplemented stubs or kCount sentinels; distilled across defensive-code-assessment, implementation-craft, and codegen-and-platform-hygiene."
+    },
+    "guideline:security-rule-of-2": {
+      "kind": "guideline",
+      "upstream_path": "docs/security/rule-of-2.md",
+      "reviewed_sha256": "557f0ff3e5213c7cfabd46c52440eac23034c206ba10036bf19c389706efd98c",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/first-principles-axiomatic-design/references/practice-patterns-and-antipatterns.md",
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/ipc-and-memory-boundary-checks.md"
+      ],
+      "rationale": "Rule of 2 privilege-safety triangle (never combine untrusted/complex-grammar input, memory-unsafe code, and high privilege), strict small/encapsulated/documented criteria for unsafe blocks inside safe languages, sandboxed low-privilege grammar normalization, and copying protobufs out of untrusted shared memory; distilled into first-principles-axiomatic-design and defensive-code-assessment."
+    },
+    "guideline:threading_and_tasks": {
+      "kind": "guideline",
+      "upstream_path": "docs/threading_and_tasks.md",
+      "reviewed_sha256": "9509b1038e0c5dc1091347599dd99e6a90987888078e65adbd9610e2a7c87999",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/implementation-craft/SKILL.md",
+        "skills/implementation-craft/references/boundary-and-migration-patterns.md"
+      ],
+      "rationale": "Sequence-bound concurrency over physical threads and shared locks (compute/read off-lock, swap under lock, zero blocking I/O on UI/IPC threads), PostTask happens-before ownership transfer, explicit exit conditions over RunUntilIdle in tests, and inner modal message-pump task reentrancy hazards; distilled into implementation-craft."
+    },
+    "guideline:unsafe_buffers": {
+      "kind": "guideline",
+      "upstream_path": "docs/unsafe_buffers.md",
+      "reviewed_sha256": "4deff43808df775c9d9f1d54d550f088b28102cdcf92d82fb9bd240599ea1d30",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/ipc-and-memory-boundary-checks.md",
+        "skills/codegen-and-platform-hygiene/references/codegen-guards-and-abi-boundaries.md"
+      ],
+      "rationale": "Spanification and bounds-safety audit rules: replacing (T*, size), memcpy/memset, unaligned reinterpret_cast, and warning-masking std::next/std::advance with bounds-checked spans and endian value readers, subtraction-form bounds checks (len >= size - i) avoiding i + len overflow, uninitialized padding hazards on byte-span casts, and mandatory // SAFETY: comments on UNSAFE_BUFFERS; distilled into defensive-code-assessment and codegen-and-platform-hygiene."
+    }
+  }
+}

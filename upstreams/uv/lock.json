@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "upstream_id": "uv",
+  "source_url": "https://github.com/astral-sh/uv.git",
+  "tracked_ref": "main",
+  "pinned_sha": "21383005a9f782acf05b574b0b3e6de091d59688",
+  "pinned_commit_date": "2026-12-16T13:17:50Z",
+  "sparse_roots": [
+    "AGENTS.md"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 1,
+  "total_bytes": 4258,
+  "tree_sha256": "be5c80fc99240dd3e552b9278852aa3f4c990913d0e7256231b78916c5a4e240",
+  "files": {
+    "AGENTS.md": {
+      "bytes": 4258,
+      "sha256": "c976c15c15b747eb07e9c6a36fceb153aaa788b6e9f6adaca53be5299c817e5e"
+    }
+  },
+  "materialized": false
+}

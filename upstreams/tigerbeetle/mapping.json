@@ -1,0 +1,193 @@
+{
+  "schema_version": 1,
+  "upstream_id": "tigerbeetle",
+  "pinned_sha": "50ff0945475e001ff92e3c2054a71433dfc1d05d",
+  "units": {
+    "guide:ARCHITECTURE": {
+      "kind": "guide",
+      "upstream_path": "docs/ARCHITECTURE.md",
+      "reviewed_sha256": "4f2b9d052edafb30ba3a5727900f275c19800e9ba8f72d3114a8de3b88e9be55",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/proof-guided-implementation/SKILL.md"
+      ],
+      "rationale": "Top-level systems architecture separating consensus, static memory allocation, batched state-machine execution, and storage fault models; portable architectural invariants distilled into first-principles-axiomatic-design and proof-guided-implementation."
+    },
+    "guide:concepts-debit-credit": {
+      "kind": "guide",
+      "upstream_path": "docs/concepts/debit-credit.md",
+      "reviewed_sha256": "1d0f420797c3c95d65f8c280cf9387235e94b912db14f3550158bbaafab07037",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [],
+      "rationale": "Double-entry accounting domain model (accounts, transfers, conservation laws); domain-specific example kept as reference."
+    },
+    "guide:concepts-oltp": {
+      "kind": "guide",
+      "upstream_path": "docs/concepts/oltp.md",
+      "reviewed_sha256": "bcd88a7968747627ff00d2737527e86178b537198e641186afcadf3bc13973fd",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [],
+      "rationale": "OLTP contention and serial state-machine throughput framing; domain context reference."
+    },
+    "guide:concepts-performance": {
+      "kind": "guide",
+      "upstream_path": "docs/concepts/performance.md",
+      "reviewed_sha256": "5c33a78a96237c56663b47b4a02b9bff5cc663ef6fe02638ab83634112286d29",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/first-principles-axiomatic-design/references/practice-patterns-and-antipatterns.md"
+      ],
+      "rationale": "Mechanical-sympathy batching across network, disk, memory, and CPU plus control-plane vs data-plane separation; distilled into first-principles-axiomatic-design."
+    },
+    "guide:concepts-safety": {
+      "kind": "guide",
+      "upstream_path": "docs/concepts/safety.md",
+      "reviewed_sha256": "6ceb1303e7ce2e67a61d91eecbd58cfa89b0ba496b7581c63f8497428f5fae3f",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/proof-guided-implementation/SKILL.md",
+        "skills/proof-guided-implementation/references/proof-obligations-and-counterexamples.md"
+      ],
+      "rationale": "End-to-end client-ID idempotency, strict serializability, and explicit storage fault tolerance (latent sector corruption, misdirected I/O, fsync failures, gray slowdowns); distilled into proof-guided-implementation."
+    },
+    "guide:internals-ARCHITECTURE": {
+      "kind": "guide",
+      "upstream_path": "docs/internals/ARCHITECTURE.md",
+      "reviewed_sha256": "b8d43456519b3fad4eb74ce42c7cf4892af0366cbba3f11bbddce6d1e20be94c",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [],
+      "rationale": "Redirect stub pointing to top-level docs/ARCHITECTURE.md."
+    },
+    "guide:internals-HACKING": {
+      "kind": "guide",
+      "upstream_path": "docs/internals/HACKING.md",
+      "reviewed_sha256": "3dfa6ec612f77cba9bfb39827d6f6b1b5224b2998ba12d08aaf57f60b95ff65f",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [],
+      "rationale": "TigerBeetle Zig build, VOPR CLI invocation, and single-assignee PR workflow notes; repo-specific contributor guide."
+    },
+    "guide:internals-data_file": {
+      "kind": "guide",
+      "upstream_path": "docs/internals/data_file.md",
+      "reviewed_sha256": "03f6d7f7c7f55f62cb7fe797048e9509f378fe973bdbd30134bdf8f125dd7568",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [],
+      "rationale": "TigerBeetle superblock, WAL ring-buffer, and grid zone layout specification; engine-specific storage layout reference."
+    },
+    "guide:internals-docs": {
+      "kind": "guide",
+      "upstream_path": "docs/internals/docs.md",
+      "reviewed_sha256": "6bf2abee046741188ce77e1dca148b193eacc8c27c1deeb5f83b280a5687a2f2",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/maintain-docs/SKILL.md"
+      ],
+      "rationale": "TigerBeetle website/documentation build conventions; general doc hygiene covered by maintain-docs."
+    },
+    "guide:internals-lsm": {
+      "kind": "guide",
+      "upstream_path": "docs/internals/lsm.md",
+      "reviewed_sha256": "5bb4f40a32b7544491dc1e68b80f135ca80b5b125c194c955041ca4cb1453c6e",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [],
+      "rationale": "LSM-Forest deterministic compaction bar/beat pacing design ensuring bounded worst-case write latency; engine-specific reference."
+    },
+    "guide:internals-sync": {
+      "kind": "guide",
+      "upstream_path": "docs/internals/sync.md",
+      "reviewed_sha256": "8dc4fcea53690facab0e98349f3587e0d5dc5e9ba4a75d0aef3338100f9cfed6",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [],
+      "rationale": "TigerBeetle replica state-sync checkpoint catch-up protocol; engine-specific protocol reference."
+    },
+    "guide:internals-talks": {
+      "kind": "guide",
+      "upstream_path": "docs/internals/talks.md",
+      "reviewed_sha256": "290122673ad29ad60be9f6722f156b922b793adce78234bbcd4245a16a64985f",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [],
+      "rationale": "Bibliography of external TigerBeetle talks and papers; reference list only."
+    },
+    "guide:internals-testing": {
+      "kind": "guide",
+      "upstream_path": "docs/internals/testing.md",
+      "reviewed_sha256": "7841630530fe458f6126560a5effbb32a651ebc8c426f726bebf0a6801d4d276",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/references/deductive-failure-catalog.md"
+      ],
+      "rationale": "Compact single-line VOPR state-matrix telemetry exposing replica role, view, checkpoint/commit watermarks, journal dirty/faulty counts, and bounded pipeline occupancy; distilled into verification-harness-design."
+    },
+    "guide:internals-upgrades": {
+      "kind": "guide",
+      "upstream_path": "docs/internals/upgrades.md",
+      "reviewed_sha256": "88de4c111e2d96ab215505380fd406d96f28840b1e7ed7c516ad3b0a5eea3050",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [],
+      "rationale": "Cluster-coordinated deterministic rolling binary upgrade protocol; engine-specific protocol reference."
+    },
+    "guide:internals-vopr": {
+      "kind": "guide",
+      "upstream_path": "docs/internals/vopr.md",
+      "reviewed_sha256": "9d5b6889e62cc159659b6efa6346d65e8a2b0bd0c390e94356ed8400bd12de69",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/deductive-failure-catalog.md",
+        "skills/proof-guided-implementation/SKILL.md"
+      ],
+      "rationale": "Deterministic Simulation Testing (VOPR): stubbing clock, network, and disk behind (git_sha, seed) for time-compressed packet drop/reorder, partition, and disk-corruption fault injection paired with production assertions and replica byte-parity checkers; distilled into verification-harness-design and proof-guided-implementation."
+    },
+    "guide:internals-vsr": {
+      "kind": "guide",
+      "upstream_path": "docs/internals/vsr.md",
+      "reviewed_sha256": "de202e36917231b9ecca6175bc50895d0691824b3d4309721e96475454484840",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [],
+      "rationale": "Viewstamped Replication consensus and Protocol-Aware Recovery specification; distributed consensus reference."
+    },
+    "guide:start": {
+      "kind": "guide",
+      "upstream_path": "docs/start.md",
+      "reviewed_sha256": "85ad090ab89b560507e842631bc7693a38ae4ace33dffa8a204f3c5bc72cdae4",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [],
+      "rationale": "TigerBeetle quick-start CLI walkthrough; product onboarding reference."
+    },
+    "guideline:TIGER_STYLE": {
+      "kind": "guideline",
+      "upstream_path": "docs/TIGER_STYLE.md",
+      "reviewed_sha256": "84c38b3e9fcbd554518a04e4d24c428bbf47130dd14b1cf03fb54c8d5dbea4f0",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/first-principles-axiomatic-design/references/practice-patterns-and-antipatterns.md",
+        "skills/implementation-craft/SKILL.md",
+        "skills/implementation-craft/references/boundary-and-migration-patterns.md",
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/proof-guided-implementation/SKILL.md"
+      ],
+      "rationale": "Safety > Performance > DX hierarchy: explicit static upper bounds on loops/queues/pools, upfront 4-resource bandwidth/latency sketches, bounded pull/batch pacing, push ifs up and fors down, paired positive + negative-space assertions, split compound asserts, const layout asserts, zero-gap scope (anti-POCPOU), distinct index/count/size with explicit rounding division and trailing unit qualifiers, and zeroed padding against buffer bleeds; distilled across core engineering skills (Zig-specific formatting/tooling omitted)."
+    }
+  }
+}

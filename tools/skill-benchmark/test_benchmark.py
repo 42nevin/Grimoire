@@ -699,9 +699,8 @@ class TestSpecialistsAudit(unittest.TestCase):
             "delivery-authority",
             "outsourced-patch-gate",
             "workspace-assistance",
-            "defensive-code-assessment",
         })
-        self.assertEqual(sum(len(item["files"]) for item in suite["skills"].values()), 4)
+        self.assertEqual(sum(len(item["files"]) for item in suite["skills"].values()), 3)
         repo = str(BENCHMARK_PY.parents[2])
         for cmd in ("validate-suite", "audit"):
             proc = run_cli(cmd, "--repo", repo, "--suite", str(CAPABILITY_SUITE))

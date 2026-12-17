@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "upstream_id": "tigerbeetle",
+  "source_url": "https://github.com/tigerbeetle/tigerbeetle.git",
+  "tracked_ref": "main",
+  "pinned_sha": "50ff0945475e001ff92e3c2054a71433dfc1d05d",
+  "pinned_commit_date": "2026-12-15T22:45:37+01:00",
+  "sparse_roots": [
+    "docs"
+  ],
+  "exclude_prefixes": [
+    "docs/about/",
+    "docs/assets/",
+    "docs/coding/",
+    "docs/gui/",
+    "docs/operating/",
+    "docs/reference/"
+  ],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 21,
+  "total_bytes": 192172,
+  "tree_sha256": "349323933a7d473f67aaa91cdb783f990e46c7742e0e46517771a2d4a81e88f5",
+  "files": {
+    "docs/ARCHITECTURE.md": {
+      "bytes": 42960,
+      "sha256": "4f2b9d052edafb30ba3a5727900f275c19800e9ba8f72d3114a8de3b88e9be55"
+    },
+    "docs/README.md": {
+      "bytes": 877,
+      "sha256": "d4648631e7887ddf4e83a55e933cc66184ce3ae928b1e26db0401844b5bbe48f"
+    },
+    "docs/TIGER_STYLE.md": {
+      "bytes": 27383,
+      "sha256": "84c38b3e9fcbd554518a04e4d24c428bbf47130dd14b1cf03fb54c8d5dbea4f0"
+    },
+    "docs/concepts/README.md": {
+      "bytes": 674,
+      "sha256": "1abe2a7094caa3ba9874a9e2a5d2d0c9c36b195a849212bd8bdf705ea0611b95"
+    },
+    "docs/concepts/debit-credit.md": {
+      "bytes": 8685,
+      "sha256": "1d0f420797c3c95d65f8c280cf9387235e94b912db14f3550158bbaafab07037"
+    },
+    "docs/concepts/oltp.md": {
+      "bytes": 4254,
+      "sha256": "bcd88a7968747627ff00d2737527e86178b537198e641186afcadf3bc13973fd"
+    },
+    "docs/concepts/performance.md": {
+      "bytes": 4919,
+      "sha256": "5c33a78a96237c56663b47b4a02b9bff5cc663ef6fe02638ab83634112286d29"
+    },
+    "docs/concepts/safety.md": {
+      "bytes": 11949,
+      "sha256": "6ceb1303e7ce2e67a61d91eecbd58cfa89b0ba496b7581c63f8497428f5fae3f"
+    },
+    "docs/internals/ARCHITECTURE.md": {
+      "bytes": 51,
+      "sha256": "b8d43456519b3fad4eb74ce42c7cf4892af0366cbba3f11bbddce6d1e20be94c"
+    },
+    "docs/internals/HACKING.md": {
+      "bytes": 4341,
+      "sha256": "3dfa6ec612f77cba9bfb39827d6f6b1b5224b2998ba12d08aaf57f60b95ff65f"
+    },
+    "docs/internals/README.md": {
+      "bytes": 1314,
+      "sha256": "ae91263dc01465632679cdd9fc4dc811ae5a17186e7acd997a1f91889ebe47c2"
+    },
+    "docs/internals/data_file.md": {
+      "bytes": 9175,
+      "sha256": "03f6d7f7c7f55f62cb7fe797048e9509f378fe973bdbd30134bdf8f125dd7568"
+    },
+    "docs/internals/docs.md": {
+      "bytes": 3410,
+      "sha256": "6bf2abee046741188ce77e1dca148b193eacc8c27c1deeb5f83b280a5687a2f2"
+    },
+    "docs/internals/lsm.md": {
+      "bytes": 15325,
+      "sha256": "5bb4f40a32b7544491dc1e68b80f135ca80b5b125c194c955041ca4cb1453c6e"
+    },
+    "docs/internals/sync.md": {
+      "bytes": 8269,
+      "sha256": "8dc4fcea53690facab0e98349f3587e0d5dc5e9ba4a75d0aef3338100f9cfed6"
+    },
+    "docs/internals/talks.md": {
+      "bytes": 10413,
+      "sha256": "290122673ad29ad60be9f6722f156b922b793adce78234bbcd4245a16a64985f"
+    },
+    "docs/internals/testing.md": {
+      "bytes": 3797,
+      "sha256": "7841630530fe458f6126560a5effbb32a651ebc8c426f726bebf0a6801d4d276"
+    },
+    "docs/internals/upgrades.md": {
+      "bytes": 4307,
+      "sha256": "88de4c111e2d96ab215505380fd406d96f28840b1e7ed7c516ad3b0a5eea3050"
+    },
+    "docs/internals/vopr.md": {
+      "bytes": 3880,
+      "sha256": "9d5b6889e62cc159659b6efa6346d65e8a2b0bd0c390e94356ed8400bd12de69"
+    },
+    "docs/internals/vsr.md": {
+      "bytes": 19043,
+      "sha256": "de202e36917231b9ecca6175bc50895d0691824b3d4309721e96475454484840"
+    },
+    "docs/start.md": {
+      "bytes": 7146,
+      "sha256": "85ad090ab89b560507e842631bc7693a38ae4ace33dffa8a204f3c5bc72cdae4"
+    }
+  },
+  "materialized": false
+}

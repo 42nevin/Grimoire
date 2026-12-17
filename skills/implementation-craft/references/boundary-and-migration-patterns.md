@@ -1,33 +1,33 @@
-# Boundary, Seam, and API Migration Patterns
-
-On-demand lookup for `implementation-craft`.
+# Boundary, Seam, Assertion, and Lifecycle Patterns
 
 ## 1. Core vs. Outer Adapter Seams
 
 | Layer | Owns | Test & Mock Rule |
 | --- | --- | --- |
-| **Functional Core** | Domain types, state machines, `&mut self` transitions, pure diffs | Direct value tests; **zero** mock-I/O traits (`MockCtrl`) or mid-transaction hooks |
-| **Transactional Shell** | Atomic DB/file writes applying core decisions to storage/IPC | Real temp storage or in-memory engine preserving atomic commit/rollback |
-| **Outer Adapter** | Third-party HTTP, OS/hardware, RPC (`rust-best-practices` seams) | Narrow trait at outer edge; fake/stub allowed without leaking into core |
+| **Functional Core** | Domain types, parent state machines (`if`s up), pure batch leaves (`for`s down), `&mut self` transitions | Direct value tests; **zero** mock-I/O traits (`MockCtrl`), bounded-path recursion, or mid-write hooks |
+| **Transactional Shell** | Atomic DB/file writes, bounded batch pacing, lease checks, storage/IPC commit | Real temp storage or deterministic simulator/VFS preserving atomic commit/rollback |
+| **Outer Adapter** | Third-party HTTP, OS/hardware, RPC (`rust-craft` seams) | Narrow outer trait; fake/stub allowed without entering core |
 
-## 2. Owned Cutover vs. Released Semver
+## 2. Owned Cutover vs. Published SemVer
 
 | API Ownership | Action | Forbidden |
 | --- | --- | --- |
-| **Repo owns all callers** | Subtract legacy path, migrate all callers + tests, delete old symbol in one wave | Internal `#[deprecated]` wrappers, dual flags, or dead compatibility tests |
-| **Published external API** | Keep signature/behavior in major version; `#[deprecated(since, note)]` at outer facade until major bump | Silent breaking edits or scattering Semver shims inside domain core |
+| **Repo owns all callers** | Migrate all callers + tests and delete old symbol in one wave | Internal `#[deprecated]` shims, dual flags, dead compat tests |
+| **Published external API** | Preserve signature/behavior in major series; `#[deprecated(since, note)]` at outer facade until major bump | Breaking patch/minor deletes or SemVer shims inside domain core |
 
-## 3. Boundary Validation vs. Internal Faults
+## 3. Boundary Parse vs. `assert` vs. `ALWAYS`/`NEVER`
 
-- **Untrusted boundary**: parse once into validated types/enums; return typed errors for expected external failures; parse/validate synchronously on the request path before queuing async work.
-- **Internal invariant breach**: make unrepresentable via types, or assert/panic with context at origin—never clamp or silently default.
+| Case | Mechanism | Behavior | Forbidden |
+| --- | --- | --- | --- |
+| **Untrusted / lower-priv IPC** | Single-pass parse; copy shmem first; checked size math | Reject (`ReportBadMessage` / typed `Err`) + **immediate `return`** | `CHECK`/`assert`/`.unwrap()`, trusting peer origin/path/flags, unzeroed padding |
+| **Proven internal invariant** | Paired pos/neg `assert(a); assert(b);` + `const` layout asserts (pre-write & post-read) | Halts at bug origin before durable corruption (`0` UB) | Compound `assert(a && b)`, unproven `assert`, silent `Default` masks |
+| **Unproven likely invariant** | `ALWAYS(cond)` / `NEVER(cond)` + simple `return Err(...)` | Traps in test builds; folds in MC/DC builds; safe fallback in release | Untested complex recovery or unannotated dead coverage branches |
 
-## 4. Async Lifecycle & Reentrant Commit Matrix
+## 4. Sequence, Callback & Teardown Matrix
 
-| Hazard | Required Rule | Anti-Pattern |
+| Hazard | Rule | Anti-Pattern |
 | --- | --- | --- |
-| **Base-constructor callback race** | Construct passively; activate only after most-derived initialization completes | Starting listeners or background callbacks inside a base constructor |
-| **`Stop()` vs active callbacks / stack owners** | Cancel pending work and join or await active callbacks before closing handles; stop transports before stack wrappers destruct | Test `sleep()` workarounds or assuming callback owners live forever on the heap |
-| **Callback-reentrant `Stop()`** | Mark terminal state & cancel pending work immediately; defer drain/close to an outside owner that outlives the callback | Waiting on the current callback worker thread from inside its own callback |
-| **Nested / reentrant event pumping** | Advance cursors, consume one-shot pairing, and retire completed sequences *before* invoking user/UI callbacks | Updating cursors after callback return (corrupting nested FIFO or clearing newly started sequences) |
-| **Stale external selection** | Re-read live external state (Git branch/`HEAD`, filesystem target, generation stamp) at mutation entry and reject mismatches cleanly | Mutating external state from a cached UI snapshot or disabling controls on stale cache |
+| **Lock contention / UI stall** | Single-sequence ownership; perform I/O off-lock and lock only to swap state | Disk/net I/O under UI-shared mutex or holding locks across callbacks |
+| **Callback self-destruction** | Move-only `Once` callbacks; move self-destroying `Repeating` callback to stack before `Run()` | `RepeatingCallback` owning single-use resources or unproved raw `this` |
+| **Destructor dangling ptrs** | Declare owners (`unique_ptr`/`Box`) *before* `raw_ptr` borrows and `WeakPtrFactory` (last); clear C/observer ptrs atomically before free | Borrows declared above owners or off-sequence `WeakPtr` invalidation |
+| **Ctor / `Stop()` / reentry** | Passive ctor; `Stop()` marks terminal → cancels waits → drains callbacks (deferred if reentrant) → closes handles; commit cursors before nested pumps & revalidate live `HEAD`/path/gen | Listeners started in base ctor, self-join deadlocks, post-callback cursor updates |

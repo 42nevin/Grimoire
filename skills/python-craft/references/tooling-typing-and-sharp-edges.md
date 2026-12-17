@@ -1,0 +1,66 @@
+# Modern Python Tooling, Typing & Sharp Edges
+
+## 1. `pyproject.toml` (`src/` layout) & PEP 723 Templates
+
+```toml
+[build-system]
+requires = ["uv_build>=0.6,<0.10"]
+build-backend = "uv_build"
+
+[project]
+name = "example-pkg"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = [{ include-group = "lint" }, { include-group = "test" }, { include-group = "audit" }]
+lint = ["ruff", "ty"]
+test = ["pytest", "pytest-cov"]
+audit = ["pip-audit"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = ["D", "COM812", "ISC001"]
+
+[tool.ty.environment]
+python-version = "3.11" # MUST live under [tool.ty.environment], not [tool.ty]
+
+[tool.ty.terminal]
+error-on-warning = true
+
+[tool.ty.rules]
+possibly-unresolved-reference = "error"
+unused-ignore-comment = "warn"
+
+[tool.pytest.ini_options]
+addopts = ["--strict-markers", "--cov=example_pkg", "--cov-fail-under=80"]
+```
+
+Standalone PEP 723 script (`uv run script.py`):
+```python
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["httpx>=0.27"]
+# ///
+```
+
+## 2. Semantic & Security Sharp-Edge Matrix
+
+| Anti-Pattern | Failure Mode | Fix |
+| --- | --- | --- |
+| `def f(x, buf=[]):` / `class S: acl = []` | Shared list mutated across calls/instances | `buf: list[T] \| None = None`; `@dataclass` `field(default_factory=list)` |
+| `[lambda: x for x in items]` | Late-binds `x` to final iteration value | `[lambda x=x: x for x in items]` or `functools.partial` |
+| `code is 200` / `role is "admin"` | Accidental CPython `[-5, 256]`/intern hit; fails on `257`/runtime str | `==` for values; `is`/`is not` only for `None`/bool/sentinels |
+| `pickle.loads(b)` / `yaml.load(b)` | RCE via `__reduce__` or YAML object tags | `json.loads` / `yaml.safe_load` + schema validation |
+| `user_fmt.format(ctx)` | `{0.__init__.__globals__[os]...}` secret leak | `string.Template`, key allowlist, or sandboxed Jinja2 |
+| `subprocess.run(f"cmd {p}", shell=True)` | Shell metacharacter command injection | `subprocess.run(["cmd", str(p)], check=True, timeout=30)` |
+| `a, b, c = user_seq` | Exhausts unbounded iterators before `ValueError` | Check `isinstance(user_seq, Sequence) and len(user_seq) == 3` first |
+| `except:` / `except Exception: pass` | Traps `KeyboardInterrupt`/`SystemExit`; hides failed flushes/auth | Catch narrow errors; `raise ... from exc` |
+| `random.*` / `mac == expected` | Recoverable MT19937 state; prefix-timing leak | `secrets` module; `hmac.compare_digest(mac, expected)` |
+| Pure-Python secret big-int math | Variable-width `int` bit-length timing leak | Vetted native constant-time crypto (`cryptography`, `PyNaCl`) |

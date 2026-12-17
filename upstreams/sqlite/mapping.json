@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "upstream_id": "sqlite",
+  "pinned_sha": "d020f362b6aa2654bacbd844691cf4f614396e2c",
+  "units": {
+    "guide:atomiccommit": {
+      "kind": "guide",
+      "upstream_path": "docs/atomiccommit.html",
+      "reviewed_sha256": "5a5be7b660217c9408c8a81eaf2faa2d08832ed3790f895a0a713916ad856ea1",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/proof-guided-implementation/SKILL.md",
+        "skills/proof-guided-implementation/references/proof-obligations-and-counterexamples.md",
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/deductive-failure-catalog.md"
+      ],
+      "rationale": "Pessimistic mass-storage fault model (non-atomic linear sector writes, reordered OS buffers before fsync, file-size extension exposing garbage before content write, full-sector journaling, super-journal multi-file commit point, and hot-journal rename/symlink hazards) plus crash-VFS power-loss testing; distilled into proof-guided-implementation and verification-harness-design."
+    },
+    "guide:malloc": {
+      "kind": "guide",
+      "upstream_path": "docs/malloc.html",
+      "reviewed_sha256": "a17e966c3e2b458e7e3510499664bee7ff8aaae5d9a5abc2575f8c5cfd422ffe",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/references/practice-patterns-and-antipatterns.md",
+        "skills/defensive-code-assessment/references/ipc-and-memory-boundary-checks.md",
+        "skills/verification-harness-design/SKILL.md"
+      ],
+      "rationale": "Robson breakdown-free memory bound N = M*(1 + log2(n)/2) - n + 1 (n=1 fixed-size page/lookaside pools require zero fragmentation headroom), SQLITE_MEMDEBUG uninit/post-free nonsense-byte poisoning with dual-end sentinels, zero-leak invariant across two-pass OOM overlays, and wide 64-bit checked arithmetic for composite N*X + M*Y + C allocation sizes; distilled across axiomatic design, defensive assessment, and verification harness skills."
+    },
+    "guide:testing": {
+      "kind": "guide",
+      "upstream_path": "docs/testing.html",
+      "reviewed_sha256": "d1a8b5c43a42e573f7165483fdf02b91c605076b869a823d924241fb308feb97",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/deductive-failure-catalog.md",
+        "skills/proof-guided-implementation/SKILL.md"
+      ],
+      "rationale": "Two-pass N-th fault-counter anomaly loops (one-shot and persistent OOM and VFS I/O errors) plus compound recovery faults, automatic leak detection across error paths, gcov branch/MC/DC coverage as a meta-test followed by as-delivered release reruns and disabled-optimization differential checks, testcase(X) boundary/bitmask probes, journal-order monitor VFS, and joint input+database structure-aware fuzzing; distilled into verification-harness-design and proof-guided-implementation."
+    },
+    "guideline:assert": {
+      "kind": "guideline",
+      "upstream_path": "docs/assert.html",
+      "reviewed_sha256": "82e3af5ed3bc853e2678ac697d97f8ad1980876473f9cf554b2a8517d5fe2d65",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/implementation-craft/SKILL.md",
+        "skills/implementation-craft/references/boundary-and-migration-patterns.md",
+        "skills/verification-harness-design/references/deductive-failure-catalog.md"
+      ],
+      "rationale": "Epistemic separation of proven assert(X) invariants from unproven defense-in-depth ALWAYS(X)/NEVER(X) (abort in functional test, constant in branch-coverage meta-test, pass-through + trivial inspectable fallback in release) and testcase(X) non-invariants; distilled into implementation-craft and verification-harness-design."
+    },
+    "guideline:qmplan": {
+      "kind": "guideline",
+      "upstream_path": "docs/qmplan.html",
+      "reviewed_sha256": "69b0c328a50d8c7822343b4acf5fef2f294a243e033acd1bd176ebf3c2edaef0",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/maintain-docs/SKILL.md"
+      ],
+      "rationale": "Low-ceremony DO-178B quality management distillation: hash-anchored requirement traceability to tests, as-delivered multi-platform verification, and evolving release checklists; covered by verification-harness-design M3/M6 and maintain-docs."
+    }
+  }
+}

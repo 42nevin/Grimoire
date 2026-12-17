@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "upstream_id": "rust-analyzer",
+  "pinned_sha": "db130ae0da07ba15026514812b6110f71eeb2b2b",
+  "units": {
+    "guide:book-src-contributing-architecture": {
+      "kind": "guide",
+      "upstream_path": "docs/book/src/contributing/architecture.md",
+      "reviewed_sha256": "c75df88c432dd70eefac08c12d753520d778a0a7d16e322d09175eeedc53e143",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/first-principles-axiomatic-design/references/practice-patterns-and-antipatterns.md",
+        "skills/xunit-test-patterns/SKILL.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/testing-snapshots-and-porting.md"
+      ],
+      "rationale": "Explicit API Boundaries vs internal data-oriented crates, non-serializable domain types, (T, Vec<Error>) resilient analysis, out-of-process proc-macro crash isolation, closed event-loop enums, non-bootstrapping codegen, AbsPath witnesses, and #[track_caller] fn check signature-insulating boundary tests; split cleanly between public architecture/testing skills and rust-craft."
+    },
+    "guide:book-src-contributing-debugging": {
+      "kind": "guide",
+      "upstream_path": "docs/book/src/contributing/debugging.md",
+      "reviewed_sha256": "b093d936dabb10664164a7bc3cc87c328283e4ed2e227df4f3fb6c58f626acde",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/runtime-forensics-recovery/SKILL.md"
+      ],
+      "rationale": "rust-analyzer developer logging, hierarchical profiler env vars (RA_PROFILE, RA_LOG), and editor debugging instructions; repo-specific details excluded while live profiling/diagnostics are covered by runtime-forensics-recovery."
+    },
+    "guide:book-src-contributing-guide": {
+      "kind": "guide",
+      "upstream_path": "docs/book/src/contributing/guide.md",
+      "reviewed_sha256": "5c468edac70995cd3bc2eba1703d0c7ca2b332877020ab88160a69be4ee43550",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Historical background notes explicitly marked outdated by architecture.md; retained only as provenance context in the upstream lock."
+    },
+    "guide:book-src-contributing-lsp-extensions": {
+      "kind": "guide",
+      "upstream_path": "docs/book/src/contributing/lsp-extensions.md",
+      "reviewed_sha256": "b97afcfd29e4748aa0f852f876df964783539a5b9655d7869fcf50853e4dc025",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Product-specific LSP custom JSON-RPC message wire catalog for rust-analyzer editor clients; not portable across general engineering workspaces."
+    },
+    "guide:book-src-contributing-setup": {
+      "kind": "guide",
+      "upstream_path": "docs/book/src/contributing/setup.md",
+      "reviewed_sha256": "e094d9068ec624f56fb0beae3470dcbe88cb0b2bf547be8926d4d0fb9dca903c",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Project-specific local editor installation steps (`cargo xtask install`) for working on rust-analyzer itself."
+    },
+    "guide:book-src-contributing-syntax": {
+      "kind": "guide",
+      "upstream_path": "docs/book/src/contributing/syntax.md",
+      "reviewed_sha256": "21fc11c5177d378429a85220597739885260ab82830bcf90a72d3827d2bcc74d",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/first-principles-axiomatic-design/SKILL.md"
+      ],
+      "rationale": "Rowan lossless red-green value syntax trees and ungrammar AST codegen notes; codegen source-of-truth and lossless partial-parse invariants are covered by codegen-and-platform-hygiene and first-principles-axiomatic-design."
+    },
+    "guide:book-src-contributing-testing": {
+      "kind": "guide",
+      "upstream_path": "docs/book/src/contributing/testing.md",
+      "reviewed_sha256": "1e2421b61c7bc5e567fdce122712196dcbdbff3c5dbdac0c9b48362ad856c3ab",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/xunit-test-patterns/SKILL.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/testing-snapshots-and-porting.md"
+      ],
+      "rationale": "expect-test snapshot testing, UPDATE_EXPECT=1 review workflow, cursor/range fixture annotations, and stdlib-free minicore minimal fixtures; distilled into xunit-test-patterns and rust-craft."
+    },
+    "guideline:book-src-contributing-style": {
+      "kind": "guideline",
+      "upstream_path": "docs/book/src/contributing/style.md",
+      "reviewed_sha256": "953f0937b9188bd64bfcb3a471041476d14824a7652be6d2ee3a16de858d5ead",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
+        "skills/xunit-test-patterns/SKILL.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/idioms-api-and-lints.md",
+        "skills/rust-craft/references/testing-snapshots-and-porting.md"
+      ],
+      "rationale": "3-tier boundary change scale, precondition co-location, splitting literal bool/Option functions, plain functions over single-action Doer objects, cov_mark, no #[ignore]/#[should_panic], and Rust anti-monomorphization/ownership/allocation/ascription style; partitioned across public skills and rust-craft."
+    },
+    "instruction:CLAUDE": {
+      "kind": "instruction",
+      "upstream_path": "CLAUDE.md",
+      "reviewed_sha256": "b4ee9a7c36bf387ed9295627d6c5bb38efbac6015dd058599cbbc5f6843cb8e9",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/implementation-craft/SKILL.md",
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/references/testing-snapshots-and-porting.md"
+      ],
+      "rationale": "Treating new pub items/re-exports/Cargo deps as architectural changes, never panicking on malformed user input (stdx::never!/always! fallbacks), editing generators over generated code, narrow-first cargo test/clippy validation, and inspecting UPDATE_EXPECT diffs; distilled into public craft/codegen skills and rust-craft."
+    }
+  }
+}

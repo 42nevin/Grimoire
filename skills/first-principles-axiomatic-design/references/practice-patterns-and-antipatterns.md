@@ -1,24 +1,27 @@
 # Axiomatic Design Practice & Anti-Patterns
 
-On-demand lookup for `first-principles-axiomatic-design`.
-
 ## 1. Suh Corollaries Shorthand
 
-- **Cor. 1 (Decouple)**: split dual-purpose modules/scripts (e.g., cold seed vs incremental delta).
-- **Cor. 2 (Minimize `FR`s)**: move speculative/future scope to Non-Goals/Parking Lot.
-- **Cor. 3 (Integrate physically without coupling `FR`s)**: single-pass multi-metric capture (latency + RSS + exit).
-- **Cor. 6 (Widen tolerance)**: noise-immune `DP`s (port `0`, private pasteboards, `--remap-path-prefix`, complete causal predicates).
-- **Cor. 7 (Sparsify & cut `I`)**: prune lower-triangular `x`s and skip formal proofs for statically guaranteed facts.
+- **Cor. 1 (Decouple)**: split dual-purpose modules (cold seed vs delta; control vs batched data plane).
+- **Cor. 2 (Minimize `FR`s)**: push speculative/future scope to Non-Goals.
+- **Cor. 3 (Physical integration without `FR` coupling)**: single-pass latency+RSS capture; fixed-size pools (`n = 1` in Robson's bound `N = M*(1 + log2(n)/2) - n + 1` → `N = M`, zero fragmentation headroom).
+- **Cor. 6 (Widen tolerance)**: port `0`, private pasteboards, `--remap-path-prefix`, causal waits, bounded pull batching.
+- **Cor. 7 (Sparsify & cut `I`)**: sever lower-triangular `x`s; `0` formal proofs on Tier-0 static guarantees.
 
-## 2. Anti-Pattern -> Structural Fix
+## 2. Anti-Pattern → Structural Fix
 
-| Smell | Violated Rule | Fix |
+| Smell | Rule | Fix |
 | --- | --- | --- |
-| Symptom-patch induction | First Principles | Model `(T, E, τ, R)` + check mirror-image hazard (false greens). |
-| Thresholds inside `FR`s | Axiom 1 | Move all caps/bounds/bans to `C`; keep `FR`s functional & invertible. |
-| Axiom-1-only prose spec | Axiom 2 (`I -> 0`) | Closed types, one owner per state, one canonical path. |
-| Paperwork wrapper layers | Axiom 2 / Ockham | After `<= 3` retries log `Accepted Coupling` + guard tests + refactor trigger. |
-| Directory-path ownership | Axiom 1 | Partition by action/authority `FR` + explicit `Non-Responsibility`. |
-| Reversed triangular slices | Axiom 1 (Decoupled) | Build/deliver/verify strictly along lower-triangular topological order. |
-| Repeated shape workarounds | Axiom 2 (Caller-first) | Reopen the boundary choice: compare real caller alternatives instead of adding shims. |
-| Bare `FR1`/`DP2` jargon | Grounding | Bind 1-to-1: `User/Failure Scenario <-> FR/DP <-> Exact Code/Schema ID`. |
+| Symptom-patch induction | First Principles | Model `(T, E, τ, R)` + mirror-image false-green check |
+| Thresholds/bans/tech inside `FR`s | Axiom 1 | Move caps/bounds/bans to `C` and tech choices to `DP` |
+| Unbounded loops/queues/push | `C` Bounds | Static upper bounds on every loop/queue/pool + bounded pull batches |
+| Post-build perf rescue | `C` Sketch | Upfront `{net, disk, mem, CPU} × {bw, latency}` sketch (slowest × freq) |
+| Untrusted input + unsafe + high priv | Rule of 2 | Break >= 1 leg: memory-safe parser (small/encapsulated/`// SAFETY:` `unsafe`), low-priv sandbox + typed IPC, or signed provenance |
+| Parallel bools + nullable error / parallel arrays | Axiom 2 (`I -> 0`) | Closed sum types carrying payload per state; structs-of-elements; one state owner |
+| Passthrough wrapper facades | Axiom 2 / Ockham | Cap at `<= 3` decoupling tries; log `Accepted Coupling` + guard tests + trigger |
+| Directory ownership (`src/`, `tests/`) | Axiom 1 | Partition by action/authority `FR` + `Non-Responsibility` + `Side Effects` + `Failure Behavior` |
+| Serde derives on core domain types | Boundary Isolation | Keep core non-serializable; translate wire DTOs at outer adapter |
+| Fail-first parsers / in-proc plugins | Resilient Boundary | Emit `(T, Vec<Error>)` partial outputs; isolate crash-prone plugins in worker processes |
+| Implicit `cwd` / self-bootstrapping codegen | Cor. 6 / Cor. 7 | Explicit `AbsPath` witnesses, closed event-loop enums, target-independent codegen |
+| Open boundary vs settled rename | Caller-First | 2-shape call-site comparison on open ownership; zero ceremony on settled private renames |
+| Bare `FR1`/`DP2` labels & copied tables | Grounding / SSOT | `Scenario <-> FR/DP <-> Code ID` (`<= 1` page); link SSOT files, drop roadmaps |

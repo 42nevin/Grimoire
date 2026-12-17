@@ -1,10 +1,9 @@
 # Tourney Seat & Round-4 Auditor Envelope
 
-Consumed by `spec-writer` (or an external visual bridge worker) when assigned by `marshal` under [tourney](../SKILL.md). Never mutates repo, operates GUI, convenes sub-panels, writes formal Specs/leases, or dispatches delivery.
+For `spec-writer` (or external visual worker) under [tourney](../SKILL.md). Zero repo edits, GUI actions, sub-panels, formal Specs/leases, or delivery dispatch.
 
-- **Seat Envelope**: `participant ID, role (Candidate | R2 Peer Reviewer | R4 Blind Auditor | Nested Debate Opposition), independent family, order, verified startup-barrier binding/effort, adapter ID, frozen input manifest/revs, closed-book allowlist, isolated return note ID`.
-- **Closed-Book Compliance**: in closed-book Tourney sessions, read **only** explicitly allowlisted notes—zero repo/file/shell reads, zero workspace history, zero child spawns (`scout`/`sherlock` disabled in closed-book mode). Marshal audits every native tool call via `readConversation` before sealing:
-
+- **Envelope**: `participant ID, role (Candidate | R2 Peer Reviewer | R4 Blind Auditor | Nested Debate Opp), independent family, order, verified startup-barrier binding/effort, adapter ID, frozen input revs, closed-book allowlist, isolated return note ID`.
+- **Closed-Book Audit**: read **only** allowlisted notes (`0` repo/file/shell/history reads, `0` children). Marshal verifies pre-seal via `readConversation`:
 ```js
 const allow = new Set([...approvedNoteIds, returnNoteId]);
 const msgs = await ws.agent.readConversation(seatAgentId, { includeToolCalls: true });
@@ -16,7 +15,7 @@ for (const m of msgs) for (const tc of m.toolCalls ?? []) {
 }
 return { totalMsgs: msgs.length, violations: bad };
 ```
-- **Round 1 Blind Draft**: `author/role, input revs, genuinely distinct structural/interaction design, FR/discriminator map, cost/failure trace, assumptions, self-falsifier, risks`.
-- **Round 2 1-on-1 Peer Critique**: cites `Peer Candidate Draft <8-hex-sha>` as an **equal peer** (zero Principal/Marshal endorsement; reviewer's own draft and 3rd seat excluded), concrete counterexamples against shared FRs/discriminators, and concrete alternatives.
-- **Round 4 Blind Synthesis Audit**: read all frozen primary artifacts first and read **Marshal's draft synthesis strictly LAST**; independently verify numbers/invariants, report every defect, and emit a unified architecture recommendation + Tier-2 card (under Partial-Peer Salvage, keep blind `v1` byte-identical and audit the blinded salvage ledger in a dedicated appendix of a separate unified note).
-- **External Delivery Receipt**: effective binding readback, handoff note ID, winning claim, complete settlement, canonical report + full SHA-256 marker, consumed matching Marshal wake (missing evidence = blocker; never widen access or self-substitute).
+- **R1 Blind Draft**: `author/role, input revs, distinct design, FR/discriminator map, cost/failure trace, assumptions, self-falsifier, risks`.
+- **R2 1-on-1 Critique**: cites `Peer Candidate Draft <8-hex-sha>` as **equal peer** (`0` Principal/Marshal endorsement; own draft & 3rd seat excluded), counterexamples, and alternatives.
+- **R4 Synthesis Audit**: read frozen primary artifacts first and **Marshal's synthesis strictly LAST**; verify numbers/invariants, flag defects, emit unified recommendation + Tier-2 card (under Partial-Peer Salvage, keep `v1` byte-identical and audit blinded salvage in an appendix of a separate unified note).
+- **External Receipt**: binding readback, handoff note ID, winning claim, settlement, canonical report + full SHA-256 marker, consumed Marshal wake (missing = blocker).

@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "upstream_id": "sqlite",
+  "source_url": "https://www.sqlite.org",
+  "tracked_ref": "current",
+  "pinned_sha": "d020f362b6aa2654bacbd844691cf4f614396e2c",
+  "pinned_commit_date": "2026-12-14T18:32:40+00:00",
+  "sparse_roots": [
+    "docs"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 5,
+  "total_bytes": 233025,
+  "tree_sha256": "4aec313ba7209e4c4de7f40288f6ad72de61f1bc45c98d6736d58e0aa0521469",
+  "files": {
+    "docs/assert.html": {
+      "bytes": 15267,
+      "sha256": "82e3af5ed3bc853e2678ac697d97f8ad1980876473f9cf554b2a8517d5fe2d65"
+    },
+    "docs/atomiccommit.html": {
+      "bytes": 77968,
+      "sha256": "5a5be7b660217c9408c8a81eaf2faa2d08832ed3790f895a0a713916ad856ea1"
+    },
+    "docs/malloc.html": {
+      "bytes": 56819,
+      "sha256": "a17e966c3e2b458e7e3510499664bee7ff8aaae5d9a5abc2575f8c5cfd422ffe"
+    },
+    "docs/qmplan.html": {
+      "bytes": 23348,
+      "sha256": "69b0c328a50d8c7822343b4acf5fef2f294a243e033acd1bd176ebf3c2edaef0"
+    },
+    "docs/testing.html": {
+      "bytes": 59623,
+      "sha256": "d1a8b5c43a42e573f7165483fdf02b91c605076b869a823d924241fb308feb97"
+    }
+  },
+  "transport": "http_static",
+  "include_files": [
+    "docs/assert.html",
+    "docs/atomiccommit.html",
+    "docs/malloc.html",
+    "docs/qmplan.html",
+    "docs/testing.html"
+  ],
+  "materialized": false
+}

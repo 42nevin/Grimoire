@@ -1,39 +1,36 @@
 ---
 name: index-librorum-prohibitorum
-description: "Index Librorum Prohibitorum (/index): compose orthogonal multi-skill sets across Grimoire engineering, verification, security, workflow, and stack skills, plus pstack and GacUI."
+description: "Index Librorum Prohibitorum (/index): compose orthogonal multi-skill sets across Grimoire engineering, verification, security, workflow, and stack skills."
 ---
 
 # Index Librorum Prohibitorum
 
-Alias: `/index`. Load **every distinct triggered owner** (no one-skill cap). Resolve via active catalog or `meta_skill__search`/`show`/`load`; verify content, not just exit status. Never pin home/cache paths. Upstream catalogs: [references/pstack-map.md](references/pstack-map.md), [references/gacui-map.md](references/gacui-map.md).
+Alias: `/index`. Load **every distinct triggered owner** (no 1-skill cap) via active catalog or `meta_skill__search`/`show`/`load`; verify content, never pin home/cache paths.
 
 ## 1. Admission & Portability
 
-- **Relevance > availability**: mapping Rust declarations → `execution-discipline` + structural search (`ast-grep-code-search` shapes, `use-ast-grep-outline` declarations), not Rust prod guidance or edit rights.
-- **Stack (if resolved)**: `rust-best-practices` (Rust decisions; `implementation-craft` still owns pure-core mock-I/O bans & owned cutovers), `apple-workflow` (Apple targets, not just a Mac host), `boltffi` (BoltFFI use/adoption, not arbitrary Rust FFI), `loro` (Loro, not arbitrary CRDTs), `typescript-best-practices` (TS).
-- **Missing skill**: optional → disclose a confirmed miss once and continue locally (follow `execution-discipline` for discovery; route conditionally if unknown; no install/invented load). Required-role → hold.
-- **Host bounds**: disclose unavailable Cursor features (Custom Modes, `/loop`, Bugbot, `pstack-models.mdc`, `cursor-team-kit` `/deslop`/`control-ui`/`control-cli`). Use Intent mechanics only when host contracts match; equivalents must keep authority & evidence (work count, oracle, failures) or block. Never claim unrun leases/wakes/receipts/checks.
-- **Scope is not authority**: answer pure routing help without edits/gates (`/poteto-help`); suggested checks/PRs still need authority. Skip heavy orchestration (`poteto-mode`, `/arena`, `/swarm`, `/interrogate`, proofs) on trivial typos. Isolate agent-env upkeep (`/reflect`, `/correct`, `/no-prose`) in dedicated maintenance PRs, never feature diffs.
+- **Relevance > availability**: declaration/call-shape discovery uses `execution-discipline` (`codegraph`, `ast-grep` outline/pattern queries, or `rg` before span reads)—not stack edit skills or edit authority.
+- **Stack (when resolved)**: `rust-craft` (Rust workspaces/libraries: App-vs-Lib API/errors, ownership, Clippy, snapshots, porting, `unsafe`/async/zeroize/FFI; `implementation-craft` still owns pure-core mock-I/O bans & owned cutovers), `cpp-craft` (C++20/23 RAII/control blocks, TU/header/positive guards, hardening, memory/int/secret safety, Emscripten/FFI ABI), `typescript-craft` (TS/Node/DOM/Wasm/Worker/OPFS, prototype-pollution/ReDoS/async/crypto, focus/IME DOM updates), `python-craft` (Python 3.11+ `uv`/PEP-723/`ruff`/`ty`/`pytest`, mutable-default/closure/identity/security traps), `apple-workflow` (Apple targets & Swift/ObjC—not merely a Mac host), `boltffi` (BoltFFI only, not generic Rust FFI), `loro` (Loro CRDTs only).
+- **Missing skills & host bounds**: optional skill or host feature unavailable → disclose once and continue under local rules (`execution-discipline` for discovery; route conditionally if unknown; never fake loads, install unapproved packages, or claim unrun leases/wakes/receipts/checks). Required-role skill missing → hold. Local equivalents must preserve authority and observable evidence (work count, oracle, failures) or block.
+- **Scope != authority**: answer pure routing/help or prompt-sharpening turns without editing files or running mutating gates (`execution-discipline`). Skip heavy orchestration (`tourney`, `workgraph-plan`, formal proofs) on trivial single-site edits. Isolate agent-instruction/harness hygiene in dedicated maintenance PRs (`maintain-docs`, `maintenance-lanes`), never feature diffs.
 
-## 2. Routing Map (Combine Across Rows)
+## 2. Routing Map (Combine Orthogonally)
 
 | Concern | Skill(s) | Boundary / Handoff |
 | --- | --- | --- |
-| Posture & AST discovery | `execution-discipline` | `/sharpen`, `/reframe` for prompt framing |
-| Orientation & provenance | `static-fact-pack`; `pstack` `/how` (now/where), `/why` (rationale/origin), `/teach` (plain synthesis) | Coupling → `first-principles-axiomatic-design` |
-| Architecture & adoption | `first-principles-axiomatic-design` (`FR` vs `C`, `I -> 0`); `evaluate-open-source` **only when explicitly invoked** (research only) | For an open API choice, compare caller-facing shapes here or with `/architect`, not both |
-| Specs, waves & ops | `spec-workflow` (PM Debate & post-Sherlock Spec delta), `tourney` (top-level `marshal` Design-Only/Prototype), `delivery-authority`, `workgraph-plan` → `workgraph-execute`, `pm-self-rotation` (capacity), `outsourced-patch-gate` (external patches), `maintenance-lanes`, `workspace-assistance`, `gemini-visual-launch` | `tourney` compares independent architecture designs (with optional disposable scratch prototypes) and never merges/grafts code branches—never co-load `pstack /arena` for the same Spec/Tourney decision |
-| Prod code, codegen & FFI | `execution-discipline` + `implementation-craft` (+ stack) | Add `codegen-and-platform-hygiene` for generation or platform boundaries |
-| Crash, hang, failed fix | `runtime-forensics-recovery` for in-turn diagnosis; `empirical-root-cause-spike` owns isolated probes and may use the former for telemetry | Don't duplicate investigations. Skip on greenfield or ordinary first assertion miss. Carry defect and gate limits across handoffs |
-| Gates, unit tests & harnesses | `local-verification-run`; `xunit-test-patterns` (+ `/tdd`); `verification-harness-design` (M1–M6) | Runner/cache/host flakes → `verification-harness-design` |
-| UI, desktop E2E & a11y | `accessible-ui-verification` (WCAG/rendered UI); `gui-e2e-verification` (`/create-verification-skill` for `verify-*`); `multi-surface-ui-verification` (modals/geometry/TUI/split UI) | Carry M3/M4/M5 non-vacuity, causal waits & telemetry into E2E drivers |
-| Proofs (Tier 1 & 2) | Tier 1: `proof-guided-implementation`; Tier 2: `/create-formal-verification-skill`, `/maintain-formal-verification-skill`, `/statechart` (TLA+/Lean 4 + Mermaid) | Counterexamples → `xunit-test-patterns`; exhausted budget → axiomatic |
-| Parallel work | `pstack` `/arena` (competing prototypes on same brief → graft winner); `/swarm` (disjoint slices → one report) | Long-run evidence → `local-verification-run` (`/show-me-your-work` TSV) |
-| Review, security, perf & coherence | `change-review` / `qa-verification-protocol` (`/interrogate` run-proven diff attack, `/blast-radius` outside-diff proof, `/no-comments`); `defensive-code-assessment` (static security); `find-code-optimization-opportunities` (`/benchmark-checklist`); `codebase-coherence-audit` (`/correct` encode recurring-mistake fixes) | Pair perf runs with M4/M5 host quiescence |
-| Docs & catch-up | `maintain-docs` **only when explicitly invoked**; `pstack` `/ketchup`, `/recall`, `/bro` | Reading docs is not a maintenance request |
+| Posture, prompt framing & AST discovery | `execution-discipline` | Pure help / prompt sharpening stops before edits |
+| Orientation, provenance & teaching | `static-fact-pack` ("how" structure/placement, "why" git provenance, plain-language subsystem teaching) | Coupling → `first-principles-axiomatic-design` |
+| Architecture, reframing & adoption | `first-principles-axiomatic-design` (`FR` vs `C`, `I -> 0`, 2-shape caller-first sketch); `evaluate-open-source` **explicit invocation only** (research only) | Disambiguate domain terms before searching/sketching |
+| Specs, waves, parallel slices & ops | `spec-workflow` (PM Debate & post-Sherlock Spec delta), `tourney` (top-level `marshal` blind Design/Prototype competition), `delivery-authority` (hard stops, diff minimalism & disjoint parallel slice fan-out), `workgraph-plan` → `workgraph-execute` (DAGs & competing-prototype `I -> P`), `pm-self-rotation`, `outsourced-patch-gate`, `maintenance-lanes`, `workspace-assistance`, `gemini-visual-launch` | `tourney` never merges scratch prototypes; `workgraph-plan` distinguishes `prototype -> I -> P` vs disjoint slices |
+| Prod code, codegen & FFI | `execution-discipline` + `implementation-craft` (+ stack) | Add `codegen-and-platform-hygiene` for codegen, vendored snapshots, or multi-target ABIs |
+| Crash, hang, failed fix | `runtime-forensics-recovery` (in-turn live/binary triage); `empirical-root-cause-spike` (isolated causal/trace probes; may use former for telemetry) | Skip on greenfield or 1st assertion miss; carry defect/gate caps across handoffs |
+| Gates, unit tests & harnesses | `local-verification-run` (gate runs & TSV trail); `xunit-test-patterns` (red→green behavior tests/seams); `verification-harness-design` (M1–M6 caches, sanitizers/fuzz/mutation, DST/anomaly loops) | Runner/cache/host flakes → `verification-harness-design` |
+| UI, desktop E2E & a11y | `accessible-ui-verification` (WCAG/rendered UI); `gui-e2e-verification` (live UI & repo-local `verify-<app>` authoring/drift maintenance); `multi-surface-ui-verification` (native modals, geometry, TUI, split UI) | Carry M3/M4/M5 non-vacuity, causal waits & telemetry into E2E drivers |
+| Proofs & formal models (Tier 1 & 2) | `proof-guided-implementation` (Tier 1 code-grounded proofs + counterexamples; Tier 2 TLA+/Alloy/Lean 4/Kani models, Mermaid statecharts, shortest traces & drift maintenance) | Counterexamples → `xunit-test-patterns`; exhausted budget → `first-principles-axiomatic-design` |
+| Review, security, perf & coherence | `change-review` / `qa-verification-protocol` (run-proven diff critique, 5-rung outside-diff blast radius, comment/suppression hygiene); `defensive-code-assessment` (static security & CI audit); `find-code-optimization-opportunities` (7-step perf mantra & 7-question benchmark audit); `codebase-coherence-audit` (drift & 5-rung mistake encoding) | Pair perf runs with M4/M5 host quiescence |
+| Docs & instruction hygiene | `maintain-docs` **explicit invocation only** (WHY/HOW retention, Diátaxis, prose ablation & untrusted transcript reflection) | Reading docs != maintenance request |
 
-## 3. Deduplication, Proportionality & Handoffs
+## 3. Proportionality & Handoffs
 
-1. **Deduplicate**: never co-load `poteto-mode` or overlapping `pstack` `principle-*` (`principle-boundary-discipline`, `principle-migrate-callers-then-delete-legacy-apis`, `principle-type-system-discipline`, `principle-redesign-from-first-principles`) with active leaves.
-2. **3-tier verification**: **Tier 0** (compiler/types/exhaustiveness/linters = `0` proof—skip `proof-guided-implementation` & `/create-formal-verification-skill`) → **Tier 1** (`proof-guided-implementation`, dynamic invariants) → **Tier 2** (`/create-formal-verification-skill` + `/statechart`, critical concurrency/protocol/crash/unsafe only).
-3. **Handoffs**: design → impl → proof/tests/harness → review; carry **`FR`/`C` contracts, `REQUIRED` obligations & open counterexamples, falsification ledgers, observable oracles, touched files, verified evidence**.
+1. **3-tier verification**: **Tier 0** (compiler/types/exhaustiveness/linters = `0` proof—skip `proof-guided-implementation`) → **Tier 1** (`proof-guided-implementation` code-grounded obligation proofs + counterexamples) → **Tier 2** (`proof-guided-implementation` machine-checked models & statecharts, strictly for critical concurrency, consensus, crash-recovery, or unsafe state machines).
+2. **Handoffs**: design → impl → proof/tests/harness → review; carry **`FR`/`C` contracts, `REQUIRED` obligations & open counterexamples, falsification ledgers, observable oracles, touched files, verified evidence**.

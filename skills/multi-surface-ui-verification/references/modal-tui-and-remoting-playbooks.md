@@ -1,30 +1,26 @@
-# Native Modal, TUI Cell-Buffer, and Split-Renderer Verification Playbooks
+# Native Modal, TUI Cell-Buffer & Split-Renderer Playbooks
 
-On-demand lookup for `multi-surface-ui-verification`.
+## 1. Out-of-Process Native Modal Unblocking
 
-## 1. Out-of-Process Native Modal Unblocking by Platform
-
-| Host OS | Symptom | Separate-Process Inspection & Dismissal | Traps to Avoid |
+| Host OS | Symptom | Separate-Process Inspection & Dismissal | Traps |
 | --- | --- | --- | --- |
-| **Windows** | App HTTP/pipe automation times out; UIA hangs on locked desktop or `#32770` modal | PowerShell P/Invoke `EnumWindows`/`EnumChildWindows` by target PID (plus child/crash-reporter PIDs); check `Microsoft Visual C++ Runtime Library` crash prompt immediately; drive via `BM_CLICK`, `WM_SETTEXT` (file id `1148`, RGB `706–708`), `CB_SELECTSTRING` (font `1136–1138`), or `WM_CLOSE` last | Polling blocked `/Controls` or UIA (queues orphaned responses that abort on close); blind first-button click before capturing diagnostic text/screenshot |
-| **macOS** | App endpoint blocks on `NSOpenPanel`/`NSSavePanel`, `NSFontPanel`, `NSAlert`, or crash-reopen prompt | In isolated VM/runner sessions: check `IOConsoleLocked` / `CGSSessionScreenIsLocked` first; inspect `System Events` `entire contents of targetWindow` (plus `UserNotificationCenter` for Core Foundation prompts); click exact reported containment path (`Don't Reopen` / `Cancel`). On Intent hosts or foreground-guarded repos (`L0`/`L1u` default, `--isolated-macos`), drive via authorized LCU (`mcp__cua_repl.js`) or signed `XCTest` only | Running ad-hoc shell `osascript` CU wrappers on an active host desktop; assuming fixed sheet hierarchy across macOS releases; retrying after TCC Accessibility denial (`gui-e2e-verification` 1-probe stop governs) |
-| **Linux / Wayland** | Desktop portal opens outside app tree (e.g., GNOME `GlobalShortcuts` consent) | Inspect active `gnome-control-center-global-shortcuts-provider` dialog via AT-SPI (`Add` / `Cancel`); clean up stale post-exit portal dialogs; trigger global chord while **another** desktop window owns focus | Mutating portal permission store to bypass UI; claiming registration ID or local byte replay proves compositor global-hotkey activation |
+| **Windows** | HTTP/pipe/UIA hangs on `#32770` or locked desktop | P/Invoke `EnumWindows`/`EnumChildWindows` by target + child/crash PIDs; check `Microsoft Visual C++ Runtime Library` abort dialog first; drive via `BM_CLICK`, `WM_SETTEXT` (file `1148`, RGB `706–708`), `CB_SELECTSTRING` (font `1136–1138`), `WM_CLOSE` last | Polling blocked `/Controls`/UIA; clicking before capturing text/screenshot |
+| **macOS** | Endpoint blocks on `NSOpenPanel`/`NSSavePanel`/`NSFontPanel`/`NSAlert`/restore | Isolated VM/runner: check `IOConsoleLocked`/`CGSSessionScreenIsLocked`; inspect `System Events` `entire contents` (+ `UserNotificationCenter`) and click exact path (`Don't Reopen`/`Cancel`). Intent/foreground-guarded hosts (`--isolated-macos`): authorized LCU (`mcp__cua_repl.js`) or signed `XCTest` only | Active-desktop `osascript` CU wrappers; hardcoded sheet depth; retrying after TCC denial (1-probe stop) |
+| **Linux / Wayland** | Portal dialog outside app tree (GNOME `GlobalShortcuts`) | Inspect `gnome-control-center-global-shortcuts-provider` via AT-SPI (`Add`/`Cancel`); purge stale post-exit portals; fire global chord while **another** window holds focus | Editing portal DB to skip UI; treating registration/byte replay as compositor hotkey proof |
 
-## 2. Evidence Separation Across UI & Terminal Layers
+## 2. Evidence Boundaries Across UI & Terminal Layers
 
-| Observation Method | What It Proves | What Must Remain `unverified` Unless Tested Directly |
+| Method | Proves | Remains `unverified` Unless Tested Directly |
 | --- | --- | --- |
-| **Core-only / synthetic protocol IO** | Core event dispatch & domain model transitions | Renderer forwarding, native/browser pointer capture, IME candidate commit/cancel, OS focus/responder routing |
-| **PTY / ConPTY / CSI / SGR byte replay** | Terminal decoder, cell-layout math, wide-char clipping, app state | Physical terminal key/chord delivery (Super vs Alt), profile overrides, font/color rendering |
-| **Headless / engine stand-in** (e.g., Playwright WebKit, DOM-synthetic touch) | Engine layout, JS/Wasm worker lifecycle, protocol round-trips | Installed native Safari behavior, physical touch hardware / OS software keyboard display |
-| **Window / DWM / ScreenCast capture** (`DwmGetWindowAttribute`, `RecordArea`, `screencapture -x -o -l <cgWindowId>`) | Final native frame + theme/pixel rendering (pointer warped outside, equal dimensions across theme set) | Do not derive TUI/GUI click coordinates from saved PNG pixels or unverified DPI scale (`GetDpiForWindow/96` lies on DPI-unaware GDI; derive scale from physical-vs-logical bounds) |
+| **Core-only / synthetic IO** | Core dispatch & model state | Renderer forwarding, pointer capture, IME commit/cancel, OS responder routing |
+| **PTY / ConPTY / SGR replay** | Decoder, cell math, wide-char clip, state | Physical chord delivery (Super vs Alt), terminal profile overrides, glyph/color paint |
+| **Headless / engine stand-in** (Playwright WebKit, synthetic touch) | Engine layout, JS/Wasm worker lifecycle, RPC | Installed native Safari parity, physical touch / OS virtual keyboard |
+| **Native window capture** (`DwmGetWindowAttribute`, `RecordArea`, `screencapture -x -o -l <id>`) | Final rendered frame + equal-size theme parity (pointer warped out) | Never derive click coords from PNG pixels or `GetDpiForWindow/96` on DPI-unaware GDI (use physical/logical bounds ratio) |
 
-## 3. Split Core / Renderer & RPC Fault Matrix
+## 3. Split Core / Renderer & RPC Faults (Protocol-Scoped)
 
-These payloads, routes and exit states apply to the matching protocol. For other transports use their declared equivalents.
-
-- **Renderer takeover vs Wasm reload**: HTTP/pipe/native takeover connects Renderer `N+1` to a live Core—require surviving app state (without re-clicking), stale Renderer `N` detached cleanly without retry loops or fatal prompts, and fresh canonical OS shortcut labels (`Win` / `Command` / `Super`, never raw `osSuper`) re-tested on Renderer `N+1`. Self-contained Wasm pages restart the full Core + worker set (`Reload` disabled during startup, active run, canceled exit, and fatal state; enabled only after exit `0` and worker termination).
-- **Disconnect vs Core-authored `!Error` vs RPC host loss**:
-  - *Local transport drop / HTTP 404 after replacement*: promote to channel disconnect immediately (`OnLocalError`), enter prompt-free disconnected state—never show a Core fatal alert.
-  - *Core-authored `!Error`*: broadcast `!Error` **before** closing transport; count per recipient `clientId`; require retained fatal UI (`Dom.fatalError` / browser error mask) rejecting ordinary `/IO` synchronously while accepting exact `!Exit`.
-  - *Accepted RPC host loss*: test both **idle-next-call** and **in-flight pre-acknowledgement** loss (arming HTTP long-poll ack deadline only on nonempty server payload delivery, cleared by replacement `/Request` poll; stdio `/Cli` observes child EOF directly—kill the actual host descendant, not just an intermediate shell). Verify bounded release and zero surviving processes/listeners/dialogs.
+- **Takeover vs Wasm reload**: HTTP/pipe/native takeover attaches Renderer `N+1` to live Core—require intact state without re-clicking, prompt-free detach of stale Renderer `N`, and fresh OS shortcut labels (`Win`/`Command`/`Super`, never raw `osSuper`). Standalone Wasm reloads full Core + workers (`Reload` enabled only after exit `0` + worker death).
+- **Disconnect vs `!Error` vs RPC host loss**:
+  - *Local drop / 404 after takeover* → immediate prompt-free disconnected state (`OnLocalError`), never a Core fatal alert.
+  - *Core `!Error`* → sent **before** close (counted per `clientId`), freezing fatal UI (`Dom.fatalError`/mask) rejecting `/IO` while accepting `!Exit`.
+  - *RPC host loss* → test **idle-next-call** and **in-flight pre-ack** (HTTP long-poll ack timer armed only on nonempty payload, cleared on `/Request`; stdio `/Cli` kills real host descendant, not wrapper shell); verify `0` leaked processes/ports/dialogs.

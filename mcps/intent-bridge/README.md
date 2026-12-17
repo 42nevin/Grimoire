@@ -27,7 +27,7 @@ The bridge invokes `intentd call METHOD --params JSON` directly. It defaults to 
 
 ## Task tool visibility
 
-**Gemini worker:** use only the connector and dispatch method named in the trigger. Before file access, reuse this Task's current result or run the selected discovery once. Require all four worker tools in one namespace. For example, Magpie may return:
+**Gemini worker:** use only the connector and dispatch method named in the trigger. Before file access, reuse this Task's current result or run the selected discovery once. [Two-stage](#two-stage-magpie-handoff) always requires fresh discovery after Send. Require all four worker tools in one namespace. For example, Magpie may return:
 
 - `intent-bridge__read_handoff`
 - `intent-bridge__claim_handoff`
@@ -80,12 +80,35 @@ Supply only the selected discovery result. Use `ok:false` for failure. Never com
 - `unknown`: hidden, incomplete visibility or wrong session. `broker-only`: Run Code but no named bridge tools. `missing-tools`: visible inventory lacks required names. None proves the connector is unregistered.
 - `not-registered`, `disabled`, `disconnected` require explicit client evidence. `wrong-version` requires an observed version mismatch. Non-ready exits 1; invalid input exits 2. Hold verified delivery once. Do not open settings or type a probe.
 
+### Two-stage Magpie handoff
+
+Use `mode:"two-stage"` only when the Principal explicitly permits **one Send before Task discovery**. A general Send grant or failed verified check is not a mode change. Keep the same fresh note, frozen read plan, owner, Task, grant, folder, draft and [one-Send ledger](#one-send-ledger) checks. A discovery failure costs the Send.
+
+**Before Send**, pass the installed `check --intent-bridge-only` gate. From trusted, current registration evidence, pin the enabled Gemini.app on-demand Hub, its registered handle pair and the exact downstream bridge name. This proves registration, **not** Task exposure. Neither the Bridge catalog alone nor a prior Task is enough. Do not include URLs, credentials or note bodies. Synthetic `python3 tools/gemini_launch.py trigger` input:
+
+```json
+{
+  "mode": "two-stage", "twoStageApproved": true, "serverPassed": true,
+  "session": "demo", "note": "sample", "worktree": "/work/jobs/demo",
+  "registration": {
+    "app": "Gemini.app", "route": "hub", "status": "enabled",
+    "server": "magpie-hub", "handles": ["find_tools", "call_tool"], "bridge": "intent-bridge"
+  }
+}
+```
+
+Use the [observed server and handle spelling](#task-tool-visibility), including full Local MCP qualifiers when shown. `bridge` pins `intent-bridge__` or `intent_bridge__` by its registered name, never by guessing. Omit `client` only if the Task inventory is hidden. If visible, the same Task must show that Hub's pair awaiting discovery, not a failed or partial result.
+
+Keep `mode`, registration and session fixed through `trigger`, `stage` and `spend`. Use `trigger` to decide whether the discovery-first line can be generated. Do not gate this mode on `client` exiting 0: it still reports `unknown` or `discovery-required` before discovery, never `ready` from registration. The helper checks supplied observations; it cannot inspect the app or confer permission.
+
+**After Send**, Gemini's first action is one `find_tools` for Intent Bridge on that Hub, not a separate message. Only a complete result with all four exact v2 names permits `call_tool(name, arguments)`, starting with `read_handoff` for the bound `noteId`. On missing handles, failure, truncation or mismatch, report the blocker in the Task and stop before any file access, read or claim. No retry, other route or second Send. An owner with trustworthy Task observations can check them offline with `client` using the original mode, session and registration plus the [Task result](#task-tool-visibility); this is not a worker CLI step or a reason to keep the GUI open. Neither an observed Send nor `ready` replaces [owner evidence](#owner-evidence).
+
 ## One-Send ledger
 
 One operator on one host. From the installed root, run `python3 tools/gemini_launch.py <operation>` with a JSON object on stdin. The helper never controls the desktop. All participants must share the same private local ledger under `~/.local/state/grimoire/`; it cannot prevent an independent person from clicking. If exclusive control or the prior dispatch history is uncertain, stop. Do not remove or reset records to retry.
 
 1. The owner records the approved binding and attempt ID before dispatch. Check `status` with `workspace` and `note` against this record. No local reservation does not prove no previous Send. The [operator procedure](../../skills/gemini-visual-launch/references/visual-launch.md) defines the evidence to collect. Do not ask the user to fill out JSON.
-2. `stage` takes the [synthetic fixture's shape](../../tools/test_gemini_launch.py) with actual observations. Include workspace, note, round, owner, attempt, operator, window, session, mode (`verified` or explicitly approved `literal`), exact line and worktree, optional `additionalWorktrees`, grant, UI and preflight evidence. Grant times are Unix seconds; use the shortest effective authority interval. Flags are evidence supplied by the operator, **not** new permissions. `bounded-lcu` requires explicit host support; `lease` also requires a live host lease ID. First writer reserves the note and prompt digest. No raw prompt is persisted.
+2. `stage` takes the [synthetic fixture's shape](../../tools/test_gemini_launch.py) with actual observations. Include workspace, note, round, owner, attempt, operator, window, session, mode (`verified` by default, explicitly approved `two-stage` or `literal`), exact line and worktree, optional `additionalWorktrees`, grant, UI and preflight evidence. Grant times are Unix seconds; use the shortest effective authority interval. Flags are evidence supplied by the operator, **not** new permissions. `bounded-lcu` requires explicit host support; `lease` also requires a live host lease ID. First writer reserves the note and prompt digest. No raw prompt is persisted.
 3. After staging, `spend` takes the same binding with fresh observations and entire composer readback. Only a successful `click-once` result permits the bound operator's immediate single click, subject to continuing authority. The transaction records spent/uncertain **before** returning. A crash can cost an unused click; it cannot justify another one. On takeover stop actions first, then fence a reservation with `takeover` (workspace and note). A spent row stays spent.
 4. `event` takes workspace, note, attempt, `origin` (Unix nanoseconds at observation, not receipt), and `stage`: `observed` with evidence `submitted-turn`, `stopped`, then `released` only with matching `leaseId` and evidence `host-ack`. Stale and duplicate updates have no effect. `status` is not a click permit. Record any pre-reservation blocker and last action in the owner's attempt record. No second stage on an existing reservation.
 
@@ -115,7 +138,7 @@ For a visual launch, follow the [Gemini visual launch skill](../../skills/gemini
 2. For a visual handoff, use **claim_handoff** once for the exact note. Never substitute **claim_next_handoff**. Only separately authorized queue workers use that tool to take the oldest task by workspace ID or absolute folder. **Stop if `claimed:false`.** Check the returned folder and owner before editing. If a prerequisite can be fixed in the same chat, **pause_handoff** then **resume_handoff** leaves Intent status unchanged and returns a fresh token. Do not try to reopen a blocked task through the bridge.
 3. Finish with **settle_handoff** (`noteId`, `claimToken`, `markdown`, `status: "complete" | "blocked"`, optional `message`). It appends first, then sets the task status, then optionally queues a review request. For existing non-visual legacy clients, pass the same note ID and winning token to **post_report → set_status → notify_agent**. Claimed `set_status` refuses to finish without a report unless explicitly passed `allowWithoutReport: true`. The compound tool never takes that option.
 4. For read-only inspection, **list_handoffs** defaults to `filter:"claimable"` (open/not_started). Use `in_progress` for running work, `open` for all nonterminal work including blocked, or `all` for history. Explicit `filter` overrides legacy `includeCompleted`. **read_handoff** does not claim and redacts old and new report markers.
-5. For a separately approved, verified Send, follow the [visual Gemini launch walkthrough](../../skills/gemini-visual-launch/references/visual-launch.md). Pass the same Task evidence, `note` and exact `worktree` to `python3 tools/gemini_launch.py trigger`. It returns the single allowed `line` only for ready evidence. It neither reserves nor sends. Never use a new chat to retry a spent handoff.
+5. Follow the [visual Gemini launch walkthrough](../../skills/gemini-visual-launch/references/visual-launch.md). Pass the mode's evidence, `note` and exact `worktree` to `python3 tools/gemini_launch.py trigger`. Verified requires `ready`; two-stage produces a discovery-first `line` instead. Neither reserves nor sends. Never use a new chat to retry a spent handoff.
 
 ### Optional owner-approved workspace notes
 
@@ -191,7 +214,7 @@ The host may reject a smaller write: `intentd call --params` passes serialized J
 
 ### Owner evidence
 
-Record UI submission separately. For a verified handoff the owner compares the winning claim, exact note and owner, complete settlement, canonical report with full SHA-256 marker, and an actually consumed matching wake. `notification.status: notified` means queued only. Do not relay on a missing receipt, status-only update, blocked finish or warning. Reconcile without a new claim.
+Record UI submission separately. For both verified and two-stage handoffs the owner compares the winning claim, exact note and owner, complete settlement, canonical report with full SHA-256 marker, and an actually consumed matching wake. `notification.status: notified` means queued only. Do not relay on a missing receipt, status-only update, blocked finish or warning. Reconcile without a new claim.
 
 Optional offline check for the owner only: `node dist/index.js verify-delivery` reads private JSON on stdin, never calls Intent and emits only booleans. It checks consistency, not the provenance of observations. Use independently collected evidence; do not request tokens in chat or put private data in command arguments, notes or logs.
 

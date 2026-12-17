@@ -53,6 +53,11 @@ def tool_names(value):
     return None
 
 
+def is_magpie_server(server):
+    return isinstance(server, str) and re.fullmatch(
+        r"magpie(?:-hub)?|custom_local_mcp__magpie(?:-hub)?-[a-z0-9]{6}", server) is not None
+
+
 def discovery_pair(names, server, source):
     """Match both handles on the selected connector, never across discovery protocols."""
     if server != "intent-bridge" and source in (None, "find_tools"):
@@ -82,8 +87,7 @@ def client_status(client, session):
         return dict(out, **unknown)
     server = client.get("server", "magpie" if route == "hub" else "intent-bridge")
     if route == "hub":
-        if not isinstance(server, str) or not re.fullmatch(
-                r"magpie(?:-hub)?|custom_local_mcp__magpie(?:-hub)?-[a-z0-9]{6}", server):
+        if not is_magpie_server(server):
             return dict(out, **unknown)
     elif server != "intent-bridge":
         return dict(out, **unknown)
@@ -132,14 +136,54 @@ def client_status(client, session):
                 namespace=prefix, workerTools=sorted(BRIDGE_WORKER_TOOLS), missing=missing, status=status)
 
 
-def verified_trigger(data, status):
-    """Compile the one allowed line from verified names. No send or reservation."""
-    require(data.get("mode", "verified") == "verified", "literal mode must keep the exact approved line")
-    require(status["status"] == "ready", "Gemini Task MCP tools: " + status["status"])
+def registered_hub(registration):
+    """Pin the expected route, not a claim about what a blank Task can call."""
+    require(isinstance(registration, dict) and registration.get("app") == "Gemini.app"
+            and registration.get("route") == "hub" and registration.get("status") == "enabled"
+            and is_magpie_server(registration.get("server"))
+            and registration.get("bridge") in ("intent-bridge", "intent_bridge"),
+            "enabled Gemini Magpie Hub registration required")
+    server = registration["server"]
+    handles = tool_names(registration.get("handles"))
+    discover, invoke = discovery_pair(handles or set(), server, "find_tools")
+    require(discover, "registered Hub needs matching find_tools and call_tool")
+    return dict(route="hub", server=server, namespace=registration["bridge"] + "__",
+                discovery=discover, invoker=invoke)
+
+
+def task_evidence(data):
+    """Registration can constrain a Task result, never supply missing evidence."""
+    status = client_status(data.get("client"), data["session"])
+    if data.get("mode") != "two-stage":
+        return status, None
+    hub = registered_hub(data.get("registration"))
+    if status["status"] == "discovery-required":
+        if status["server"] != hub["server"] or status["next"] != hub["discovery"]:
+            status = {"status": "unknown"}
+    elif status["status"] == "ready":
+        listing = data["client"].get("find_tools", {})
+        if listing.get("truncated", False) is not False or any(status[k] != v for k, v in hub.items()):
+            status = {"status": "unknown"}
+    return status, hub
+
+
+def handoff_target(data):
     note, worktree = data["note"], data["worktree"]
     require(re.fullmatch(r"[A-Za-z0-9._-]{1,128}", note) and note.lower() != "spec"
             and worktree.isascii() and worktree.isprintable() and Path(worktree).is_absolute()
             and ".." not in Path(worktree).parts, "invalid handoff note or worktree")
+    return note, worktree
+
+
+def worker_names(prefix):
+    return f"{prefix}read_handoff, {prefix}claim_handoff, {prefix}read_notes, {prefix}settle_handoff"
+
+
+def verified_trigger(data, status):
+    """Compile the one allowed line from verified names. No send or reservation."""
+    require(data.get("mode", "verified") == "verified", "literal mode must keep the exact approved line")
+    require(status["status"] == "ready", "Gemini Task MCP tools: " + status["status"])
+    note, worktree = handoff_target(data)
     prefix = status["namespace"]
     discover = status["discovery"]
     if not discover:
@@ -151,11 +195,33 @@ def verified_trigger(data, status):
     else:
         discovery = f"Before file access, call Gemini {discover} once unless all four tools are visible. "
         method = "native " + status["invoker"]
-    return (f"{discovery}On {status['server']} use {method}: {prefix}read_handoff, {prefix}claim_handoff, "
-            f"{prefix}read_notes, {prefix}settle_handoff. Read, verify owner and folder, "
+    return (f"{discovery}On {status['server']} use {method}: {worker_names(prefix)}. Read, verify owner and folder, "
             f"claim once and follow handoff {note} in {worktree}. "
             "Read planned noteIds batches sequentially on that claim; block on missing IDs, truncation or client omissions. "
             "Stop on missing tools, denial or failed claim. No run_code, CLI, shell or repo writes.")
+
+
+def compile_trigger(data):
+    """Compile both the message and its ledger binding from the same evidence."""
+    status, hub = task_evidence(data)
+    if hub is None:
+        return verified_trigger(data, status), dict(route=status["route"], namespace=status["namespace"])
+
+    require(data.get("twoStageApproved") is True and data.get("serverPassed") is True,
+            "two-stage approval and installed server preflight required")
+    require(isinstance(data.get("session"), str) and data["session"].strip(), "missing Task session")
+    require("client" not in data or status["status"] == "discovery-required",
+            "expected pending discovery on the registered Hub")
+    note, worktree = handoff_target(data)
+    line = (f"First, on {hub['server']} call {hub['discovery']} once for Intent Bridge. "
+            "Before file access, handoff reads or claims, require one complete result in this Task listing all four exact v2 names: "
+            f"{worker_names(hub['namespace'])}. Otherwise stop and report here; no retry or route switch. "
+            f"Only then use {hub['invoker']}(name, arguments) for those names. Read handoff {note} by noteId, "
+            f"verify owner and exact folder {worktree}, claim once and follow the handoff. "
+            "Read planned noteIds batches sequentially on that claim; block on missing IDs, truncation or client omissions. "
+            "Stop on denial, failed claim or lost receipt. After work, settle once with report and owner notification. "
+            "No run_code, CLI, shell or repo writes.")
+    return line, hub
 
 
 def folder(ui, worktree):
@@ -197,10 +263,12 @@ def validate(d, now):
     require(line and line.isprintable() and not line.lstrip().startswith("@"), "invalid one-line message")
     if d["mode"] == "literal":
         require(d.get("literalApproved") is True, "no explicit literal instruction")
+        route = dict(route=None, namespace=None)
     else:
-        require(d["mode"] == "verified" and d.get("serverPassed") is True, "verified server preflight required")
-        status = client_status(d.get("client"), d["session"])
-        require(line == verified_trigger(d, status), "trigger differs from bound MCP route, note or worktree")
+        if d["mode"] == "verified":
+            require(d.get("serverPassed") is True, "verified server preflight required")
+        expected, route = compile_trigger(d)
+        require(line == expected, "trigger differs from bound MCP route, note or worktree")
     ui = d["ui"]
     require(ui.get("healthy") is True and ui.get("takeover") is False and ui.get("modal") is False
             and ui.get("task") is True and ui.get("window") == d["window"], "stop desktop actions")
@@ -213,8 +281,7 @@ def validate(d, now):
     return {**{k: d[k] for k in ("workspace", "note", "owner", "round", "attempt", "operator",
                                   "session", "window", "mode", "worktree")},
             "additionalWorktrees": d.get("additionalWorktrees", []),
-            "route": d["client"]["route"] if d["mode"] == "verified" else None,
-            "namespace": status["namespace"] if d["mode"] == "verified" else None,
+            **route,
             "settings": ui["settings"], "taskModel": ui.get("taskModel"), "taskEffort": ui.get("taskEffort"),
             "scope": scope, "start": start, "expires": expires, "policy": policy,
             "leaseId": grant.get("leaseId"), "sha256": hashlib.sha256(line.encode()).hexdigest()}
@@ -298,10 +365,11 @@ def main():
             result = resolve(args.skill, args.lcu)
         else:
             data = json.load(sys.stdin, object_pairs_hook=unique_json_object)
-            if args.op in ("client", "trigger"):
-                result = client_status(data.get("client"), data["session"])
-                if args.op == "trigger":
-                    result = {"line": verified_trigger(data, result)}
+            if args.op == "client":
+                result, _ = task_evidence(data)
+            elif args.op == "trigger":
+                line, _ = compile_trigger(data)
+                result = {"line": line}
             else:
                 os.umask(0o077)
                 folder_path = Path.home() / ".local/state/grimoire"

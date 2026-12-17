@@ -1,6 +1,6 @@
 # Modern C++20/23 Idioms & Cross-Platform Engineering Patterns
 
-Synthesized from `GacUI/.github` (`Coding.md`, `Coding_MultiThreading.md`, `SourceFileManagement.md`, `Learning_Coding.md`, `makefile-cpp`), Trail of Bits `modern-cpp`, and Chromium C++ lifetime/threading guidelines. All guidance uses portable ISO C++20/23 without framework-private types.
+On-demand ISO C++20/23 ownership, threading, header isolation, and cross-compiler portability reference for `cpp-craft`. All guidance uses portable ISO C++20/23 without framework-private types.
 
 ## 1. Legacy-to-Modern Replacement Matrix
 

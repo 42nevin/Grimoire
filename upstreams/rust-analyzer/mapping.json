@@ -35,9 +35,7 @@
       "reviewed_sha256": "5c468edac70995cd3bc2eba1703d0c7ca2b332877020ab88160a69be4ee43550",
       "disposition": "reference_only",
       "priority": "none",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/rust-corpora-map.md"
-      ],
+      "grimoire_targets": [],
       "rationale": "Historical background notes explicitly marked outdated by architecture.md; retained only as provenance context in the upstream lock."
     },
     "guide:book-src-contributing-lsp-extensions": {

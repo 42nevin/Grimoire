@@ -8,7 +8,7 @@
       "files": [
         "skills/defensive-code-assessment/SKILL.md",
         "skills/defensive-code-assessment/references/ipc-and-memory-boundary-checks.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ]
     },
     "tiger-chromium-sqlite-craft": {
@@ -18,10 +18,6 @@
         "skills/implementation-craft/references/boundary-and-migration-patterns.md"
       ],
       "companion_skills": [
-        "principle-boundary-discipline",
-        "principle-migrate-callers-then-delete-legacy-apis",
-        "principle-fix-root-causes",
-        "principle-subtract-before-you-add",
         "rust-craft"
       ]
     },

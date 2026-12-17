@@ -1,6 +1,6 @@
 # C/C++ Security Review, Compiler Hardening, and Wasm/FFI ABI Checklist
 
-Synthesized from Trail of Bits (`c-review`, `modern-cpp/compiler-hardening.md`, `sharp-edges/lang-c.md`, `zeroize-audit`, `constant-time-analysis`), Chromium (`unsafe_buffers.md`, `dangling_ptr_guide.md`), and `GacUI` Emscripten/FFI guidelines.
+On-demand C/C++ memory safety, compiler hardening, cryptographic hygiene, and Emscripten/FFI boundary reference for `cpp-craft`.
 
 ## 1. Ten Per-Function C/C++ Security Review Questions
 

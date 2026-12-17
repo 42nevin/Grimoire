@@ -1,6 +1,6 @@
 # Rust Testing, Snapshot Conventions, and Cross-Language Porting
 
-On-demand testing and porting reference for `rust-craft` (distilled from `rust-analyzer` `testing.md`/`style.md`/`CLAUDE.md`, `astral-sh/uv` `AGENTS.md`, and `BeautifulRust` `rust-port`).
+On-demand testing, inline snapshot assertion, property/fuzz harness, and behavior-first porting reference for `rust-craft`.
 
 ## 1. Data-Driven Boundary Helpers & Snapshot Discipline
 

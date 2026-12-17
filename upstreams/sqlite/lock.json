@@ -59,5 +59,6 @@
     "docs/malloc.html",
     "docs/qmplan.html",
     "docs/testing.html"
-  ]
+  ],
+  "materialized": false
 }

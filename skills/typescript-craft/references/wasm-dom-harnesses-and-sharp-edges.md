@@ -1,6 +1,6 @@
 # WebAssembly/Worker/OPFS Interop, DOM Harnesses, and JS/TS Sharp Edges
 
-Synthesized from `GacUI/.github` (`Coding.md`, `Building.md`, `DebugRemoteProtocolWithGacJS.md`, `Learning_Coding.md`, `wasm-unittest/{app.js,app.html}`) and Trail of Bits (`sharp-edges/references/lang-javascript.md`, `constant-time-analysis/references/javascript.md`).
+On-demand WebAssembly/Worker/OPFS boundary, browser DOM test harness, and JS/TS security sharp-edges reference for `typescript-craft`.
 
 ## 1. JS / TypeScript Defect & Remediation Matrix
 

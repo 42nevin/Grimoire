@@ -43,9 +43,7 @@
       "reviewed_sha256": "fbbeaabf7a226d17c67b63e968b7cbb4693769413dee285b30fff70a078f41b3",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/gacui-map.md"
-      ],
+      "grimoire_targets": [],
       "rationale": "Linux toolchain installation notes for GacUI coding-agent setup; host setup reference."
     },
     "guide:coding-agent-installing-macos": {
@@ -54,9 +52,7 @@
       "reviewed_sha256": "28b6973ae6b41ad21c547b41680378b063a2268dae312375e97d4e5a96d49294",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/gacui-map.md"
-      ],
+      "grimoire_targets": [],
       "rationale": "macOS toolchain and Accessibility permission setup notes for GacUI coding-agent setup; host setup reference."
     },
     "guide:coding-agent-installing-windows": {
@@ -65,9 +61,7 @@
       "reviewed_sha256": "e5383eae49a29efb0ac9edc43c6ddaa769d50abca739306e9507d95257c6dcba",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/gacui-map.md"
-      ],
+      "grimoire_targets": [],
       "rationale": "Windows Visual Studio / CDB environment setup notes for GacUI coding-agent setup; host setup reference."
     },
     "guide:coding-agent-jobs": {
@@ -249,9 +243,7 @@
       "reviewed_sha256": "84ad4d7c8f73a3ed93e1d7b3e27a8a871340de71207dabfb6c6a14ea6024de09",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/gacui-map.md"
-      ],
+      "grimoire_targets": [],
       "rationale": "GacUI XML ez:Layout DSL authoring reference; framework-specific syntax kept in read-only upstream mirror."
     },
     "guideline:GacUILayout": {
@@ -260,9 +252,7 @@
       "reviewed_sha256": "a5a325a9ae39cd10aa9525b795f0036e0f801a17f514d259e2e88a505bde0425",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/gacui-map.md"
-      ],
+      "grimoire_targets": [],
       "rationale": "GacUI GuiGraphicsComposition and template layout reference; framework-specific syntax kept in read-only upstream mirror."
     },
     "guideline:GacUIMVVM": {
@@ -271,9 +261,7 @@
       "reviewed_sha256": "821bb34d005dd5aff84e09ddcb33d8ec5204cfe5a9abb531671ccfb0fdb1b51c",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/gacui-map.md"
-      ],
+      "grimoire_targets": [],
       "rationale": "GacUI XML + Workflow MVVM binding conventions; framework-specific syntax kept in read-only upstream mirror."
     },
     "guideline:GacUIXmlResource": {
@@ -282,9 +270,7 @@
       "reviewed_sha256": "ec06fe1022a3591edaf34ebecdc1ebd130b57a238d07dc31fa6d73df61cc36cc",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/gacui-map.md"
-      ],
+      "grimoire_targets": [],
       "rationale": "GacUI XML resource tag overview; framework-specific syntax kept in read-only upstream mirror."
     },
     "guideline:Running-CLI": {
@@ -392,9 +378,7 @@
       "reviewed_sha256": "44383d7d2f1ee7647ee7bce0d36cd7f384419f9d1731e7fb50661e7092bddc4d",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/gacui-map.md"
-      ],
+      "grimoire_targets": [],
       "rationale": "Shared PowerShell helper resolving Visual Studio .sln roots, latest built binaries, and .vcxproj.user /F: filter arguments; Windows MSBuild helper reference."
     },
     "helper:ubuntu-build": {

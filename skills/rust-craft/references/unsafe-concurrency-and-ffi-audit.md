@@ -1,6 +1,6 @@
 # Rust Unsafe, Concurrency, Async, Panic-DoS, and FFI Audit Checklist
 
-On-demand soundness and security review reference for `rust-craft` (distilled from Trail of Bits `rust-review` 15 clusters / 69 bug classes and `BeautifulRust` `rust-review`).
+On-demand `unsafe` soundness, concurrency, FFI panic/ownership, and cryptographic hygiene reference for `rust-craft`.
 
 ## 1. Safe-to-Unsafe Boundary & Layout Soundness
 
@@ -38,7 +38,7 @@ Build the unsafe-reachability map once: trace every `unsafe` block -> lexical en
 
 ## 4. Secret Zeroization, Drop-Bypass & Constant-Time Crypto Audit
 
-Distilled from Trail of Bits `zeroize-audit` (`rust-zeroization-patterns.md`), `constant-time-analysis`, and `sharp-edges/lang-rust.md`:
+Apply these checks whenever code touches secret material, tokens, keys, or timing-sensitive comparisons:
 
 - **Type & trait leaks on secrets**:
   - **Never `#[derive(Copy)]` on secret types**: every move/pass/return duplicates bytes on the stack and forbids `Drop`. Minimize `Clone` and `Cow::into_owned()` / `From` conversions into non-zeroizing buffers (`Vec<u8>`), and redact manual `Debug` (`[REDACTED]`) while omitting `Serialize`.

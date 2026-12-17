@@ -1,6 +1,6 @@
 # Modern Python Tooling, Typing, and Sharp Edges Reference
 
-Synthesized from Trail of Bits (`modern-python`, `sharp-edges/references/lang-python.md`, `constant-time-analysis/references/python.md`) and `astral-sh/uv` workspace conventions.
+On-demand modern Python packaging, strict typing, runtime footguns, and security reference for `python-craft`.
 
 ## 1. `pyproject.toml` & PEP 723 Canonical Templates
 

@@ -1,6 +1,6 @@
 # IPC, Rule-of-2, and Memory-Boundary Audit Checklist
 
-On-demand defensive source-review lookup for `defensive-code-assessment` (distilled from Chromium `rule-of-2.md`, `mojo.md`, `unsafe_buffers.md`, `dangling_ptr_guide.md`, TigerBeetle `TIGER_STYLE.md`, and SQLite `malloc.html`).
+On-demand defensive source-review lookup for `defensive-code-assessment`.
 
 ## 1. Rule of 2 & Up-Gradient IPC Failures
 

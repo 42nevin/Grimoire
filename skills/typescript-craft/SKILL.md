@@ -5,7 +5,7 @@ description: "Write, typecheck, and audit TypeScript, Node.js, Browser DOM, and 
 
 # TypeScript Craft
 
-Self-maintained TypeScript, Node.js, Browser DOM, and WebAssembly interop synthesis. Ref: [Wasm/Worker/OPFS, DOM harnesses & JS/TS sharp edges](references/wasm-dom-harnesses-and-sharp-edges.md). Companions: `first-principles-axiomatic-design` (architecture), `implementation-craft` (FCIS/cutovers), `codegen-and-platform-hygiene` (codegen/`tsc --noEmit`), `xunit-test-patterns` (tests), `multi-surface-ui-verification` (browser/split-UI E2E), `change-review` (PR diffs), `defensive-code-assessment` (security audits).
+TypeScript, Node.js, Browser DOM, and WebAssembly interop guidance. Ref: [Wasm/Worker/OPFS, DOM harnesses & JS/TS sharp edges](references/wasm-dom-harnesses-and-sharp-edges.md). Companions: `first-principles-axiomatic-design` (architecture), `implementation-craft` (FCIS/cutovers), `codegen-and-platform-hygiene` (codegen/`tsc --noEmit`), `xunit-test-patterns` (tests), `multi-surface-ui-verification` (browser/split-UI E2E), `change-review` (PR diffs), `defensive-code-assessment` (security audits).
 
 ## 1. Strict Type System, Boundary Validation & Everyday Footguns
 

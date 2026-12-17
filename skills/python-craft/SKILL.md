@@ -5,7 +5,7 @@ description: "Write, package, typecheck, and audit modern Python (3.11+): uv pro
 
 # Python Craft
 
-Self-maintained modern Python (3.11+) tooling, language semantics, and security synthesis. Ref: [Tooling, typing & Python sharp edges](references/tooling-typing-and-sharp-edges.md). Companions: `first-principles-axiomatic-design` (architecture), `implementation-craft` (FCIS/cutovers), `xunit-test-patterns` (pytest/Hypothesis seams), `change-review` (PR diffs), `defensive-code-assessment` (security audits).
+Modern Python (3.11+) tooling, typing, language semantics, and security guidance. Ref: [Tooling, typing & Python sharp edges](references/tooling-typing-and-sharp-edges.md). Companions: `first-principles-axiomatic-design` (architecture), `implementation-craft` (FCIS/cutovers), `xunit-test-patterns` (pytest/Hypothesis seams), `change-review` (PR diffs), `defensive-code-assessment` (security audits).
 
 ## 1. Modern Tooling, `pyproject.toml` & PEP 723 Scripts
 

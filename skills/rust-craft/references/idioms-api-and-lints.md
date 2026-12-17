@@ -1,12 +1,12 @@
 # Rust Idioms, App-vs-Library API Design, and Lint Baseline
 
-On-demand reference for `rust-craft` (synthesizing `rust-analyzer`, `astral-sh/uv`, and `BeautifulRust` digests of Rust API Guidelines, Effective Rust, Google Rust Style Guide, Microsoft Pragmatic Rust Guidelines, Rust Design Patterns, and Bevy ECS exceptions).
+On-demand idioms, API boundary, crate architecture, and Clippy lint reference for `rust-craft`.
 
 ## 1. Reconciling Workspace/Application Crates vs. Published Libraries
 
-Upstream Rust guides disagree only when library rules are applied blindly to internal crates or vice versa. Resolve every conflict by crate boundary:
+Published Rust style guides disagree only when library rules are applied blindly to internal crates or vice versa. Resolve every conflict by crate boundary:
 
-| Decision Axis | Workspace-Internal / Application Crate (`rust-analyzer`, `uv`) | Published External Library Crate (Rust API Guidelines, Effective Rust) |
+| Decision Axis | Workspace-Internal / Application Crate | Published External Library Crate |
 | --- | --- | --- |
 | **Parameter polymorphism** | Concrete `&Path`, `&str`, `&[T]` to prevent per-crate monomorphization compile-time bloat; wrap `impl FnMut()` in a 1-line shim calling `fn inner(f: &mut dyn FnMut())` | `impl AsRef<Path>` / `impl IntoIterator<Item = T>` where caller ergonomics outweigh monomorphization on hot entrypoints (never on struct fields) |
 | **Struct field visibility** | Public fields on passive invariant-free POD/view-model structs; private fields + borrowed getters (`fn name(&self) -> &str`, `Option<&str>`, **never** setters) when invariants exist | Private fields by default; `#[non_exhaustive]` on public structs/enums that may gain fields/variants; builders (`Foo::builder() -> FooBuilder`, `build() -> Result<Foo, E>`) past 2 optional args |

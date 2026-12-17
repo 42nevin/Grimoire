@@ -136,7 +136,7 @@
       "disposition": "excluded",
       "priority": "none",
       "grimoire_targets": [],
-      "rationale": "Specialized subagent wrapper inside trailmark; cataloged at plugin level in trailofbits-map.md."
+      "rationale": "Specialized subagent wrapper inside trailmark; cataloged at plugin level in upstream ledger."
     },
     "agent:data-flow-analyzer": {
       "kind": "agent",
@@ -281,7 +281,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language agentic-actions-auditor security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -293,7 +293,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language agentic-actions-auditor security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -305,7 +305,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language agentic-actions-auditor security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -317,7 +317,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language agentic-actions-auditor security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -329,7 +329,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language agentic-actions-auditor security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -341,7 +341,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language agentic-actions-auditor security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -353,7 +353,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language agentic-actions-auditor security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -365,7 +365,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language agentic-actions-auditor security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -377,7 +377,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language agentic-actions-auditor security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -389,7 +389,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language agentic-actions-auditor security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -401,7 +401,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language agentic-actions-auditor security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -413,7 +413,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language agentic-actions-auditor security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -423,10 +423,8 @@
       "reviewed_sha256": "6cd3a692beab075ecf8aff4a2f3b5bfb25372b16be2ac796eb23b9881667ab0d",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:codeql-build-fixes": {
       "kind": "guide",
@@ -434,10 +432,8 @@
       "reviewed_sha256": "e4af17ecbe5a6784e3c011fec1f093ce25e5c852cd92be97caaeaea0be10ca1a",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:codeql-diagnostic-query-templates": {
       "kind": "guide",
@@ -445,10 +441,8 @@
       "reviewed_sha256": "c27a979094f8de6d1d341a838de52952a98385ff75c9439a7e76ba3bb3fbe662",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:codeql-extension-yaml-format": {
       "kind": "guide",
@@ -456,10 +450,8 @@
       "reviewed_sha256": "c98903da4f21fd94816c520f6fdaba8d12e08b4bd55f85233c487e3baf39a1a6",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:codeql-important-only-suite": {
       "kind": "guide",
@@ -467,10 +459,8 @@
       "reviewed_sha256": "9f2fbb57b0e02fe964ad268b11ad88c9598b38314fc008016caa615cf303b3a5",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:codeql-language-details": {
       "kind": "guide",
@@ -478,10 +468,8 @@
       "reviewed_sha256": "f0857914eeabfb96929c2d1a8f086e92c0a3973cc2ac8460f371fedc2d023818",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:codeql-macos-arm64e-workaround": {
       "kind": "guide",
@@ -489,10 +477,8 @@
       "reviewed_sha256": "72d7c9fc2be8368968516857fe4e32211473b92cc8bc3ef1d28530aaf744d1fe",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:codeql-performance-tuning": {
       "kind": "guide",
@@ -500,10 +486,8 @@
       "reviewed_sha256": "536473b91e8574c18a3a943df2e4328615bbabbd899c76827d345ff7be986b7d",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:codeql-quality-assessment": {
       "kind": "guide",
@@ -511,10 +495,8 @@
       "reviewed_sha256": "2acbb61d487211a0d6342ef86f774de3d4e05496185d337e09cb39810bcae08a",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:codeql-ruleset-catalog": {
       "kind": "guide",
@@ -522,10 +504,8 @@
       "reviewed_sha256": "2b139ae593865548a596fb5b78694cb09d4a1959beb5225a5d8a914155a72165",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:codeql-run-all-suite": {
       "kind": "guide",
@@ -533,10 +513,8 @@
       "reviewed_sha256": "bbac653d6e8ea115fa7df47307729745157bb60868939a71167c30cc18dcffb6",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:codeql-sarif-processing": {
       "kind": "guide",
@@ -544,10 +522,8 @@
       "reviewed_sha256": "abde04ca479a372ed134150cd9cd1fd2b45cd7b4b45386034a2b3f4d415f6f9b",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:codeql-threat-models": {
       "kind": "guide",
@@ -555,10 +531,8 @@
       "reviewed_sha256": "fd4252f0fc71734ab756ff51bead1b894397bf67382b2337cbe0b0de4672cefd",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:constant-time-analysis-compiled": {
       "kind": "guide",
@@ -570,7 +544,7 @@
         "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
         "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md",
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled compiled C/C++/Rust variable-time division/branch/lookup assembly hazards, constant-divisor strength-reduction traps at Os/Oz/riscv64, and CRYPTO_memcmp/subtle::ConstantTimeEq primitives into cpp-craft, rust-craft, and defensive-code-assessment."
     },
@@ -592,10 +566,8 @@
       "reviewed_sha256": "798bc4c6d9ba1195e93d8371780866b09bccf2e096ccfa8aeb20dcc9af0a8c9f",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Language-specific bytecode/interpreter constant-time reference outside core stack skills; cataloged in trailofbits-map.md."
+      "grimoire_targets": [],
+      "rationale": "Language-specific bytecode/interpreter constant-time reference outside core stack skills; cataloged in upstream ledger."
     },
     "guide:constant-time-analysis-php": {
       "kind": "guide",
@@ -603,10 +575,8 @@
       "reviewed_sha256": "59dcadfb56202fe6ecaeed933b968c44311adf51366e6cc2720342a880334d33",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Language-specific bytecode/interpreter constant-time reference outside core stack skills; cataloged in trailofbits-map.md."
+      "grimoire_targets": [],
+      "rationale": "Language-specific bytecode/interpreter constant-time reference outside core stack skills; cataloged in upstream ledger."
     },
     "guide:constant-time-analysis-python": {
       "kind": "guide",
@@ -626,10 +596,8 @@
       "reviewed_sha256": "51f08d9c9d74a1630866ed5b2867e39aa77b5f9f5a3a6153d215b98669b1b5f0",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Language-specific bytecode/interpreter constant-time reference outside core stack skills; cataloged in trailofbits-map.md."
+      "grimoire_targets": [],
+      "rationale": "Language-specific bytecode/interpreter constant-time reference outside core stack skills; cataloged in upstream ledger."
     },
     "guide:constant-time-analysis-swift": {
       "kind": "guide",
@@ -649,10 +617,8 @@
       "reviewed_sha256": "dc6b012f43e383ed30047642673e23d91b73cca49efdabcb940550d9edb30a0b",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Language-specific bytecode/interpreter constant-time reference outside core stack skills; cataloged in trailofbits-map.md."
+      "grimoire_targets": [],
+      "rationale": "Language-specific bytecode/interpreter constant-time reference outside core stack skills; cataloged in upstream ledger."
     },
     "guide:crypto-protocol-diagram-ascii-sequence-diagram": {
       "kind": "guide",
@@ -660,10 +626,8 @@
       "reviewed_sha256": "3eebba0a3fbfe4205f7f165c5030e42b45d0277d4b33fa979469ead0565cd7b1",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:crypto-protocol-diagram-mermaid-sequence-syntax": {
       "kind": "guide",
@@ -671,10 +635,8 @@
       "reviewed_sha256": "a7fad0d407bf498e5fed25fbf0e14431b3c0e178b9c788d9fd9e8cf56ed5c8d8",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:crypto-protocol-diagram-protocol-patterns": {
       "kind": "guide",
@@ -682,10 +644,8 @@
       "reviewed_sha256": "73b20f76afc1f9e06028e821f1c49bc69ca279ce622a76294a9f7c438966fb96",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:crypto-protocol-diagram-spec-parsing-patterns": {
       "kind": "guide",
@@ -693,10 +653,8 @@
       "reviewed_sha256": "0be275fc4015a21538985213531800827860c8a3cec8c303c60a5ec0a3a6088d",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:cvss-scoring-examples": {
       "kind": "guide",
@@ -704,10 +662,8 @@
       "reviewed_sha256": "45738f285bdc86b0380a06924f30813a00185ec55cf747b835fd9cb6cad5ac53",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (cvss-scoring) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (cvss-scoring) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:cvss-scoring-metrics": {
       "kind": "guide",
@@ -715,10 +671,8 @@
       "reviewed_sha256": "6c0ac5d5edb97810b819044b7d9e7c1c5f5a8a8791784e458d8463c0e4167c21",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (cvss-scoring) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (cvss-scoring) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:devcontainer-setup-dockerfile-best-practices": {
       "kind": "guide",
@@ -744,10 +698,8 @@
       "reviewed_sha256": "f87a59e21779510920fe3b76c1f4d17f0776a24fed0193f836e982b622394e73",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:diagramming-code-mermaid-syntax": {
       "kind": "guide",
@@ -755,10 +707,8 @@
       "reviewed_sha256": "5932e0ecb7cfa4d49e5fa54af723880eeecdf1a9419e87ff05ec7021270b53b4",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:dimensional-analysis-annotate": {
       "kind": "guide",
@@ -854,10 +804,8 @@
       "reviewed_sha256": "9190d53ca121d77568dffb86800157770c5f4bb7bcfb58db012d564f15b49d69",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (entry-point-analyzer) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (entry-point-analyzer) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:entry-point-analyzer-move-aptos": {
       "kind": "guide",
@@ -865,10 +813,8 @@
       "reviewed_sha256": "8e1f8231ab23bc5eabee0f351338926e6b2a6bf0c55caef45e2e2f68e435e87e",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (entry-point-analyzer) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (entry-point-analyzer) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:entry-point-analyzer-move-sui": {
       "kind": "guide",
@@ -876,10 +822,8 @@
       "reviewed_sha256": "681aa8b377d3c622935aaed4eed890a4412b6407e7208c082afd67769424eeac",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (entry-point-analyzer) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (entry-point-analyzer) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:entry-point-analyzer-solana": {
       "kind": "guide",
@@ -887,10 +831,8 @@
       "reviewed_sha256": "688de5e95dce753f99c7907566a0dc28fb7c5900156e4cc8b89417a5e7fc3d80",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (entry-point-analyzer) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (entry-point-analyzer) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:entry-point-analyzer-solidity": {
       "kind": "guide",
@@ -898,10 +840,8 @@
       "reviewed_sha256": "8e075e3de1800f897da8c7cd2ed5468c2e31f50b3722a490677e97fd79578c78",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (entry-point-analyzer) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (entry-point-analyzer) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:entry-point-analyzer-ton": {
       "kind": "guide",
@@ -909,10 +849,8 @@
       "reviewed_sha256": "d2cff4dea2757bd11b222117d7920fbcb9add6a9082027a3fcf054ba699f25c6",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (entry-point-analyzer) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (entry-point-analyzer) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:entry-point-analyzer-vyper": {
       "kind": "guide",
@@ -920,10 +858,8 @@
       "reviewed_sha256": "ad1a4c358a36c57e2329e4fe2bc762fac816d0bdc46b1f395b652fd87ef80334",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (entry-point-analyzer) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (entry-point-analyzer) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:firebase-apk-scanner-manual-fallback": {
       "kind": "guide",
@@ -931,10 +867,8 @@
       "reviewed_sha256": "2cee4a46c3c3e4685248a6fda92e65983527d322d5f9f68ff474052265212d96",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (firebase-apk-scanner) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (firebase-apk-scanner) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:firebase-apk-scanner-vulnerabilities": {
       "kind": "guide",
@@ -942,10 +876,8 @@
       "reviewed_sha256": "7ae89875a6e0f5a0dfc0da6172f1bdfe6d2719e66dcea6b94c62158d5e9ae1fa",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (firebase-apk-scanner) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (firebase-apk-scanner) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:fp-check-bug-class-verification": {
       "kind": "guide",
@@ -955,7 +887,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language fp-check security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -967,7 +899,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language fp-check security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -979,7 +911,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language fp-check security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -991,7 +923,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language fp-check security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -1003,7 +935,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language fp-check security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -1015,7 +947,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language fp-check security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -1025,10 +957,8 @@
       "reviewed_sha256": "6a4a8d1a2438ad67381a51d1da258ca3e1af37ad56158385f878ca86c746ec00",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:genotoxic-mutation-frameworks": {
       "kind": "guide",
@@ -1036,10 +966,8 @@
       "reviewed_sha256": "87b17aad65a9a9b1e337e67131c9d288239ca7f7254778b9a4890428d8cef0cd",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:genotoxic-triage-methodology": {
       "kind": "guide",
@@ -1047,10 +975,8 @@
       "reviewed_sha256": "f2e377f94794dce6e271c2c17b95cad9e3ac9cb5522654a57e1c664dab23408b",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:github-triage-reviewing-prs": {
       "kind": "guide",
@@ -1067,10 +993,8 @@
       "reviewed_sha256": "ec26ea932290be3490227025705296126e446743a64b604e11f7a50fd649f722",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:graph-evolution-report-format": {
       "kind": "guide",
@@ -1078,10 +1002,8 @@
       "reviewed_sha256": "cc44977216b7e90075c6fca845b630d7156e72d88f1234fa3f0026d367d1a0db",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:interpreting-culture-index-anti-patterns": {
       "kind": "guide",
@@ -1332,10 +1254,8 @@
       "reviewed_sha256": "6a74edc1b644d51de628b2f324ed10176b9697155a267f46f203a2c2b9014707",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:mermaid-to-proverif-proverif-syntax": {
       "kind": "guide",
@@ -1343,10 +1263,8 @@
       "reviewed_sha256": "5a481e54cbf5ec718d1342f8443ab654bd36c907736ca5137d61af346d7efa74",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:mermaid-to-proverif-security-properties": {
       "kind": "guide",
@@ -1354,10 +1272,8 @@
       "reviewed_sha256": "5916485d1a36afcfadfcc52243e06fca259d97feb7489a5871f0bc99f15734c9",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:modern-cpp-anti-patterns": {
       "kind": "guide",
@@ -1830,10 +1746,8 @@
       "reviewed_sha256": "3e87f6e87b7cab07578037c6db1fb7d7cb57be03bbccc793c043720a8c3a435e",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (semgrep-rule-creator) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (semgrep-rule-creator) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:semgrep-rule-creator-workflow": {
       "kind": "guide",
@@ -1841,10 +1755,8 @@
       "reviewed_sha256": "3dab347aa2e2c78b5a7a94ebb0d73d92dcb5c7df87d60ea9ee8f2671eba1c7b9",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (semgrep-rule-creator) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (semgrep-rule-creator) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:semgrep-rule-variant-creator-applicability-analysis": {
       "kind": "guide",
@@ -1852,10 +1764,8 @@
       "reviewed_sha256": "6908d64fe2e2d84a19ee838a2764b14473ab843d073af3d68961c22e2ecfc7ac",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (semgrep-rule-variant-creator) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (semgrep-rule-variant-creator) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:semgrep-rule-variant-creator-language-syntax-guide": {
       "kind": "guide",
@@ -1863,10 +1773,8 @@
       "reviewed_sha256": "ea5d36318718caf999e3f259878b821e2a2722d178751ac5e584a26e5a66a31d",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (semgrep-rule-variant-creator) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (semgrep-rule-variant-creator) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:semgrep-rule-variant-creator-workflow": {
       "kind": "guide",
@@ -1874,10 +1782,8 @@
       "reviewed_sha256": "dcf5cf90e3d4a31e6f83c0f07871d08777b64c17533f30307361577813b30071",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (semgrep-rule-variant-creator) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (semgrep-rule-variant-creator) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:semgrep-rulesets": {
       "kind": "guide",
@@ -1885,10 +1791,8 @@
       "reviewed_sha256": "e641bf7b2f32cd81b2623759f72a560dd96f6747f1295157f2984fe8ebac3f74",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:semgrep-scan-modes": {
       "kind": "guide",
@@ -1896,10 +1800,8 @@
       "reviewed_sha256": "99ed0ffb9e9ee68bcb175da469f1310f28f96e356c69c65918a0afc430027d3d",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:sharp-edges-auth-patterns": {
       "kind": "guide",
@@ -1909,7 +1811,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language Pit-of-Success API misuse taxonomy (algorithm selection, zero/empty defaults, primitive-byte swaps, config cliffs, silent boolean auth/crypto failures) into defensive-code-assessment."
     },
@@ -1921,7 +1823,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language Pit-of-Success API misuse taxonomy (algorithm selection, zero/empty defaults, primitive-byte swaps, config cliffs, silent boolean auth/crypto failures) into defensive-code-assessment."
     },
@@ -1933,7 +1835,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language Pit-of-Success API misuse taxonomy (algorithm selection, zero/empty defaults, primitive-byte swaps, config cliffs, silent boolean auth/crypto failures) into defensive-code-assessment."
     },
@@ -1945,7 +1847,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language Pit-of-Success API misuse taxonomy (algorithm selection, zero/empty defaults, primitive-byte swaps, config cliffs, silent boolean auth/crypto failures) into defensive-code-assessment."
     },
@@ -1967,10 +1869,8 @@
       "reviewed_sha256": "8fa9e93d36c0e1397b7ca81307163370fc43cf700215b7c6d7aa1b09fdb91fb4",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Language-specific sharp-edges reference for non-core stack language (Go/Java/Kotlin/C#/PHP/Ruby); cataloged in trailofbits-map.md without adding a standalone stack skill."
+      "grimoire_targets": [],
+      "rationale": "Language-specific sharp-edges reference for non-core stack language (Go/Java/Kotlin/C#/PHP/Ruby); cataloged in upstream ledger without adding a standalone stack skill."
     },
     "guide:sharp-edges-lang-go": {
       "kind": "guide",
@@ -1978,10 +1878,8 @@
       "reviewed_sha256": "839c0e7b4e3fa2f3b37c651e926aa59d69d20bfef5e67f569eedacf11354844d",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Language-specific sharp-edges reference for non-core stack language (Go/Java/Kotlin/C#/PHP/Ruby); cataloged in trailofbits-map.md without adding a standalone stack skill."
+      "grimoire_targets": [],
+      "rationale": "Language-specific sharp-edges reference for non-core stack language (Go/Java/Kotlin/C#/PHP/Ruby); cataloged in upstream ledger without adding a standalone stack skill."
     },
     "guide:sharp-edges-lang-java": {
       "kind": "guide",
@@ -1989,10 +1887,8 @@
       "reviewed_sha256": "3b93b6049f7e0e356a1ffebc0b4642f3cef315d90be45b63e15c8c4814f9ebeb",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Language-specific sharp-edges reference for non-core stack language (Go/Java/Kotlin/C#/PHP/Ruby); cataloged in trailofbits-map.md without adding a standalone stack skill."
+      "grimoire_targets": [],
+      "rationale": "Language-specific sharp-edges reference for non-core stack language (Go/Java/Kotlin/C#/PHP/Ruby); cataloged in upstream ledger without adding a standalone stack skill."
     },
     "guide:sharp-edges-lang-javascript": {
       "kind": "guide",
@@ -2012,10 +1908,8 @@
       "reviewed_sha256": "c891148c10a4941c3396416a10ac64512eb3a9e13ea5eeaec3902da4b51501dd",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Language-specific sharp-edges reference for non-core stack language (Go/Java/Kotlin/C#/PHP/Ruby); cataloged in trailofbits-map.md without adding a standalone stack skill."
+      "grimoire_targets": [],
+      "rationale": "Language-specific sharp-edges reference for non-core stack language (Go/Java/Kotlin/C#/PHP/Ruby); cataloged in upstream ledger without adding a standalone stack skill."
     },
     "guide:sharp-edges-lang-php": {
       "kind": "guide",
@@ -2023,10 +1917,8 @@
       "reviewed_sha256": "7960d9773874cf06c5b470a5ca3ab406d896e66b71e713d809bc1ecfcab63485",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Language-specific sharp-edges reference for non-core stack language (Go/Java/Kotlin/C#/PHP/Ruby); cataloged in trailofbits-map.md without adding a standalone stack skill."
+      "grimoire_targets": [],
+      "rationale": "Language-specific sharp-edges reference for non-core stack language (Go/Java/Kotlin/C#/PHP/Ruby); cataloged in upstream ledger without adding a standalone stack skill."
     },
     "guide:sharp-edges-lang-python": {
       "kind": "guide",
@@ -2046,10 +1938,8 @@
       "reviewed_sha256": "d9ba749caaccb8a3bb39e2199b2062c0957cf48739218ba8022d49be5cba2088",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Language-specific sharp-edges reference for non-core stack language (Go/Java/Kotlin/C#/PHP/Ruby); cataloged in trailofbits-map.md without adding a standalone stack skill."
+      "grimoire_targets": [],
+      "rationale": "Language-specific sharp-edges reference for non-core stack language (Go/Java/Kotlin/C#/PHP/Ruby); cataloged in upstream ledger without adding a standalone stack skill."
     },
     "guide:sharp-edges-lang-rust": {
       "kind": "guide",
@@ -2083,7 +1973,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language Pit-of-Success API misuse taxonomy (algorithm selection, zero/empty defaults, primitive-byte swaps, config cliffs, silent boolean auth/crypto failures) into defensive-code-assessment."
     },
@@ -2093,10 +1983,8 @@
       "reviewed_sha256": "43be7a29cc733b3e8fa643356cb9ff46c07b68f6d5f92e37b67134edef353ae7",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:taint-trace-artifacts": {
       "kind": "guide",
@@ -2104,10 +1992,8 @@
       "reviewed_sha256": "3366525743ec5bc9eeab433e83cb594c8c6b288abebe7b923efd61ef644e7333",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:taint-trace-catalog": {
       "kind": "guide",
@@ -2115,10 +2001,8 @@
       "reviewed_sha256": "1c3502249ded08c477005615265c1bf7f8b2b2d179b897fea85d58f376c37171",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:taint-trace-checker-framework": {
       "kind": "guide",
@@ -2126,10 +2010,8 @@
       "reviewed_sha256": "d4e74dbbbe289f5346bca67763adbddfba47b6d222c6aeba7c406aa9bd61e248",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:taint-trace-clang": {
       "kind": "guide",
@@ -2137,10 +2019,8 @@
       "reviewed_sha256": "eb03086bf71ccb08cdbc0c3a85bd8258dff697296ae2a91dc8151b9a87debd7a",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:taint-trace-codeql": {
       "kind": "guide",
@@ -2148,10 +2028,8 @@
       "reviewed_sha256": "6aa2c93951a2e09941dc3854b5b8cef25cd96a579594e99f6b8e020b899d1bdc",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:taint-trace-graph-evidence": {
       "kind": "guide",
@@ -2159,10 +2037,8 @@
       "reviewed_sha256": "8dc3112a3e14048fb9332282e788f1c100e37ed20ca71fc39f9f6aab4c090b5f",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:taint-trace-infer": {
       "kind": "guide",
@@ -2170,10 +2046,8 @@
       "reviewed_sha256": "99f7a5d570f11afb74b6996a616491d718b8f78007c56fc806b8bb5614e0909e",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:taint-trace-joern": {
       "kind": "guide",
@@ -2181,10 +2055,8 @@
       "reviewed_sha256": "54a6268414660bef46a2ca07a9e8190a05a248869ea57586d8932b01a01ef251",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:taint-trace-model-quality": {
       "kind": "guide",
@@ -2192,10 +2064,8 @@
       "reviewed_sha256": "df5a3cf23b504c8bd435fba104c79d13ab7566cf7604246c9bc679adcf7411cf",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:taint-trace-opengrep": {
       "kind": "guide",
@@ -2203,10 +2073,8 @@
       "reviewed_sha256": "a61156c8341f077f2c4dda29db5f7be742d3765aff4782663e911107019131a6",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:taint-trace-psalm": {
       "kind": "guide",
@@ -2214,10 +2082,8 @@
       "reviewed_sha256": "c63e8535bc5d03234183c92dc8a61d1dfbfe450f73cae1cd40e833c93ec75f1e",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:taint-trace-pysa": {
       "kind": "guide",
@@ -2225,10 +2091,8 @@
       "reviewed_sha256": "9ddadc6201581e099c29ea50b56f7e92be44f74a29d6f30bd06db6cb07f4b087",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:taint-trace-semgrep": {
       "kind": "guide",
@@ -2236,10 +2100,8 @@
       "reviewed_sha256": "3e2ba513e4aea5155e4514c0b4973ac785b064e9483a2871fba0cb4a2dbe986a",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:trailmark-finding-triage-input-normalization": {
       "kind": "guide",
@@ -2247,10 +2109,8 @@
       "reviewed_sha256": "12ff637d5817f93db5c1b29f2ae6e0789cbf720e3c537576f4be035a02bca99c",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:trailmark-finding-triage-output-format": {
       "kind": "guide",
@@ -2258,10 +2118,8 @@
       "reviewed_sha256": "69deec7c2510445db418ec9f05a8c29eaee35d6bb94041167814b13b1c85a35d",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:trailmark-finding-triage-query-recipes": {
       "kind": "guide",
@@ -2269,10 +2127,8 @@
       "reviewed_sha256": "1f4ea3a9f3ef97a8b1f387f9c52888a15bcb4e111a84823370a6b593440b6f57",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:trailmark-preanalysis-passes": {
       "kind": "guide",
@@ -2280,10 +2136,8 @@
       "reviewed_sha256": "939cb7f9d0cd9d2d6d899b4c1e26625221b2f1c28a11b397844c338972fae5e5",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:trailmark-query-patterns": {
       "kind": "guide",
@@ -2291,10 +2145,8 @@
       "reviewed_sha256": "e8e651e753960804e1426b1bc73c0680e594a9905561eca5436e05d609cd4050",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:trailmark-review-gate-gate-rules": {
       "kind": "guide",
@@ -2302,10 +2154,8 @@
       "reviewed_sha256": "dff93b5606f6c2bbae013299925f2f8a48d0349fdb3d7b6dae838241f6d6e9d2",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:trailmark-review-gate-output-format": {
       "kind": "guide",
@@ -2313,10 +2163,8 @@
       "reviewed_sha256": "2d98fcb94cca3a73db481d123262653870a150e139ff29eec9d7905a94d9778f",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:trailmark-review-gate-review-integration": {
       "kind": "guide",
@@ -2324,10 +2172,8 @@
       "reviewed_sha256": "13d13913029ec06fa489b294a932ba4e9900929ed4455649756a82e6ed80e146",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:trailmark-variant-neighborhood-neighborhood-patterns": {
       "kind": "guide",
@@ -2335,10 +2181,8 @@
       "reviewed_sha256": "2640412ab02ef354b0cbc1da08798f57e016b77a394a249f982df9f14a53f448",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:trailmark-variant-neighborhood-output-format": {
       "kind": "guide",
@@ -2346,10 +2190,8 @@
       "reviewed_sha256": "f2381c0728c7273fafaaac1882c601491e9850c238e44b60d5106fb3459bf614",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:trailmark-variant-neighborhood-ranking": {
       "kind": "guide",
@@ -2357,10 +2199,8 @@
       "reviewed_sha256": "ed0a957618e25cb77e6003a44351884ba73351b9eb2bab2b0ff5ff6b1661a57f",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:variant-analysis-reporting": {
       "kind": "guide",
@@ -2370,7 +2210,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language variant-analysis security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -2382,7 +2222,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language variant-analysis security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -2394,7 +2234,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language variant-analysis security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -2406,7 +2246,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language variant-analysis security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -2416,10 +2256,8 @@
       "reviewed_sha256": "2e39c262e4cb1f7c8f9737e6ed02d45c3c69c556c7003b077a1aae24d06ea308",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:vector-forge-lessons-learned": {
       "kind": "guide",
@@ -2427,10 +2265,8 @@
       "reviewed_sha256": "bb92f8744839a60afb2d3c8a5ba3704f0db48fc2dbac019e00946e7f7359026f",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:vector-forge-mutation-frameworks": {
       "kind": "guide",
@@ -2438,10 +2274,8 @@
       "reviewed_sha256": "ae781ebc35637c0c46cdee448bc8bad98a7e3676007039c7ed1eca7f612e82d9",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:vector-forge-report-template": {
       "kind": "guide",
@@ -2449,10 +2283,8 @@
       "reviewed_sha256": "9fb727aa0f8f6dde0b4f533a0de0641848cdb0cffff2d47eba9c4335b6da9727",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:vector-forge-vector-patterns": {
       "kind": "guide",
@@ -2460,10 +2292,8 @@
       "reviewed_sha256": "641edba466cfdf0ae8cd93b5009b6861b1f6aaa593b84fd5abcd5b468a8b91b1",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:vulnerability-triage-brocards-brocards-detail": {
       "kind": "guide",
@@ -2473,7 +2303,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language vulnerability-triage-brocards security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -2483,10 +2313,8 @@
       "reviewed_sha256": "58f1bc88b4882db7a606f606e61adf44b4cb08466e17687619561728e5e91ed3",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (writing-lean-proofs) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (writing-lean-proofs) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:writing-lean-proofs-library-design": {
       "kind": "guide",
@@ -2494,10 +2322,8 @@
       "reviewed_sha256": "23310d7a0f1d7aef86d1c4e333ec97b5569b344bf9f26c61e958ca00d0f23f99",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (writing-lean-proofs) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (writing-lean-proofs) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:writing-lean-proofs-linting": {
       "kind": "guide",
@@ -2505,10 +2331,8 @@
       "reviewed_sha256": "0ec7a48f8ffba4de4fe06d3eeb2202ca4c9a3be1bb738a33ada869afade48818",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (writing-lean-proofs) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (writing-lean-proofs) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:writing-lean-proofs-llm-techniques": {
       "kind": "guide",
@@ -2516,10 +2340,8 @@
       "reviewed_sha256": "65e4b40ebb78075cc7d383716687983fbb99f2d44933af6f70797e3d3935e112",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (writing-lean-proofs) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (writing-lean-proofs) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:writing-lean-proofs-naming-conventions": {
       "kind": "guide",
@@ -2527,10 +2349,8 @@
       "reviewed_sha256": "0b32766eff8f3ca2c4c72b20337be9ece046aad8e267f2d27b815412eadd7c6d",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (writing-lean-proofs) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (writing-lean-proofs) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:writing-lean-proofs-performance": {
       "kind": "guide",
@@ -2538,10 +2358,8 @@
       "reviewed_sha256": "f108a3e8dc1882684759ddbbad0ca5a521c84a80493246256acc82d8250e395b",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (writing-lean-proofs) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (writing-lean-proofs) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:writing-lean-proofs-proof-style": {
       "kind": "guide",
@@ -2549,10 +2367,8 @@
       "reviewed_sha256": "d631ddb9dc607229e025a53807e8dca63a9865f59e2f67b265d36888a0c39424",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (writing-lean-proofs) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (writing-lean-proofs) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:writing-lean-proofs-tactics": {
       "kind": "guide",
@@ -2560,10 +2376,8 @@
       "reviewed_sha256": "68786c8dc7dc4ad0f0743717c72472efb6179d3f78cbbfc16a980e96a6d8db0e",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (writing-lean-proofs) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (writing-lean-proofs) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:yara-rule-authoring-crx-module": {
       "kind": "guide",
@@ -2571,10 +2385,8 @@
       "reviewed_sha256": "ed75d8d5942f3d4ac23b172f52af59ff85ddaec167c5df16dfdd6aad653ee8ad",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (yara-authoring) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (yara-authoring) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:yara-rule-authoring-dex-module": {
       "kind": "guide",
@@ -2582,10 +2394,8 @@
       "reviewed_sha256": "1fa7fb3f3d66155fd5f07f0a8f2c4d53d67c6cbd9202ad16a15e89965c9c3568",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (yara-authoring) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (yara-authoring) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:yara-rule-authoring-performance": {
       "kind": "guide",
@@ -2593,10 +2403,8 @@
       "reviewed_sha256": "1a2af39a39c354d7f5db6664f74bb0d938f2a054c61de1821643b94c47388f7e",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (yara-authoring) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (yara-authoring) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:yara-rule-authoring-strings": {
       "kind": "guide",
@@ -2604,10 +2412,8 @@
       "reviewed_sha256": "1a631faa2c8902182cd061818632e670b9a64c3182ea778b6f2870b7393fc5d5",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (yara-authoring) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (yara-authoring) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:yara-rule-authoring-style-guide": {
       "kind": "guide",
@@ -2615,10 +2421,8 @@
       "reviewed_sha256": "8bbd5f52d7a66c44c78a7e941f6c8d9ebc2b3605abcdbc394b9080764f542811",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (yara-authoring) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (yara-authoring) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:yara-rule-authoring-testing": {
       "kind": "guide",
@@ -2626,10 +2430,8 @@
       "reviewed_sha256": "00355d8dd53c6c55ab9ee0ab462bdfd2f5ae441121883775fcb3bdbaef8f97e5",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (yara-authoring) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (yara-authoring) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "guide:zeroize-audit-compile-commands": {
       "kind": "guide",
@@ -2639,7 +2441,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
         "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
         "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
       ],
@@ -2653,7 +2455,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
         "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
         "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
       ],
@@ -2667,7 +2469,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
         "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
         "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
       ],
@@ -2681,7 +2483,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
         "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
         "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
       ],
@@ -2695,7 +2497,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
         "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
         "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
       ],
@@ -2723,7 +2525,7 @@
         "skills/cpp-craft/SKILL.md",
         "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
         "skills/verification-harness-design/SKILL.md"
       ],
       "rationale": "Partitioned C/C++ 10-question / 56-class memory, integer, format, padding, TOCTOU, and shared-struct invariant audit into cpp-craft, and cross-language location-partitioned coverage, no-recalled-CVE-clearing, and zero-item non-zero exit laws into defensive-code-assessment and verification-harness-design."
@@ -2736,7 +2538,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language insecure-defaults security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -2746,10 +2548,8 @@
       "reviewed_sha256": "3a886a14b422ea494696e3698d40d33df8966c3fb3469fa31269694eaaef952e",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (burpsuite-project-parser) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (burpsuite-project-parser) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "prompt:cluster-async-runtime": {
       "kind": "prompt",
@@ -2954,7 +2754,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled static constant-time assembly/bytecode worklist triage (secret-operand data-flow check across compilers, architectures, and O0..Oz) into defensive-code-assessment."
     },
@@ -2975,10 +2775,8 @@
       "reviewed_sha256": "8e5c9818e17b93243c7d13e739459bbf95eafe20fbf59fde987d8abf3521d654",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (entry-point-analyzer) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (entry-point-analyzer) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "prompt:git-cleanup": {
       "kind": "prompt",
@@ -2997,10 +2795,8 @@
       "reviewed_sha256": "a28dbea3d647491f6d476333604a121829dbda415ed44cf874bde2aac5aa542e",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (firebase-apk-scanner) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (firebase-apk-scanner) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "prompt:semgrep-rule": {
       "kind": "prompt",
@@ -3008,10 +2804,8 @@
       "reviewed_sha256": "750bd4f1390eb80c5ca8dbfd82119a90476335785bb9c51d6e6dc99494d46228",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (semgrep-rule-creator) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (semgrep-rule-creator) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:address-sanitizer": {
       "kind": "skill",
@@ -3059,7 +2853,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language agentic-actions-auditor security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -3069,10 +2863,8 @@
       "reviewed_sha256": "751082b27bda377339dee7daa38009e98c224e11cf51738288f7ff6d8f670ffb",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:atheris": {
       "kind": "skill",
@@ -3093,10 +2885,8 @@
       "reviewed_sha256": "164ab881bfc63e77c782cfc6b67b2bb6887695425d3654c6c4d498004392b1f7",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:audit-context-building": {
       "kind": "skill",
@@ -3106,7 +2896,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language audit-context-building security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -3116,10 +2906,8 @@
       "reviewed_sha256": "d639b411a315ea9420e40afabe75bbf4b1bfed6ea5c8601a3e963343ac9924f2",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:burpsuite-project-parser": {
       "kind": "skill",
@@ -3127,10 +2915,8 @@
       "reviewed_sha256": "6c34b59d603023bc03b2aa2b6a5788eba6be9b69ff5c4096d19c288cce3dbd13",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (burpsuite-project-parser) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (burpsuite-project-parser) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:c-review": {
       "kind": "skill",
@@ -3142,7 +2928,7 @@
         "skills/cpp-craft/SKILL.md",
         "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
         "skills/verification-harness-design/SKILL.md"
       ],
       "rationale": "Partitioned C/C++ 10-question / 56-class memory, integer, format, padding, TOCTOU, and shared-struct invariant audit into cpp-craft, and cross-language location-partitioned coverage, no-recalled-CVE-clearing, and zero-item non-zero exit laws into defensive-code-assessment and verification-harness-design."
@@ -3153,10 +2939,8 @@
       "reviewed_sha256": "2d843b87efa0775e1147e8fce1493288267b19a3aa86efd65df6eb3085725f97",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:cargo-fuzz": {
       "kind": "skill",
@@ -3198,10 +2982,8 @@
       "reviewed_sha256": "a5e1427ae04cb0ed32b003c332becc0c8adb8e382d8d1d489edc997148b57ab1",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:codeql": {
       "kind": "skill",
@@ -3209,10 +2991,8 @@
       "reviewed_sha256": "1a6d919ff80f83b262daf650552af6eb6d2c32b19d0c529b70efe0c116b675cf",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:constant-time-analysis": {
       "kind": "skill",
@@ -3222,7 +3002,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled static constant-time assembly/bytecode worklist triage (secret-operand data-flow check across compilers, architectures, and O0..Oz) into defensive-code-assessment."
     },
@@ -3244,10 +3024,8 @@
       "reviewed_sha256": "5f12f1ecdcf220726d32b391e5e646807d09d869d4cc92ae105236ecff4b9a42",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:coverage-analysis": {
       "kind": "skill",
@@ -3267,10 +3045,8 @@
       "reviewed_sha256": "11e665a8180bfc5dcac16cb4baa01100f83d6875b2d38dcd54ad6866f9b04dbc",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:cvss-scoring": {
       "kind": "skill",
@@ -3278,10 +3054,8 @@
       "reviewed_sha256": "404f6b4fe6c9a55fa6b0ba590d0f637b61688e3ed671c7fb3f719fab3a0ff5e0",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (cvss-scoring) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (cvss-scoring) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:devcontainer-setup": {
       "kind": "skill",
@@ -3298,10 +3072,8 @@
       "reviewed_sha256": "1af57963c6d8c68eec1c360f3ee4cfec5be7c163a3c01c701f58a67980fff910",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:differential-review": {
       "kind": "skill",
@@ -3331,10 +3103,8 @@
       "reviewed_sha256": "c4623d2d9c5a31c7722a293a96038817631e7d511f256613b4cbfa417c24466a",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (dwarf-expert) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (dwarf-expert) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:entry-point-analyzer": {
       "kind": "skill",
@@ -3342,10 +3112,8 @@
       "reviewed_sha256": "167dca47592a8bd248916ca06977103cadc6b9492fe701ad6a6464b38fec0aec",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (entry-point-analyzer) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (entry-point-analyzer) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:firebase-apk-scanner": {
       "kind": "skill",
@@ -3353,10 +3121,8 @@
       "reviewed_sha256": "1c63bf5e2a0cfde241eefdc12d20a4df0572d0df96df503a163f7224af137be3",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (firebase-apk-scanner) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (firebase-apk-scanner) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:fp-check": {
       "kind": "skill",
@@ -3366,7 +3132,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language fp-check security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -3400,10 +3166,8 @@
       "reviewed_sha256": "cfbb30f69e91f2b04a14f426ef4442164edeea8c00041692067121b7baae6e09",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:gh-cli": {
       "kind": "skill",
@@ -3438,10 +3202,8 @@
       "reviewed_sha256": "009055f8ad529fd9fa3bfe58c510fae79cf81d8b3d16b31b27a86ec248797618",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:guidelines-advisor": {
       "kind": "skill",
@@ -3449,10 +3211,8 @@
       "reviewed_sha256": "5bb8ba34d363c419e1769a59d0fcc7444a04dc6d9e59032cb93019befdc2e464",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:harness-writing": {
       "kind": "skill",
@@ -3539,10 +3299,8 @@
       "reviewed_sha256": "705339f9f8e942319a73489d67e02ac4a6f52f7fe69900b8662fb28adb681989",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:migrate-orjson-to-meteorjson": {
       "kind": "skill",
@@ -3787,10 +3545,8 @@
       "reviewed_sha256": "cc5f008f40ffb8a1ae03ebd32d7234de43e828293955a0bc251b76ba249554fa",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:second-opinion": {
       "kind": "skill",
@@ -3810,10 +3566,8 @@
       "reviewed_sha256": "7c0e7fb45f97c073ec9599cbe0b2acf44f31bbece38636bc5c3fcc9bc7703015",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:semgrep": {
       "kind": "skill",
@@ -3821,10 +3575,8 @@
       "reviewed_sha256": "52162605593f871cf45f48f9cf00b7c2d7e0759ccb7507981088442b7cc5d76c",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (static-analysis) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:semgrep-rule-creator": {
       "kind": "skill",
@@ -3832,10 +3584,8 @@
       "reviewed_sha256": "6ca2e3b8520ed20af1b0879b7cab318832fcbe89c19c17a9fa347a45a9f28913",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (semgrep-rule-creator) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (semgrep-rule-creator) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:semgrep-rule-variant-creator": {
       "kind": "skill",
@@ -3843,10 +3593,8 @@
       "reviewed_sha256": "a109645b5cc9577adee97e9446b1d99c9472847216b6c81b561ed44923b20bc3",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (semgrep-rule-variant-creator) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (semgrep-rule-variant-creator) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:sharp-edges": {
       "kind": "skill",
@@ -3856,7 +3604,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language Pit-of-Success API misuse taxonomy (algorithm selection, zero/empty defaults, primitive-byte swaps, config cliffs, silent boolean auth/crypto failures) into defensive-code-assessment."
     },
@@ -3878,10 +3626,8 @@
       "reviewed_sha256": "72ea4b2adc22f0c9d64b1f7846517fb285d8601e30a693126a4d3e133d0e97fe",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:solana-vulnerability-scanner": {
       "kind": "skill",
@@ -3889,10 +3635,8 @@
       "reviewed_sha256": "c6c553e84cd3bfbe80850993909c21983484f620662fbfb984f51720b63b38b0",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:spec-to-code-compliance": {
       "kind": "skill",
@@ -3911,10 +3655,8 @@
       "reviewed_sha256": "6d8557b382bf9b437d9431bb31e803de8e137eb1b58dfa0d0e2fb45db285f6a4",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:supply-chain-risk-auditor": {
       "kind": "skill",
@@ -3933,10 +3675,8 @@
       "reviewed_sha256": "f05d4e3984437c09d469ccc8cfa9dcf65ff448cc3d960dfc2b6f32241c6e6338",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:testing-handbook-generator": {
       "kind": "skill",
@@ -3956,10 +3696,8 @@
       "reviewed_sha256": "4b7f5cb3c52f9b45e2216963a49458e1f23f5a279a0296e702fd9d8df268b301",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:ton-vulnerability-scanner": {
       "kind": "skill",
@@ -3967,10 +3705,8 @@
       "reviewed_sha256": "e02e01228f892ed0a17709bddbac92695194689dda19873e99f1a36c2257bb80",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (building-secure-contracts) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:trailmark": {
       "kind": "skill",
@@ -3978,10 +3714,8 @@
       "reviewed_sha256": "616e2272ed39e077add3ee7cb55454aa297ce573f1600b09fab1010b27c6f1ae",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:trailmark-finding-triage": {
       "kind": "skill",
@@ -3989,10 +3723,8 @@
       "reviewed_sha256": "51c7b9346866b1350295e84fb1cf23f9efee523e67fc5d6cb49631b242ddb4f8",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:trailmark-review-gate": {
       "kind": "skill",
@@ -4000,10 +3732,8 @@
       "reviewed_sha256": "fad45861eca1e8fe7c44d20a178816e5fcfc2c00f01835ca8a1991dbd7241a9f",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:trailmark-structural": {
       "kind": "skill",
@@ -4011,10 +3741,8 @@
       "reviewed_sha256": "7716c9069a3f216f26c69d2324953824b9578b59e0f746accd66c236ebd0b50a",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:trailmark-summary": {
       "kind": "skill",
@@ -4022,10 +3750,8 @@
       "reviewed_sha256": "c6a6b5feb7bc3eda3b45140be8aa01f5a5c5c8cc2454918ad1da98080815bf48",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:trailmark-variant-neighborhood": {
       "kind": "skill",
@@ -4033,10 +3759,8 @@
       "reviewed_sha256": "e49b232b46dce59ea2fd68a1c1dda25d83cee6717cb2921346184665bf7ecb4c",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:validate-bug": {
       "kind": "skill",
@@ -4058,7 +3782,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language variant-analysis security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -4068,10 +3792,8 @@
       "reviewed_sha256": "aca07e846ce5615031e9df0faca3537f4796f72997dcece53c9e389cf9d9d132",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:vulnerability-triage-brocards": {
       "kind": "skill",
@@ -4081,7 +3803,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language vulnerability-triage-brocards security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
@@ -4091,10 +3813,8 @@
       "reviewed_sha256": "fb2ad9c463ac5185a014892ce33202460b3423d64405024b95b534f0d3b4d3e0",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (writing-lean-proofs) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (writing-lean-proofs) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:wycheproof": {
       "kind": "skill",
@@ -4114,10 +3834,8 @@
       "reviewed_sha256": "ab54de171d618927b39c351e0e297496bf3306a86b63a84a53441f67b261455c",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
-      ],
-      "rationale": "Specialized vertical/forensic/rule-authoring unit (yara-authoring) outside Grimoire's default general software engineering stack; cataloged in trailofbits-map.md for on-demand reference without inflating core skills."
+      "grimoire_targets": [],
+      "rationale": "Specialized vertical/forensic/rule-authoring unit (yara-authoring) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
     "skill:zeroize-audit": {
       "kind": "skill",
@@ -4127,7 +3845,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
         "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
         "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
       ],

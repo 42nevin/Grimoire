@@ -11,8 +11,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/first-principles-axiomatic-design/SKILL.md",
-        "skills/proof-guided-implementation/SKILL.md",
-        "skills/index-librorum-prohibitorum/references/systems-corpora-map.md"
+        "skills/proof-guided-implementation/SKILL.md"
       ],
       "rationale": "Top-level systems architecture separating consensus, static memory allocation, batched state-machine execution, and storage fault models; portable architectural invariants distilled into first-principles-axiomatic-design and proof-guided-implementation."
     },
@@ -22,9 +21,7 @@
       "reviewed_sha256": "1d0f420797c3c95d65f8c280cf9387235e94b912db14f3550158bbaafab07037",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/systems-corpora-map.md"
-      ],
+      "grimoire_targets": [],
       "rationale": "Double-entry accounting domain model (accounts, transfers, conservation laws); domain-specific example kept as reference."
     },
     "guide:concepts-oltp": {
@@ -33,9 +30,7 @@
       "reviewed_sha256": "bcd88a7968747627ff00d2737527e86178b537198e641186afcadf3bc13973fd",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/systems-corpora-map.md"
-      ],
+      "grimoire_targets": [],
       "rationale": "OLTP contention and serial state-machine throughput framing; domain context reference."
     },
     "guide:concepts-performance": {
@@ -68,9 +63,7 @@
       "reviewed_sha256": "b8d43456519b3fad4eb74ce42c7cf4892af0366cbba3f11bbddce6d1e20be94c",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/systems-corpora-map.md"
-      ],
+      "grimoire_targets": [],
       "rationale": "Redirect stub pointing to top-level docs/ARCHITECTURE.md."
     },
     "guide:internals-HACKING": {
@@ -79,9 +72,7 @@
       "reviewed_sha256": "3dfa6ec612f77cba9bfb39827d6f6b1b5224b2998ba12d08aaf57f60b95ff65f",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/systems-corpora-map.md"
-      ],
+      "grimoire_targets": [],
       "rationale": "TigerBeetle Zig build, VOPR CLI invocation, and single-assignee PR workflow notes; repo-specific contributor guide."
     },
     "guide:internals-data_file": {
@@ -90,9 +81,7 @@
       "reviewed_sha256": "03f6d7f7c7f55f62cb7fe797048e9509f378fe973bdbd30134bdf8f125dd7568",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/systems-corpora-map.md"
-      ],
+      "grimoire_targets": [],
       "rationale": "TigerBeetle superblock, WAL ring-buffer, and grid zone layout specification; engine-specific storage layout reference."
     },
     "guide:internals-docs": {
@@ -112,9 +101,7 @@
       "reviewed_sha256": "5bb4f40a32b7544491dc1e68b80f135ca80b5b125c194c955041ca4cb1453c6e",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/systems-corpora-map.md"
-      ],
+      "grimoire_targets": [],
       "rationale": "LSM-Forest deterministic compaction bar/beat pacing design ensuring bounded worst-case write latency; engine-specific reference."
     },
     "guide:internals-sync": {
@@ -123,9 +110,7 @@
       "reviewed_sha256": "8dc4fcea53690facab0e98349f3587e0d5dc5e9ba4a75d0aef3338100f9cfed6",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/systems-corpora-map.md"
-      ],
+      "grimoire_targets": [],
       "rationale": "TigerBeetle replica state-sync checkpoint catch-up protocol; engine-specific protocol reference."
     },
     "guide:internals-talks": {
@@ -134,9 +119,7 @@
       "reviewed_sha256": "290122673ad29ad60be9f6722f156b922b793adce78234bbcd4245a16a64985f",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/systems-corpora-map.md"
-      ],
+      "grimoire_targets": [],
       "rationale": "Bibliography of external TigerBeetle talks and papers; reference list only."
     },
     "guide:internals-testing": {
@@ -146,8 +129,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/references/deductive-failure-catalog.md",
-        "skills/index-librorum-prohibitorum/references/systems-corpora-map.md"
+        "skills/verification-harness-design/references/deductive-failure-catalog.md"
       ],
       "rationale": "Compact single-line VOPR state-matrix telemetry exposing replica role, view, checkpoint/commit watermarks, journal dirty/faulty counts, and bounded pipeline occupancy; distilled into verification-harness-design."
     },
@@ -157,9 +139,7 @@
       "reviewed_sha256": "88de4c111e2d96ab215505380fd406d96f28840b1e7ed7c516ad3b0a5eea3050",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/systems-corpora-map.md"
-      ],
+      "grimoire_targets": [],
       "rationale": "Cluster-coordinated deterministic rolling binary upgrade protocol; engine-specific protocol reference."
     },
     "guide:internals-vopr": {
@@ -181,9 +161,7 @@
       "reviewed_sha256": "de202e36917231b9ecca6175bc50895d0691824b3d4309721e96475454484840",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/systems-corpora-map.md"
-      ],
+      "grimoire_targets": [],
       "rationale": "Viewstamped Replication consensus and Protocol-Aware Recovery specification; distributed consensus reference."
     },
     "guide:start": {
@@ -192,9 +170,7 @@
       "reviewed_sha256": "85ad090ab89b560507e842631bc7693a38ae4ace33dffa8a204f3c5bc72cdae4",
       "disposition": "reference_only",
       "priority": "P3",
-      "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/systems-corpora-map.md"
-      ],
+      "grimoire_targets": [],
       "rationale": "TigerBeetle quick-start CLI walkthrough; product onboarding reference."
     },
     "guideline:TIGER_STYLE": {

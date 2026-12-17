@@ -19,7 +19,8 @@
       "name": "proof-guided-implementation",
       "files": [
         "skills/proof-guided-implementation/SKILL.md",
-        "skills/proof-guided-implementation/references/proof-obligations-and-counterexamples.md"
+        "skills/proof-guided-implementation/references/proof-obligations-and-counterexamples.md",
+        "skills/proof-guided-implementation/references/formal-models-and-statecharts.md"
       ],
       "companion_skills": [
         "first-principles-axiomatic-design",

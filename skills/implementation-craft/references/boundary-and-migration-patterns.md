@@ -22,8 +22,8 @@ On-demand lookup for `implementation-craft`.
 | Situation | Mechanism | Release & Test Behavior | Forbidden |
 | --- | --- | --- | --- |
 | **Untrusted external / lower-privilege IPC input or state order** | Single-pass boundary parse into sum types/structs; copy shmem first; checked size math | Reject with typed error / `ReportBadMessage` + **immediate `return`** | `CHECK`/`assert`/`.unwrap()` (DoS crash), trusting client origin/path/flags, unzeroed padding bleeds |
-| **Proven internal invariant (`TigerStyle` + `SQLite`)** | Paired positive + negative-space `assert(a); assert(b);` + `const` layout asserts (e.g., pre-write & post-read) | Halts on programmer bug instead of corrupting durable state (`0` UB) | Compound `assert(a && b)`, using `assert` as an unproven safety net, silent `Default` fallback |
-| **Believed true/false without local proof (`SQLite`)** | `ALWAYS(cond)` / `NEVER(cond)` + simple inspectable recovery (`return Err(...)`) | Aborts in test builds to surface broken assumptions; passes `cond` through safely in release | Complex untested recovery blocks or leaving unreachable branches unannotated in MC/DC builds |
+| **Proven internal invariant** | Paired positive + negative-space `assert(a); assert(b);` + `const` layout asserts (e.g., pre-write & post-read) | Halts on programmer bug instead of corrupting durable state (`0` UB) | Compound `assert(a && b)`, using `assert` as an unproven safety net, silent `Default` fallback |
+| **Believed true/false without local proof** | `ALWAYS(cond)` / `NEVER(cond)` + simple inspectable recovery (`return Err(...)`) | Aborts in test builds to surface broken assumptions; passes `cond` through safely in release | Complex untested recovery blocks or leaving unreachable branches unannotated in MC/DC builds |
 
 ## 4. Sequence, Callback & Teardown Matrix
 

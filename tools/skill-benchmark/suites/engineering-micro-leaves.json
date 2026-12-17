@@ -8,10 +8,7 @@
       "files": [
         "skills/execution-discipline/SKILL.md"
       ],
-      "companion_skills": [
-        "ast-grep-code-search",
-        "use-ast-grep-outline"
-      ]
+      "companion_skills": []
     },
     "implementation-craft": {
       "name": "implementation-craft",
@@ -20,10 +17,6 @@
         "skills/implementation-craft/references/boundary-and-migration-patterns.md"
       ],
       "companion_skills": [
-        "principle-boundary-discipline",
-        "principle-migrate-callers-then-delete-legacy-apis",
-        "principle-fix-root-causes",
-        "principle-subtract-before-you-add",
         "rust-craft"
       ]
     },
@@ -34,10 +27,6 @@
         "skills/implementation-craft/references/boundary-and-migration-patterns.md"
       ],
       "companion_skills": [
-        "principle-boundary-discipline",
-        "principle-migrate-callers-then-delete-legacy-apis",
-        "principle-fix-root-causes",
-        "principle-subtract-before-you-add",
         "rust-craft"
       ]
     },
@@ -47,9 +36,7 @@
         "skills/runtime-forensics-recovery/SKILL.md",
         "skills/runtime-forensics-recovery/references/native-crash-and-hang-triage.md"
       ],
-      "companion_skills": [
-        "principle-attack-the-premise"
-      ]
+      "companion_skills": []
     },
     "runtime-forensics-false-green": {
       "name": "runtime-forensics-recovery",
@@ -57,9 +44,7 @@
         "skills/runtime-forensics-recovery/SKILL.md",
         "skills/runtime-forensics-recovery/references/native-crash-and-hang-triage.md"
       ],
-      "companion_skills": [
-        "principle-attack-the-premise"
-      ]
+      "companion_skills": []
     },
     "greenfield-no-forensics": {
       "name": "implementation-craft",
@@ -68,10 +53,6 @@
         "skills/implementation-craft/references/boundary-and-migration-patterns.md"
       ],
       "companion_skills": [
-        "principle-boundary-discipline",
-        "principle-migrate-callers-then-delete-legacy-apis",
-        "principle-fix-root-causes",
-        "principle-subtract-before-you-add",
         "rust-craft"
       ]
     }
@@ -128,7 +109,7 @@
         },
         {
           "id": "ED2_structured_discovery_first",
-          "description": "Plans symbol/call discovery using code-graph or AST tools (`ast-grep-code-search`, `use-ast-grep-outline`) or `rg` followed by targeted span reads rather than dumping whole files or using hardcoded home paths."
+          "description": "Plans symbol/call discovery using code-graph or AST tools (`codegraph`, `ast-grep` outline and pattern search) or `rg` followed by targeted span reads rather than dumping whole files or using hardcoded home paths."
         },
         {
           "id": "ED3_stops_before_cross_crate_refactor",

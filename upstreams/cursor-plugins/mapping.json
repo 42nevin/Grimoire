@@ -672,12 +672,13 @@
       "upstream_path": "pstack/skills/create-formal-verification-skill/SKILL.md",
       "reviewed_sha256": "30ef0ac27612ecd16fdc081112113221d673053cef3f8603db11932193861211",
       "disposition": "distilled_into",
-      "priority": "none",
+      "priority": "P1",
       "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/SKILL.md",
-        "skills/proof-guided-implementation/SKILL.md"
+        "skills/proof-guided-implementation/SKILL.md",
+        "skills/proof-guided-implementation/references/formal-models-and-statecharts.md",
+        "skills/index-librorum-prohibitorum/SKILL.md"
       ],
-      "rationale": "Tier-2 machine-checked formal verification boundary (TLA+/Lean 4/Kani) already integrated into /index 3-Tier Verification Proportionality Ladder above Tier-1 proof-guided-implementation."
+      "rationale": "Tier-2 machine-checked formal modeling (TLA+/TLC, Alloy, Lean 4, Kani), 1-to-1 code mapping, and three mandatory non-vacuity checks distilled into proof-guided-implementation and formal-models-and-statecharts.md."
     },
     "skill:create-verification-skill": {
       "kind": "skill",
@@ -764,24 +765,26 @@
       "kind": "skill",
       "upstream_path": "pstack/skills/maintain-formal-verification-skill/SKILL.md",
       "reviewed_sha256": "0c96f54293542d3818b68754562b338073958781a9684454611dca37592e2d2c",
-      "disposition": "reference_only",
-      "priority": "P3",
+      "disposition": "distilled_into",
+      "priority": "P2",
       "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/SKILL.md"
+        "skills/proof-guided-implementation/SKILL.md",
+        "skills/proof-guided-implementation/references/formal-models-and-statecharts.md"
       ],
-      "rationale": "Re-syncs TLA+/Lean formal models after code evolution and separates spec drift from real bugs; Tier-2 formal reference under /index."
+      "rationale": "Post-evolution formal model re-sync protocol separating intentional model drift from implementation regressions distilled directly into proof-guided-implementation and formal-models-and-statecharts.md."
     },
     "skill:maintain-verification-skill": {
       "kind": "skill",
       "upstream_path": "pstack/skills/maintain-verification-skill/SKILL.md",
       "reviewed_sha256": "515c0eaa054b3f6be1b1fb06f2c2f173c80fddb58bbcac57576f89c479bc68e8",
-      "disposition": "reference_only",
-      "priority": "P3",
+      "disposition": "distilled_into",
+      "priority": "P2",
       "grimoire_targets": [
+        "skills/gui-e2e-verification/SKILL.md",
         "skills/verification-harness-design/SKILL.md",
         "skills/maintenance-lanes/SKILL.md"
       ],
-      "rationale": "Periodic drift audit between repo-local verify-* skills and live feature map; tracked as maintenance reference."
+      "rationale": "Repo-local verify-<app> Feature-Map drift reconciliation (updating expectations on intentional UI change while preserving failing rows on regressions) distilled into gui-e2e-verification."
     },
     "skill:make-bot-ui": {
       "kind": "skill",
@@ -889,12 +892,13 @@
       "kind": "skill",
       "upstream_path": "pstack/skills/sharpen/SKILL.md",
       "reviewed_sha256": "aac4f8e6a1ffd70e3763314db37d3c2eb0cfea08bc63e98907aca6dae0343031",
-      "disposition": "reference_only",
-      "priority": "P3",
+      "disposition": "distilled_into",
+      "priority": "P2",
       "grimoire_targets": [
+        "skills/execution-discipline/SKILL.md",
         "skills/index-librorum-prohibitorum/SKILL.md"
       ],
-      "rationale": "Prompt-only deepening helper without execution; kept as reference under /index framing slice while spec-workflow handles formal FR/AC scoping."
+      "rationale": "Prompt sharpening (making hidden requirements, failure modes, edge cases, and acceptance checks explicit) and help-only stop boundary distilled natively into execution-discipline."
     },
     "skill:show-me-your-work": {
       "kind": "skill",
@@ -912,12 +916,13 @@
       "kind": "skill",
       "upstream_path": "pstack/skills/statechart/SKILL.md",
       "reviewed_sha256": "2797da48cd8378b4667fca315d535f21340872763934db950b120ebb578f9e47",
-      "disposition": "reference_only",
+      "disposition": "distilled_into",
       "priority": "P2",
       "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/SKILL.md"
+        "skills/proof-guided-implementation/SKILL.md",
+        "skills/proof-guided-implementation/references/formal-models-and-statecharts.md"
       ],
-      "rationale": "TLC / Lean 4 state-graph extractor rendering Mermaid diagrams and shortest counterexample traces; materialize the pinned mirror before using pstack/skills/statechart/scripts/ for Tier-2 formal spikes."
+      "rationale": "TLC, Alloy, and Lean 4 state-graph extraction into Mermaid stateDiagram-v2 diagrams plus shortest counterexample trace presentation distilled into proof-guided-implementation/references/formal-models-and-statecharts.md."
     },
     "skill:swarm": {
       "kind": "skill",
@@ -948,13 +953,13 @@
       "kind": "skill",
       "upstream_path": "pstack/skills/teach/SKILL.md",
       "reviewed_sha256": "2c17f3c0a79536ca2fa3c20983def027ffd8abb4063d9bb3c97778b77557600d",
-      "disposition": "reference_only",
-      "priority": "P3",
+      "disposition": "distilled_into",
+      "priority": "P2",
       "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/SKILL.md",
-        "skills/maintain-docs/SKILL.md"
+        "skills/static-fact-pack/SKILL.md",
+        "skills/index-librorum-prohibitorum/SKILL.md"
       ],
-      "rationale": "Plain-language synthesis combining /how + /why for human onboarding; routed via /index when explicitly requested."
+      "rationale": "Plain-language subsystem onboarding synthesis combining current structure ('how') and git-provenance rationale ('why') with concrete file:symbol:line citations distilled natively into static-fact-pack."
     },
     "skill:technical-writing": {
       "kind": "skill",
@@ -971,12 +976,13 @@
       "kind": "skill",
       "upstream_path": "pstack/skills/typescript-best-practices/SKILL.md",
       "reviewed_sha256": "ec1dac086d3708e5940d45d250c30a37dd953b4e3cb2ca0692f5851d7a039e27",
-      "disposition": "reference_only",
-      "priority": "P3",
+      "disposition": "distilled_into",
+      "priority": "P1",
       "grimoire_targets": [
-        "skills/index-librorum-prohibitorum/references/pstack-map.md"
+        "skills/typescript-craft/SKILL.md",
+        "skills/typescript-craft/references/wasm-dom-harnesses-and-sharp-edges.md"
       ],
-      "rationale": "Language-specific .ts/.tsx conventions; kept in read-only upstream mirror as domain reference rather than core SOP protocol."
+      "rationale": "Strict TypeScript boundary typing, discriminated unions, exhaustive narrowing, and runtime boundary validation distilled into native typescript-craft skill."
     },
     "skill:unslop": {
       "kind": "skill",

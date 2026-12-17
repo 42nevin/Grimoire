@@ -5,7 +5,7 @@ description: "Write, refactor, port, and audit Rust across workspace/application
 
 # Rust Craft
 
-Self-maintained Rust engineering synthesis across internal workspaces and published libraries. Refs: [Idioms, API & lints](references/idioms-api-and-lints.md) | [Unsafe, concurrency & FFI audit](references/unsafe-concurrency-and-ffi-audit.md) | [Testing, snapshots & porting](references/testing-snapshots-and-porting.md). Companions: `first-principles-axiomatic-design` (architecture), `implementation-craft` (FCIS/cutovers), `xunit-test-patterns` (oracles/seams), `change-review` (PR diffs), `defensive-code-assessment` (security audits).
+Rust engineering across internal workspaces and published libraries. Refs: [Idioms, API & lints](references/idioms-api-and-lints.md) | [Unsafe, concurrency & FFI audit](references/unsafe-concurrency-and-ffi-audit.md) | [Testing, snapshots & porting](references/testing-snapshots-and-porting.md). Companions: `first-principles-axiomatic-design` (architecture), `implementation-craft` (FCIS/cutovers), `xunit-test-patterns` (oracles/seams), `change-review` (PR diffs), `defensive-code-assessment` (security audits).
 
 ## 1. Crate Contract First: Internal/App vs. Published Library
 

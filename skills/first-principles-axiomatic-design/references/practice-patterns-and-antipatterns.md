@@ -16,14 +16,14 @@ On-demand lookup for `first-principles-axiomatic-design`.
 | --- | --- | --- |
 | Symptom-patch induction | First Principles | Model `(T, E, τ, R)` + check mirror-image hazard (false greens). |
 | Thresholds inside `FR`s | Axiom 1 | Move all caps/bounds/bans to `C`; keep `FR`s functional & invertible. |
-| Unbounded queues / loops / reactive push | `C` Bounds (`TigerStyle`) | Put explicit static upper bounds on every loop, queue, and pool; pace external input via bounded batches. |
-| Late post-build perf rescue | `C` Sketch (`TigerStyle`) | Do upfront `{network, disk, memory, CPU} × {bandwidth, latency}` back-of-the-envelope sketches ordered slowest-first × frequency. |
-| Untrusted bytes + unsafe code + high privilege | Rule of 2 (`Chromium`) | Break >= 1 leg: parse in memory-safe code (`unsafe` small/encapsulated/`// SAFETY:`), normalize in a low-privilege sandbox over typed IPC, or require cryptographic source provenance. |
+| Unbounded queues / loops / reactive push | `C` Bounds | Put explicit static upper bounds on every loop, queue, and pool; pace external input via bounded batches. |
+| Late post-build perf rescue | `C` Sketch | Do upfront `{network, disk, memory, CPU} × {bandwidth, latency}` back-of-the-envelope sketches ordered slowest-first × frequency. |
+| Untrusted bytes + unsafe code + high privilege | Rule of 2 | Break >= 1 leg: parse in memory-safe code (`unsafe` small/encapsulated/`// SAFETY:`), normalize in a low-privilege sandbox over typed IPC, or require cryptographic source provenance. |
 | Axiom-1-only prose spec | Axiom 2 (`I -> 0`) | Closed sum types/unions, structs-of-elements (never parallel arrays), one owner per state, one canonical path. |
 | Paperwork wrapper layers | Axiom 2 / Ockham | After `<= 3` retries log `Accepted Coupling` + guard tests + refactor trigger. |
 | Directory-path ownership | Axiom 1 | Partition by action/authority `FR` + explicit **API Boundaries** vs. internal engines + `Non-Responsibility`. |
-| Serialization derives on internal model types | Boundary Isolation (`rust-analyzer`) | Keep core/domain types non-serializable; define wire DTOs strictly at the outer transport adapter so wire compatibility never freezes internal refactors. |
-| Fail-on-first-error analysis or in-process untrusted plugins | Resilient Boundary (`rust-analyzer`) | Produce `(T, Vec<Error>)` partial outputs on malformed user artifacts and isolate crash/UB-prone plugins/macros in a recoverable worker process. |
+| Serialization derives on internal model types | Boundary Isolation | Keep core/domain types non-serializable; define wire DTOs strictly at the outer transport adapter so wire compatibility never freezes internal refactors. |
+| Fail-on-first-error analysis or in-process untrusted plugins | Resilient Boundary | Produce `(T, Vec<Error>)` partial outputs on malformed user artifacts and isolate crash/UB-prone plugins/macros in a recoverable worker process. |
 | Implicit `cwd` in multi-project services or self-bootstrapping codegen | Suh Cor. 6 / Cor. 7 | Pass explicit root-anchored path witnesses (`AbsPath`), drive servers via closed sum-type event loops, and keep codegen tools independent of the target binary. |
 | Reversed triangular slices | Axiom 1 (Decoupled) | Build/deliver/verify strictly along lower-triangular topological order. |
 | Repeated shape workarounds | Axiom 2 (Caller-first) | Reopen the boundary choice: compare real caller alternatives instead of adding shims. |

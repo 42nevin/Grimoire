@@ -5,7 +5,7 @@ description: "Write, modernize, port, and audit ISO C++20/23 and C/C++ FFI or We
 
 # C++ Craft
 
-Self-maintained ISO C++20/23 and native C/C++ boundary synthesis across Clang, GCC, MSVC, and Emscripten. Refs: [Modern C++ & cross-platform patterns](references/modern-cpp-and-cross-platform-patterns.md) | [C/C++ security, compiler hardening & Wasm/FFI ABI](references/c-cpp-security-hardening-and-wasm-abi.md). Companions: `first-principles-axiomatic-design` (architecture), `implementation-craft` (FCIS/lifecycles), `codegen-and-platform-hygiene` (amalgamation/target guards), `xunit-test-patterns` (tests), `change-review` (PR diffs), `defensive-code-assessment` (security audits).
+ISO C++20/23 and native C/C++ boundary guidance across Clang, GCC, MSVC, and Emscripten. Refs: [Modern C++ & cross-platform patterns](references/modern-cpp-and-cross-platform-patterns.md) | [C/C++ security, compiler hardening & Wasm/FFI ABI](references/c-cpp-security-hardening-and-wasm-abi.md). Companions: `first-principles-axiomatic-design` (architecture), `implementation-craft` (FCIS/lifecycles), `codegen-and-platform-hygiene` (amalgamation/target guards), `xunit-test-patterns` (tests), `change-review` (PR diffs), `defensive-code-assessment` (security audits).
 
 ## 1. Ownership, Lifetimes & Modern C++20/23 Idioms
 

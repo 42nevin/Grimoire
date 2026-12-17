@@ -121,7 +121,10 @@ BEAUTIFULRUST_EXCLUDE_PREFIXES = (
 )
 TRAILOFBITS_SKILLS_SOURCE_URL = "https://github.com/trailofbits/skills.git"
 TRAILOFBITS_SKILLS_TRACKED_REF = "main"
-TRAILOFBITS_SKILLS_SPARSE_ROOTS = ("plugins/rust-review",)
+TRAILOFBITS_SKILLS_SPARSE_ROOTS = ("plugins",)
+TRAILOFBITS_SKILLS_EXCLUDE_PREFIXES = (
+    "plugins/modern-python/hooks/shims/",
+)
 RESERVED_UPSTREAM_META_FILES = {
     "lock.json",
     "mapping.json",
@@ -144,6 +147,25 @@ DEFAULT_EXCLUDE_EXTENSIONS = (
     ".zip",
     ".tar",
     ".gz",
+)
+TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS = DEFAULT_EXCLUDE_EXTENSIONS + (
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap",
 )
 ALLOWED_TRANSPORTS = {"git_sparse", "gitiles", "http_static"}
 HEX_SHA1_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -192,6 +214,7 @@ class UpstreamPreset:
     exclude_extensions: tuple[str, ...] = DEFAULT_EXCLUDE_EXTENSIONS
     transport: str = "git_sparse"
     include_files: tuple[str, ...] = ()
+    sanitize_benign_format_chars: bool = False
 
 
 UPSTREAM_PRESETS: dict[str, UpstreamPreset] = {
@@ -260,7 +283,9 @@ UPSTREAM_PRESETS: dict[str, UpstreamPreset] = {
         source_url=TRAILOFBITS_SKILLS_SOURCE_URL,
         tracked_ref=TRAILOFBITS_SKILLS_TRACKED_REF,
         sparse_roots=TRAILOFBITS_SKILLS_SPARSE_ROOTS,
-        exclude_prefixes=(),
+        exclude_prefixes=TRAILOFBITS_SKILLS_EXCLUDE_PREFIXES,
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
     ),
 }
 
@@ -365,6 +390,25 @@ def is_forbidden_unicode(cp: int, *, at_start: bool) -> str | None:
     return None
 
 
+BENIGN_FORMAT_CHARS_RE = re.compile(r"[\u200b\u200c\u2060]")
+
+
+def sanitize_benign_format_bytes(data: bytes) -> bytes:
+    """Strip accidental copy-paste zero-width spaces/joiners while leaving bidi/tag smuggling intact."""
+    if b"\x00" in data:
+        return data
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data
+    has_bom = text.startswith("\ufeff")
+    body = text[1:] if has_bom else text
+    cleaned = BENIGN_FORMAT_CHARS_RE.sub("", body).replace("\ufeff", "")
+    if has_bom:
+        cleaned = "\ufeff" + cleaned
+    return cleaned.encode("utf-8") if cleaned != text else data
+
+
 def scan_untrusted_bytes(rel: str, data: bytes) -> None:
     """Reject binary payloads, NULs, bidi overrides, and invisible prompt-injection tags."""
     if b"\x00" in data:
@@ -428,6 +472,9 @@ def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[
 
     def register(kind: str, name: str, rel: str, sha: str) -> None:
         uid = f"{kind}:{name}"
+        if uid in units and units[uid].rel_path != rel and rel.startswith("plugins/"):
+            plugin_slug = rel.split("/", 2)[1]
+            uid = f"{kind}:{plugin_slug}-{name}"
         units[uid] = UpstreamUnit(unit_id=uid, kind=kind, rel_path=rel, sha256=sha)
 
     for rel in sorted(files_manifest):
@@ -591,6 +638,11 @@ def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[
         m_plug_direct_skill = re.fullmatch(r"plugins/([A-Za-z0-9_.-]+)/SKILL\.md", rel)
         if m_plug_direct_skill:
             register("skill", m_plug_direct_skill.group(1), rel, sha)
+            continue
+
+        m_plug_root_instr = re.fullmatch(r"plugins/([A-Za-z0-9_.-]+)/(AGENTS|CLAUDE)\.md", rel)
+        if m_plug_root_instr:
+            register("instruction", f"{m_plug_root_instr.group(1)}-{m_plug_root_instr.group(2)}", rel, sha)
             continue
 
         m_plug_ref = re.fullmatch(
@@ -883,6 +935,7 @@ def fetch_sparse_upstream(
     exclude_prefixes: tuple[str, ...],
     exclude_extensions: tuple[str, ...] = DEFAULT_EXCLUDE_EXTENSIONS,
     scratch_parent: Path,
+    sanitize_benign_format_chars: bool = False,
 ) -> tuple[str, str, dict[str, bytes]]:
     """Fetch sparse roots at `ref` in an isolated temp git repo; return `(sha, commit_date, files)`."""
     git_bin = shutil.which("git")
@@ -965,6 +1018,8 @@ def fetch_sparse_upstream(
                     continue
                 with open_regular_ro(root_path) as f:
                     raw = f.read()
+                if sanitize_benign_format_chars:
+                    raw = sanitize_benign_format_bytes(raw)
                 scan_untrusted_bytes(sroot, raw)
                 extracted[sroot] = raw
                 continue
@@ -1001,6 +1056,8 @@ def fetch_sparse_upstream(
                         raise UpstreamError(f"non-regular file forbidden in upstream: {rel}")
                     with open_regular_ro(fp) as f:
                         raw = f.read()
+                    if sanitize_benign_format_chars:
+                        raw = sanitize_benign_format_bytes(raw)
                     scan_untrusted_bytes(rel, raw)
                     extracted[rel] = raw
 
@@ -1701,6 +1758,9 @@ def cmd_sync(args: argparse.Namespace) -> int:
 
     materialize = not getattr(args, "metadata_only", False)
 
+    preset_obj = UPSTREAM_PRESETS.get(upstream_id)
+    sanitize_fmt = bool(preset_obj and preset_obj.sanitize_benign_format_chars)
+
     try:
         if transport == "git_sparse":
             scratch_parent = scratch_parent_outside(repo)
@@ -1711,6 +1771,7 @@ def cmd_sync(args: argparse.Namespace) -> int:
                 exclude_prefixes=exclude_prefixes,
                 exclude_extensions=exclude_extensions,
                 scratch_parent=scratch_parent,
+                sanitize_benign_format_chars=sanitize_fmt,
             )
         elif transport == "gitiles":
             pinned_sha, commit_date, extracted = fetch_gitiles_upstream(

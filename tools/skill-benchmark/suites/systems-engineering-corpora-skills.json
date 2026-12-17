@@ -7,7 +7,8 @@
       "name": "defensive-code-assessment",
       "files": [
         "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/ipc-and-memory-boundary-checks.md"
+        "skills/defensive-code-assessment/references/ipc-and-memory-boundary-checks.md",
+        "skills/defensive-code-assessment/references/trailofbits-audit-and-sharp-edges.md"
       ]
     },
     "tiger-chromium-sqlite-craft": {

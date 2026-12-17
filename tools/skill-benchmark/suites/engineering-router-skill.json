@@ -10,7 +10,8 @@
         "skills/index-librorum-prohibitorum/references/pstack-map.md",
         "skills/index-librorum-prohibitorum/references/gacui-map.md",
         "skills/index-librorum-prohibitorum/references/systems-corpora-map.md",
-        "skills/index-librorum-prohibitorum/references/rust-corpora-map.md"
+        "skills/index-librorum-prohibitorum/references/rust-corpora-map.md",
+        "skills/index-librorum-prohibitorum/references/trailofbits-map.md"
       ],
       "companion_skills": [
         "execution-discipline",
@@ -23,6 +24,9 @@
         "xunit-test-patterns",
         "verification-harness-design",
         "rust-craft",
+        "cpp-craft",
+        "typescript-craft",
+        "python-craft",
         "apple-workflow",
         "ast-grep-code-search",
         "use-ast-grep-outline",

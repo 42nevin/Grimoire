@@ -36,6 +36,20 @@ Build the unsafe-reachability map once: trace every `unsafe` block -> lexical en
   - `CLOSUREFFI` & `DYNFFI`: wrap `extern "C"` Rust callbacks in `std::panic::catch_unwind` (unwinding across `"C"` ABI is UB unless `"C-unwind"` is contracted on both sides), and wrap `Box<dyn Trait>` inside a thin `Box<Wrapper>` (`*mut Wrapper`) before passing as `*mut c_void`.
 - **Logic & OS hygiene (`TRAITADV`, `FLOATEDGE`, `BUFFLUSH`, `RAWFD`, `PATHJOIN`)**: `unsafe` code must never trust safe caller-implemented traits (`ExactSizeIterator::len`, `Deref`, `Ord`) for memory bounds; handle `NaN` via `f64::total_cmp`; explicitly `.flush()?` `BufWriter` (`Drop` silently swallows flush errors!); transfer raw FD ownership via `OwnedFd`/`FromRawFd` once (`0` double-close); note `Path::join("/etc/passwd")` **replaces** the base path when the joined segment is absolute or rooted—normalize and verify containment!
 
-## 4. Review Report & Triage Discipline
+## 4. Secret Zeroization, Drop-Bypass & Constant-Time Crypto Audit
+
+Distilled from Trail of Bits `zeroize-audit` (`rust-zeroization-patterns.md`), `constant-time-analysis`, and `sharp-edges/lang-rust.md`:
+
+- **Type & trait leaks on secrets**:
+  - **Never `#[derive(Copy)]` on secret types**: every move/pass/return duplicates bytes on the stack and forbids `Drop`. Minimize `Clone` and `Cow::into_owned()` / `From` conversions into non-zeroizing buffers (`Vec<u8>`), and redact manual `Debug` (`[REDACTED]`) while omitting `Serialize`.
+  - **Auto-triggered full-capacity zeroization**: implementing `Zeroize` alone does nothing on scope exit without `#[derive(ZeroizeOnDrop)]` or `Drop` calling `self.zeroize()` on *every* sensitive field. Wrap heap buffers in `Zeroizing<Vec<u8>>` (or `zeroize()` + `shrink_to_fit()`), because `Vec::zeroize()` wipes only `0..len` and leaves `len..capacity` intact; zero `#[repr(C)]` alignment padding explicitly. Never gate `Drop`/`Zeroize` behind `#[cfg(feature = "...")]`.
+- **Safe/unsafe destructor bypasses & async cancellation**:
+  - `std::mem::forget`, `ManuallyDrop::new`, `Box::leak`, `Box::into_raw`, `mem::take` / `mem::swap` into plain buffers, and `static` / `LazyLock<Secret>` items all prevent timely `Drop` execution (`static` items never run `Drop` at process exit; `Arc<Secret>` defers zeroing until the *last* background clone drops).
+  - **`async fn` state-machine retention**: any secret local live across `.await` is stored inside the compiler-generated `Future` struct on the heap/stack; if cancelled mid-poll (e.g., `tokio::select!`) or exited via `?`, secret bytes can persist unless wrapped in `Zeroizing<T>` or explicitly zeroed before `.await`.
+- **Compiler DSE & constant-time verification**:
+  - `ptr::write_bytes(p, 0, n)` is non-volatile (`llvm.memset` `isVolatile=false`) and is removed by LLVM dead-store elimination or SROA register promotion at `-O1`/`-O2`; use `zeroize` volatile writes and verify `-O0` vs `-O2` MIR/LLVM IR/assembly when auditing high-assurance wiping (`STACK_RETENTION`, `REGISTER_SPILL`).
+  - Use `subtle::ConstantTimeEq` (never `==` or `[u8]::eq`) for tags/MACs/secrets, avoid secret-dependent `/`, `%`, branches, or table indices, and inspect emitted assembly across target triples and optimization levels (`O0..O3`, `Os`, `Oz`) rather than trusting constant-divisor strength reduction.
+
+## 5. Review Report & Triage Discipline
 
 - Separate **Code/PR Review** (`Must fix` = soundness/bug/reachable panic/SemVer break; `Should fix` = error-loss/API/test debt; `Consider` = polish + documented deliberate trade-offs; cite `file:line`, rule ID/lint, minimal diff fix, and 2–4 things already done well) from **Security Assessment** (`finding_scope_root` for filing vs. `context_roots` for reachability; threat-model-aware `REMOTE` / `LOCAL_UNPRIVILEGED` / `BOTH` severity; real hardening gaps like missing `[lints]` or missing `// SAFETY:` on currently-valid unsafe are deterministic `TRUE_POSITIVE` at `LOW`, never `FALSE_POSITIVE`).

@@ -192,9 +192,12 @@
       "grimoire_targets": [
         "skills/codegen-and-platform-hygiene/SKILL.md",
         "skills/local-verification-run/SKILL.md",
-        "skills/verification-harness-design/SKILL.md"
+        "skills/verification-harness-design/SKILL.md",
+        "skills/cpp-craft/SKILL.md",
+        "skills/typescript-craft/SKILL.md",
+        "skills/typescript-craft/references/wasm-dom-harnesses-and-sharp-edges.md"
       ],
-      "rationale": "Wrapper-script build invocation, atomic Build.log.unfinished completion sentinel, full rebuild on native/Wasm target switch, and COOP/COEP + single wasm_main return-marker browser verification; distilled into codegen-and-platform-hygiene, local-verification-run, and verification-harness-design."
+      "rationale": "Wrapper-script build invocation, atomic Build.log.unfinished completion sentinel, full rebuild on native/Wasm target switch, and COOP/COEP + single wasm_main return-marker browser verification; distilled into codegen-and-platform-hygiene, local-verification-run, and verification-harness-design. Native vs Emscripten Wasm target-switch rebuild discipline, COOP/COEP headers for pthreads, and declarative OPFS fixture preloading distilled into cpp-craft and typescript-craft."
     },
     "guideline:Coding": {
       "kind": "guideline",
@@ -206,9 +209,13 @@
         "skills/codegen-and-platform-hygiene/SKILL.md",
         "skills/implementation-craft/SKILL.md",
         "skills/runtime-forensics-recovery/SKILL.md",
-        "skills/codebase-coherence-audit/SKILL.md"
+        "skills/codebase-coherence-audit/SKILL.md",
+        "skills/cpp-craft/SKILL.md",
+        "skills/cpp-craft/references/modern-cpp-and-cross-platform-patterns.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/typescript-craft/SKILL.md"
       ],
-      "rationale": "DRY as authoritative information (not 3-line struct wrappers), >=3 duplication extraction bar, upstream root-cause repair without downstream leak, >=25 consecutive runs for intermittent native bugs, explicit positive #if/#elif platform guards (banning #ifdef/#else), and dual fn + exception-catching wasm_fn exports with synchronous explicit-length UTF adapters; portable rules distilled into codegen-and-platform-hygiene, implementation-craft, and runtime-forensics-recovery (Vlpp C++ dialectisms omitted)."
+      "rationale": "DRY as authoritative information (not 3-line struct wrappers), >=3 duplication extraction bar, upstream root-cause repair without downstream leak, >=25 consecutive runs for intermittent native bugs, explicit positive #if/#elif platform guards (banning #ifdef/#else), and dual fn + exception-catching wasm_fn exports with synchronous explicit-length UTF adapters; portable rules distilled into codegen-and-platform-hygiene, implementation-craft, and runtime-forensics-recovery (Vlpp C++ dialectisms omitted). Cross-platform C++20 ownership/RAII, header/amalgamation rules, 32-bit wchar_t vs UTF-16 Wasm/Embind marshaling, and dual fn + catching wasm_fn ABI boundaries distilled into cpp-craft and typescript-craft (excluding Vlpp-private types)."
     },
     "guideline:Coding_MultiThreading": {
       "kind": "guideline",
@@ -218,9 +225,11 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/implementation-craft/SKILL.md",
-        "skills/implementation-craft/references/boundary-and-migration-patterns.md"
+        "skills/implementation-craft/references/boundary-and-migration-patterns.md",
+        "skills/cpp-craft/SKILL.md",
+        "skills/cpp-craft/references/modern-cpp-and-cross-platform-patterns.md"
       ],
-      "rationale": "Avoid speculative thread-safety, move/swap heavy containers out of short spinlocks before processing, prefer async event scheduling over polling, coalesce discardable intermediate inputs, and never block the UI thread on synchronous main-thread invoke-and-wait; distilled into implementation-craft."
+      "rationale": "Avoid speculative thread-safety, move/swap heavy containers out of short spinlocks before processing, prefer async event scheduling over polling, coalesce discardable intermediate inputs, and never block the UI thread on synchronous main-thread invoke-and-wait; distilled into implementation-craft. C++ swap-out queue draining under short scoped locks, // covers mutex annotations, atomic restraint, latest-only coalescing executors, and non-blocking main-thread handoffs distilled into cpp-craft."
     },
     "guideline:Debugging": {
       "kind": "guideline",
@@ -335,9 +344,11 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/codegen-and-platform-hygiene/SKILL.md",
-        "skills/codegen-and-platform-hygiene/references/codegen-guards-and-abi-boundaries.md"
+        "skills/codegen-and-platform-hygiene/references/codegen-guards-and-abi-boundaries.md",
+        "skills/cpp-craft/SKILL.md",
+        "skills/cpp-craft/references/modern-cpp-and-cross-platform-patterns.md"
       ],
-      "rationale": "Explicit source-inventory synchronization (no wildcards, regenerate derived makefiles rather than hand-editing), positive #if/#elif compiler/platform guards where inactive target files compile harmlessly, and Linux-shared POSIX reuse across macOS/Wasm; distilled into codegen-and-platform-hygiene."
+      "rationale": "Explicit source-inventory synchronization (no wildcards, regenerate derived makefiles rather than hand-editing), positive #if/#elif compiler/platform guards where inactive target files compile harmlessly, and Linux-shared POSIX reuse across macOS/Wasm; distilled into codegen-and-platform-hygiene. Explicit C++ source inventories, positive #if/#elif/#error compiler/OS/Wasm chains, and local -MMD -MP dependency generation distilled into cpp-craft."
     },
     "helper:copilotBuild": {
       "kind": "helper",
@@ -393,9 +404,13 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md"
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/cpp-craft/SKILL.md",
+        "skills/cpp-craft/references/modern-cpp-and-cross-platform-patterns.md",
+        "skills/typescript-craft/SKILL.md",
+        "skills/typescript-craft/references/wasm-dom-harnesses-and-sharp-edges.md"
       ],
-      "rationale": "Linux/Wasm vmake -> makefile regeneration and Clang/GCC/Emscripten build wrapper; derived-manifest regeneration and target-switch full-rebuild rules distilled into codegen-and-platform-hygiene."
+      "rationale": "Linux/Wasm vmake -> makefile regeneration and Clang/GCC/Emscripten build wrapper; derived-manifest regeneration and target-switch full-rebuild rules distilled into codegen-and-platform-hygiene. Multi-compiler Clang/GCC/Emscripten build-configuration fingerprint invalidation, separated debug symbols (.dSYM/--add-gnu-debuglink/-gseparate-dwarf), chunked UTF-16 Wasm heap decoding, and realpath-contained leaf-only OPFS fixture serving distilled into cpp-craft and typescript-craft."
     },
     "instruction:copilot-instructions": {
       "kind": "instruction",
@@ -430,9 +445,11 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/multi-surface-ui-verification/SKILL.md",
-        "skills/multi-surface-ui-verification/references/modal-tui-and-remoting-playbooks.md"
+        "skills/multi-surface-ui-verification/references/modal-tui-and-remoting-playbooks.md",
+        "skills/typescript-craft/SKILL.md",
+        "skills/typescript-craft/references/wasm-dom-harnesses-and-sharp-edges.md"
       ],
-      "rationale": "Browser renderer & Wasm Cartesian test matrix setup, separate Playwright WebKit vs installed Safari accounting, real OS IME commit/cancel checks, and worker termination verification; distilled into multi-surface-ui-verification."
+      "rationale": "Browser renderer & Wasm Cartesian test matrix setup, separate Playwright WebKit vs installed Safari accounting, real OS IME commit/cancel checks, and worker termination verification; distilled into multi-surface-ui-verification. Split native/Node host + browser renderer readiness gating, pre-goto Playwright error/idle listeners, root-relative dist serving, and separate WebKit vs installed Safari checks distilled into typescript-craft."
     },
     "job:DebugRemoteProtocolWithNativeRenderer": {
       "kind": "job",
@@ -516,9 +533,11 @@
         "skills/implementation-craft/SKILL.md",
         "skills/empirical-root-cause-spike/SKILL.md",
         "skills/local-verification-run/SKILL.md",
-        "skills/maintain-docs/SKILL.md"
+        "skills/maintain-docs/SKILL.md",
+        "skills/cpp-craft/SKILL.md",
+        "skills/typescript-craft/SKILL.md"
       ],
-      "rationale": "72 frequency-ranked cross-project lessons (up to [37]): proactive post-refactor dead-layer deletion, downstream consumer & round-trip codegen verification, upstream-over-Import fix routing, target-OS portability honesty, owning-state fixes, synchronous Start/Stop callback draining, pre-callback reentrant cursor commit, ASLR-safe key sorting, acyclic generator bootstrap, atomic deployment pre-checks, and post-pass Debug leak-dump gates; distilled across codegen-and-platform-hygiene, implementation-craft, empirical-root-cause-spike, local-verification-run, and maintain-docs."
+      "rationale": "72 frequency-ranked cross-project lessons (up to [37]): proactive post-refactor dead-layer deletion, downstream consumer & round-trip codegen verification, upstream-over-Import fix routing, target-OS portability honesty, owning-state fixes, synchronous Start/Stop callback draining, pre-callback reentrant cursor commit, ASLR-safe key sorting, acyclic generator bootstrap, atomic deployment pre-checks, and post-pass Debug leak-dump gates; distilled across codegen-and-platform-hygiene, implementation-craft, empirical-root-cause-spike, local-verification-run, and maintain-docs. Portable C++20 and TypeScript/DOM/Wasm lessons (tsc --noEmit contract gating, null/undefined vs empty-string FFI normalization, active DOM preservation) distilled into cpp-craft and typescript-craft."
     },
     "learning:Learning_Coding": {
       "kind": "learning",
@@ -529,9 +548,13 @@
       "grimoire_targets": [
         "skills/implementation-craft/SKILL.md",
         "skills/codegen-and-platform-hygiene/SKILL.md",
-        "skills/multi-surface-ui-verification/SKILL.md"
+        "skills/multi-surface-ui-verification/SKILL.md",
+        "skills/cpp-craft/SKILL.md",
+        "skills/cpp-craft/references/modern-cpp-and-cross-platform-patterns.md",
+        "skills/typescript-craft/SKILL.md",
+        "skills/typescript-craft/references/wasm-dom-harnesses-and-sharp-edges.md"
       ],
-      "rationale": "120+ repo-coding refinements: stopping transports before stack wrappers destruct, delivering Core-authored !Error before transport shutdown, generation-stamped startup message caching, demand-only UIA provider materialization, synchronous /IO syntax parsing before async UI queueing, and dual-architecture portable codegen; portable patterns distilled into implementation-craft, codegen-and-platform-hygiene, and multi-surface-ui-verification."
+      "rationale": "120+ repo-coding refinements: stopping transports before stack wrappers destruct, delivering Core-authored !Error before transport shutdown, generation-stamped startup message caching, demand-only UIA provider materialization, synchronous /IO syntax parsing before async UI queueing, and dual-architecture portable codegen; portable patterns distilled into implementation-craft, codegen-and-platform-hygiene, and multi-surface-ui-verification. Portable C++20 (preserving shared_ptr control blocks across async handoffs, explicit inner-lambda captures, container reference invalidation, <=> = default, designated initializers, localtime_r) and TS/Browser (Worker GC retention across async init, active DOM focus/IME preservation, pre-src Image measurement) distilled into cpp-craft and typescript-craft."
     },
     "learning:Learning_RpJob": {
       "kind": "learning",

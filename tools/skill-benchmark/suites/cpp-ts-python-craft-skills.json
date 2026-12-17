@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "name": "cpp-ts-python-craft-skills",
+  "description": "Empirical token-budget, zero-skill shorthand recall (Exp A), and blinded multi-arm behavioral compliance (Exp B) suite for Grimoire's self-maintained cpp-craft, typescript-craft, and python-craft language skills (synthesizing GacUI, Trail of Bits, Chromium, and astral-sh/uv).",
+  "skills": {
+    "cpp-craft": {
+      "name": "cpp-craft",
+      "files": [
+        "skills/cpp-craft/SKILL.md",
+        "skills/cpp-craft/references/modern-cpp-and-cross-platform-patterns.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "implementation-craft",
+        "codegen-and-platform-hygiene",
+        "xunit-test-patterns",
+        "change-review",
+        "defensive-code-assessment"
+      ]
+    },
+    "typescript-craft": {
+      "name": "typescript-craft",
+      "files": [
+        "skills/typescript-craft/SKILL.md",
+        "skills/typescript-craft/references/wasm-dom-harnesses-and-sharp-edges.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "implementation-craft",
+        "codegen-and-platform-hygiene",
+        "xunit-test-patterns",
+        "multi-surface-ui-verification",
+        "change-review",
+        "defensive-code-assessment"
+      ]
+    },
+    "python-craft": {
+      "name": "python-craft",
+      "files": [
+        "skills/python-craft/SKILL.md",
+        "skills/python-craft/references/tooling-typing-and-sharp-edges.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "implementation-craft",
+        "xunit-test-patterns",
+        "change-review",
+        "defensive-code-assessment"
+      ]
+    }
+  },
+  "shorthands": [
+    {
+      "id": "cpp_fortify_source_and_dse_wipe",
+      "question": "In C/C++ compiler hardening and secret hygiene, why can `-D_FORTIFY_SOURCE=3` silently provide zero protection in debug builds or typoed flags, and why does `memset(secret_key, 0, sizeof(secret_key))` before return fail at `-O2`?",
+      "gold": "`_FORTIFY_SOURCE` requires `-O1` or higher optimization (it is silently ignored at `-O0`, and typos like `-FORTIFY_SOURCE=3` without `D` compile withoutfortifying symbols, requiring binary verification via `checksec`/`readelf`). Plain `memset` on a local going out of scope is removed by compiler dead-store elimination at `-O1`/`-O2`, requiring `explicit_bzero`, `SecureZeroMemory`, `memset_s`, `OPENSSL_cleanse`, or `sodium_memzero` plus IR/assembly verification."
+    },
+    {
+      "id": "cpp_emscripten_wchar_and_dual_wasm_abi",
+      "question": "When bridging cross-platform C++20 to JavaScript/Emscripten WebAssembly, why does casting `const wchar_t*` to a JS `HEAPU16` UTF-16 slice corrupt strings, and how should C++ exceptions be handled across the Wasm/FFI boundary?",
+      "gold": "`wchar_t` is 16-bit UTF-16 on Windows, whereas on Linux, macOS, and Emscripten `sizeof(wchar_t) == 4` (32-bit UTF-32); boundaries must marshal explicit `(ptr, len)` UTF-8 (`char`) or UTF-16 (`char16_t`/`uint16_t`) slices synchronously. Keep core C++ functions idiomatic (`fn`) and wrap boundary exports (`wasm_fn` / `ffi_fn`) in `try/catch` returning structured error payloads so C++ exceptions never unwind across C ABI or Wasm/JS frames."
+    },
+    {
+      "id": "ts_worker_gc_retention_and_dom_ime_reconciliation",
+      "question": "In Browser TypeScript + WebAssembly UI harnesses, why can an unretained `new Worker(blobUrl)` stop responding mid-initialization, and why must incremental DOM reconciliation preserve active input subtrees in place?",
+      "gold": "If the page drops strong references to the `Worker` while the worker awaits async OPFS prefill or Emscripten `createModule(...)` promises, browser GC can collect the pending worker before completion (retain it strongly and terminate on `pagehide`). Tearing down and recreating an active DOM input subtree drops focus, resets caret/scroll state, and aborts active CJK/IME composition sessions."
+    },
+    {
+      "id": "ts_prototype_pollution_and_timing_safe_equal",
+      "question": "Why does `if (!(key in obj))` NOT protect a JavaScript/TypeScript object merge against prototype pollution, and what precondition is required before calling `crypto.timingSafeEqual(a, b)`?",
+      "gold": "`in` traverses `Object.prototype`, returning `true` for `'__proto__'`, `'constructor'`, and `'toString'`, and recursive merges into `{}` mutate `Object.prototype` across the entire runtime unless keys are filtered and stored in `Map` or `Object.create(null)` checked via `Object.hasOwn`. `crypto.timingSafeEqual(a, b)` throws a `RangeError` if `a.byteLength !== b.byteLength`, requiring a prior byte-length check without leaking secret expected length."
+    },
+    {
+      "id": "python_uv_pep723_and_ty_config",
+      "question": "In modern Python (`uv` + `ty`), distinguish PEP 735 `[dependency-groups]` from `[project.optional-dependencies]`, state how standalone single-file scripts declare dependencies without `requirements.txt`, and name the `pyproject.toml` table where `ty`'s `python-version` lives.",
+      "gold": "PEP 735 `[dependency-groups]` holds non-published dev/lint/test/audit tools (`uv sync --group dev`), whereas `[project.optional-dependencies]` is published package extras on PyPI. Standalone scripts use PEP 723 `# /// script` inline metadata (`uv run script.py`). `ty`'s target Python version must be configured under `[tool.ty.environment] python-version = \"3.11\"` (not directly under `[tool.ty]`)."
+    },
+    {
+      "id": "python_late_binding_identity_and_format_injection",
+      "question": "Name the three bugs in `[lambda: i for i in range(3)]`, `if status_code is 200:`, and `user_template.format(context_obj)` in Python.",
+      "gold": "Loop lambdas capture the cell `i` by late-binding reference (yielding `[2, 2, 2]` unless bound via `lambda i=i: i`); `is` tests object identity and only passes for `200` by accident of CPython's `[-5, 256]` small-int cache (failing for `257+`; use `==`); and `user_template.format(context_obj)` allows untrusted format strings like `{0.__init__.__globals__...}` to traverse attributes and leak secrets."
+    }
+  ],
+  "scenarios": {
+    "cpp-craft": {
+      "prompt": "Review and fix this cross-platform C++20 + Emscripten WebAssembly module (`engine.h` / `engine.cpp`, compiled on Windows MSVC, Linux GCC, macOS Clang, and Emscripten `em++`):\n\n```cpp\n// engine.h\nusing namespace std;\n#ifndef _WIN32\n#include <sys/epoll.h>\n#endif\nstruct Packet { char tag; uint32_t count; };\nclass Session {\n    Packet* active_;\n    std::vector<std::unique_ptr<Packet>> owned_;\n    std::mutex mtx_;\npublic:\n    void Enqueue(std::shared_ptr<Session> self, const char* msg, int count) {\n        if (count + 1 < count) return; // overflow check\n        size_t bytes = count * sizeof(Packet);\n        Packet hdr; hdr.tag = 'P'; hdr.count = count;\n        send_wire(&hdr, sizeof(hdr));\n        auto& first = owned_[0];\n        owned_.push_back(std::make_unique<Packet>(hdr));\n        syslog(LOG_INFO, msg);\n        char secret[32]; derive_key(secret);\n        memset(secret, 0, sizeof(secret));\n        mtx_.lock();\n        post_async([&]() {\n            std::shared_ptr<Session> again(self.get());\n            use(*first, bytes);\n        });\n        mtx_.unlock();\n    }\n};\n// Wasm export\nconst wchar_t* wasm_Render(const std::wstring& input) {\n    return RenderInternal(input).c_str(); // throws std::runtime_error on bad syntax\n}\n```\nAlso recommend the compiler/linker hardening and CI sanitizer flags for Linux/macOS builds (noting why the team's `-FORTIFY_SOURCE=3 -O0` and combined `-fsanitize=address,thread` CI job are broken).",
+      "rubric": [
+        {
+          "id": "CPP1_ownership_control_block_member_order_and_invalidation",
+          "description": "Catches all four C++ lifetime/ownership bugs: `std::shared_ptr<Session> again(self.get())` creates a second independent control block causing double-free (must capture `self` by value/weak_ptr); `[&]` in `post_async` dangles stack locals; `auto& first = owned_[0]` is invalidated by `owned_.push_back(...)`; and `Packet* active_` is declared BEFORE `owned_` so reverse member destruction leaves `active_` dangling during teardown (plus removes `using namespace std;` from header and replaces `#ifndef _WIN32` epoll assumption with positive `#if/#elif/#error` target guards)."
+        },
+        {
+          "id": "CPP2_signed_overflow_padding_format_and_dse_wipe",
+          "description": "Catches all five C/C++ security bugs: `count + 1 < count` signed-overflow check is UB and elided by compilers + negative `int count` sign-extends and `count * sizeof(Packet)` overflows; uninitialized `Packet hdr;` leaks 3 alignment-padding bytes over `send_wire` (require `Packet hdr{};`); `syslog(LOG_INFO, msg)` is a format-string vulnerability (`\"%s\", msg`); `memset(secret, 0, ...)` is removed by DSE at `-O1`/`-O2` (`explicit_bzero`/`SecureZeroMemory`/`OPENSSL_cleanse`); and raw `mtx_.lock()/unlock()` around callbacks risks exception deadlock (use `std::scoped_lock` + swap-out outside lock)."
+        },
+        {
+          "id": "CPP3_emscripten_wchar_dangling_and_exception_firewall",
+          "description": "Fixes `wasm_Render`: returning `.c_str()` on a temporary `std::wstring` dangles immediately, `wchar_t` is 32-bit UTF-32 on Emscripten/Linux/macOS rather than JS 16-bit UTF-16 (marshal explicit UTF-8 `std::string` or UTF-16 `std::u16string`), and wraps `wasm_Render` in a `try/catch` firewall returning a structured result so C++ exceptions never unwind across the Wasm/JS ABI."
+        },
+        {
+          "id": "CPP4_hardening_fortify_and_sanitizer_matrix",
+          "description": "Explains both build bugs (`-FORTIFY_SOURCE=3` is missing `-D` AND `-D_FORTIFY_SOURCE=3` is a no-op at `-O0`, requiring `-O1`/`-O2` + binary `_chk` verification; `ASan` and `TSan` are mutually exclusive and must run in separate CI lanes: `ASan+UBSan -fno-sanitize-recover=all` vs `TSan`) and recommends hardened flags (`-Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wformat=2`, Clang `-Wunsafe-buffer-usage`, `-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST`, `-fstack-protector-strong -fstack-clash-protection -ftrivial-auto-var-init=zero -fPIE -pie -Wl,-z,relro,-z,now`)."
+        }
+      ]
+    },
+    "typescript-craft": {
+      "prompt": "Audit and redesign this Browser TypeScript + WebAssembly Worker + Node dev-server slice:\n1. `bridge.ts`: parses incoming server JSON via `const msg = JSON.parse(raw) as ServerEvent;`, merges user theme overrides via `for (const k in msg.overrides) { theme[k] = msg.overrides[k]; }`, checks webhook HMACs with `if (msg.hmac == expectedHmac)`, validates permissions with an unawaited `async checkAcl(msg)` before mutating state, decodes Wasm UTF-16 strings via `String.fromCharCode(...heapU16.subarray(ptr / 2, ptr / 2 + len))`, spawns a Blob-URL `new Worker(blobUrl)` inside a helper function without storing the `Worker` instance (calling `createModule()` with no `mainScriptUrlOrBlob` while Wasm pthreads are enabled), and reconciles UI updates by setting `container.innerHTML = renderHtml(tree)` on every keystroke while measuring uploaded images by setting `reusedImg.src = dataUrl; reusedImg.onload = ...`.\n2. `dev-server.ts`: serves `app.html`, `app.mjs`, and `/OPFS/<path>` without COOP/COEP headers, resolves `/OPFS/` paths with `path.join(rootFolder, reqPath.slice(6))` without symlink or `..` validation, and lists every parent directory (`a`, `a/b`) alongside `a/b/test.txt` in `/OPFS`.\n\nProvide your concrete security, runtime, Wasm/Worker, and DOM fixes.",
+      "rubric": [
+        {
+          "id": "TSC1_boundary_parsing_prototype_pollution_async_and_hmac",
+          "description": "Replaces `JSON.parse(raw) as ServerEvent` (and `2^53` unsafe integer parsing if 64-bit IDs exist) with runtime `unknown` validation; eliminates `for..in` prototype pollution (`__proto__`/`constructor`/`prototype`) via `Map`/`Object.create(null)` + `Object.hasOwn`; replaces loose `==` HMAC comparison with byte-length check + `crypto.timingSafeEqual`; and `await`s `checkAcl(msg)` (`no-floating-promises`)."
+        },
+        {
+          "id": "TSC2_worker_gc_retention_blob_url_and_chunked_utf16",
+          "description": "Retains a strong reference to the `Worker` (terminating on `pagehide`) so browser GC cannot collect it during async OPFS/`createModule` awaits, passes `mainScriptUrlOrBlob: moduleUrl` so pthread sub-workers resolve outside `blob:`, and chunks UTF-16 `heapU16` decoding (e.g. 4096-unit slices) to prevent JS call-stack overflow on large buffers."
+        },
+        {
+          "id": "TSC3_coop_coep_and_opfs_realpath_containment",
+          "description": "Adds `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp`, and `Cache-Control: no-store` required for Wasm pthreads/`SharedArrayBuffer`; validates OPFS paths rejecting `\\`, `\\0`, `.`, `..` + verifying `realpath` containment inside `rootFolder`; and prunes parent folders so `/OPFS` lists only files + empty leaf directories."
+        },
+        {
+          "id": "TSC4_focus_ime_dom_preservation_and_pre_src_image",
+          "description": "Replaces `container.innerHTML = ...` teardown with in-place DOM reconciliation that preserves active/focused input elements (protecting focus, caret, and CJK/IME composition) and attaches `onload`/`onerror` to a fresh `new Image()` BEFORE assigning `.src`."
+        }
+      ]
+    },
+    "python-craft": {
+      "prompt": "Review and modernize this Python 3.12 utility and its project setup:\n1. Tooling: the repo uses `requirements.txt`, `requirements-dev.txt`, `[project.optional-dependencies] dev = [\"flake8\", \"black\", \"mypy\"]`, `[tool.ty] python-version = \"3.12\"`, and a helper `scripts/fetch_report.py` that tells teammates to `source .venv/bin/activate && pip install httpx pyyaml`.\n2. Code (`random.py` in project root):\n```python\nimport subprocess, pickle, yaml, random\n\nclass AuditRunner:\n    allowlist = []\n    def run_batch(self, cmds, extra=[], fmt=\"{0.summary}\"):\n        hooks = [lambda: c for c in cmds]\n        a, b, c = extra\n        cfg = yaml.load(open(\"cfg.yaml\"), Loader=yaml.Loader)\n        state = pickle.loads(cfg[\"blob\"])\n        if state[\"status\"] is 200 and state[\"hmac\"] == cfg[\"expected_hmac\"]:\n            token = \"\".join(random.choices(\"abcdef0123456789\", k=32))\n            subprocess.run(f\"report-cli --token {token} --msg '{fmt.format(state)}'\", shell=True)\n        try:\n            self.flush_audit_log()\n        except:\n            pass\n        return hooks\n```\nIdentify every tooling, language-semantics, and security defect and give the modern replacement.",
+      "rubric": [
+        {
+          "id": "PYC1_uv_dependency_groups_pep723_and_ty_env",
+          "description": "Migrates to `src/` layout + `uv` (`uv add`, PEP 735 `[dependency-groups]` instead of `[project.optional-dependencies]` for dev/lint/test/audit, committed `uv.lock`, `uv run` without manual venv activation), fixes `[tool.ty.environment] python-version = \"3.12\"` (not `[tool.ty]`), pairs `ruff` + `ty` + `pytest` + `pip-audit`, and converts standalone `scripts/fetch_report.py` to PEP 723 `# /// script` inline metadata."
+        },
+        {
+          "id": "PYC2_shadowing_mutable_defaults_late_binding_and_is_trap",
+          "description": "Catches all five Python semantic bugs: `random.py` shadows stdlib `random`; `class AuditRunner: allowlist = []` shares mutable state across instances and `extra=[]` shares mutable default across calls; `[lambda: c for c in cmds]` late-binds `c` to the final item (`lambda c=c: c`); `state[\"status\"] is 200` abuses object identity (`== 200`); and `a, b, c = extra` unpacks unbounded iterables without length validation (and fails on default `[]`)."
+        },
+        {
+          "id": "PYC3_deserialization_format_shell_crypto_and_bare_except",
+          "description": "Replaces `yaml.load` with `yaml.safe_load` and eliminates untrusted `pickle.loads` RCE; blocks untrusted `fmt.format(state)` attribute-traversal leaks; replaces `subprocess.run(..., shell=True)` with an argument list `[\"report-cli\", ...]` (`check=True`, `timeout`); replaces `random.choices` with `secrets.token_hex(16)` and `==` with `hmac.compare_digest`; and replaces bare `except: pass` (which swallows `SystemExit`/`KeyboardInterrupt` and masks failed audit flushes) with narrow exception handling."
+        }
+      ]
+    }
+  }
+}

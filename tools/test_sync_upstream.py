@@ -598,9 +598,13 @@ class TestSyncUpstream(unittest.TestCase):
 
             tob_remote = root / "upstream-tob"
             self._write(tob_remote, "plugins/rust-review/skills/rust-review/SKILL.md", "---\nname: rust-review\n---\n")
-            self._write(tob_remote, "plugins/rust-review/skills/rust-review/references/unsafe.md", "# Unsafe\n")
+            self._write(tob_remote, "plugins/rust-review/skills/rust-review/references/unsafe.md", "# Unsafe\u200b\n")
             self._write(tob_remote, "plugins/rust-review/prompts/clusters/unsafe-boundary.md", "# Cluster\n")
-            self._write(tob_remote, "plugins/other/SKILL.md", "---\nname: other\n---\n")
+            self._write(tob_remote, "plugins/modern-python/skills/modern-python/SKILL.md", "---\nname: modern-python\n---\n")
+            shim_dir = tob_remote / "plugins/modern-python/hooks/shims"
+            shim_dir.mkdir(parents=True, exist_ok=True)
+            (shim_dir / "pip3").symlink_to("uv-shim")
+            self._write(tob_remote, "README.md", "# Excluded root doc\n")
             subprocess.run(["git", "init", "-q", "-b", "main"], cwd=tob_remote, env=env, check=True)
             subprocess.run(["git", "add", "."], cwd=tob_remote, env=env, check=True)
             subprocess.run(["git", "commit", "-q", "-m", "init tob"], cwd=tob_remote, env=env, check=True)
@@ -650,7 +654,12 @@ class TestSyncUpstream(unittest.TestCase):
             )
             self.assertEqual(
                 set(tob_units.keys()),
-                {"skill:rust-review", "guide:rust-review-unsafe", "prompt:cluster-unsafe-boundary"},
+                {
+                    "skill:rust-review",
+                    "guide:rust-review-unsafe",
+                    "prompt:cluster-unsafe-boundary",
+                    "skill:modern-python",
+                },
             )
 
             self.assertEqual(su.verify_repo_upstreams(repo, require_present=True), [])

@@ -1,40 +1,35 @@
-# Security Audit Context, Sharp Edges, Triage Brocards, and CI/Crypto Evidence Gates
+# Security Audit Context, Sharp Edges, Triage Brocards & CI/Crypto Gates
 
-On-demand cross-language security auditing reference for `defensive-code-assessment`.
+## 1. Micro-Context, Cold Paths & Variant Analysis
 
-## 1. Pre-Verdict Micro-Context & Coverage Discipline
+1. **Callee verification**: per function record *(a)* established invariants (`file:line`), *(b)* unverified preconditions, and *(c)* actual callee guarantees across success + cold error paths. Never trust names (`sanitize_path`); mark unenforced assumptions **`nothing found`**.
+2. **Zero memory-based clearing**: every negative claim ("fixed upstream", "mitigated in crate") requires a live `file:line` in the checkout. Partition broad audits by function slices + uncovered bug-class sweep; one bug raises the function's prior and never closes remaining sites.
+3. **Calibrated variant analysis**: encode the confirmed root-cause mechanism as an exact pattern matching *only* the known bug first, then relax **1 constraint at a time**, reading all hits and stopping before >50% noise.
 
-1. **Follow the calls**: before naming vulnerabilities on unfamiliar subsystems, record per function: *(a)* invariants it establishes (with `file:line`), *(b)* preconditions it takes on faith, and *(c)* what each callee actually guarantees across both success and cold error paths. Never trust a helper's name (`validate_limit`, `sanitize_path`); read the callee and mark any assumption nobody enforces as **`nothing found`**, handing that list directly to vulnerability hunting.
-2. **Zero clearing from recalled memory**: every negative conclusion ("mitigated in dependency", "fixed by prior CVE patch") must cite a live `file:line` in the audited checkout—never clear a pass from parametric memory. Partition broad audits by **location** (function slices with explicit site accounting across cold error paths) plus a bounded class sweep over uncovered bug classes; finding one bug in a function raises the prior and **never** closes the remaining sites or classes.
-3. **Variant analysis**: once one real defect is confirmed, extract its root-cause mechanism (not surface identifier), write an exact pattern matching *only* the known site to prove calibration, then generalize **one syntactic/semantic constraint at a time**, reading all matches after each step and stopping before noise exceeds 50%.
+## 2. API Sharp Edges & Insecure Defaults (Scoundrel / Lazy / Confused Caller)
 
-## 2. API Sharp Edges ("Pit of Success") & Insecure Defaults
-
-Audit security-relevant APIs, constructors, and config schemas against three adversaries (**Scoundrel** controlling config/inputs, **Lazy Developer** copy-pasting defaults, **Confused Developer** swapping same-typed arguments):
-
-| Footgun Category | High-Risk Signal | Misuse-Resistant Design / Remediation |
+| Footgun | Signal | Misuse-Resistant Remediation |
 | --- | --- | --- |
-| **1. Caller-selected algorithm / mode** | `algorithm`, `cipher`, `mode`, or header-driven `"alg": "none"` / RS256→HS256 key confusion | Pin one vetted construction per API entry (`AEAD`, `Argon2id`); never let untrusted headers select primitives |
-| **2. Zero / empty / negative defaults** | `timeout=0`, `otp_lifetime=0`, `max_attempts=-1`, `key=""`, `verify_tls=false`, fallback hardcoded secret | Make the strictest posture the default; reject `0`, negative, empty, or fallback-secret values at construction (trace candidate defaults to the live security decision before filing) |
-| **3. Primitive bytes vs. semantic types** | `(byte[] key, byte[] nonce, byte[] tag)` swappable without type error; standard `==` on MACs/tags | Wrap distinct concepts (`EncryptionKey`, `Nonce`, `AuthTag`) in dedicated types; enforce constant-time tag equality |
-| **4. Unvalidated constructor/config cliffs** | Safe parameter default (`algo = "sha256"`) with zero validation when callers pass `"md5"` or typos (`verify_ssl: fasle`) | Validate constructor and config combinations eagerly at startup; fail closed on unknown keys or dangerous flag pairs (`bypass_auth_for_health_checks` + `health_check_path: "/"`) |
-| **5. Silent boolean / catch-all failures** | `verify()` returning `bool` (easily ignored) or returning `true` when key/config is absent; empty `catch` blocks | Return typed errors marked `[[nodiscard]]` / `Result` or throw; missing key/verifier must fail closed |
-| **6. Stringly-typed permissions & queries** | Comma-joined role strings (`"read,write" + role`), string-concatenated SQL/shell/URLs | Typed capability sets/enums, parameterized queries, structured URL builders |
+| **1. Caller-chosen primitive** | `algorithm`/`cipher`/`mode` param or header `"alg": "none"` / RS256→HS256 | Pin one vetted construction per API (`AEAD`, `Argon2id`); ignore untrusted header alg selection |
+| **2. Zero/empty/fallback defaults** | `timeout=0`, `max_attempts=-1`, `key=""`, `verify_tls=false`, hardcoded secret | Strictest default; reject `0`/neg/empty/fallback secrets at init (trace to live decision first) |
+| **3. Swappable primitive bytes** | `(byte[] key, byte[] nonce, byte[] tag)`; `==` on MACs | Distinct `EncryptionKey`/`Nonce`/`AuthTag` types + constant-time tag verify |
+| **4. Unvalidated config cliffs** | Safe default (`"sha256"`) accepting `"md5"` or typo `verify_ssl: fasle` | Eager startup validation; fail closed on unknown keys or dangerous flag pairs |
+| **5. Silent `bool` / empty catch** | `verify() -> bool` or returning `true` when key missing; empty `catch` | `[[nodiscard]]` `Result`/exception; missing key/verifier fails closed |
+| **6. Stringly permissions/queries** | `"read,write" + role`; concatenated SQL/shell/URLs | Typed capability enums/sets, parameterized queries, URL builders |
 
-## 3. False-Positive Refutation & The Seven Triage Brocards
+## 3. Seven Triage Brocards (False-Positive Filter)
 
-Before escalating automated or external findings, restate the exact claim, root cause, trigger, impact, and threat model (incoherent claims collapse immediately), trace full source-to-sink data flow across callers, and test against the **7 Triage Brocards**:
+Restate claim, root cause, trigger, impact, and threat model; verify source-to-sink reachability against:
+1. **Threat Model**: concrete *"attacker with [cap] does [action] → [harm]"* within deployment bounds.
+2. **No Exploit from the Heavens**: dismiss when trigger already requires capabilities >= impact.
+3. **Reachable in Usage**: vulnerable path reachable by real callers/configs (check downstream users on libraries).
+4. **Not Mandated Spec Behavior**: spec-mandated behavior faults the spec unless project promised stricter guarantees.
+5. **Not Documented Low-Level Contract**: explicit `unsafe`/low-level contract shifts bug to misusing callers.
+6. **No Cure Worse Than Disease**: weigh severity vs. remediation breakage.
+7. **Code Over CVE/CVSS**: ignore authority scores; check whether low-impact bugs compose into an **exploit chain** before dismissal.
 
-1. **No Vulnerability Without a Threat Model**: must articulate *"an attacker with [capability] can [action] to achieve [harm]"* under the system's real deployment boundary.
-2. **No Exploit from the Heavens**: dismiss if triggering the bug requires attacker capabilities that already equal or subsume the claimed impact.
-3. **No Vulnerability Outside of Usage**: verify the vulnerable path is reachable by real callers/configs (check downstream consumers before dismissing library APIs).
-4. **No Vulnerability from Standard Behavior**: correct implementation of a mandated spec targets the standard, not the code—*unless* the project explicitly promised a stricter posture and failed to uphold it.
-5. **No Vulnerability from Documented Security Contract**: explicitly documented unsafe/low-level behavior with clear misuse warnings shifts the finding to misusing downstream callers.
-6. **No Cure Worse Than the Disease**: weigh practical severity against remediation blast radius and ecosystem breakage.
-7. **The Report Is Neither Necessary nor Sufficient**: strip CVE IDs and CVSS scores; judge purely on verified code evidence, and check whether individually low-impact primitives compose into a multi-step **exploit chain** before discarding them.
+## 4. Constant-Time, Zeroization & Agentic CI Gates
 
-## 4. Constant-Time, Secret-Zeroization & Agentic CI Workflow Gates
-
-- **Constant-time static triage**: treat variable-time instruction hits (hardware `IDIV`/`SDIV`/`REM`, secret-dependent branches, early-exit `memcmp`/`==`, secret-indexed table lookups/encodings, weak RNG) as a **data-flow worklist**, never an automatic verdict. Trace operands to confirm secret dependence (key/plaintext/nonce/tag vs. public length/block count), and verify compiled crypto across multiple architectures and optimization levels (`O0..O3`, `Os`, `Oz`) because constant-divisor strength reduction frequently reverts to hardware division under `Os`/`Oz` or `riscv64`.
-- **Compiler-verified secret wiping**: require source-level approved wipes on all exit/error paths (`MISSING_SOURCE_ZEROIZE`, `PARTIAL_WIPE`, `NOT_DOMINATING_EXITS`, `SECRET_COPY`), and require **IR/MIR or assembly diff evidence** (`O0` vs `O1`/`O2`) before claiming `OPTIMIZED_AWAY_ZEROIZE`, `STACK_RETENTION`, or `REGISTER_SPILL`.
-- **Agentic CI / GitHub Actions workflows**: when auditing `.github/workflows/*.yml` (resolving local composite actions and reusable `uses:` one level deep) that invoke AI coding agents (`claude-code-action`, `run-gemini-cli`, `codex-action`, `ai-inference`), check all 9 vectors: **(A) `env:` intermediary injection** (`env:` binds `${{ github.event.* }}` while the `prompt:` YAML looks clean), **(B) direct `${{ github.event.* }}` in prompts**, **(C) runtime `gh issue/pr view` or `gh api` fetches of untrusted text**, **(D) `pull_request_target` + PR-head checkout**, **(E) untrusted CI error-log / `workflow_dispatch` injection**, **(F) `$()` subshell expansion in allowed tools**, **(G) `eval` / `$()` consuming agent step outputs**, plus severity amplifiers **(H) `danger-full-access` / `Bash(*)` / `--yolo`** and **(I) wildcard `allowed_non_write_users: "*"` / `allow-users: "*"`**.
+- **Constant-time**: treat `IDIV`/`SDIV`/`REM`, branches, `memcmp`/`==`, table lookups, and weak RNG as a secret-data-flow worklist; check compiled crypto across arches (`x86_64`/`arm64`/`riscv64`) and `O0..Oz` (`Os`/`Oz` and `riscv64` revert constant-divisor math to variable-time hardware division).
+- **Secret wiping**: check all normal/error exits (`MISSING_SOURCE_ZEROIZE`, `PARTIAL_WIPE`, `NOT_DOMINATING_EXITS`, `SECRET_COPY`); require `-O0` vs `-O2` IR/MIR/asm evidence before filing `OPTIMIZED_AWAY_ZEROIZE`, `STACK_RETENTION`, or `REGISTER_SPILL`.
+- **Agentic GitHub Actions (`.github/workflows/*.yml` + 1-level composite/reusable `uses:`)**: check all 9 vectors on AI steps (`claude-code-action`, `run-gemini-cli`, `codex-action`, `ai-inference`): **(A)** `env:` binding `${{ github.event.* }}`, **(B)** direct `${{ github.event.* }}` in prompts, **(C)** `gh issue/pr/api` fetches of untrusted text, **(D)** `pull_request_target` + PR-head checkout, **(E)** untrusted CI log / `workflow_dispatch` inputs, **(F)** `$()` in allowed tools, **(G)** `eval`/`$()` on agent outputs, plus amplifiers **(H)** `danger-full-access`/`Bash(*)`/`--yolo` and **(I)** wildcard `allow-users: "*"` / `allowed_non_write_users: "*"`.

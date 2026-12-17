@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "upstream_id": "aws-builders-library",
+  "source_url": "https://aws.amazon.com/builders-library",
+  "tracked_ref": "current",
+  "pinned_sha": "599e4b2c755284341adbdaecae9d0603c6ad7c3b",
+  "pinned_commit_date": "2026-12-17T03:36:44+00:00",
+  "sparse_roots": [
+    "docs"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 3,
+  "total_bytes": 788374,
+  "tree_sha256": "11da865ed1981b630839f26321aa0a1c440354041fa34a543973e2b3c011115b",
+  "files": {
+    "docs/avoiding-fallback-in-distributed-systems": {
+      "bytes": 174403,
+      "sha256": "5f8d32bcbe422f939a4f56668a3c9430967964edd3063a6790c34492384287a7"
+    },
+    "docs/making-retries-safe-with-idempotent-APIs": {
+      "bytes": 461337,
+      "sha256": "dc3e50c2a8678350e44a7d5c4cbe4ab49d2e18a908540ecc28c50fb6c8296451"
+    },
+    "docs/timeouts-retries-and-backoff-with-jitter": {
+      "bytes": 152634,
+      "sha256": "d03b9f7ab4adcb142b26f4a446a414ad23d50f45bff27e963898c174157ea129"
+    }
+  },
+  "transport": "http_static",
+  "include_files": [
+    "docs/avoiding-fallback-in-distributed-systems",
+    "docs/making-retries-safe-with-idempotent-APIs",
+    "docs/timeouts-retries-and-backoff-with-jitter"
+  ],
+  "materialized": false
+}

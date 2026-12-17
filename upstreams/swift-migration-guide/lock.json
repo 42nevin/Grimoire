@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "upstream_id": "swift-migration-guide",
+  "source_url": "https://github.com/swiftlang/swift-migration-guide.git",
+  "tracked_ref": "main",
+  "pinned_sha": "8671f07140b34ed9925453ae119980792925af68",
+  "pinned_commit_date": "2026-12-07T13:32:42+09:00",
+  "sparse_roots": [
+    "Guide.docc"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 11,
+  "total_bytes": 98424,
+  "tree_sha256": "df1d68fd57efb1b600ec445de7ffd31a5502e05e4ec8c3d06275d7d3a975caa5",
+  "files": {
+    "Guide.docc/CommonProblems.md": {
+      "bytes": 27020,
+      "sha256": "4023e2fde7fb6f244c58f4cb2e42e71a12821ff517a435eafacef431bc3ef01e"
+    },
+    "Guide.docc/DataRaceSafety.md": {
+      "bytes": 22129,
+      "sha256": "fbf62d2ce1efb4355580c3f14d498823d2576f1a1409f8f2742fbc565a1e67df"
+    },
+    "Guide.docc/EnableDataRaceSafety.md": {
+      "bytes": 6035,
+      "sha256": "f8fca9668a9ac5e03d9d9d9e55f3a24042929584092150c862d56bdadabbffae"
+    },
+    "Guide.docc/FeatureMigration.md": {
+      "bytes": 3290,
+      "sha256": "10d40564434befa0719f7a8a37ad7075b18880ea1a81ea8f999438059384c2ad"
+    },
+    "Guide.docc/IncrementalAdoption.md": {
+      "bytes": 16939,
+      "sha256": "c36c3813b977f08cdfb1b87c1c65264be25153243e2e7f95692fcd4f4eef351b"
+    },
+    "Guide.docc/Info.plist": {
+      "bytes": 395,
+      "sha256": "21c625069d6da8c52827f5e7c571e227c9fa711f872ef93455417ad8a1b5688b"
+    },
+    "Guide.docc/LibraryEvolution.md": {
+      "bytes": 7746,
+      "sha256": "10c87af48954d30c998a9a6abb14ffc44894fbb0d63ea787a379f47203df4290"
+    },
+    "Guide.docc/MigrationGuide.md": {
+      "bytes": 2923,
+      "sha256": "4f172d5fbc3ddc64db3f4dbaebb878c633304b4a4973a84c9278301baafbfe7d"
+    },
+    "Guide.docc/MigrationStrategy.md": {
+      "bytes": 4440,
+      "sha256": "04851d85918e4b9af842cc8a7023c005fcaac43d7092ab7352625a6cc2dcdc3e"
+    },
+    "Guide.docc/RuntimeBehavior.md": {
+      "bytes": 2642,
+      "sha256": "fcfda7f68407f347331f7f4b73ec9f9dbc8bf34ba23a88c2aa0bd2a8cd715fc8"
+    },
+    "Guide.docc/SourceCompatibility.md": {
+      "bytes": 4865,
+      "sha256": "cb7c6dca9cf35b9843ae7c24d1a25e20143813bf259f8176286a1332968c540a"
+    }
+  },
+  "materialized": false
+}

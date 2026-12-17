@@ -1,0 +1,389 @@
+{
+  "schema_version": 1,
+  "upstream_id": "xcode-build-optimization",
+  "pinned_sha": "6bd7b596cd688b1127ded00e812b1b6937ec35d6",
+  "units": {
+    "guide:ref-benchmark-artifacts": {
+      "kind": "guide",
+      "upstream_path": "references/benchmark-artifacts.md",
+      "reviewed_sha256": "8087ebebff618af462200af9a49f825281ea039feaa7c5d5e3dbc49afe425798",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: separate clean/incremental/zero-change no-op build benchmarks -> codegen-and-platform-hygiene & find-code-optimization-opportunities; xcodebuild -showBuildTimingSummary & .xcresult build timing capture -> apple-workflow."
+    },
+    "guide:ref-build-optimization-sources": {
+      "kind": "guide",
+      "upstream_path": "references/build-optimization-sources.md",
+      "reviewed_sha256": "5a949a1985f709529150031c82a8985ec9ba37992f0644a09c0ab21572cbec4d",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: declared build-phase inputs/outputs, write-only-on-change scripts, and cross-target flag parity -> codegen-and-platform-hygiene; Xcode Debug vs Release settings (ONLY_ACTIVE_ARCH, COMPILATION_MODE, DEBUG_INFORMATION_FORMAT, EMIT_FRONTEND_COMMAND_LINES, explicit modules, Run Script .xcfilelist sandboxing) -> apple-workflow."
+    },
+    "guide:ref-build-settings-best-practices": {
+      "kind": "guide",
+      "upstream_path": "references/build-settings-best-practices.md",
+      "reviewed_sha256": "26f1a3a23b3fece4b067fb094ab12fb6bd7dee33e97044d515db3cf70bc9b8a4",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: declared build-phase inputs/outputs, write-only-on-change scripts, and cross-target flag parity -> codegen-and-platform-hygiene; Xcode Debug vs Release settings (ONLY_ACTIVE_ARCH, COMPILATION_MODE, DEBUG_INFORMATION_FORMAT, EMIT_FRONTEND_COMMAND_LINES, explicit modules, Run Script .xcfilelist sandboxing) -> apple-workflow."
+    },
+    "guide:ref-recommendation-format": {
+      "kind": "guide",
+      "upstream_path": "references/recommendation-format.md",
+      "reviewed_sha256": "ad8eb87228be739d2dd53d0b927558fc9e68b2135e1b1eec475a981c4cd1feb2",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: declared build-phase inputs/outputs, write-only-on-change scripts, and cross-target flag parity -> codegen-and-platform-hygiene; Xcode Debug vs Release settings (ONLY_ACTIVE_ARCH, COMPILATION_MODE, DEBUG_INFORMATION_FORMAT, EMIT_FRONTEND_COMMAND_LINES, explicit modules, Run Script .xcfilelist sandboxing) -> apple-workflow."
+    },
+    "guide:spm-build-analysis-build-optimization-sources": {
+      "kind": "guide",
+      "upstream_path": "skills/spm-build-analysis/references/build-optimization-sources.md",
+      "reviewed_sha256": "77abb87a6ac6608a2db1a5415559f85df8f6f33d0a4767dd5ab62db939d217e6",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: Swift expression type-checking (-warn-long-expression-type-checking / -warn-long-function-bodies), explicit boundary types, and SwiftPM target fan-in/macro costs -> swift-craft; Xcode compilation timing flags -> apple-workflow."
+    },
+    "guide:spm-build-analysis-recommendation-format": {
+      "kind": "guide",
+      "upstream_path": "skills/spm-build-analysis/references/recommendation-format.md",
+      "reviewed_sha256": "ad8eb87228be739d2dd53d0b927558fc9e68b2135e1b1eec475a981c4cd1feb2",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: Swift expression type-checking (-warn-long-expression-type-checking / -warn-long-function-bodies), explicit boundary types, and SwiftPM target fan-in/macro costs -> swift-craft; Xcode compilation timing flags -> apple-workflow."
+    },
+    "guide:spm-build-analysis-spm-analysis-checks": {
+      "kind": "guide",
+      "upstream_path": "skills/spm-build-analysis/references/spm-analysis-checks.md",
+      "reviewed_sha256": "6677c6f10fe359548a8a0092f78468977d7cdd7539f61ba4b99cd1940885f94a",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: Swift expression type-checking (-warn-long-expression-type-checking / -warn-long-function-bodies), explicit boundary types, and SwiftPM target fan-in/macro costs -> swift-craft; Xcode compilation timing flags -> apple-workflow."
+    },
+    "guide:xcode-build-benchmark-benchmark-artifacts": {
+      "kind": "guide",
+      "upstream_path": "skills/xcode-build-benchmark/references/benchmark-artifacts.md",
+      "reviewed_sha256": "8087ebebff618af462200af9a49f825281ea039feaa7c5d5e3dbc49afe425798",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: separate clean/incremental/zero-change no-op build benchmarks -> codegen-and-platform-hygiene & find-code-optimization-opportunities; xcodebuild -showBuildTimingSummary & .xcresult build timing capture -> apple-workflow."
+    },
+    "guide:xcode-build-benchmark-benchmarking-workflow": {
+      "kind": "guide",
+      "upstream_path": "skills/xcode-build-benchmark/references/benchmarking-workflow.md",
+      "reviewed_sha256": "036c6b7de76974dd6648d0edc64cf6d950b079a3a2e509b61138dba560518c9d",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: separate clean/incremental/zero-change no-op build benchmarks -> codegen-and-platform-hygiene & find-code-optimization-opportunities; xcodebuild -showBuildTimingSummary & .xcresult build timing capture -> apple-workflow."
+    },
+    "guide:xcode-build-fixer-build-settings-best-practices": {
+      "kind": "guide",
+      "upstream_path": "skills/xcode-build-fixer/references/build-settings-best-practices.md",
+      "reviewed_sha256": "26f1a3a23b3fece4b067fb094ab12fb6bd7dee33e97044d515db3cf70bc9b8a4",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: declared build-phase inputs/outputs, write-only-on-change scripts, and cross-target flag parity -> codegen-and-platform-hygiene; Xcode Debug vs Release settings (ONLY_ACTIVE_ARCH, COMPILATION_MODE, DEBUG_INFORMATION_FORMAT, EMIT_FRONTEND_COMMAND_LINES, explicit modules, Run Script .xcfilelist sandboxing) -> apple-workflow."
+    },
+    "guide:xcode-build-fixer-fix-patterns": {
+      "kind": "guide",
+      "upstream_path": "skills/xcode-build-fixer/references/fix-patterns.md",
+      "reviewed_sha256": "fe39f595180f803de46e7040155475e60681376beb039a6a666804fb3480bc9c",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: declared build-phase inputs/outputs, write-only-on-change scripts, and cross-target flag parity -> codegen-and-platform-hygiene; Xcode Debug vs Release settings (ONLY_ACTIVE_ARCH, COMPILATION_MODE, DEBUG_INFORMATION_FORMAT, EMIT_FRONTEND_COMMAND_LINES, explicit modules, Run Script .xcfilelist sandboxing) -> apple-workflow."
+    },
+    "guide:xcode-build-fixer-recommendation-format": {
+      "kind": "guide",
+      "upstream_path": "skills/xcode-build-fixer/references/recommendation-format.md",
+      "reviewed_sha256": "ad8eb87228be739d2dd53d0b927558fc9e68b2135e1b1eec475a981c4cd1feb2",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: declared build-phase inputs/outputs, write-only-on-change scripts, and cross-target flag parity -> codegen-and-platform-hygiene; Xcode Debug vs Release settings (ONLY_ACTIVE_ARCH, COMPILATION_MODE, DEBUG_INFORMATION_FORMAT, EMIT_FRONTEND_COMMAND_LINES, explicit modules, Run Script .xcfilelist sandboxing) -> apple-workflow."
+    },
+    "guide:xcode-build-orchestrator-benchmark-artifacts": {
+      "kind": "guide",
+      "upstream_path": "skills/xcode-build-orchestrator/references/benchmark-artifacts.md",
+      "reviewed_sha256": "ec3a5ed992db24e945255c87361ab347f925ef94b474fd3f002fde650fbd4392",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: separate clean/incremental/zero-change no-op build benchmarks -> codegen-and-platform-hygiene & find-code-optimization-opportunities; xcodebuild -showBuildTimingSummary & .xcresult build timing capture -> apple-workflow."
+    },
+    "guide:xcode-build-orchestrator-build-settings-best-practices": {
+      "kind": "guide",
+      "upstream_path": "skills/xcode-build-orchestrator/references/build-settings-best-practices.md",
+      "reviewed_sha256": "26f1a3a23b3fece4b067fb094ab12fb6bd7dee33e97044d515db3cf70bc9b8a4",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: declared build-phase inputs/outputs, write-only-on-change scripts, and cross-target flag parity -> codegen-and-platform-hygiene; Xcode Debug vs Release settings (ONLY_ACTIVE_ARCH, COMPILATION_MODE, DEBUG_INFORMATION_FORMAT, EMIT_FRONTEND_COMMAND_LINES, explicit modules, Run Script .xcfilelist sandboxing) -> apple-workflow."
+    },
+    "guide:xcode-build-orchestrator-orchestration-report-template": {
+      "kind": "guide",
+      "upstream_path": "skills/xcode-build-orchestrator/references/orchestration-report-template.md",
+      "reviewed_sha256": "78bead992d838c737088ec2f98cfba620a7a32569f1f525d281f7500c479b72e",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: declared build-phase inputs/outputs, write-only-on-change scripts, and cross-target flag parity -> codegen-and-platform-hygiene; Xcode Debug vs Release settings (ONLY_ACTIVE_ARCH, COMPILATION_MODE, DEBUG_INFORMATION_FORMAT, EMIT_FRONTEND_COMMAND_LINES, explicit modules, Run Script .xcfilelist sandboxing) -> apple-workflow."
+    },
+    "guide:xcode-build-orchestrator-recommendation-format": {
+      "kind": "guide",
+      "upstream_path": "skills/xcode-build-orchestrator/references/recommendation-format.md",
+      "reviewed_sha256": "ad8eb87228be739d2dd53d0b927558fc9e68b2135e1b1eec475a981c4cd1feb2",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: declared build-phase inputs/outputs, write-only-on-change scripts, and cross-target flag parity -> codegen-and-platform-hygiene; Xcode Debug vs Release settings (ONLY_ACTIVE_ARCH, COMPILATION_MODE, DEBUG_INFORMATION_FORMAT, EMIT_FRONTEND_COMMAND_LINES, explicit modules, Run Script .xcfilelist sandboxing) -> apple-workflow."
+    },
+    "guide:xcode-compilation-analyzer-build-optimization-sources": {
+      "kind": "guide",
+      "upstream_path": "skills/xcode-compilation-analyzer/references/build-optimization-sources.md",
+      "reviewed_sha256": "77abb87a6ac6608a2db1a5415559f85df8f6f33d0a4767dd5ab62db939d217e6",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: Swift expression type-checking (-warn-long-expression-type-checking / -warn-long-function-bodies), explicit boundary types, and SwiftPM target fan-in/macro costs -> swift-craft; Xcode compilation timing flags -> apple-workflow."
+    },
+    "guide:xcode-compilation-analyzer-code-compilation-checks": {
+      "kind": "guide",
+      "upstream_path": "skills/xcode-compilation-analyzer/references/code-compilation-checks.md",
+      "reviewed_sha256": "250c97fa472bab473b7b9e67e4f396dbaebebc13471b2dc1358252a580925019",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: Swift expression type-checking (-warn-long-expression-type-checking / -warn-long-function-bodies), explicit boundary types, and SwiftPM target fan-in/macro costs -> swift-craft; Xcode compilation timing flags -> apple-workflow."
+    },
+    "guide:xcode-compilation-analyzer-recommendation-format": {
+      "kind": "guide",
+      "upstream_path": "skills/xcode-compilation-analyzer/references/recommendation-format.md",
+      "reviewed_sha256": "ad8eb87228be739d2dd53d0b927558fc9e68b2135e1b1eec475a981c4cd1feb2",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: Swift expression type-checking (-warn-long-expression-type-checking / -warn-long-function-bodies), explicit boundary types, and SwiftPM target fan-in/macro costs -> swift-craft; Xcode compilation timing flags -> apple-workflow."
+    },
+    "guide:xcode-project-analyzer-build-optimization-sources": {
+      "kind": "guide",
+      "upstream_path": "skills/xcode-project-analyzer/references/build-optimization-sources.md",
+      "reviewed_sha256": "77abb87a6ac6608a2db1a5415559f85df8f6f33d0a4767dd5ab62db939d217e6",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: declared build-phase inputs/outputs, write-only-on-change scripts, and cross-target flag parity -> codegen-and-platform-hygiene; Xcode Debug vs Release settings (ONLY_ACTIVE_ARCH, COMPILATION_MODE, DEBUG_INFORMATION_FORMAT, EMIT_FRONTEND_COMMAND_LINES, explicit modules, Run Script .xcfilelist sandboxing) -> apple-workflow."
+    },
+    "guide:xcode-project-analyzer-build-settings-best-practices": {
+      "kind": "guide",
+      "upstream_path": "skills/xcode-project-analyzer/references/build-settings-best-practices.md",
+      "reviewed_sha256": "26f1a3a23b3fece4b067fb094ab12fb6bd7dee33e97044d515db3cf70bc9b8a4",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: declared build-phase inputs/outputs, write-only-on-change scripts, and cross-target flag parity -> codegen-and-platform-hygiene; Xcode Debug vs Release settings (ONLY_ACTIVE_ARCH, COMPILATION_MODE, DEBUG_INFORMATION_FORMAT, EMIT_FRONTEND_COMMAND_LINES, explicit modules, Run Script .xcfilelist sandboxing) -> apple-workflow."
+    },
+    "guide:xcode-project-analyzer-project-audit-checks": {
+      "kind": "guide",
+      "upstream_path": "skills/xcode-project-analyzer/references/project-audit-checks.md",
+      "reviewed_sha256": "eb61ac8e1329eccac33e7d8b4c466003f50cca6b1a23e2be118d1f6a9af62e53",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: declared build-phase inputs/outputs, write-only-on-change scripts, and cross-target flag parity -> codegen-and-platform-hygiene; Xcode Debug vs Release settings (ONLY_ACTIVE_ARCH, COMPILATION_MODE, DEBUG_INFORMATION_FORMAT, EMIT_FRONTEND_COMMAND_LINES, explicit modules, Run Script .xcfilelist sandboxing) -> apple-workflow."
+    },
+    "guide:xcode-project-analyzer-recommendation-format": {
+      "kind": "guide",
+      "upstream_path": "skills/xcode-project-analyzer/references/recommendation-format.md",
+      "reviewed_sha256": "ad8eb87228be739d2dd53d0b927558fc9e68b2135e1b1eec475a981c4cd1feb2",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: declared build-phase inputs/outputs, write-only-on-change scripts, and cross-target flag parity -> codegen-and-platform-hygiene; Xcode Debug vs Release settings (ONLY_ACTIVE_ARCH, COMPILATION_MODE, DEBUG_INFORMATION_FORMAT, EMIT_FRONTEND_COMMAND_LINES, explicit modules, Run Script .xcfilelist sandboxing) -> apple-workflow."
+    },
+    "instruction:copilot-instructions": {
+      "kind": "instruction",
+      "upstream_path": ".github/copilot-instructions.md",
+      "reviewed_sha256": "a77d5d6d6c98528a1206962e829290babb1cdc1fe28b0fde3f2c9f199837f75e",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: declared build-phase inputs/outputs, write-only-on-change scripts, and cross-target flag parity -> codegen-and-platform-hygiene; Xcode Debug vs Release settings (ONLY_ACTIVE_ARCH, COMPILATION_MODE, DEBUG_INFORMATION_FORMAT, EMIT_FRONTEND_COMMAND_LINES, explicit modules, Run Script .xcfilelist sandboxing) -> apple-workflow."
+    },
+    "skill:spm-build-analysis": {
+      "kind": "skill",
+      "upstream_path": "skills/spm-build-analysis/SKILL.md",
+      "reviewed_sha256": "4ac9f10fac0ead182a0caa86f5e36eb11436db327f6b47c08c655ea5eb1afa48",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: Swift expression type-checking (-warn-long-expression-type-checking / -warn-long-function-bodies), explicit boundary types, and SwiftPM target fan-in/macro costs -> swift-craft; Xcode compilation timing flags -> apple-workflow."
+    },
+    "skill:xcode-build-benchmark": {
+      "kind": "skill",
+      "upstream_path": "skills/xcode-build-benchmark/SKILL.md",
+      "reviewed_sha256": "91b85f1b9b7344123178d23896f5cc7e0c6bcfdbb05aa670c0ba1411ba72a3bd",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: separate clean/incremental/zero-change no-op build benchmarks -> codegen-and-platform-hygiene & find-code-optimization-opportunities; xcodebuild -showBuildTimingSummary & .xcresult build timing capture -> apple-workflow."
+    },
+    "skill:xcode-build-fixer": {
+      "kind": "skill",
+      "upstream_path": "skills/xcode-build-fixer/SKILL.md",
+      "reviewed_sha256": "0904653e787129bdf7a2dbeb3df8928406bbf766742af961b523c14b402dde35",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: declared build-phase inputs/outputs, write-only-on-change scripts, and cross-target flag parity -> codegen-and-platform-hygiene; Xcode Debug vs Release settings (ONLY_ACTIVE_ARCH, COMPILATION_MODE, DEBUG_INFORMATION_FORMAT, EMIT_FRONTEND_COMMAND_LINES, explicit modules, Run Script .xcfilelist sandboxing) -> apple-workflow."
+    },
+    "skill:xcode-build-orchestrator": {
+      "kind": "skill",
+      "upstream_path": "skills/xcode-build-orchestrator/SKILL.md",
+      "reviewed_sha256": "e919677be70ad7ddf4b0e5be5c5d5275d4e820490233f6084ce1ab3a9555404b",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: declared build-phase inputs/outputs, write-only-on-change scripts, and cross-target flag parity -> codegen-and-platform-hygiene; Xcode Debug vs Release settings (ONLY_ACTIVE_ARCH, COMPILATION_MODE, DEBUG_INFORMATION_FORMAT, EMIT_FRONTEND_COMMAND_LINES, explicit modules, Run Script .xcfilelist sandboxing) -> apple-workflow."
+    },
+    "skill:xcode-compilation-analyzer": {
+      "kind": "skill",
+      "upstream_path": "skills/xcode-compilation-analyzer/SKILL.md",
+      "reviewed_sha256": "c49d8bf206d6ea2d575dbfa95cd623b1970e796c59819cc83865bd3a15f19e65",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/swift-craft/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: Swift expression type-checking (-warn-long-expression-type-checking / -warn-long-function-bodies), explicit boundary types, and SwiftPM target fan-in/macro costs -> swift-craft; Xcode compilation timing flags -> apple-workflow."
+    },
+    "skill:xcode-project-analyzer": {
+      "kind": "skill",
+      "upstream_path": "skills/xcode-project-analyzer/SKILL.md",
+      "reviewed_sha256": "1fb85b5556ba85950073231c893c63db9231bb684052e4838e96a80cdd6e8866",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "3-way split: declared build-phase inputs/outputs, write-only-on-change scripts, and cross-target flag parity -> codegen-and-platform-hygiene; Xcode Debug vs Release settings (ONLY_ACTIVE_ARCH, COMPILATION_MODE, DEBUG_INFORMATION_FORMAT, EMIT_FRONTEND_COMMAND_LINES, explicit modules, Run Script .xcfilelist sandboxing) -> apple-workflow."
+    }
+  }
+}

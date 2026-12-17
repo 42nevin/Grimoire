@@ -1,0 +1,4 @@
+interface:
+  display_name: "SQLite & Durable Storage Craft"
+  short_description: "Operate, migrate, query-tune, and harden SQLite and local-first storage engines"
+  default_prompt: "Use $sqlite-storage-craft to configure SQLite WAL/connection pragmas, BEGIN IMMEDIATE transactions, 12-step schema migrations, STRICT/FTS5/query-plan checks, CRDT projection seams, and untrusted database hardening."

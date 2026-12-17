@@ -3,7 +3,7 @@
   "upstream_id": "sqlite",
   "source_url": "https://www.sqlite.org",
   "tracked_ref": "current",
-  "pinned_sha": "d020f362b6aa2654bacbd844691cf4f614396e2c",
+  "pinned_sha": "2c157296d852b6cd39d4a2a07bd0243a1e1eb8d1",
   "pinned_commit_date": "2026-12-14T18:32:40+00:00",
   "sparse_roots": [
     "docs"
@@ -27,9 +27,9 @@
     ".gz"
   ],
   "unicode_scan": "clean",
-  "file_count": 5,
-  "total_bytes": 233025,
-  "tree_sha256": "4aec313ba7209e4c4de7f40288f6ad72de61f1bc45c98d6736d58e0aa0521469",
+  "file_count": 13,
+  "total_bytes": 1177652,
+  "tree_sha256": "12e97874c631e3a0d007d1c40020f6b8bf4dda3f55eefb179e36c53cded70714",
   "files": {
     "docs/assert.html": {
       "bytes": 15267,
@@ -39,17 +39,49 @@
       "bytes": 77968,
       "sha256": "5a5be7b660217c9408c8a81eaf2faa2d08832ed3790f895a0a713916ad856ea1"
     },
+    "docs/fts5.html": {
+      "bytes": 215586,
+      "sha256": "ec0cddec88e2b492ed7eca01f89e4a59b4b7ccf070ff3328b4fc2c524ed2650d"
+    },
+    "docs/isolation.html": {
+      "bytes": 17364,
+      "sha256": "23395653f04984e4310b287ed548202d874e06ecd2cba17f32b2714e5b7ebef7"
+    },
+    "docs/lang_altertable.html": {
+      "bytes": 432321,
+      "sha256": "deb6861b7727d2d2a0bb149788579a8b7eb442bcc58d075bc92422ee2d77f370"
+    },
     "docs/malloc.html": {
       "bytes": 56819,
       "sha256": "a17e966c3e2b458e7e3510499664bee7ff8aaae5d9a5abc2575f8c5cfd422ffe"
+    },
+    "docs/pragma.html": {
+      "bytes": 141439,
+      "sha256": "9d107d4aa2397ae860a30f5d7a62007ac520103e6aaab511f9b48dbd9a399ece"
     },
     "docs/qmplan.html": {
       "bytes": 23348,
       "sha256": "69b0c328a50d8c7822343b4acf5fef2f294a243e033acd1bd176ebf3c2edaef0"
     },
+    "docs/queryplanner-ng.html": {
+      "bytes": 66189,
+      "sha256": "806a712529c7cdd9567b546a946963dc8a24c93be4659f85b2f56800c1b065c9"
+    },
+    "docs/security.html": {
+      "bytes": 15359,
+      "sha256": "b9034bba326f3984cf9e8d018445d9b2551c2f19141e1ae807cb56d1da881ebd"
+    },
+    "docs/stricttables.html": {
+      "bytes": 13363,
+      "sha256": "841b25cc7d55773425c5ec0928fd0eaf809b7d57c15e19029d7fbb130cafcd54"
+    },
     "docs/testing.html": {
       "bytes": 59623,
       "sha256": "d1a8b5c43a42e573f7165483fdf02b91c605076b869a823d924241fb308feb97"
+    },
+    "docs/wal.html": {
+      "bytes": 43006,
+      "sha256": "b413239fcbc674c5738d53e9c81da7777e15a55720e2a8aeee68e92f57a09ba7"
     }
   },
   "transport": "http_static",
@@ -58,7 +90,15 @@
     "docs/atomiccommit.html",
     "docs/malloc.html",
     "docs/qmplan.html",
-    "docs/testing.html"
+    "docs/testing.html",
+    "docs/fts5.html",
+    "docs/isolation.html",
+    "docs/lang_altertable.html",
+    "docs/pragma.html",
+    "docs/queryplanner-ng.html",
+    "docs/security.html",
+    "docs/stricttables.html",
+    "docs/wal.html"
   ],
   "materialized": false
 }

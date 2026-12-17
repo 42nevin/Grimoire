@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "upstream_id": "chrome-renderingng",
+  "pinned_sha": "3ba35c3dba461161bd91b4edb233ff3768def458",
+  "units": {
+    "guide:renderingng": {
+      "kind": "guide",
+      "upstream_path": "docs/renderingng",
+      "reviewed_sha256": "52dbb4f7d0f40a307611ff85d91ac9724517decdad26aa1cf3133ba3c4d172e3",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/typescript-craft/SKILL.md",
+        "skills/typescript-craft/references/layout-and-rendering-pipeline.md"
+      ],
+      "rationale": "Browser rendering pipeline stages (DOM/Style -> immutable Layout fragment tree -> Pre-paint -> Paint display lists -> Commit -> Compositor Viz/Raster/Draw), 4 sparse compositor property trees (transform, clip, effect, scroll), forced-reflow batching, layer/filter memory traps, passive scroll hit-testing, containment/stacking traps, and devicePixelContentBoxSize canvas crispness distilled into typescript-craft."
+    },
+    "guide:renderingng-architecture": {
+      "kind": "guide",
+      "upstream_path": "docs/renderingng-architecture",
+      "reviewed_sha256": "4d4c4830e381f84da19de20f410b5e19888f566ae1ba70e91d33ec3596ba6607",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/typescript-craft/SKILL.md",
+        "skills/typescript-craft/references/layout-and-rendering-pipeline.md"
+      ],
+      "rationale": "Browser rendering pipeline stages (DOM/Style -> immutable Layout fragment tree -> Pre-paint -> Paint display lists -> Commit -> Compositor Viz/Raster/Draw), 4 sparse compositor property trees (transform, clip, effect, scroll), forced-reflow batching, layer/filter memory traps, passive scroll hit-testing, containment/stacking traps, and devicePixelContentBoxSize canvas crispness distilled into typescript-craft."
+    },
+    "guide:renderingng-data-structures": {
+      "kind": "guide",
+      "upstream_path": "docs/renderingng-data-structures",
+      "reviewed_sha256": "ccb88d68f6ebf331751e0123849957c4e4715be13b56d99f20654206e389003a",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/typescript-craft/SKILL.md",
+        "skills/typescript-craft/references/layout-and-rendering-pipeline.md"
+      ],
+      "rationale": "Browser rendering pipeline stages (DOM/Style -> immutable Layout fragment tree -> Pre-paint -> Paint display lists -> Commit -> Compositor Viz/Raster/Draw), 4 sparse compositor property trees (transform, clip, effect, scroll), forced-reflow batching, layer/filter memory traps, passive scroll hit-testing, containment/stacking traps, and devicePixelContentBoxSize canvas crispness distilled into typescript-craft."
+    }
+  }
+}

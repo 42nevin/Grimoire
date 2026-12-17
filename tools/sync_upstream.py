@@ -125,6 +125,50 @@ TRAILOFBITS_SKILLS_SPARSE_ROOTS = ("plugins",)
 TRAILOFBITS_SKILLS_EXCLUDE_PREFIXES = (
     "plugins/modern-python/hooks/shims/",
 )
+OPENAI_PLUGINS_SOURCE_URL = "https://github.com/openai/plugins.git"
+OPENAI_PLUGINS_TRACKED_REF = "main"
+OPENAI_PLUGINS_SPARSE_ROOTS = (
+    "plugins/build-macos-apps",
+    "plugins/build-ios-apps",
+)
+XCODE_BUILD_OPT_SOURCE_URL = "https://github.com/AvdLee/Xcode-Build-Optimization-Agent-Skill.git"
+XCODE_BUILD_OPT_TRACKED_REF = "main"
+XCODE_BUILD_OPT_SPARSE_ROOTS = ("skills", "references", ".github")
+SWIFT_MIGRATION_SOURCE_URL = "https://github.com/swiftlang/swift-migration-guide.git"
+SWIFT_MIGRATION_TRACKED_REF = "main"
+SWIFT_MIGRATION_SPARSE_ROOTS = ("Guide.docc",)
+SWIFT_TESTING_SOURCE_URL = "https://github.com/swiftlang/swift-testing.git"
+SWIFT_TESTING_TRACKED_REF = "main"
+SWIFT_TESTING_SPARSE_ROOTS = ("Sources/Testing/Testing.docc",)
+TOKIO_WEBSITE_SOURCE_URL = "https://github.com/tokio-rs/website.git"
+TOKIO_WEBSITE_TRACKED_REF = "master"
+TOKIO_WEBSITE_SPARSE_ROOTS = ("content/tokio/tutorial", "content/tokio/topics")
+AWS_BUILDERS_SOURCE_URL = "https://aws.amazon.com/builders-library"
+AWS_BUILDERS_TRACKED_REF = "current"
+AWS_BUILDERS_SPARSE_ROOTS = ("docs",)
+AWS_BUILDERS_INCLUDE_FILES = (
+    "docs/avoiding-fallback-in-distributed-systems",
+    "docs/making-retries-safe-with-idempotent-APIs",
+    "docs/timeouts-retries-and-backoff-with-jitter",
+)
+CHROME_RENDERINGNG_SOURCE_URL = "https://developer.chrome.com/docs/chromium"
+CHROME_RENDERINGNG_TRACKED_REF = "current"
+CHROME_RENDERINGNG_SPARSE_ROOTS = ("docs",)
+CHROME_RENDERINGNG_INCLUDE_FILES = (
+    "docs/renderingng",
+    "docs/renderingng-architecture",
+    "docs/renderingng-data-structures",
+)
+SQLITE_OPERATIONAL_INCLUDE_FILES = (
+    "docs/fts5.html",
+    "docs/isolation.html",
+    "docs/lang_altertable.html",
+    "docs/pragma.html",
+    "docs/queryplanner-ng.html",
+    "docs/security.html",
+    "docs/stricttables.html",
+    "docs/wal.html",
+)
 RESERVED_UPSTREAM_META_FILES = {
     "lock.json",
     "mapping.json",
@@ -255,7 +299,7 @@ UPSTREAM_PRESETS: dict[str, UpstreamPreset] = {
         sparse_roots=SQLITE_SPARSE_ROOTS,
         exclude_prefixes=(),
         transport="http_static",
-        include_files=SQLITE_INCLUDE_FILES,
+        include_files=SQLITE_INCLUDE_FILES + SQLITE_OPERATIONAL_INCLUDE_FILES,
     ),
     "rust-analyzer": UpstreamPreset(
         upstream_id="rust-analyzer",
@@ -285,6 +329,71 @@ UPSTREAM_PRESETS: dict[str, UpstreamPreset] = {
         sparse_roots=TRAILOFBITS_SKILLS_SPARSE_ROOTS,
         exclude_prefixes=TRAILOFBITS_SKILLS_EXCLUDE_PREFIXES,
         exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+    ),
+    "openai-plugins": UpstreamPreset(
+        upstream_id="openai-plugins",
+        source_url=OPENAI_PLUGINS_SOURCE_URL,
+        tracked_ref=OPENAI_PLUGINS_TRACKED_REF,
+        sparse_roots=OPENAI_PLUGINS_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+    ),
+    "xcode-build-optimization": UpstreamPreset(
+        upstream_id="xcode-build-optimization",
+        source_url=XCODE_BUILD_OPT_SOURCE_URL,
+        tracked_ref=XCODE_BUILD_OPT_TRACKED_REF,
+        sparse_roots=XCODE_BUILD_OPT_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+    ),
+    "swift-migration-guide": UpstreamPreset(
+        upstream_id="swift-migration-guide",
+        source_url=SWIFT_MIGRATION_SOURCE_URL,
+        tracked_ref=SWIFT_MIGRATION_TRACKED_REF,
+        sparse_roots=SWIFT_MIGRATION_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+    ),
+    "swift-testing": UpstreamPreset(
+        upstream_id="swift-testing",
+        source_url=SWIFT_TESTING_SOURCE_URL,
+        tracked_ref=SWIFT_TESTING_TRACKED_REF,
+        sparse_roots=SWIFT_TESTING_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+    ),
+    "tokio-website": UpstreamPreset(
+        upstream_id="tokio-website",
+        source_url=TOKIO_WEBSITE_SOURCE_URL,
+        tracked_ref=TOKIO_WEBSITE_TRACKED_REF,
+        sparse_roots=TOKIO_WEBSITE_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+    ),
+    "aws-builders-library": UpstreamPreset(
+        upstream_id="aws-builders-library",
+        source_url=AWS_BUILDERS_SOURCE_URL,
+        tracked_ref=AWS_BUILDERS_TRACKED_REF,
+        sparse_roots=AWS_BUILDERS_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        transport="http_static",
+        include_files=AWS_BUILDERS_INCLUDE_FILES,
+        sanitize_benign_format_chars=True,
+    ),
+    "chrome-renderingng": UpstreamPreset(
+        upstream_id="chrome-renderingng",
+        source_url=CHROME_RENDERINGNG_SOURCE_URL,
+        tracked_ref=CHROME_RENDERINGNG_TRACKED_REF,
+        sparse_roots=CHROME_RENDERINGNG_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        transport="http_static",
+        include_files=CHROME_RENDERINGNG_INCLUDE_FILES,
         sanitize_benign_format_chars=True,
     ),
 }
@@ -677,6 +786,31 @@ def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[
                 register("prompt", f"cluster-{name}", rel, sha)
             continue
 
+        # --- Root-level references/ & DocC / Tokio guides ---
+        m_root_ref = re.fullmatch(r"references/([A-Za-z0-9_./-]+)\.md", rel)
+        if m_root_ref:
+            stem = Path(rel).stem.lower()
+            if stem not in {"readme", "index"}:
+                slug = m_root_ref.group(1).replace("/", "-")
+                register("guide", f"ref-{slug}", rel, sha)
+            continue
+
+        m_docc = re.fullmatch(r"(?:[A-Za-z0-9_./-]+/)?([A-Za-z0-9_.-]+)\.docc/([A-Za-z0-9_./-]+)\.md", rel)
+        if m_docc:
+            stem = Path(rel).stem.lower()
+            if stem not in {"readme", "index"}:
+                slug = m_docc.group(2).replace("/", "-")
+                register("guide", slug, rel, sha)
+            continue
+
+        m_tokio = re.fullmatch(r"content/tokio/(tutorial|topics)/([A-Za-z0-9_./-]+)\.md", rel)
+        if m_tokio:
+            stem = Path(rel).stem.lower()
+            if stem not in {"readme", "index"}:
+                slug = m_tokio.group(2).replace("/", "-")
+                register("guide", f"{m_tokio.group(1)}-{slug}", rel, sha)
+            continue
+
         # --- docs/ engineering-corpus patterns (TigerBeetle, Chromium, SQLite, rust-analyzer) ---
         m_doc = re.fullmatch(r"docs/([A-Za-z0-9_./-]+)\.(?:md|html)", rel)
         if m_doc:
@@ -688,6 +822,14 @@ def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[
             if sub.startswith("security/") or stem in DOCS_GUIDELINE_STEMS:
                 register("guideline", slug, rel, sha)
             else:
+                register("guide", slug, rel, sha)
+            continue
+
+        m_doc_extless = re.fullmatch(r"docs/([A-Za-z0-9_/-]+)", rel)
+        if m_doc_extless:
+            stem = Path(rel).name.lower()
+            if stem not in {"readme", "index"}:
+                slug = m_doc_extless.group(1).replace("/", "-")
                 register("guide", slug, rel, sha)
             continue
 
@@ -886,6 +1028,7 @@ def fetch_http_static_upstream(
     exclude_prefixes: tuple[str, ...],
     exclude_extensions: tuple[str, ...] = DEFAULT_EXCLUDE_EXTENSIONS,
     include_files: tuple[str, ...],
+    sanitize_benign_format_chars: bool = False,
 ) -> tuple[str, str, dict[str, bytes]]:
     """Fetch static specification pages over HTTP(S) and compute a deterministic 40-hex manifest SHA."""
     _validate_include_files(include_files, sparse_roots, exclude_prefixes, exclude_extensions)
@@ -901,6 +1044,8 @@ def fetch_http_static_upstream(
         sub_rel = Path(rel).relative_to(sroot).as_posix()
         quoted_sub = urllib.parse.quote(sub_rel, safe="/")
         raw, headers = _http_get_bytes(f"{base_url}/{quoted_sub}")
+        if sanitize_benign_format_chars:
+            raw = sanitize_benign_format_bytes(raw)
         scan_untrusted_bytes(rel, raw)
         extracted[rel] = raw
 
@@ -1790,6 +1935,7 @@ def cmd_sync(args: argparse.Namespace) -> int:
                 exclude_prefixes=exclude_prefixes,
                 exclude_extensions=exclude_extensions,
                 include_files=include_files,
+                sanitize_benign_format_chars=sanitize_fmt,
             )
         else:
             raise UpstreamError(f"unsupported transport {transport!r}")

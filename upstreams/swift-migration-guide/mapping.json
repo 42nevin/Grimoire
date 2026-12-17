@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "upstream_id": "swift-migration-guide",
+  "pinned_sha": "8671f07140b34ed9925453ae119980792925af68",
+  "units": {
+    "guide:CommonProblems": {
+      "kind": "guide",
+      "upstream_path": "Guide.docc/CommonProblems.md",
+      "reviewed_sha256": "4023e2fde7fb6f244c58f4cb2e42e71a12821ff517a435eafacef431bc3ef01e",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/proof-guided-implementation/SKILL.md",
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Cross-language actor/async suspension-point non-atomicity distilled into public architecture/proof skills; Swift 6 region-based isolation, sending parameters, actor reentrancy, @MainActor/@preconcurrency, and continuation traps distilled into swift-craft."
+    },
+    "guide:DataRaceSafety": {
+      "kind": "guide",
+      "upstream_path": "Guide.docc/DataRaceSafety.md",
+      "reviewed_sha256": "fbf62d2ce1efb4355580c3f14d498823d2576f1a1409f8f2742fbc565a1e67df",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/proof-guided-implementation/SKILL.md",
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Cross-language actor/async suspension-point non-atomicity distilled into public architecture/proof skills; Swift 6 region-based isolation, sending parameters, actor reentrancy, @MainActor/@preconcurrency, and continuation traps distilled into swift-craft."
+    },
+    "guide:EnableDataRaceSafety": {
+      "kind": "guide",
+      "upstream_path": "Guide.docc/EnableDataRaceSafety.md",
+      "reviewed_sha256": "f8fca9668a9ac5e03d9d9d9e55f3a24042929584092150c862d56bdadabbffae",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Incremental per-target Swift 6 strict-concurrency adoption, upcoming-feature flags, library evolution/source compatibility, and non-weakening build gates distilled into swift-craft and codegen-and-platform-hygiene."
+    },
+    "guide:FeatureMigration": {
+      "kind": "guide",
+      "upstream_path": "Guide.docc/FeatureMigration.md",
+      "reviewed_sha256": "10d40564434befa0719f7a8a37ad7075b18880ea1a81ea8f999438059384c2ad",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Incremental per-target Swift 6 strict-concurrency adoption, upcoming-feature flags, library evolution/source compatibility, and non-weakening build gates distilled into swift-craft and codegen-and-platform-hygiene."
+    },
+    "guide:IncrementalAdoption": {
+      "kind": "guide",
+      "upstream_path": "Guide.docc/IncrementalAdoption.md",
+      "reviewed_sha256": "c36c3813b977f08cdfb1b87c1c65264be25153243e2e7f95692fcd4f4eef351b",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Incremental per-target Swift 6 strict-concurrency adoption, upcoming-feature flags, library evolution/source compatibility, and non-weakening build gates distilled into swift-craft and codegen-and-platform-hygiene."
+    },
+    "guide:LibraryEvolution": {
+      "kind": "guide",
+      "upstream_path": "Guide.docc/LibraryEvolution.md",
+      "reviewed_sha256": "10c87af48954d30c998a9a6abb14ffc44894fbb0d63ea787a379f47203df4290",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Incremental per-target Swift 6 strict-concurrency adoption, upcoming-feature flags, library evolution/source compatibility, and non-weakening build gates distilled into swift-craft and codegen-and-platform-hygiene."
+    },
+    "guide:MigrationGuide": {
+      "kind": "guide",
+      "upstream_path": "Guide.docc/MigrationGuide.md",
+      "reviewed_sha256": "4f172d5fbc3ddc64db3f4dbaebb878c633304b4a4973a84c9278301baafbfe7d",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Incremental per-target Swift 6 strict-concurrency adoption, upcoming-feature flags, library evolution/source compatibility, and non-weakening build gates distilled into swift-craft and codegen-and-platform-hygiene."
+    },
+    "guide:MigrationStrategy": {
+      "kind": "guide",
+      "upstream_path": "Guide.docc/MigrationStrategy.md",
+      "reviewed_sha256": "04851d85918e4b9af842cc8a7023c005fcaac43d7092ab7352625a6cc2dcdc3e",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Incremental per-target Swift 6 strict-concurrency adoption, upcoming-feature flags, library evolution/source compatibility, and non-weakening build gates distilled into swift-craft and codegen-and-platform-hygiene."
+    },
+    "guide:RuntimeBehavior": {
+      "kind": "guide",
+      "upstream_path": "Guide.docc/RuntimeBehavior.md",
+      "reviewed_sha256": "fcfda7f68407f347331f7f4b73ec9f9dbc8bf34ba23a88c2aa0bd2a8cd715fc8",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/proof-guided-implementation/SKILL.md",
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Cross-language actor/async suspension-point non-atomicity distilled into public architecture/proof skills; Swift 6 region-based isolation, sending parameters, actor reentrancy, @MainActor/@preconcurrency, and continuation traps distilled into swift-craft."
+    },
+    "guide:SourceCompatibility": {
+      "kind": "guide",
+      "upstream_path": "Guide.docc/SourceCompatibility.md",
+      "reviewed_sha256": "cb7c6dca9cf35b9843ae7c24d1a25e20143813bf259f8176286a1332968c540a",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/swift-craft/SKILL.md",
+        "skills/swift-craft/references/concurrency-interop-and-testing.md"
+      ],
+      "rationale": "Incremental per-target Swift 6 strict-concurrency adoption, upcoming-feature flags, library evolution/source compatibility, and non-weakening build gates distilled into swift-craft and codegen-and-platform-hygiene."
+    }
+  }
+}

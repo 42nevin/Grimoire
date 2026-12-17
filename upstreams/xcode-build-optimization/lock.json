@@ -1,0 +1,223 @@
+{
+  "schema_version": 1,
+  "upstream_id": "xcode-build-optimization",
+  "source_url": "https://github.com/AvdLee/Xcode-Build-Optimization-Agent-Skill.git",
+  "tracked_ref": "main",
+  "pinned_sha": "6bd7b596cd688b1127ded00e812b1b6937ec35d6",
+  "pinned_commit_date": "2026-04-15T18:57:33+02:00",
+  "sparse_roots": [
+    "skills",
+    "references",
+    ".github"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 42,
+  "total_bytes": 275853,
+  "tree_sha256": "fe7828cd344f9d8fd94da317779746f1368f1b50e58c50d72c3e99e17824a19b",
+  "files": {
+    ".github/FUNDING.yml": {
+      "bytes": 17,
+      "sha256": "25a1bbe8d3ea47f058586e043ae0689458d3ec75d7b5de3c9a2b802197c77efb"
+    },
+    ".github/copilot-instructions.md": {
+      "bytes": 2756,
+      "sha256": "a77d5d6d6c98528a1206962e829290babb1cdc1fe28b0fde3f2c9f199837f75e"
+    },
+    ".github/scripts/sync-readme.js": {
+      "bytes": 1948,
+      "sha256": "d3f122164a1a00631a724c306e6485089a7d1598b97cbcab9b7e2cb56c2a9021"
+    },
+    ".github/workflows/release.yml": {
+      "bytes": 2969,
+      "sha256": "f57ca2023c37a3d70e15ebcda6beb00b7702f8a222be8b48c89a322584a4e3f3"
+    },
+    ".github/workflows/sync-readme-references.yml": {
+      "bytes": 1168,
+      "sha256": "b28f292f0a915cafb322ebc9b125d1a39c9f8aeba358d178cbd3c3076dacf206"
+    },
+    "references/benchmark-artifacts.md": {
+      "bytes": 4818,
+      "sha256": "8087ebebff618af462200af9a49f825281ea039feaa7c5d5e3dbc49afe425798"
+    },
+    "references/build-optimization-sources.md": {
+      "bytes": 7875,
+      "sha256": "5a949a1985f709529150031c82a8985ec9ba37992f0644a09c0ab21572cbec4d"
+    },
+    "references/build-settings-best-practices.md": {
+      "bytes": 8567,
+      "sha256": "26f1a3a23b3fece4b067fb094ab12fb6bd7dee33e97044d515db3cf70bc9b8a4"
+    },
+    "references/recommendation-format.md": {
+      "bytes": 2876,
+      "sha256": "ad8eb87228be739d2dd53d0b927558fc9e68b2135e1b1eec475a981c4cd1feb2"
+    },
+    "skills/spm-build-analysis/SKILL.md": {
+      "bytes": 6117,
+      "sha256": "4ac9f10fac0ead182a0caa86f5e36eb11436db327f6b47c08c655ea5eb1afa48"
+    },
+    "skills/spm-build-analysis/references/build-optimization-sources.md": {
+      "bytes": 7875,
+      "sha256": "77abb87a6ac6608a2db1a5415559f85df8f6f33d0a4767dd5ab62db939d217e6"
+    },
+    "skills/spm-build-analysis/references/recommendation-format.md": {
+      "bytes": 2876,
+      "sha256": "ad8eb87228be739d2dd53d0b927558fc9e68b2135e1b1eec475a981c4cd1feb2"
+    },
+    "skills/spm-build-analysis/references/spm-analysis-checks.md": {
+      "bytes": 7197,
+      "sha256": "6677c6f10fe359548a8a0092f78468977d7cdd7539f61ba4b99cd1940885f94a"
+    },
+    "skills/spm-build-analysis/scripts/check_spm_pins.py": {
+      "bytes": 3467,
+      "sha256": "913fe3cb2e79f39b7790fc4afd75570dfb1d8540af59422f8e2d3ec60107809d"
+    },
+    "skills/xcode-build-benchmark/SKILL.md": {
+      "bytes": 4608,
+      "sha256": "91b85f1b9b7344123178d23896f5cc7e0c6bcfdbb05aa670c0ba1411ba72a3bd"
+    },
+    "skills/xcode-build-benchmark/references/benchmark-artifacts.md": {
+      "bytes": 4818,
+      "sha256": "8087ebebff618af462200af9a49f825281ea039feaa7c5d5e3dbc49afe425798"
+    },
+    "skills/xcode-build-benchmark/references/benchmarking-workflow.md": {
+      "bytes": 2258,
+      "sha256": "036c6b7de76974dd6648d0edc64cf6d950b079a3a2e509b61138dba560518c9d"
+    },
+    "skills/xcode-build-benchmark/schemas/build-benchmark.schema.json": {
+      "bytes": 4638,
+      "sha256": "473b377e7677bc4aeeac8cc16ea09b90b6e3ea00c23ee7f027e1f9a5c96a27ba"
+    },
+    "skills/xcode-build-benchmark/scripts/benchmark_builds.py": {
+      "bytes": 12347,
+      "sha256": "efb10cb4702243a69441692d6fc49106618ad693ad26333a8b0c29f0e5425227"
+    },
+    "skills/xcode-build-fixer/SKILL.md": {
+      "bytes": 12323,
+      "sha256": "0904653e787129bdf7a2dbeb3df8928406bbf766742af961b523c14b402dde35"
+    },
+    "skills/xcode-build-fixer/references/build-settings-best-practices.md": {
+      "bytes": 8567,
+      "sha256": "26f1a3a23b3fece4b067fb094ab12fb6bd7dee33e97044d515db3cf70bc9b8a4"
+    },
+    "skills/xcode-build-fixer/references/fix-patterns.md": {
+      "bytes": 6011,
+      "sha256": "fe39f595180f803de46e7040155475e60681376beb039a6a666804fb3480bc9c"
+    },
+    "skills/xcode-build-fixer/references/recommendation-format.md": {
+      "bytes": 2876,
+      "sha256": "ad8eb87228be739d2dd53d0b927558fc9e68b2135e1b1eec475a981c4cd1feb2"
+    },
+    "skills/xcode-build-fixer/scripts/benchmark_builds.py": {
+      "bytes": 12347,
+      "sha256": "efb10cb4702243a69441692d6fc49106618ad693ad26333a8b0c29f0e5425227"
+    },
+    "skills/xcode-build-orchestrator/SKILL.md": {
+      "bytes": 11513,
+      "sha256": "e919677be70ad7ddf4b0e5be5c5d5275d4e820490233f6084ce1ab3a9555404b"
+    },
+    "skills/xcode-build-orchestrator/references/benchmark-artifacts.md": {
+      "bytes": 4816,
+      "sha256": "ec3a5ed992db24e945255c87361ab347f925ef94b474fd3f002fde650fbd4392"
+    },
+    "skills/xcode-build-orchestrator/references/build-settings-best-practices.md": {
+      "bytes": 8567,
+      "sha256": "26f1a3a23b3fece4b067fb094ab12fb6bd7dee33e97044d515db3cf70bc9b8a4"
+    },
+    "skills/xcode-build-orchestrator/references/orchestration-report-template.md": {
+      "bytes": 6666,
+      "sha256": "78bead992d838c737088ec2f98cfba620a7a32569f1f525d281f7500c479b72e"
+    },
+    "skills/xcode-build-orchestrator/references/recommendation-format.md": {
+      "bytes": 2876,
+      "sha256": "ad8eb87228be739d2dd53d0b927558fc9e68b2135e1b1eec475a981c4cd1feb2"
+    },
+    "skills/xcode-build-orchestrator/scripts/benchmark_builds.py": {
+      "bytes": 12347,
+      "sha256": "efb10cb4702243a69441692d6fc49106618ad693ad26333a8b0c29f0e5425227"
+    },
+    "skills/xcode-build-orchestrator/scripts/diagnose_compilation.py": {
+      "bytes": 10147,
+      "sha256": "5d3783b053ae54f0e3730d40cf3931a4261625daa5893ad4a942b55303a9cdc6"
+    },
+    "skills/xcode-build-orchestrator/scripts/generate_optimization_report.py": {
+      "bytes": 22701,
+      "sha256": "7c03d61fbce2c7ae44eaa752fbf65ce5256ddba336690a9265976dd9c0a69a85"
+    },
+    "skills/xcode-compilation-analyzer/SKILL.md": {
+      "bytes": 5446,
+      "sha256": "c49d8bf206d6ea2d575dbfa95cd623b1970e796c59819cc83865bd3a15f19e65"
+    },
+    "skills/xcode-compilation-analyzer/references/build-optimization-sources.md": {
+      "bytes": 7875,
+      "sha256": "77abb87a6ac6608a2db1a5415559f85df8f6f33d0a4767dd5ab62db939d217e6"
+    },
+    "skills/xcode-compilation-analyzer/references/code-compilation-checks.md": {
+      "bytes": 5916,
+      "sha256": "250c97fa472bab473b7b9e67e4f396dbaebebc13471b2dc1358252a580925019"
+    },
+    "skills/xcode-compilation-analyzer/references/recommendation-format.md": {
+      "bytes": 2876,
+      "sha256": "ad8eb87228be739d2dd53d0b927558fc9e68b2135e1b1eec475a981c4cd1feb2"
+    },
+    "skills/xcode-compilation-analyzer/scripts/diagnose_compilation.py": {
+      "bytes": 10147,
+      "sha256": "5d3783b053ae54f0e3730d40cf3931a4261625daa5893ad4a942b55303a9cdc6"
+    },
+    "skills/xcode-project-analyzer/SKILL.md": {
+      "bytes": 4890,
+      "sha256": "1fb85b5556ba85950073231c893c63db9231bb684052e4838e96a80cdd6e8866"
+    },
+    "skills/xcode-project-analyzer/references/build-optimization-sources.md": {
+      "bytes": 7875,
+      "sha256": "77abb87a6ac6608a2db1a5415559f85df8f6f33d0a4767dd5ab62db939d217e6"
+    },
+    "skills/xcode-project-analyzer/references/build-settings-best-practices.md": {
+      "bytes": 8567,
+      "sha256": "26f1a3a23b3fece4b067fb094ab12fb6bd7dee33e97044d515db3cf70bc9b8a4"
+    },
+    "skills/xcode-project-analyzer/references/project-audit-checks.md": {
+      "bytes": 8433,
+      "sha256": "eb61ac8e1329eccac33e7d8b4c466003f50cca6b1a23e2be118d1f6a9af62e53"
+    },
+    "skills/xcode-project-analyzer/references/recommendation-format.md": {
+      "bytes": 2876,
+      "sha256": "ad8eb87228be739d2dd53d0b927558fc9e68b2135e1b1eec475a981c4cd1feb2"
+    }
+  },
+  "materialized": false
+}

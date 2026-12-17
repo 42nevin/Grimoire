@@ -1,25 +1,33 @@
 ---
 name: apple-workflow
-description: "Route macOS, iOS/iPadOS, watchOS, tvOS and visionOS work: AppKit, UIKit, RealityKit, Swift interop, Xcode/SwiftPM builds, testing, simulator debugging, profiling, signing and distribution."
+description: "Build, debug, profile, sign, and ship macOS, iOS/iPadOS, watchOS, tvOS, and visionOS apps: AppKit/UIKit/windowing/App Intents, Xcode & Simulator workflows, Hardened Runtime/Sandbox/Notarization, Instruments/memgraph/ETTrace, and Xcode build-speed tuning."
 ---
 
 # Apple Workflow
 
-Route API workflows to installed plugins. Upstream contract audit: [references/upstream-contracts.md](references/upstream-contracts.md).
+Refs: [Apple SDKs, AppKit/UIKit & App Intents](references/apple-platforms.md) | [Instruments, memgraph, ETTrace & Xcode build optimization](references/instruments.md). Pair with `swift-craft` for Swift 6 language/concurrency, FFI lifetimes, SwiftPM, and Swift Testing/XCTest.
 
-## 1. Dynamic Plugin Routing & Missing-Tool Honesty
+## 1. Targets, Destinations & Conditional Compilation
 
-Discover installed plugins via skill listing / `meta_skill` (never pin versions or cache paths). If a plugin or MCP server (e.g., **`XcodeBuildMCP`** for `build-ios-apps:ios-debugger-agent`) is missing, **disclose the missing capability explicitly—never claim the plugin ran**—and fall back to `xcodebuild`, `swift`, `xcrun simctl`, or `xctrace` under local safeguards:
-- **macOS (`build-macos-apps`)**: window chrome/placement → `:window-management` | AppKit/`NSWindow`/responder/menus → `:appkit-interop` | Xcode build/run/crash → `:build-run-debug` | pure SwiftPM → `:swiftpm-macos` | test failures → `:test-triage` | signing/entitlements/sandbox/Hardened Runtime/Gatekeeper → `:signing-entitlements` | archive/notarization → `:packaging-notarization` | `Logger`/signposts → `:telemetry`.
-- **iOS/iPadOS (`build-ios-apps`)**: simulator build/run/debug (`XcodeBuildMCP`) → `:ios-debugger-agent` | ETTrace → `:ios-ettrace-performance` | memgraph leaks → `:ios-memgraph-leaks` | App Intents/Shortcuts → `:ios-app-intents`.
-- **Cross-platform & uncovered**: UIKit/Catalyst/RealityKit/WidgetKit, Swift 6 concurrency/C-ObjC FFI, SwiftData/CoreData/CloudKit/StoreKit/Metal, watchOS/tvOS/visionOS, or non-MCP iOS builds/signing/App Store → installed plugins + [references/apple-platforms.md](references/apple-platforms.md).
-- **Profiling & build speed (ONLY when explicitly requested)**: Instruments / `.trace` / `xctrace` → installed plugin + [references/instruments.md](references/instruments.md); build-time tuning → `xcode-build-orchestrator` (`xcode-build-benchmark`, `xcode-compilation-analyzer`, `xcode-project-analyzer`, `spm-build-analysis`).
+- **Inspect before building**: check `.xcworkspace` / `.xcodeproj` / `Package.swift` schemes (`xcodebuild -list`), `SUPPORTED_PLATFORMS`, deployment minima, Xcode/SDK versions (`xcodebuild -version`, `xcrun --show-sdk-version`), and `xcodebuild -showdestinations` (`xcrun simctl list devices available` for Simulator work—use an already-`Booted` simulator when suitable; never auto-boot unrequested simulators or apply mobile/simulator workflows to macOS).
+- **Platform != OS version**: select SDKs with `#if os(macOS)` / `#if canImport(AppKit)` / `#if targetEnvironment(macCatalyst)` and compile-check **every** sibling target sharing the file. Gate newer OS APIs per platform's own minimum (`#available` / `@available`—one OS minimum never implies another) and delete dead fallbacks below the deployment floor.
+- **Tooling & MCP honesty**: if an Xcode/Simulator MCP server (e.g., `XcodeBuildMCP`) is requested, inspect UI (`describe_ui`) before semantic `id`/`label` taps; if unavailable, **disclose its absence explicitly—never claim MCP or external tools ran**—and use `xcodebuild`, `swift`, `xcrun simctl`, `lldb`, `log stream`, and `xctrace` directly.
 
-## 2. Safeguards
+## 2. macOS `.app` Bundles, AppKit/UIKit Bridges & System Surfaces
 
-1. **Compose without unrequested diagnostics**: carry verified targets, Swift mode, and evidence across `setup -> fix -> build/test -> requested profile`; keep profiling/build-speed plugins off during normal fixes.
-2. **Target inspection**: check platforms, deployment minima, Swift language/concurrency settings in `Package.swift`/`.xcodeproj`, Xcode/SDK versions, `xcodebuild -showdestinations`, and (for simulator tasks only) `xcrun simctl list devices available`.
-3. **Platform ≠ OS version**: use `#if os(...)`, `canImport`, or `targetEnvironment` per target (verify shared files across all sibling targets); gate newer APIs with `@available` / `#available` and drop unreachable fallbacks.
-4. **Zero security/concurrency/layout regressions**: never weaken Hardened Runtime, App Sandbox, entitlements, team/bundle IDs, `PrivacyInfo.xcprivacy`, or `SWIFT_STRICT_CONCURRENCY`; avoid `@unchecked Sendable`/`nonisolated(unsafe)` (document invariants if unavoidable); never reshape repo folders to plugin templates.
-5. **`xctrace`**: quote `.trace` paths, gate `xctrace export` on `xctrace record` exit status (never pipe stdout), require approval before system-wide capture, and treat hot frames/stalls as **leads, not proven causes**.
-6. **Simulator/headless honesty**: mark Camera, CoreBluetooth, HealthKit, Push, live StoreKit/IAP, Metal GPU parity, App Sandbox, and Gatekeeper/Notarization **`unverified`** on Simulator / `swift test`.
+- **GUI `.app` bundle vs raw CLI**: **never** launch a SwiftPM AppKit/SwiftUI GUI app as a raw CLI executable (causes missing bundle-ID errors, no Dock icon, and backgrounded windows). Stage `Contents/MacOS/<App>` + `Contents/Info.plist` (`CFBundlePackageType=APPL`, `CFBundleIdentifier`, `NSPrincipalClass=NSApplication`) and launch via `/usr/bin/open -n <App>.app` (checking `NSApp.setActivationPolicy(.regular)` if windows stay unfocused); reserve raw binary execution for true CLI tools.
+- **Smallest AppKit/UIKit bridge**: keep one state source of truth; push values into `NSViewRepresentable`/`UIViewRepresentable` **only when changed** to avoid infinite update loops; hold delegates/target-action in `Coordinator`; never stash `NSView`/`NSWindow` in globals. Drop to `NSWindow`, responder-chain/`validateMenuItem`, or `NSPasteboard` only where scene/focus APIs fall short, and preserve a usable drag region + logical accessibility window title whenever titlebar/toolbar chrome is hidden ([references/apple-platforms.md](references/apple-platforms.md)).
+- **App Intents & system surfaces**: expose 1–3 verb-first intents (never mirror the screen tree), narrow display-only `AppEntity` / fixed `AppEnum` types, explicit `openAppWhenRun` (`false` inline dialog/snippet vs `true` single main-scene router handoff), and `AppShortcutsProvider` verification.
+
+## 3. Signing, Sandbox, Notarization & Proof Honesty
+
+- **Signing triage & zero weakening**: inspect real artifacts via `codesign -dvvv --entitlements :-`, `spctl -a -vv`, `security find-identity -p codesigning -v`, and `plutil -p`. Separate local development/ad-hoc signing from distribution notarization (`xcrun notarytool` + inside-out nested framework/helper signing). **Never** disable Hardened Runtime, App Sandbox, entitlements, team/bundle IDs, `PrivacyInfo.xcprivacy`, or `SWIFT_STRICT_CONCURRENCY` to pass a build, never reshape repo folders to boilerplate templates, and require explicit authorization for archives, notarization, or TestFlight/App Store uploads.
+- **Simulator/headless proof limits**: mark Camera, CoreBluetooth, HealthKit, Push Notifications, live StoreKit/IAP, Metal GPU parity, App Sandbox, and Gatekeeper/Notarization **`unverified`** on Simulator or `swift test`.
+- **Telemetry**: verify `OSLog.Logger` events via `log stream --style compact --predicate 'subsystem == "..." && category == "..."'` (`privacy: .public` only on non-sensitive IDs; zero secrets/PII/document payloads; strip temporary logs before finishing).
+
+## 4. Profiling & Xcode Build-Speed Tuning (Explicit Request Only)
+
+Keep profiling and build-time optimization **off** during ordinary fixes; when requested, follow [references/instruments.md](references/instruments.md):
+- **`xctrace`**: quote `.trace` paths with spaces, gate `xctrace export --toc` strictly on `xctrace record` exit status (never pipe stdout), require explicit authorization before system-wide capture, and treat hot frames/stalls as **leads, not proven causes**.
+- **Memgraph & ETTrace**: prove retain-cycle fixes with `leaks --traceTree` / `--groupByType` before/after on the identical simulator flow; for ETTrace flamegraphs, link simulator `ETTrace.xcframework` into the app target with UUID-matched `.dSYM`s (one instrumented simulator app at a time) and clean up afterward.
+- **Xcode build-speed audit**: measure clean, incremental, and zero-change builds separately (`-showBuildTimingSummary`), audit Debug vs Release settings, Run Script inputs/outputs/`.xcfilelist`, cross-target SPM module-variant drift, asset-catalog serialization, and type-check hotspots without touching project files until approved.

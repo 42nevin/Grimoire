@@ -45,7 +45,7 @@ const MCP_TARGET_TOOLS = new Set(["mcp", "list_mcp_resources", "list_mcp_resourc
 
 const teamAgents = [
   "spec-writer", "sherlock", "implementor", "test-runner",
-  "desktop-operator", "qa-reviewer", "scout",
+  "desktop-operator", "qa-reviewer", "scout", "ui-designer",
 ];
 const DISPATCH_RULE = "Use direct ws.agent.delegate/create calls with literal options and an explicit " +
   "team specialist for each task (a batch default is allowed). Valid roles: " +

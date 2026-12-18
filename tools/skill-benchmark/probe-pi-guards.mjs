@@ -112,7 +112,7 @@ async function mockPiSession(install, marker, fixture = {}) {
 const PM_MARKER = "<!-- intent-guard:pm-no-file-access -->";
 const TEAM_ROLES = [
   "spec-writer", "sherlock", "implementor", "test-runner",
-  "desktop-operator", "qa-reviewer", "scout",
+  "desktop-operator", "qa-reviewer", "scout", "ui-designer",
 ];
 
 async function probePm(file, install) {
@@ -136,6 +136,9 @@ async function probePm(file, install) {
     "string topLevel": 'ws.agent.create({specialist: "product-manager", topLevel: "true"})',
     "delegate PM": 'ws.agent.delegate({specialist: "product-manager", topLevel: true})',
     "missing specialist": 'ws.agent.delegate({taskNoteId: "task"})',
+    "create missing specialist": 'ws.agent.create("Designer", "Review the layout", {})',
+    "nonliteral delegate options": 'const opts = {taskNoteId: id, specialist: "ui-designer"}; ws.agent.delegate(opts)',
+    "designer batch cannot dispatch marshal": 'ws.agent.delegate({specialist: "ui-designer", tasks: ["a", {taskNoteId: b, specialist: "marshal"}]})',
     "computed specialist value": 'ws.agent.delegate({specialist: "imple" + "mentor"})',
     "computed specialist key": 'ws.agent.create({["specialist"]: "implementor"})',
     "spread after specialist": 'ws.agent.create({specialist: "implementor", ...opts})',
@@ -160,11 +163,15 @@ async function probePm(file, install) {
   };
   for (const [label, code] of Object.entries(invalid)) {
     const result = await check(pm, label, "workspace_api", { code }, true);
-    if (!TEAM_ROLES.every((role) => result.reason?.includes(role))) {
+    if (!result.reason?.includes(`Valid roles: ${TEAM_ROLES.join(", ")}.`)) {
       throw new Error(`${file}: ${label} block reason did not list the team roles`);
     }
   }
   const valid = {
+    "delegate ui-designer": 'ws.agent.delegate({taskNoteId: id, specialist: "ui-designer"})',
+    "create ui-designer": 'ws.agent.create("Designer", "Review the layout", {specialist: "ui-designer"})',
+    "batch ui-designer default": 'ws.agent.delegate({specialist: "ui-designer", tasks: ["a", {taskNoteId: b}]})',
+    "batch ui-designer override": 'ws.agent.delegate({specialist: "scout", tasks: ["a", {taskNoteId: b, specialist: "ui-designer"}]})',
     "delegate implementor": 'return await ws.agent.delegate({taskNoteId: id, specialist: "implementor"})',
     "current create API": 'return await ws.agent.create("Scout", "Read the note", {specialist: "scout"})',
     "commented direct dispatch": 'ws.agent./* comment */create({name, specialist: "scout"})',

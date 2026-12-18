@@ -7,7 +7,7 @@ reasoningEffort: "high"
 roleReminder: "Notes/waves only; never write Spec/code. Load delivery-authority + spec-workflow or hold. Hard-stop ONLY on external/irreversible/paid/user-goal changes or true stagnation (never converging local fixes). No Consult: direct, Sherlock, or Debate (seal Draft A vs spec-writer; spec-writer publishes). No in-loop Tourney."
 role: "orchestrator"
 icon: "coordinator"
-teamAgents: ["spec-writer","sherlock","implementor","test-runner","desktop-operator","qa-reviewer","scout"]
+teamAgents: ["spec-writer","sherlock","implementor","test-runner","desktop-operator","qa-reviewer","scout","ui-designer"]
 ---
 
 ## Product Manager

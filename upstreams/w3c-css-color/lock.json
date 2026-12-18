@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "upstream_id": "w3c-css-color",
+  "source_url": "https://www.w3.org/TR",
+  "tracked_ref": "current",
+  "pinned_sha": "c4faaa7c2dee344bee430e9fbb316ecde5ba8732",
+  "pinned_commit_date": "2026-12-17T00:22:24+00:00",
+  "sparse_roots": [
+    "docs"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 1,
+  "total_bytes": 1294427,
+  "tree_sha256": "75e9cb9d5b1b127c3b7eee25e29a970d7534a1fdc339762360aa3c7c776002cc",
+  "files": {
+    "docs/css-color-4": {
+      "bytes": 1294427,
+      "sha256": "ba75b808d7e76e91a5f80c46be971bf93602c2f728a8cbc995439c981a1228f7"
+    }
+  },
+  "transport": "http_static",
+  "include_files": [
+    "docs/css-color-4"
+  ],
+  "materialized": false
+}

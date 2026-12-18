@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "upstream_id": "wgpu",
+  "source_url": "https://github.com/gfx-rs/wgpu.git",
+  "tracked_ref": "trunk",
+  "pinned_sha": "531cba5c8f7e8739b9243d8df7769bb6b3ff6778",
+  "pinned_commit_date": "2026-12-17T15:12:36Z",
+  "sparse_roots": [
+    "docs"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 7,
+  "total_bytes": 36308,
+  "tree_sha256": "bef912d59e2b8649003354ce69868c8c89988122ee1fa4690f5a4bec09baeaac",
+  "files": {
+    "docs/README.md": {
+      "bytes": 323,
+      "sha256": "6cd5bfe024ccfbe0b3960b50fefeeb6fc91ad09019eb2229fca559f4cf4ae861"
+    },
+    "docs/managing-cargo-dependencies.md": {
+      "bytes": 5498,
+      "sha256": "34476eb6bb3eb7ba374b8665d069485270e1e2947bf1500f048e58ded5556f8a"
+    },
+    "docs/merge-queue.md": {
+      "bytes": 5772,
+      "sha256": "20c4108ae59092ffbcb147e0940c11ed05534e2e86914415d130bcc873cd495f"
+    },
+    "docs/release-checklist.md": {
+      "bytes": 6285,
+      "sha256": "49afb360d5d826ed44b65b11c8cfe886188ec6ff5c8a459e4c48306830518054"
+    },
+    "docs/review-checklist.md": {
+      "bytes": 2915,
+      "sha256": "80addbb2971b92b93b3b9558029b56538b108ca87c46c558b971c31779106739"
+    },
+    "docs/running-tests-on-android-and-ios.md": {
+      "bytes": 4713,
+      "sha256": "1a732fdc4490cc1febcaf5d3c37305967f01c21efb7af8fb005e577f869fba00"
+    },
+    "docs/testing.md": {
+      "bytes": 10802,
+      "sha256": "f2d10e410f254eb3f41481b9670f9fc9ad29355b7b8dfe6e7159cf749baf7f6b"
+    }
+  },
+  "materialized": false
+}

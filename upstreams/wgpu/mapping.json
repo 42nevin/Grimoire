@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "upstream_id": "wgpu",
+  "pinned_sha": "531cba5c8f7e8739b9243d8df7769bb6b3ff6778",
+  "units": {
+    "guide:managing-cargo-dependencies": {
+      "kind": "guide",
+      "upstream_path": "docs/managing-cargo-dependencies.md",
+      "reviewed_sha256": "34476eb6bb3eb7ba374b8665d069485270e1e2947bf1500f048e58ded5556f8a",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/gpu-rendering-craft/SKILL.md"
+      ],
+      "rationale": "Repository-internal wgpu Cargo/merge-queue/release maintenance workflow kept as reference."
+    },
+    "guide:merge-queue": {
+      "kind": "guide",
+      "upstream_path": "docs/merge-queue.md",
+      "reviewed_sha256": "20c4108ae59092ffbcb147e0940c11ed05534e2e86914415d130bcc873cd495f",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/gpu-rendering-craft/SKILL.md"
+      ],
+      "rationale": "Repository-internal wgpu Cargo/merge-queue/release maintenance workflow kept as reference."
+    },
+    "guide:release-checklist": {
+      "kind": "guide",
+      "upstream_path": "docs/release-checklist.md",
+      "reviewed_sha256": "49afb360d5d826ed44b65b11c8cfe886188ec6ff5c8a459e4c48306830518054",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/gpu-rendering-craft/SKILL.md"
+      ],
+      "rationale": "Repository-internal wgpu Cargo/merge-queue/release maintenance workflow kept as reference."
+    },
+    "guide:review-checklist": {
+      "kind": "guide",
+      "upstream_path": "docs/review-checklist.md",
+      "reviewed_sha256": "80addbb2971b92b93b3b9558029b56538b108ca87c46c558b971c31779106739",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/gpu-rendering-craft/SKILL.md",
+        "skills/gpu-rendering-craft/references/uploads-alignment-and-readback.md"
+      ],
+      "rationale": "Offscreen GPU validation, 256B-padded readback golden-image tolerance checks, backend validation layers, and zero-initialization verification distilled into gpu-rendering-craft."
+    },
+    "guide:running-tests-on-android-and-ios": {
+      "kind": "guide",
+      "upstream_path": "docs/running-tests-on-android-and-ios.md",
+      "reviewed_sha256": "1a732fdc4490cc1febcaf5d3c37305967f01c21efb7af8fb005e577f869fba00",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/gpu-rendering-craft/SKILL.md",
+        "skills/gpu-rendering-craft/references/uploads-alignment-and-readback.md"
+      ],
+      "rationale": "Offscreen GPU validation, 256B-padded readback golden-image tolerance checks, backend validation layers, and zero-initialization verification distilled into gpu-rendering-craft."
+    },
+    "guide:testing": {
+      "kind": "guide",
+      "upstream_path": "docs/testing.md",
+      "reviewed_sha256": "f2d10e410f254eb3f41481b9670f9fc9ad29355b7b8dfe6e7159cf749baf7f6b",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/gpu-rendering-craft/SKILL.md",
+        "skills/gpu-rendering-craft/references/uploads-alignment-and-readback.md"
+      ],
+      "rationale": "Offscreen GPU validation, 256B-padded readback golden-image tolerance checks, backend validation layers, and zero-initialization verification distilled into gpu-rendering-craft."
+    }
+  }
+}

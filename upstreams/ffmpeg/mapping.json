@@ -1,0 +1,369 @@
+{
+  "schema_version": 1,
+  "upstream_id": "ffmpeg",
+  "pinned_sha": "f2cd33c9248fd5a25ba5b5d3e29d899d0df02b3b",
+  "units": {
+    "guide:example-avio_http_serve_files": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/avio_http_serve_files.c",
+      "reviewed_sha256": "1a8e90bb702d32074bab2d5a72e7de1f077fdc7006d29db70e6e7e0984b2f929",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "Specialized muxing/HTTP/encoder API usage example retained as reference behind media-and-color-pipeline."
+    },
+    "guide:example-avio_list_dir": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/avio_list_dir.c",
+      "reviewed_sha256": "a9281301000b5ab55783ef134a5aa07fe187aee97d7891a721235a558f907d03",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "Specialized muxing/HTTP/encoder API usage example retained as reference behind media-and-color-pipeline."
+    },
+    "guide:example-avio_read_callback": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/avio_read_callback.c",
+      "reviewed_sha256": "6ac07cdbed4d7487208b701df024e0af4146f4f355382b8185f2d2faa63f893f",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "Specialized muxing/HTTP/encoder API usage example retained as reference behind media-and-color-pipeline."
+    },
+    "guide:example-decode_audio": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/decode_audio.c",
+      "reviewed_sha256": "5d9a16e09501b0d4767ab2733375f2ba4791f792caf2d92a28d36e505e6f1384",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md",
+        "skills/media-and-color-pipeline/references/av-sync-codecs-and-color-spaces.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Exact AVRational time_base rescaling (av_rescale_q_rnd + AV_ROUND_PASS_MINMAX), M:N send/receive EAGAIN re-send & NULL EOF drain state machine, seek generation fencing + avcodec_flush_buffers, >8-channel planar extended_data, YUV range/matrix metadata, and zero-copy hw_frames_ctx surface interop distilled into media-and-color-pipeline and apple-workflow."
+    },
+    "guide:example-decode_filter_audio": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/decode_filter_audio.c",
+      "reviewed_sha256": "95e4c398719f2016b2c4360457f30857649043cc73ebd14f994e520f7bc5bfe0",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "Specialized muxing/HTTP/encoder API usage example retained as reference behind media-and-color-pipeline."
+    },
+    "guide:example-decode_filter_video": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/decode_filter_video.c",
+      "reviewed_sha256": "de4920497284507099c9108a89b8ccd5666c1f64214e66472194f439680bb9d7",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "Specialized muxing/HTTP/encoder API usage example retained as reference behind media-and-color-pipeline."
+    },
+    "guide:example-decode_video": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/decode_video.c",
+      "reviewed_sha256": "e4b4cd6a3750a6dbb6d1fffcc15acf9f6ffc4ea6852e18cb2cd62eada4138f78",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md",
+        "skills/media-and-color-pipeline/references/av-sync-codecs-and-color-spaces.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Exact AVRational time_base rescaling (av_rescale_q_rnd + AV_ROUND_PASS_MINMAX), M:N send/receive EAGAIN re-send & NULL EOF drain state machine, seek generation fencing + avcodec_flush_buffers, >8-channel planar extended_data, YUV range/matrix metadata, and zero-copy hw_frames_ctx surface interop distilled into media-and-color-pipeline and apple-workflow."
+    },
+    "guide:example-demux_decode": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/demux_decode.c",
+      "reviewed_sha256": "e1ce42ba6d835c80f2d380da2c69ef9025663db2e709166d5f3da2cee64e07d5",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md",
+        "skills/media-and-color-pipeline/references/av-sync-codecs-and-color-spaces.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Exact AVRational time_base rescaling (av_rescale_q_rnd + AV_ROUND_PASS_MINMAX), M:N send/receive EAGAIN re-send & NULL EOF drain state machine, seek generation fencing + avcodec_flush_buffers, >8-channel planar extended_data, YUV range/matrix metadata, and zero-copy hw_frames_ctx surface interop distilled into media-and-color-pipeline and apple-workflow."
+    },
+    "guide:example-encode_audio": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/encode_audio.c",
+      "reviewed_sha256": "dd4d96aa42ad7aa6ca9917d25c9a5e6ddaab8950655edfec1d7a02d605ca09af",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "Specialized muxing/HTTP/encoder API usage example retained as reference behind media-and-color-pipeline."
+    },
+    "guide:example-encode_video": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/encode_video.c",
+      "reviewed_sha256": "c9b1c21af4f6af47c40d36391d03b4e1d920e9199c6aae98064fb648b620beb5",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "Specialized muxing/HTTP/encoder API usage example retained as reference behind media-and-color-pipeline."
+    },
+    "guide:example-extract_mvs": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/extract_mvs.c",
+      "reviewed_sha256": "7b4ba185272866ee134d4594bd5a75903eeb85ab81a80e24a2c8b6944610b034",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "Specialized muxing/HTTP/encoder API usage example retained as reference behind media-and-color-pipeline."
+    },
+    "guide:example-filter_audio": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/filter_audio.c",
+      "reviewed_sha256": "5ce4d08d9eb229ff69bdf66e961fb24af83e28255758afdd6afc7ef36c7a27ad",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "Specialized muxing/HTTP/encoder API usage example retained as reference behind media-and-color-pipeline."
+    },
+    "guide:example-hw_decode": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/hw_decode.c",
+      "reviewed_sha256": "7eeb4a0a337c28aa2756a27f0a135c9e5acdd76a9cf6fc6f483d23e08e3f823e",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md",
+        "skills/media-and-color-pipeline/references/av-sync-codecs-and-color-spaces.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Exact AVRational time_base rescaling (av_rescale_q_rnd + AV_ROUND_PASS_MINMAX), M:N send/receive EAGAIN re-send & NULL EOF drain state machine, seek generation fencing + avcodec_flush_buffers, >8-channel planar extended_data, YUV range/matrix metadata, and zero-copy hw_frames_ctx surface interop distilled into media-and-color-pipeline and apple-workflow."
+    },
+    "guide:example-mux": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/mux.c",
+      "reviewed_sha256": "7ea79dc87031e872fb1f27e190f71da6e67ca78056a6957f1561af76aa8ee96d",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "Specialized muxing/HTTP/encoder API usage example retained as reference behind media-and-color-pipeline."
+    },
+    "guide:example-qsv_decode": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/qsv_decode.c",
+      "reviewed_sha256": "fcd4c209b0aeff3d957ce50ab38b3ca2cb67e0696d506ef21af5f1eea813b0f0",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "Specialized muxing/HTTP/encoder API usage example retained as reference behind media-and-color-pipeline."
+    },
+    "guide:example-qsv_transcode": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/qsv_transcode.c",
+      "reviewed_sha256": "d5372e67e94c33194092628ebc8bcd0627f57b2f77d2f9576f1dd7d155775b42",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md",
+        "skills/media-and-color-pipeline/references/av-sync-codecs-and-color-spaces.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Exact AVRational time_base rescaling (av_rescale_q_rnd + AV_ROUND_PASS_MINMAX), M:N send/receive EAGAIN re-send & NULL EOF drain state machine, seek generation fencing + avcodec_flush_buffers, >8-channel planar extended_data, YUV range/matrix metadata, and zero-copy hw_frames_ctx surface interop distilled into media-and-color-pipeline and apple-workflow."
+    },
+    "guide:example-remux": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/remux.c",
+      "reviewed_sha256": "50400642ae3147b563d186ec335bb7a94939e715ab6fd722dfb9c05632d7af55",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "Specialized muxing/HTTP/encoder API usage example retained as reference behind media-and-color-pipeline."
+    },
+    "guide:example-resample_audio": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/resample_audio.c",
+      "reviewed_sha256": "cb2eaba58e7d21e57367d0e925f254f06ea6b8368af0d17168417d1e8487f4b5",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md",
+        "skills/media-and-color-pipeline/references/av-sync-codecs-and-color-spaces.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Exact AVRational time_base rescaling (av_rescale_q_rnd + AV_ROUND_PASS_MINMAX), M:N send/receive EAGAIN re-send & NULL EOF drain state machine, seek generation fencing + avcodec_flush_buffers, >8-channel planar extended_data, YUV range/matrix metadata, and zero-copy hw_frames_ctx surface interop distilled into media-and-color-pipeline and apple-workflow."
+    },
+    "guide:example-scale_video": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/scale_video.c",
+      "reviewed_sha256": "c56a52fc425bd0e47d5ee06e14f5127b614d9e75560eff02d345083df297ca0f",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md",
+        "skills/media-and-color-pipeline/references/av-sync-codecs-and-color-spaces.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Exact AVRational time_base rescaling (av_rescale_q_rnd + AV_ROUND_PASS_MINMAX), M:N send/receive EAGAIN re-send & NULL EOF drain state machine, seek generation fencing + avcodec_flush_buffers, >8-channel planar extended_data, YUV range/matrix metadata, and zero-copy hw_frames_ctx surface interop distilled into media-and-color-pipeline and apple-workflow."
+    },
+    "guide:example-show_metadata": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/show_metadata.c",
+      "reviewed_sha256": "fe5315ac3fe6b82632fc0f51bbe5c63fee4fee9734d4b9221ed0c0c3787661ac",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "Specialized muxing/HTTP/encoder API usage example retained as reference behind media-and-color-pipeline."
+    },
+    "guide:example-transcode": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/transcode.c",
+      "reviewed_sha256": "3152ac03ea0a80d8159bbb4213fd79fc7f0283bcdf5e3b8a9688fb0b50be41ad",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md",
+        "skills/media-and-color-pipeline/references/av-sync-codecs-and-color-spaces.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Exact AVRational time_base rescaling (av_rescale_q_rnd + AV_ROUND_PASS_MINMAX), M:N send/receive EAGAIN re-send & NULL EOF drain state machine, seek generation fencing + avcodec_flush_buffers, >8-channel planar extended_data, YUV range/matrix metadata, and zero-copy hw_frames_ctx surface interop distilled into media-and-color-pipeline and apple-workflow."
+    },
+    "guide:example-transcode_aac": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/transcode_aac.c",
+      "reviewed_sha256": "ac5701ee830622f3c67ea642c768d4108086f6425113bafa15b24b5fab1e7a41",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md",
+        "skills/media-and-color-pipeline/references/av-sync-codecs-and-color-spaces.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Exact AVRational time_base rescaling (av_rescale_q_rnd + AV_ROUND_PASS_MINMAX), M:N send/receive EAGAIN re-send & NULL EOF drain state machine, seek generation fencing + avcodec_flush_buffers, >8-channel planar extended_data, YUV range/matrix metadata, and zero-copy hw_frames_ctx surface interop distilled into media-and-color-pipeline and apple-workflow."
+    },
+    "guide:example-vaapi_encode": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/vaapi_encode.c",
+      "reviewed_sha256": "e4903465e29d6ad7891e1afea0e86165692645d3aba92bcda292b40dd1c9f31c",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "Specialized muxing/HTTP/encoder API usage example retained as reference behind media-and-color-pipeline."
+    },
+    "guide:example-vaapi_transcode": {
+      "kind": "guide",
+      "upstream_path": "doc/examples/vaapi_transcode.c",
+      "reviewed_sha256": "8d2e7cba70d587ec4df8e8d6bbe8f2af0e66222ad6f6bced0c122a3a6c7dd22c",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md",
+        "skills/media-and-color-pipeline/references/av-sync-codecs-and-color-spaces.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Exact AVRational time_base rescaling (av_rescale_q_rnd + AV_ROUND_PASS_MINMAX), M:N send/receive EAGAIN re-send & NULL EOF drain state machine, seek generation fencing + avcodec_flush_buffers, >8-channel planar extended_data, YUV range/matrix metadata, and zero-copy hw_frames_ctx surface interop distilled into media-and-color-pipeline and apple-workflow."
+    },
+    "guideline:libavcodec-avcodec": {
+      "kind": "guideline",
+      "upstream_path": "libavcodec/avcodec.h",
+      "reviewed_sha256": "e53e8edb9844978aec0014333d32cfcb7977ce721db437fb466a7fa88e2eb8c0",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md",
+        "skills/media-and-color-pipeline/references/av-sync-codecs-and-color-spaces.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Exact AVRational time_base rescaling (av_rescale_q_rnd + AV_ROUND_PASS_MINMAX), M:N send/receive EAGAIN re-send & NULL EOF drain state machine, seek generation fencing + avcodec_flush_buffers, >8-channel planar extended_data, YUV range/matrix metadata, and zero-copy hw_frames_ctx surface interop distilled into media-and-color-pipeline and apple-workflow."
+    },
+    "guideline:libavformat-avformat": {
+      "kind": "guideline",
+      "upstream_path": "libavformat/avformat.h",
+      "reviewed_sha256": "ab13e8f1d39d3bd11bcb01497e6805df87552061111a33acde250c07719e31df",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md",
+        "skills/media-and-color-pipeline/references/av-sync-codecs-and-color-spaces.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Exact AVRational time_base rescaling (av_rescale_q_rnd + AV_ROUND_PASS_MINMAX), M:N send/receive EAGAIN re-send & NULL EOF drain state machine, seek generation fencing + avcodec_flush_buffers, >8-channel planar extended_data, YUV range/matrix metadata, and zero-copy hw_frames_ctx surface interop distilled into media-and-color-pipeline and apple-workflow."
+    },
+    "guideline:libavutil-channel_layout": {
+      "kind": "guideline",
+      "upstream_path": "libavutil/channel_layout.h",
+      "reviewed_sha256": "eeebd67b523a7fd9bc22cf21d94e03efbf775a1b84350dddfdf45fc617fc50fc",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md",
+        "skills/media-and-color-pipeline/references/av-sync-codecs-and-color-spaces.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Exact AVRational time_base rescaling (av_rescale_q_rnd + AV_ROUND_PASS_MINMAX), M:N send/receive EAGAIN re-send & NULL EOF drain state machine, seek generation fencing + avcodec_flush_buffers, >8-channel planar extended_data, YUV range/matrix metadata, and zero-copy hw_frames_ctx surface interop distilled into media-and-color-pipeline and apple-workflow."
+    },
+    "guideline:libavutil-frame": {
+      "kind": "guideline",
+      "upstream_path": "libavutil/frame.h",
+      "reviewed_sha256": "ed1107d8a7564d2177263e40cb2c8c55e19c78e571e80fc2d9d274f853e0b3ce",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md",
+        "skills/media-and-color-pipeline/references/av-sync-codecs-and-color-spaces.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Exact AVRational time_base rescaling (av_rescale_q_rnd + AV_ROUND_PASS_MINMAX), M:N send/receive EAGAIN re-send & NULL EOF drain state machine, seek generation fencing + avcodec_flush_buffers, >8-channel planar extended_data, YUV range/matrix metadata, and zero-copy hw_frames_ctx surface interop distilled into media-and-color-pipeline and apple-workflow."
+    },
+    "guideline:libavutil-pixfmt": {
+      "kind": "guideline",
+      "upstream_path": "libavutil/pixfmt.h",
+      "reviewed_sha256": "52171700869a5c92398737d9763aa204b52f6d0d59297e8fd3f8aa70ae569884",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md",
+        "skills/media-and-color-pipeline/references/av-sync-codecs-and-color-spaces.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Exact AVRational time_base rescaling (av_rescale_q_rnd + AV_ROUND_PASS_MINMAX), M:N send/receive EAGAIN re-send & NULL EOF drain state machine, seek generation fencing + avcodec_flush_buffers, >8-channel planar extended_data, YUV range/matrix metadata, and zero-copy hw_frames_ctx surface interop distilled into media-and-color-pipeline and apple-workflow."
+    },
+    "guideline:libavutil-rational": {
+      "kind": "guideline",
+      "upstream_path": "libavutil/rational.h",
+      "reviewed_sha256": "f4fb850924b414f9ca35579df4e50d6f406734eb9735bbfbf388ae22ec5a0a9c",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md",
+        "skills/media-and-color-pipeline/references/av-sync-codecs-and-color-spaces.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Exact AVRational time_base rescaling (av_rescale_q_rnd + AV_ROUND_PASS_MINMAX), M:N send/receive EAGAIN re-send & NULL EOF drain state machine, seek generation fencing + avcodec_flush_buffers, >8-channel planar extended_data, YUV range/matrix metadata, and zero-copy hw_frames_ctx surface interop distilled into media-and-color-pipeline and apple-workflow."
+    }
+  }
+}

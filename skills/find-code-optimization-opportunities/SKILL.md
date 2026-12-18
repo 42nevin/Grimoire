@@ -11,7 +11,7 @@ description: "Find and prioritize evidence-backed improvements, vet performance 
 
 1. **Intent vs reality**: separate required behavior, drift, and obsolete assumptions; trace cross-boundary flows (redundant serialization/work, over-invalidation, split ownership, unfinished migrations); check existing repo/dep facilities and version-matched upstream docs (`0` private code leaks).
 2. **Disprove & order**: verify callers, crash/rollback guards, and `rg`-invisible codegen/registrations. Separate **bug fixes**, **product changes**, **structural simplification** (name exact eliminated sync/rule obligation—never `"maintainability"`), and **runtime optimization** ordered cheapest-first:
-   **(1) don't do it** → **(2) don't do it again** (cache/reuse) → **(3) do it less** (batch/coalesce) → **(4) do it later** → **(5) off-peak** → **(6) concurrently** → **(7) cheaper** (2-shape caller comparison on open boundaries).
+   **(1) don't do it** → **(2) don't do it again** (cache/reuse) → **(3) do it less** (batch/coalesce/bulk APIs) → **(4) do it later** → **(5) off-peak** → **(6) concurrently** (thread-compatible defaults, sharded locks, false-sharing isolation) → **(7) cheaper** (flat contiguous/open-addressed layouts, `u32` indices over `64b` pointers, compound-key flat maps, SBO/scratch `.clear()` reuse, `0/1`-item fast paths, and outlined `#[cold]` failure formatting; when profiles are flat, stack compound `1%–2%` cuts—see [references/data-layout-and-allocation-tactics.md](references/data-layout-and-allocation-tactics.md)).
 
 ## 2. Seven-Question Benchmark Audit & Hillclimb Contract
 

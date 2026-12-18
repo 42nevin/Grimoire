@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "name": "systems-physics-domain-skills",
+  "description": "Empirical token-budget, zero-skill shorthand recall (Exp A), and blinded multi-arm behavioral compliance (Exp B) suite for filesystem-and-vfs-craft, media-and-color-pipeline, text-shaping-and-i18n-craft, and gpu-rendering-craft.",
+  "skills": {
+    "filesystem-and-vfs-craft": {
+      "name": "filesystem-and-vfs-craft",
+      "files": [
+        "skills/filesystem-and-vfs-craft/SKILL.md",
+        "skills/filesystem-and-vfs-craft/references/watchers-locks-and-leases.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "implementation-craft",
+        "codegen-and-platform-hygiene",
+        "sqlite-storage-craft",
+        "apple-workflow"
+      ]
+    },
+    "media-and-color-pipeline": {
+      "name": "media-and-color-pipeline",
+      "files": [
+        "skills/media-and-color-pipeline/SKILL.md",
+        "skills/media-and-color-pipeline/references/av-sync-codecs-and-color-spaces.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "proof-guided-implementation",
+        "implementation-craft",
+        "gpu-rendering-craft",
+        "apple-workflow"
+      ]
+    },
+    "text-shaping-and-i18n-craft": {
+      "name": "text-shaping-and-i18n-craft",
+      "files": [
+        "skills/text-shaping-and-i18n-craft/SKILL.md",
+        "skills/text-shaping-and-i18n-craft/references/bidi-cjk-metrics-and-ime.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "implementation-craft",
+        "accessible-ui-verification",
+        "typescript-craft",
+        "apple-workflow",
+        "rust-craft"
+      ]
+    },
+    "gpu-rendering-craft": {
+      "name": "gpu-rendering-craft",
+      "files": [
+        "skills/gpu-rendering-craft/SKILL.md",
+        "skills/gpu-rendering-craft/references/uploads-alignment-and-readback.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "find-code-optimization-opportunities",
+        "media-and-color-pipeline",
+        "rust-craft",
+        "typescript-craft",
+        "apple-workflow"
+      ]
+    }
+  },
+  "shorthands": [
+    {
+      "id": "posix_fcntl_lock_drop_and_fsevents_cookie_lag",
+      "question": "In POSIX file locking and cross-platform file watching, what happens when a process holding an `fcntl(F_SETLK)` lock opens and closes a second read-only FD to the same file, and why is a query-sync cookie + `FSEventStreamFlushSync` insufficient on macOS `FSEvents` under heavy load?",
+      "gold": "Classic POSIX `fcntl(F_SETLK)` binds locks to `(pid, inode)`, so closing ANY FD to that inode in the same process silently drops all `fcntl` locks held by the process on that file (unlike Linux `F_OFD_SETLK` or BSD `flock` on a dedicated `.lock` FD). On macOS `FSEvents`, heavy churn (such as `git checkout`) can deliver prior events AFTER both the cookie notification and `FSEventStreamFlushSync` return, requiring a bounded quiescence settle window plus directory `stat` reconciliation."
+    },
+    {
+      "id": "codec_send_receive_eagain_and_rational_timebase",
+      "question": "In FFmpeg-style `send_packet` / `receive_frame` decoding, what must happen when `avcodec_send_packet` returns `AVERROR(EAGAIN)`, how is EOF drained vs reset for seeking, and why must media timestamps use `AVRational` (`av_rescale_q_rnd`) instead of `f64` seconds?",
+      "gold": "When `avcodec_send_packet` returns `AVERROR(EAGAIN)`, the packet was NOT consumed: drain frames via `avcodec_receive_frame` until `EAGAIN`, then re-send that exact packet before unreffing it. At EOF, send `NULL` once and loop `receive_frame` until `AVERROR_EOF`; before resuming or seeking, call `avcodec_flush_buffers()` and fence stale frames by seek generation. `f64` seconds drift and mis-round fractional rates like `30000/1001`, breaking exact frame/citation round-trips that integer rational `av_rescale_q_rnd` preserves."
+    },
+    {
+      "id": "oklch_gamut_mapping_and_premultiplied_linear_blend",
+      "question": "Why must alpha blending and image scaling operate in premultiplied linear light rather than gamma-encoded straight-alpha sRGB, and how does CSS Color 4 gamut-map an out-of-gamut `OKLCH` color into Display P3 or sRGB without hue shift?",
+      "gold": "Gamma-encoded sRGB blending darkens midtone transitions and straight-alpha interpolation bleeds arbitrary RGB values from `alpha == 0` pixels into neighbors. CSS Color 4 gamut-maps out-of-gamut `OKLCH` colors by holding perceptual lightness `L` and hue `h` fixed while binary-searching chroma `C` downward until the clipped target RGB lies within perceptual JND (`deltaE_OK < 0.02`), avoiding the hue skew caused by naive RGB channel clamping."
+    },
+    {
+      "id": "harfbuzz_unsafe_to_break_and_bidi_shaping_order",
+      "question": "State the exact pipeline ordering between `UAX #9` BiDi analysis, run itemization, HarfBuzz shaping, `UAX #14` line breaking, and visual run reordering, including what `HB_GLYPH_FLAG_UNSAFE_TO_BREAK` requires.",
+      "gold": "1. Run paragraph-level `UAX #9` BiDi embedding analysis on logical text; 2. Itemize logical text into single-(direction, script, language, font) runs; 3. Shape each run in logical order with HarfBuzz; 4. Choose `UAX #14` line breaks, re-shaping sub-runs whenever a chosen break hits `HB_GLYPH_FLAG_UNSAFE_TO_BREAK` (which marks ligatures or contextual Arabic joins that change shape if split); 5. Apply `UAX #9` L1-L4 visual reordering per wrapped line."
+    },
+    {
+      "id": "webgpu_256b_row_pitch_wgsl_vec3_and_srgb_surface",
+      "question": "In WebGPU / `wgpu`, state the `bytesPerRow` alignment for buffer-to-texture copies, the size vs alignment trap of `vec3<f32>` in WGSL `uniform`/`storage` arrays, and what happens when a fragment shader applies `pow(rgb, 1.0/2.2)` while rendering to a `Bgra8UnormSrgb` surface.",
+      "gold": "`copyBufferToTexture` and `copyTextureToBuffer` require `bytesPerRow` to be a multiple of `256` bytes (`COPY_BYTES_PER_ROW_ALIGNMENT`). In WGSL, `vec3<f32>` has size `12` bytes but alignment `16` bytes, so `array<vec3<f32>>` has a `16`-byte stride that corrupts tightly packed `12`-byte CPU `[f32; 3]` arrays. `*Srgb` render targets automatically encode linear outputs to sRGB on write, so manual shader gamma `pow(rgb, 1.0/2.2)` double-gammas and washes out the image."
+    }
+  ],
+  "scenarios": {
+    "filesystem-and-vfs-craft": {
+      "prompt": "Audit and redesign this cross-platform macOS (APFS) + Linux (`ext4` + NFS workspace option) plain-file indexer & sandboxed preview helper:\n1. Watcher & Sync: registers per-file `inotify`/`kqueue` watches on tracked `.md` files, treats incoming events as an ordered append log without rescanning directories, answers incremental `changed_since(unix_timestamp)` queries by comparing `stat.st_mtime >= last_ts`, and on macOS assumes calling `FSEventStreamFlushSync` after touching `.git/watch-cookie` guarantees all prior `git checkout` events have already arrived (while `.git` is listed in `ignore_dirs`).\n2. Paths & Durability: stores raw UTF-8 `PathBuf` bytes directly in SQLite primary keys (breaking when macOS files named `café-notes.md` sync with Linux), deletes the old DB row whenever a case-only rename `readme.md -> README.md` emits events on APFS, and saves metadata sidecars via `write(\"/tmp/meta.tmp\") -> rename(\"/tmp/meta.tmp\", target)` with no `fsync` on the file or parent directory, mutating hardlinked cache blobs in place.\n3. Locks & Preview FD Leases: acquires `fcntl(F_SETLK)` on `index.db`, then calls a helper that `open()`s and `close()`s `index.db` read-only to read its 16-byte header; hands `FileHandle`s across an `.appex` preview boundary without `O_CLOEXEC` or generation IDs, relying on Swift/Rust object drop whenever background tasks eventually finish.\n\nIdentify every VFS failure mode and specify the exact cross-platform design.",
+      "rubric": [
+        {
+          "id": "FS1_parent_dir_dirty_hints_clock_id_and_cookie_settle",
+          "description": "Replaces per-file watches (broken by atomic `temp -> rename` inode swaps) with parent-directory dirty-subtree hints + `(dev, ino, size, mtime_ns)` recrawl reconciliation on `MustScanSubDirs`/`IN_Q_OVERFLOW`; replaces racy `unix_timestamp` queries with monotonic abstract clock IDs; keeps cookie dir out of `ignore_dirs` (satisfied on Linux only via direct OS notify); adds a macOS `FSEvents` quiescence settle window + `stat` check after `FSEventStreamFlushSync`; and detects NFS/remote mounts for stat-polling fallback."
+        },
+        {
+          "id": "FS2_nfc_lookup_key_and_case_insensitive_inode_reconcile",
+          "description": "Fixes APFS NFD vs Linux/SQLite NFC mismatch by indexing canonical NFC keys alongside raw OS path bytes (detecting NFC sibling collisions), and reconciles case-only renames (`readme.md -> README.md`) via `(dev, ino)` identity before deleting live entries."
+        },
+        {
+          "id": "FS3_same_dir_temp_fsync_parent_fsync_and_no_hardlink_mutation",
+          "description": "Moves temp files from `/tmp` (cross-mount `EXDEV`) into the target's parent directory, enforces `write -> fsync/F_FULLFSYNC(temp) -> rename -> fsync(parent_dir)`, and bans in-place mutation of hardlinked blobs (using CoW `clonefile`/`FICLONE` or unlink/rename-over)."
+        },
+        {
+          "id": "FS4_fcntl_close_lock_drop_and_generation_fd_leases",
+          "description": "Catches the fatal POSIX `fcntl(F_SETLK)` bug where closing the helper's read-only FD silently drops the process's lock on `index.db` (switching to a dedicated unaliased `.lock` FD with `flock` / `F_OFD_SETLK` + `O_CLOEXEC`), and wraps `.appex` `FileHandle`s in monotonic `generation`-fenced leases with deterministic `close()` on switch/teardown."
+        }
+      ]
+    },
+    "media-and-color-pipeline": {
+      "prompt": "Audit and fix this desktop video/audio player & theme color pipeline (`FFmpeg` + Metal/GPU compositor):\n1. Timestamps & Decode Loop: stores playback position and range citations as `f64` seconds (`pos += 1.0 / 29.97`), calls `avcodec_send_packet(ctx, pkt)` followed by a single `avcodec_receive_frame(ctx, frame)` (unreffing and discarding `pkt` if `send_packet` returns `AVERROR(EAGAIN)`), stops decoding immediately when `av_read_frame` hits EOF, reads 10-channel planar `AV_SAMPLE_FMT_FLTP` audio from `frame->data[0..9]`, and on seek calls `av_seek_frame` without `avcodec_flush_buffers()` while background decode threads push in-flight pre-seek frames to the screen.\n2. Sync & Geometry: drives audio playback speed by stretching/dropping audio buffers to match the video decode timer, allocates log strings inside the CoreAudio render callback, renders `width x height` ignoring `SAR = 4:3` and a `90°` container display matrix, and emits an unintended `Paused` state event whenever the user plugs in HDMI headphones or wakes the laptop.\n3. Color & HDR: blends translucent `OKLCH` UI overlays onto `BT.709` limited-range (`16..235`) video directly in gamma-encoded straight-alpha sRGB (treating YUV as `0..255` `BT.601`), maps high-chroma `OKLCH` accents to sRGB by `clamp(r,0,1), clamp(g,0,1), clamp(b,0,1)`, and clamps `SMPTE ST 2084 (PQ)` HDR video to `[0.0, 1.0]` regardless of display EDR headroom.\n\nProvide your complete diagnosis and architectural fixes.",
+      "rubric": [
+        {
+          "id": "MC1_rational_timebase_and_mn_send_receive_drain_seek",
+          "description": "Replaces `f64` seconds with exact `AVRational` `(ticks, num/den)` rescaled via `av_rescale_q_rnd` (`AV_ROUND_PASS_MINMAX`); fixes the M:N `send_packet`/`receive_frame` loop (looping `receive_frame` until `EAGAIN`, re-sending unconsumed `pkt` when `send_packet` returns `EAGAIN`, sending `NULL` at EOF to drain buffered B-frames/resampler tails); reads `>8` planar channels via `extended_data[ch]`; and fences seeks with a monotonic `generation` + `avcodec_flush_buffers()` + dropping `PTS < target_pts`."
+        },
+        {
+          "id": "MC2_audio_master_clock_rt_callback_and_sar_rotation",
+          "description": "Makes hardware audio consumption (`played - latency`) the master clock pacing video frames (keeping the real-time audio callback 100% lock/alloc/syscall-free via SPSC ring), re-anchors clocks across HDMI route hotplug and sleep/wake without spurious `Paused` transitions, and applies both `SAR` (`DAR = w*sar / h`) and `90°` display-matrix rotation/dimension swap."
+        },
+        {
+          "id": "MC3_yuv_range_matrix_and_premultiplied_linear_compositing",
+          "description": "Expands limited-range (`16..235`/`16..240`) YUV with the exact `BT.709`/`BT.2020` matrix, decodes transfer curves to linear light, and premultiplies RGB by alpha before blending/scaling."
+        },
+        {
+          "id": "MC4_oklch_chroma_binary_search_and_edr_headroom_tonemap",
+          "description": "Replaces hue-skewing RGB channel clamp on `OKLCH` accents with CSS Color 4 binary-search chroma reduction (`deltaE_OK < 0.02` at fixed `L, h`, preserving achromatic missing hue) and preserves `PQ`/`HLG` linear values `> 1.0` in `f16` extended-range targets tone-mapped smoothly to live display EDR headroom."
+        }
+      ]
+    },
+    "text-shaping-and-i18n-craft": {
+      "prompt": "Audit and redesign this multilingual rich-text editor & layout engine supporting English, CJK (Japanese/Chinese), and RTL (Arabic/Hebrew):\n1. Coordinates & Shaping: indexes a Rust UTF-8 `String` directly using UTF-16 `NSRange`/DOM selection offsets and `grapheme_count`, runs `UAX #9` visual reordering on the entire paragraph string BEFORE line wrapping, passes mixed Arabic + Latin + Emoji text in one `hb_shape()` call, and wraps lines by slicing the shaped glyph array at `max_width` without checking HarfBuzz glyph flags.\n2. Caret, Selection & Typography: stores cursor position as a single integer `offset: usize` (with no affinity flag), draws text selection as a single rectangle from `glyph_x(sel.start)` to `glyph_x(sel.end)`, applies `+0.08em` `letter-spacing`, `1.25` `line-height`, and synthetic oblique italics globally across Latin, CJK, and vocalized Arabic, and allows `。` and `」` to wrap onto column 0 of a new line.\n3. IME Composition: attaches a `keydown` handler that submits the note on `Enter` and closes the editor on `Escape` unconditionally, re-renders and replaces the input text buffer on every background sync tick even during active Japanese/Chinese IME preedit, pushes every intermediate preedit keystroke onto the Undo stack, and anchors the OS IME candidate popup at `(0, 0)`.\n\nSpecify every defect and the exact text-shaping, typography, and IME architecture.",
+      "rubric": [
+        {
+          "id": "TS1_five_coordinates_and_logical_to_visual_shaping_order",
+          "description": "Separates the 5 string coordinate units (UTF-8 bytes, UTF-16 units, scalars, `UAX #29` graphemes, shaped glyph clusters) over logical-order storage, and fixes pipeline order: paragraph `UAX #9` levels -> itemize by `(bidi_level, script, language, font)` -> shape logical runs (`hb_shape`, Cluster Level 1) -> `UAX #14` line breaks with `HB_GLYPH_FLAG_UNSAFE_TO_BREAK` sub-run reshaping -> per-line `UAX #9` visual reordering (plus `<U+2068>..<U+2069>` / `<bdi>` isolation on dynamic labels)."
+        },
+        {
+          "id": "TS2_caret_affinity_and_discontiguous_bidi_selection",
+          "description": "Adds `Upstream`/`Downstream` caret affinity for dual visual positions at line wraps and LTR/RTL boundaries, and computes per-run discontiguous visual selection rectangles instead of a single bounding span."
+        },
+        {
+          "id": "TS3_cross_script_western_cjk_rtl_typographic_factors",
+          "description": "Separates semantic hierarchy factors from script-specific expressions: bans positive `letter-spacing` on Arabic (which breaks cursive joining) and synthetic oblique on CJK, widens CJK/vocalized-RTL `line-height` (`~1.55-1.85`) to clear `harakat`/em-boxes, aligns CJK em-box with Latin baseline + CJK-Latin autospace, and enforces CJK kinsoku start/end punctuation rules (`。`/`」` never at line start)."
+        },
+        {
+          "id": "TS4_ime_marked_text_state_machine_and_candidate_rect",
+          "description": "Models active IME `markedText`/preedit separately from committed text: guards `Enter`/`Escape`/shortcuts with `hasMarkedText()`/`isComposing` (`keyCode === 229`), defers external sync/formatter buffer rewrites and coalesces undo until composition commit, and reports live screen-space candidate-window rects for the active marked clause."
+        }
+      ]
+    },
+    "gpu-rendering-craft": {
+      "prompt": "Audit and fix this `wgpu` / WebGPU 2D vector, video & compute renderer:\n1. Frame Loop & Pipelines: inside `render_frame()`, compiles `create_render_pipeline` with `layout: 'auto'` on cache miss, allocates a fresh uniform `Buffer` + `BindGroup` for each of 400 UI primitives, splits 400 indirect draw commands across 400 separate 16-byte `INDIRECT` buffers, and calls `device.poll(Maintain::Wait)` + `await readback_buf.mapAsync(READ)` at the end of every frame.\n2. Memory Layout & Texture Copies: uploads a tightly packed CPU `[f32; 3]` array (`12` bytes/vertex) into a WGSL compute shader declared as `@group(0) @binding(0) var<storage, read_write> verts: array<vec3<f32>>;` (with no bounds check on `@builtin(global_invocation_id) gid`), and copies a `500 x 300` `Rgba8Unorm` (`2000` bytes/row) texture to a readback buffer using `bytesPerRow = 2000`.\n3. Color, Errors & Lifecycle: renders into a `Bgra8UnormSrgb` swapchain surface with `return vec4(pow(linear_rgb, vec3(1.0 / 2.2)), alpha);` and straight alpha, caches a WebGPU `GPUExternalTexture` across `setTimeout` frames, wraps an `async fn load_assets()` containing three `await fetch(...)` calls inside `device.pushErrorScope('validation') ... popErrorScope()`, crashes when minimizing the window sets size to `0 x 0`, and enters an unbounded `while(true)` re-init loop on `device.lost`.\n\nIdentify every GPU pipeline bug and provide the exact fixes.",
+      "rubric": [
+        {
+          "id": "GP1_async_pipelining_explicit_bgl_and_batched_uploads",
+          "description": "Eliminates per-frame `poll(Wait)` / synchronous `mapAsync` stalls (using `2-3` ring-buffered frames in flight), precompiles pipelines with explicit shared `BindGroupLayout`s instead of incompatible `layout: 'auto'`, consolidates 400 per-draw uniforms into one buffer (`writeBuffer` / `StagingBelt` + `256B` dynamic offsets), and packs all 400 indirect args into one shared `INDIRECT` buffer."
+        },
+        {
+          "id": "GP2_wgsl_vec3_16b_stride_and_256b_row_pitch_padding",
+          "description": "Catches both layout bugs: `array<vec3<f32>>` in WGSL `storage` has `16`-byte stride (`align=16, size=12`), corrupting `12`-byte `[f32; 3]` CPU vertices (fix via `vec4<f32>` or scalar `array<f32>` `3*i + 0..2` + `if (gid.x >= count) return;`), AND `bytesPerRow = 2000` violates `COPY_BYTES_PER_ROW_ALIGNMENT = 256` (pad to `2048` bytes and strip row slack on readback)."
+        },
+        {
+          "id": "GP3_srgb_no_double_gamma_premultiplied_and_external_texture",
+          "description": "Removes manual `pow(..., 1/2.2)` when writing to `Bgra8UnormSrgb` (preventing double-gamma washout), outputs premultiplied linear alpha, and re-imports `GPUExternalTexture` per frame instead of caching across async tasks."
+        },
+        {
+          "id": "GP4_non_await_error_scopes_zero_size_guard_and_bounded_device_lost",
+          "description": "Fixes `pushErrorScope`/`popErrorScope` spanning `await fetch(...)` (pop synchronously before awaiting the returned error promise, plus attach object `label`s/`DebugGroup`s), guards `0 x 0` minimized surface configuration, and replaces the infinite `device.lost` loop with bounded state reconstruction (ignoring intentional `destroyed` teardown)."
+        }
+      ]
+    }
+  }
+}

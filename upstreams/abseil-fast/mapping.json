@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "upstream_id": "abseil-fast",
+  "pinned_sha": "e9e24835cb889fe25251cb9ec6d51b79233e358d",
+  "units": {
+    "guideline:fast-hints": {
+      "kind": "guideline",
+      "upstream_path": "fast/hints.md",
+      "reviewed_sha256": "154e9d023fcf870c6c25a7b294a219b599212270011793d3874e4dfe817807fe",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/find-code-optimization-opportunities/references/data-layout-and-allocation-tactics.md",
+        "skills/implementation-craft/SKILL.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/cpp-craft/SKILL.md",
+        "skills/swift-craft/SKILL.md"
+      ],
+      "rationale": "Public vs stack split: flat-profile compounding, hardware latency anchors, bulk APIs, thread-compatible defaults, u32 indices over 64-bit pointers, flat open-addressed/compound-key maps, SBO/arena/scratch-clear reuse, 0/1 fast paths, cold failure outlining, and false-sharing rules distilled across public optimization/craft skills and Rust/C++/Swift stack leaves."
+    }
+  }
+}

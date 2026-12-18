@@ -5,7 +5,7 @@ description: "Write, refactor, port, and audit Rust across internal workspace cr
 
 # Rust Craft
 
-Refs: [Idioms, API & lints](references/idioms-api-and-lints.md) | [Unsafe, concurrency & FFI audit](references/unsafe-concurrency-and-ffi-audit.md) | [Testing, snapshots & porting](references/testing-snapshots-and-porting.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `xunit-test-patterns`, `change-review`, `defensive-code-assessment`.
+Refs: [Idioms, API & lints](references/idioms-api-and-lints.md) | [Unsafe, concurrency & FFI audit](references/unsafe-concurrency-and-ffi-audit.md) | [Testing, snapshots & porting](references/testing-snapshots-and-porting.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `xunit-test-patterns`, `change-review`, `defensive-code-assessment`, `text-shaping-and-i18n-craft`, `gpu-rendering-craft`.
 
 ## 1. Crate Boundary: Internal/App vs. Published Library
 
@@ -15,7 +15,7 @@ Check `Cargo.toml` (`publish = false` / internal workspace vs. external SemVer) 
 
 ## 2. Ownership, Types & Everyday Idioms
 
-- **No borrow-appeasement `.clone()`**: shorten borrows via `{ ... }` or `let` binding; move from `&mut` via `mem::take`/`replace`/`Option::take`; split structs for disjoint field borrows; pass `&mut Acc` into recursive walks instead of per-call collections; take owned `String` when allocation is inevitable; use `Vec` indices/arenas over self-referential lifetimes; `let x = x;` to freeze.
+- **No borrow-appeasement `.clone()` & compact layout**: shorten borrows via `{ ... }` or `let` binding; move from `&mut` via `mem::take`/`replace`/`Option::take`; split structs for disjoint field borrows; pass `&mut Acc` / `.clear()`-reused buffers instead of per-call allocations; take owned `String` when allocation is inevitable; use `u32` newtype `Vec`/arena indices over pointer graphs, compound-key flat maps `(K1, K2)` over nested maps, `Box<[T]>`/`Arc<str>` on frozen collections, and `#[cold] #[inline(never)]` on hot-check failure formatters; `let x = x;` to freeze. Keep UTF-8 byte spans typed distinctly from UTF-16/grapheme/glyph-cluster offsets (`text-shaping-and-i18n-craft`), and on `wgpu` paths pair `StagingBelt::finish()` before `queue.submit()` with `belt.recall()` after while honoring `256B` row pitch and `16B` WGSL `vec3` alignment (`gpu-rendering-craft`).
 - **Signatures & traits**: accept `&str`/`&[T]`/`&Path`/`Option<&T>` (never `&String`, `&Vec<T>`, `&PathBuf`, `&Option<T>`, or `Rc`/`Arc`/`RefCell`—wrap as `struct Client(Arc<Inner>)`). Enforce invariants via newtypes (`TryFrom`/`FromStr`, never infallible `From` on raw input) and data enums (zero public `bool` flags). Bounds on `impl`, not `struct`; no `Deref` inheritance; keep manual `Ord`/`PartialOrd`/`Eq`/`PartialEq`/`Hash` mutually consistent (`ORDEQHASH`) with immutable map/set/heap keys (`KEYMUT`).
 - **Control flow & determinism**: exhaustive `match` without `_` wildcards on owned enums (over `matches!`); `let`-chains and `let ... else`; no `ref`; `return Err(e)` over `Err(e)?`; concrete `let v: Vec<Item> = ...` over `Vec<_>`/turbofish; `From`/`TryFrom` over lossy `as`. Name RAII drop guards (`let _guard = ...`, never instant-dropping `let _ = ...`). Never leak `HashMap` order into outputs/snapshots/replication (`BTreeMap`/`IndexMap` or sort; `FxHashMap`/`foldhash` only for trusted keys); replace buffering `#[serde(untagged)]` with explicit Visitor shape dispatch.
 

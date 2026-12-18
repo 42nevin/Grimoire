@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "upstream_id": "google-sre",
+  "pinned_sha": "7979df60dc2dd0a6127ee8b264457d90d2d9a570",
+  "units": {
+    "guide:addressing-cascading-failures": {
+      "kind": "guide",
+      "upstream_path": "docs/addressing-cascading-failures",
+      "reviewed_sha256": "d67024d52d72a1254c830d3c29e6d1b2afade88e133ffcff64b94711c2aaa11a",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/first-principles-axiomatic-design/references/practice-patterns-and-antipatterns.md"
+      ],
+      "rationale": "Client-side adaptive throttling (max(0, (reqs - K*accepts)/(reqs + 1))), criticality-tiered LIFO/CoDel overload queue shedding, decoupling liveness health checks from lock/overload contention, 1%-ramped cold-cache recovery, and degradation exit hysteresis distilled into first-principles-axiomatic-design."
+    },
+    "guide:handling-overload": {
+      "kind": "guide",
+      "upstream_path": "docs/handling-overload",
+      "reviewed_sha256": "945d15db67ad15a7f5e75833f8c0d014c8dc61d57909f7a3abd48459ad12cc9e",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/first-principles-axiomatic-design/references/practice-patterns-and-antipatterns.md"
+      ],
+      "rationale": "Client-side adaptive throttling (max(0, (reqs - K*accepts)/(reqs + 1))), criticality-tiered LIFO/CoDel overload queue shedding, decoupling liveness health checks from lock/overload contention, 1%-ramped cold-cache recovery, and degradation exit hysteresis distilled into first-principles-axiomatic-design."
+    }
+  }
+}

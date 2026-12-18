@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "upstream_id": "abseil-fast",
+  "source_url": "https://github.com/abseil/abseil.github.io.git",
+  "tracked_ref": "master",
+  "pinned_sha": "e9e24835cb889fe25251cb9ec6d51b79233e358d",
+  "pinned_commit_date": "2026-02-10T12:13:13-05:00",
+  "sparse_roots": [
+    "fast"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 2,
+  "total_bytes": 210351,
+  "tree_sha256": "8d6fb4fa72e35f3ba1eb7ab58041b88cad2760d3ace435f198294a05668a34b7",
+  "files": {
+    "fast/hints.md": {
+      "bytes": 207815,
+      "sha256": "154e9d023fcf870c6c25a7b294a219b599212270011793d3874e4dfe817807fe"
+    },
+    "fast/index.md": {
+      "bytes": 2536,
+      "sha256": "975737c21d87931d8100cb94518a3d3b242d93abf2802fb13b48d562d10849b7"
+    }
+  },
+  "materialized": false
+}

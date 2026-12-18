@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "upstream_id": "w3c-css-color",
+  "pinned_sha": "c4faaa7c2dee344bee430e9fbb316ecde5ba8732",
+  "units": {
+    "guide:css-color-4": {
+      "kind": "guide",
+      "upstream_path": "docs/css-color-4",
+      "reviewed_sha256": "ba75b808d7e76e91a5f80c46be971bf93602c2f728a8cbc995439c981a1228f7",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/media-and-color-pipeline/SKILL.md",
+        "skills/media-and-color-pipeline/references/av-sync-codecs-and-color-spaces.md"
+      ],
+      "rationale": "Premultiplied linear-light interpolation/compositing, OKLab/OKLCH perceptual factor separation, achromatic missing-hue handling, and binary-search chroma gamut mapping (deltaE_OK < 0.02 without RGB channel-clipping hue skew) distilled into media-and-color-pipeline."
+    }
+  }
+}

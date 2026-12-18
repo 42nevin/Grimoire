@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "upstream_id": "harfbuzz",
+  "pinned_sha": "63bcca246057fb14e1e33bdbd0ff8fcf2531c072",
+  "units": {
+    "guide:buffers-language-script-and-direction": {
+      "kind": "guide",
+      "upstream_path": "docs/buffers-language-script-and-direction.html",
+      "reviewed_sha256": "91251f61d43d14f9eee6f9ebfa3e7bb3eb93eb933c2ce2759bf98320677c13f7",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/text-shaping-and-i18n-craft/SKILL.md",
+        "skills/text-shaping-and-i18n-craft/references/bidi-cjk-metrics-and-ime.md"
+      ],
+      "rationale": "HarfBuzz shaping model: single-(direction, script, language, face) run itemization, Cluster Levels 0/1/2 monotonicity, hb_shape_plan caching, (x_advance, y_advance) + (x_offset, y_offset) positioning, and HB_GLYPH_FLAG_UNSAFE_TO_BREAK line-break reshaping distilled into text-shaping-and-i18n-craft."
+    },
+    "guide:clusters": {
+      "kind": "guide",
+      "upstream_path": "docs/clusters.html",
+      "reviewed_sha256": "f9d72dccf441f002db3649fa578f369579b3c64ca0ae996e0c39832853e77b39",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/text-shaping-and-i18n-craft/SKILL.md",
+        "skills/text-shaping-and-i18n-craft/references/bidi-cjk-metrics-and-ime.md"
+      ],
+      "rationale": "HarfBuzz shaping model: single-(direction, script, language, face) run itemization, Cluster Levels 0/1/2 monotonicity, hb_shape_plan caching, (x_advance, y_advance) + (x_offset, y_offset) positioning, and HB_GLYPH_FLAG_UNSAFE_TO_BREAK line-break reshaping distilled into text-shaping-and-i18n-craft."
+    },
+    "guide:shaping-and-shape-plans": {
+      "kind": "guide",
+      "upstream_path": "docs/shaping-and-shape-plans.html",
+      "reviewed_sha256": "3223c413b1f7e3f33e3fdaa1f48444c2fc4cf7cdbd4912f0f4c6086d8cbb29ac",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/text-shaping-and-i18n-craft/SKILL.md",
+        "skills/text-shaping-and-i18n-craft/references/bidi-cjk-metrics-and-ime.md"
+      ],
+      "rationale": "HarfBuzz shaping model: single-(direction, script, language, face) run itemization, Cluster Levels 0/1/2 monotonicity, hb_shape_plan caching, (x_advance, y_advance) + (x_offset, y_offset) positioning, and HB_GLYPH_FLAG_UNSAFE_TO_BREAK line-break reshaping distilled into text-shaping-and-i18n-craft."
+    },
+    "guide:what-does-harfbuzz-do": {
+      "kind": "guide",
+      "upstream_path": "docs/what-does-harfbuzz-do.html",
+      "reviewed_sha256": "ac3211a31dd58ef84c9e38d231cdb62459f553d2dee6f8da8710b0ada1754ed1",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/text-shaping-and-i18n-craft/SKILL.md",
+        "skills/text-shaping-and-i18n-craft/references/bidi-cjk-metrics-and-ime.md"
+      ],
+      "rationale": "HarfBuzz shaping model: single-(direction, script, language, face) run itemization, Cluster Levels 0/1/2 monotonicity, hb_shape_plan caching, (x_advance, y_advance) + (x_offset, y_offset) positioning, and HB_GLYPH_FLAG_UNSAFE_TO_BREAK line-break reshaping distilled into text-shaping-and-i18n-craft."
+    },
+    "guide:what-is-harfbuzz": {
+      "kind": "guide",
+      "upstream_path": "docs/what-is-harfbuzz.html",
+      "reviewed_sha256": "86701e48fe541d35c9b7a83c95da6084cc0f03a46b4f657f1a2b4ba2d9c1e7ef",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/text-shaping-and-i18n-craft/SKILL.md",
+        "skills/text-shaping-and-i18n-craft/references/bidi-cjk-metrics-and-ime.md"
+      ],
+      "rationale": "HarfBuzz shaping model: single-(direction, script, language, face) run itemization, Cluster Levels 0/1/2 monotonicity, hb_shape_plan caching, (x_advance, y_advance) + (x_offset, y_offset) positioning, and HB_GLYPH_FLAG_UNSAFE_TO_BREAK line-break reshaping distilled into text-shaping-and-i18n-craft."
+    },
+    "guide:working-with-harfbuzz-clusters": {
+      "kind": "guide",
+      "upstream_path": "docs/working-with-harfbuzz-clusters.html",
+      "reviewed_sha256": "4429dc330728a7dabd63b4c8b03764948ca9d6a8c1d0cbd6bdf6ca520b2fa820",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/text-shaping-and-i18n-craft/SKILL.md",
+        "skills/text-shaping-and-i18n-craft/references/bidi-cjk-metrics-and-ime.md"
+      ],
+      "rationale": "HarfBuzz shaping model: single-(direction, script, language, face) run itemization, Cluster Levels 0/1/2 monotonicity, hb_shape_plan caching, (x_advance, y_advance) + (x_offset, y_offset) positioning, and HB_GLYPH_FLAG_UNSAFE_TO_BREAK line-break reshaping distilled into text-shaping-and-i18n-craft."
+    }
+  }
+}

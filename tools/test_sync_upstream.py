@@ -684,6 +684,11 @@ class TestSyncUpstream(unittest.TestCase):
             "content/tokio/topics/shutdown.md": {"sha256": "7" * 64, "bytes": 10},
             "docs/renderingng-architecture": {"sha256": "8" * 64, "bytes": 10},
             "docs/avoiding-fallback-in-distributed-systems": {"sha256": "9" * 64, "bytes": 10},
+            "fast/hints.md": {"sha256": "a" * 64, "bytes": 10},
+            "website/docs/cookies.md": {"sha256": "b" * 64, "bytes": 10},
+            "libavcodec/avcodec.h": {"sha256": "c" * 64, "bytes": 10},
+            "doc/examples/demux_decode.c": {"sha256": "d" * 64, "bytes": 10},
+            "webgpu-best-practices/buffer-uploads.md": {"sha256": "e" * 64, "bytes": 10},
         }
         units = su.discover_trackable_units(files)
         self.assertEqual(
@@ -697,8 +702,16 @@ class TestSyncUpstream(unittest.TestCase):
                 "guide:topics-shutdown",
                 "guide:renderingng-architecture",
                 "guide:avoiding-fallback-in-distributed-systems",
+                "guideline:fast-hints",
+                "guide:watchman-cookies",
+                "guideline:libavcodec-avcodec",
+                "guide:example-demux_decode",
+                "guide:webgpu-buffer-uploads",
             },
         )
+        escaped = su.sanitize_benign_format_bytes("RTL ‮ spec ⁦iso⁩".encode("utf-8"), escape_bidi_controls=True)
+        su.scan_untrusted_bytes("docs/tr9", escaped)
+        self.assertIn(b"<U+202E>", escaped)
 
     def test_skills_directory_isolation_breach_fails_closed(self) -> None:
         for leak_dir in (
@@ -706,6 +719,8 @@ class TestSyncUpstream(unittest.TestCase):
             "rust-analyzer", "uv", "beautifulrust", "trailofbits-skills",
             "openai-plugins", "xcode-build-optimization", "swift-migration-guide",
             "swift-testing", "tokio-website", "aws-builders-library", "chrome-renderingng",
+            "abseil-fast", "google-sre", "watchman", "ffmpeg", "w3c-css-color",
+            "harfbuzz", "unicode-uax", "webgpu-best-practices", "wgpu",
         ):
             with self.subTest(leak_dir=leak_dir), tempfile.TemporaryDirectory() as td:
                 repo = self._make_grimoire_repo(Path(td))

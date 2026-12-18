@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "upstream_id": "unicode-uax",
+  "source_url": "https://www.unicode.org/reports",
+  "tracked_ref": "current",
+  "pinned_sha": "a1a8d43fc51554b79e0f6ff23c0c922831c5d6a1",
+  "pinned_commit_date": "2026-09-01T21:01:31+00:00",
+  "sparse_roots": [
+    "docs"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 4,
+  "total_bytes": 697900,
+  "tree_sha256": "4ca1591f8615731f0fbf1baa26ec4857fd2cf1403653e8ed95e112adcfb59ee6",
+  "files": {
+    "docs/tr14": {
+      "bytes": 226166,
+      "sha256": "296df5332aefe695b4951b511288b118bc6a7b43db7fadfd60f6062096acc7c0"
+    },
+    "docs/tr15": {
+      "bytes": 141588,
+      "sha256": "efcf19da85342bd87fb93b590975ca422597243f2e19c6cb46e941d0d2d48d73"
+    },
+    "docs/tr29": {
+      "bytes": 141213,
+      "sha256": "fa897898e622b4e398f6bf9826bee30d01f14085e7f7a517f7f81011aca43d9b"
+    },
+    "docs/tr9": {
+      "bytes": 188933,
+      "sha256": "3c281b38800bad85b16bf3a169b8cb693d8a2dbceb60903feb26e68a2659ee8a"
+    }
+  },
+  "transport": "http_static",
+  "include_files": [
+    "docs/tr9",
+    "docs/tr14",
+    "docs/tr15",
+    "docs/tr29"
+  ],
+  "materialized": false
+}

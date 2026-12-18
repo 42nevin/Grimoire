@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "upstream_id": "webgpu-best-practices",
+  "source_url": "https://github.com/toji/toji.dev.git",
+  "tracked_ref": "main",
+  "pinned_sha": "e7e373e1fbe9ecdc52864f02fad522d53b2d636b",
+  "pinned_commit_date": "2026-10-21T11:35:00-07:00",
+  "sparse_roots": [
+    "webgpu-best-practices"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 12,
+  "total_bytes": 243619,
+  "tree_sha256": "e3d6a31cc62b23de546eb1d9c1857da64a788d3bff31b017524c15615cff96b8",
+  "files": {
+    "webgpu-best-practices/bind-groups.md": {
+      "bytes": 33322,
+      "sha256": "b3eda0dcf438baa4da9411ac0f3cf246ba3629cd19a3d78997f966bdab946cd4"
+    },
+    "webgpu-best-practices/buffer-uploads.md": {
+      "bytes": 15309,
+      "sha256": "5f5ae9f2c8d85a408c711dbf9a7d4740ced12bb991c0d463009bf419da5be8de"
+    },
+    "webgpu-best-practices/compute-vertex-data.md": {
+      "bytes": 42867,
+      "sha256": "33f84cb43a91b467cbb352f3741b2e2a8400d3c911c7030c57638c1e30c9acf7"
+    },
+    "webgpu-best-practices/device-loss.md": {
+      "bytes": 17112,
+      "sha256": "9250f4ab9704a69e43b347983dead8a258733f8a894cf9d7c24a3551aa1bdb0d"
+    },
+    "webgpu-best-practices/dynamic-shader-construction.md": {
+      "bytes": 16605,
+      "sha256": "06ccc2a1a6dc4bab3c945ff9223b07d9a8612230237a966e3a29c9a81b0661ea"
+    },
+    "webgpu-best-practices/error-handling.md": {
+      "bytes": 24850,
+      "sha256": "0bfdbfc695ddaa66a8c09822ff0fb748ff6b8c10a369f7026a1df3d5cade6d23"
+    },
+    "webgpu-best-practices/img-textures.md": {
+      "bytes": 27489,
+      "sha256": "a6945cec28285c71e90e56ef93d781d08c1a764bc8ab933edd2730bbf14aaddb"
+    },
+    "webgpu-best-practices/index.md": {
+      "bytes": 3936,
+      "sha256": "d8873803cfbea7a308f8671b4f77bb8d5f44b34cf549139d8fbaebe3327db38a"
+    },
+    "webgpu-best-practices/indirect-draws.md": {
+      "bytes": 9574,
+      "sha256": "680a4003f25c36e9888c7990c9c196eeb1cac489499cf50da96ae141b499036b"
+    },
+    "webgpu-best-practices/pipeline-caching.md": {
+      "bytes": 13048,
+      "sha256": "e27afb2e565ae2cdc30f8e2060ab08ec45b67fc94bd0b381dbecfa7086398932"
+    },
+    "webgpu-best-practices/render-bundles.md": {
+      "bytes": 23832,
+      "sha256": "b687fa48b9389b85cab98cfa2f799b7ef7ccd5f72e0ec48b98455fae39d017df"
+    },
+    "webgpu-best-practices/webgl-performance-comparison.md": {
+      "bytes": 15675,
+      "sha256": "43395ff2a29048ea8d455580882420884eb57de34c2845130440fdccfb20df9b"
+    }
+  },
+  "materialized": false
+}

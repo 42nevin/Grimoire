@@ -5,7 +5,7 @@ description: "Build, debug, profile, sign, and ship macOS, iOS/iPadOS, watchOS, 
 
 # Apple Workflow
 
-Refs: [Apple SDKs, AppKit/UIKit & App Intents](references/apple-platforms.md) | [Instruments, memgraph, ETTrace & Xcode build optimization](references/instruments.md). Pair with `swift-craft` for Swift 6 language/concurrency, FFI lifetimes, SwiftPM, and Swift Testing/XCTest.
+Refs: [Apple SDKs, AppKit/UIKit & App Intents](references/apple-platforms.md) | [Instruments, memgraph, ETTrace & Xcode build optimization](references/instruments.md). Pair with `swift-craft` (Swift 6/concurrency/FFI/Swift Testing), `filesystem-and-vfs-craft` (APFS/`FSEvents`/FD leases), `media-and-color-pipeline` (A/V sync & HDR/EDR), `text-shaping-and-i18n-craft` (`NSTextInputClient`/CoreText), and `gpu-rendering-craft` (Metal).
 
 ## 1. Targets, Destinations & Conditional Compilation
 
@@ -18,6 +18,7 @@ Refs: [Apple SDKs, AppKit/UIKit & App Intents](references/apple-platforms.md) | 
 - **GUI `.app` bundle vs raw CLI**: **never** launch a SwiftPM AppKit/SwiftUI GUI app as a raw CLI executable (causes missing bundle-ID errors, no Dock icon, and backgrounded windows). Stage `Contents/MacOS/<App>` + `Contents/Info.plist` (`CFBundlePackageType=APPL`, `CFBundleIdentifier`, `NSPrincipalClass=NSApplication`) and launch via `/usr/bin/open -n <App>.app` (checking `NSApp.setActivationPolicy(.regular)` if windows stay unfocused); reserve raw binary execution for true CLI tools.
 - **Smallest AppKit/UIKit bridge**: keep one state source of truth; push values into `NSViewRepresentable`/`UIViewRepresentable` **only when changed** to avoid infinite update loops; hold delegates/target-action in `Coordinator`; never stash `NSView`/`NSWindow` in globals. Drop to `NSWindow`, responder-chain/`validateMenuItem`, or `NSPasteboard` only where scene/focus APIs fall short, and preserve a usable drag region + logical accessibility window title whenever titlebar/toolbar chrome is hidden ([references/apple-platforms.md](references/apple-platforms.md)).
 - **App Intents & system surfaces**: expose 1–3 verb-first intents (never mirror the screen tree), narrow display-only `AppEntity` / fixed `AppEnum` types, explicit `openAppWhenRun` (`false` inline dialog/snippet vs `true` single main-scene router handoff), and `AppShortcutsProvider` verification.
+- **APFS, `.appex` handles, IME, Media/EDR & Metal**: normalize APFS NFD filenames and treat `FSEvents` (`MustScanSubDirs`, post-`FlushSync` lag) as dirty-subtree hints; pair `startAccessingSecurityScopedResource` with `defer` stop and close generation-fenced `FileHandle`s deterministically across `.appex`/XPC; honor `NSTextInputClient` `hasMarkedText()` guards; bind `CVPixelBuffer`/`IOSurface` zero-copy to Metal with `CAMetalLayer` `.rgba16Float` EDR headroom and CoreAudio route/sleep-wake re-anchoring; and pace `MTLCommandBuffer`s via `3`-slot semaphore/`MTLSharedEvent` without main-thread `waitUntilCompleted()` ([references/apple-platforms.md](references/apple-platforms.md)).
 
 ## 3. Signing, Sandbox, Notarization & Proof Honesty
 

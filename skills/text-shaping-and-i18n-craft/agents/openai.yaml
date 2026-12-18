@@ -1,0 +1,4 @@
+interface:
+  display_name: "Text Shaping & i18n Craft"
+  short_description: "Unicode 5-coordinate spans, HarfBuzz shaping, UAX #9/#14/#29, CJK/RTL typography, and IME state machines"
+  default_prompt: "Use $text-shaping-and-i18n-craft to design or audit Unicode text segmentation, HarfBuzz shaping, BiDi/CJK/Western typography, caret/selection geometry, and IME preedit composition."

@@ -169,6 +169,62 @@ SQLITE_OPERATIONAL_INCLUDE_FILES = (
     "docs/stricttables.html",
     "docs/wal.html",
 )
+ABSEIL_FAST_SOURCE_URL = "https://github.com/abseil/abseil.github.io.git"
+ABSEIL_FAST_TRACKED_REF = "master"
+ABSEIL_FAST_SPARSE_ROOTS = ("fast",)
+GOOGLE_SRE_SOURCE_URL = "https://sre.google/sre-book"
+GOOGLE_SRE_TRACKED_REF = "current"
+GOOGLE_SRE_SPARSE_ROOTS = ("docs",)
+GOOGLE_SRE_INCLUDE_FILES = (
+    "docs/addressing-cascading-failures",
+    "docs/handling-overload",
+)
+WATCHMAN_SOURCE_URL = "https://github.com/facebook/watchman.git"
+WATCHMAN_TRACKED_REF = "main"
+WATCHMAN_SPARSE_ROOTS = ("website/docs",)
+FFMPEG_SOURCE_URL = "https://github.com/FFmpeg/FFmpeg.git"
+FFMPEG_TRACKED_REF = "master"
+FFMPEG_SPARSE_ROOTS = (
+    "libavcodec/avcodec.h",
+    "libavformat/avformat.h",
+    "libavutil/channel_layout.h",
+    "libavutil/frame.h",
+    "libavutil/pixfmt.h",
+    "libavutil/rational.h",
+    "doc/examples",
+)
+W3C_CSS_COLOR_SOURCE_URL = "https://www.w3.org/TR"
+W3C_CSS_COLOR_TRACKED_REF = "current"
+W3C_CSS_COLOR_SPARSE_ROOTS = ("docs",)
+W3C_CSS_COLOR_INCLUDE_FILES = (
+    "docs/css-color-4",
+)
+HARFBUZZ_SOURCE_URL = "https://harfbuzz.github.io"
+HARFBUZZ_TRACKED_REF = "current"
+HARFBUZZ_SPARSE_ROOTS = ("docs",)
+HARFBUZZ_INCLUDE_FILES = (
+    "docs/buffers-language-script-and-direction.html",
+    "docs/clusters.html",
+    "docs/shaping-and-shape-plans.html",
+    "docs/what-does-harfbuzz-do.html",
+    "docs/what-is-harfbuzz.html",
+    "docs/working-with-harfbuzz-clusters.html",
+)
+UNICODE_UAX_SOURCE_URL = "https://www.unicode.org/reports"
+UNICODE_UAX_TRACKED_REF = "current"
+UNICODE_UAX_SPARSE_ROOTS = ("docs",)
+UNICODE_UAX_INCLUDE_FILES = (
+    "docs/tr9",
+    "docs/tr14",
+    "docs/tr15",
+    "docs/tr29",
+)
+WEBGPU_BP_SOURCE_URL = "https://github.com/toji/toji.dev.git"
+WEBGPU_BP_TRACKED_REF = "main"
+WEBGPU_BP_SPARSE_ROOTS = ("webgpu-best-practices",)
+WGPU_SOURCE_URL = "https://github.com/gfx-rs/wgpu.git"
+WGPU_TRACKED_REF = "trunk"
+WGPU_SPARSE_ROOTS = ("docs",)
 RESERVED_UPSTREAM_META_FILES = {
     "lock.json",
     "mapping.json",
@@ -259,6 +315,7 @@ class UpstreamPreset:
     transport: str = "git_sparse"
     include_files: tuple[str, ...] = ()
     sanitize_benign_format_chars: bool = False
+    escape_bidi_controls_to_uplus: bool = False
 
 
 UPSTREAM_PRESETS: dict[str, UpstreamPreset] = {
@@ -396,6 +453,94 @@ UPSTREAM_PRESETS: dict[str, UpstreamPreset] = {
         include_files=CHROME_RENDERINGNG_INCLUDE_FILES,
         sanitize_benign_format_chars=True,
     ),
+    "abseil-fast": UpstreamPreset(
+        upstream_id="abseil-fast",
+        source_url=ABSEIL_FAST_SOURCE_URL,
+        tracked_ref=ABSEIL_FAST_TRACKED_REF,
+        sparse_roots=ABSEIL_FAST_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+    ),
+    "google-sre": UpstreamPreset(
+        upstream_id="google-sre",
+        source_url=GOOGLE_SRE_SOURCE_URL,
+        tracked_ref=GOOGLE_SRE_TRACKED_REF,
+        sparse_roots=GOOGLE_SRE_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        transport="http_static",
+        include_files=GOOGLE_SRE_INCLUDE_FILES,
+        sanitize_benign_format_chars=True,
+    ),
+    "watchman": UpstreamPreset(
+        upstream_id="watchman",
+        source_url=WATCHMAN_SOURCE_URL,
+        tracked_ref=WATCHMAN_TRACKED_REF,
+        sparse_roots=WATCHMAN_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+    ),
+    "ffmpeg": UpstreamPreset(
+        upstream_id="ffmpeg",
+        source_url=FFMPEG_SOURCE_URL,
+        tracked_ref=FFMPEG_TRACKED_REF,
+        sparse_roots=FFMPEG_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+    ),
+    "w3c-css-color": UpstreamPreset(
+        upstream_id="w3c-css-color",
+        source_url=W3C_CSS_COLOR_SOURCE_URL,
+        tracked_ref=W3C_CSS_COLOR_TRACKED_REF,
+        sparse_roots=W3C_CSS_COLOR_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        transport="http_static",
+        include_files=W3C_CSS_COLOR_INCLUDE_FILES,
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
+    "harfbuzz": UpstreamPreset(
+        upstream_id="harfbuzz",
+        source_url=HARFBUZZ_SOURCE_URL,
+        tracked_ref=HARFBUZZ_TRACKED_REF,
+        sparse_roots=HARFBUZZ_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        transport="http_static",
+        include_files=HARFBUZZ_INCLUDE_FILES,
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
+    "unicode-uax": UpstreamPreset(
+        upstream_id="unicode-uax",
+        source_url=UNICODE_UAX_SOURCE_URL,
+        tracked_ref=UNICODE_UAX_TRACKED_REF,
+        sparse_roots=UNICODE_UAX_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        transport="http_static",
+        include_files=UNICODE_UAX_INCLUDE_FILES,
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
+    "webgpu-best-practices": UpstreamPreset(
+        upstream_id="webgpu-best-practices",
+        source_url=WEBGPU_BP_SOURCE_URL,
+        tracked_ref=WEBGPU_BP_TRACKED_REF,
+        sparse_roots=WEBGPU_BP_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+    ),
+    "wgpu": UpstreamPreset(
+        upstream_id="wgpu",
+        source_url=WGPU_SOURCE_URL,
+        tracked_ref=WGPU_TRACKED_REF,
+        sparse_roots=WGPU_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+    ),
 }
 
 
@@ -500,10 +645,11 @@ def is_forbidden_unicode(cp: int, *, at_start: bool) -> str | None:
 
 
 BENIGN_FORMAT_CHARS_RE = re.compile(r"[\u200b\u200c\u2060]")
+BIDI_SPEC_CHARS_RE = re.compile(r"[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 
 
-def sanitize_benign_format_bytes(data: bytes) -> bytes:
-    """Strip accidental copy-paste zero-width spaces/joiners while leaving bidi/tag smuggling intact."""
+def sanitize_benign_format_bytes(data: bytes, *, escape_bidi_controls: bool = False) -> bytes:
+    """Strip accidental copy-paste zero-width spaces/joiners; optionally escape literal bidi controls in i18n specs."""
     if b"\x00" in data:
         return data
     try:
@@ -513,6 +659,8 @@ def sanitize_benign_format_bytes(data: bytes) -> bytes:
     has_bom = text.startswith("\ufeff")
     body = text[1:] if has_bom else text
     cleaned = BENIGN_FORMAT_CHARS_RE.sub("", body).replace("\ufeff", "")
+    if escape_bidi_controls:
+        cleaned = BIDI_SPEC_CHARS_RE.sub(lambda m: f"<U+{ord(m.group(0)):04X}>", cleaned)
     if has_bom:
         cleaned = "\ufeff" + cleaned
     return cleaned.encode("utf-8") if cleaned != text else data
@@ -833,6 +981,41 @@ def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[
                 register("guide", slug, rel, sha)
             continue
 
+        m_fast = re.fullmatch(r"fast/([A-Za-z0-9_./-]+)\.(?:md|html)", rel)
+        if m_fast:
+            stem = Path(rel).stem.lower()
+            if stem not in {"readme", "index"}:
+                slug = m_fast.group(1).replace("/", "-")
+                register("guideline", f"fast-{slug}", rel, sha)
+            continue
+
+        m_watchman = re.fullmatch(r"website/docs/([A-Za-z0-9_./-]+)\.md", rel)
+        if m_watchman:
+            stem = Path(rel).stem.lower()
+            if stem not in {"readme", "index"}:
+                slug = m_watchman.group(1).replace("/", "-")
+                register("guide", f"watchman-{slug}", rel, sha)
+            continue
+
+        m_libav_hdr = re.fullmatch(r"(libav[a-z]+/[A-Za-z0-9_.-]+)\.h", rel)
+        if m_libav_hdr:
+            slug = m_libav_hdr.group(1).replace("/", "-")
+            register("guideline", slug, rel, sha)
+            continue
+
+        m_ff_ex = re.fullmatch(r"doc/examples/([A-Za-z0-9_.-]+)\.c", rel)
+        if m_ff_ex:
+            register("guide", f"example-{m_ff_ex.group(1)}", rel, sha)
+            continue
+
+        m_webgpu_bp = re.fullmatch(r"webgpu-best-practices/([A-Za-z0-9_./-]+)\.(?:md|html)", rel)
+        if m_webgpu_bp:
+            stem = Path(rel).stem.lower()
+            if stem not in {"readme", "index"}:
+                slug = m_webgpu_bp.group(1).replace("/", "-")
+                register("guide", f"webgpu-{slug}", rel, sha)
+            continue
+
     return units
 
 
@@ -1029,6 +1212,7 @@ def fetch_http_static_upstream(
     exclude_extensions: tuple[str, ...] = DEFAULT_EXCLUDE_EXTENSIONS,
     include_files: tuple[str, ...],
     sanitize_benign_format_chars: bool = False,
+    escape_bidi_controls_to_uplus: bool = False,
 ) -> tuple[str, str, dict[str, bytes]]:
     """Fetch static specification pages over HTTP(S) and compute a deterministic 40-hex manifest SHA."""
     _validate_include_files(include_files, sparse_roots, exclude_prefixes, exclude_extensions)
@@ -1043,9 +1227,15 @@ def fetch_http_static_upstream(
     for rel in sorted(set(include_files)):
         sub_rel = Path(rel).relative_to(sroot).as_posix()
         quoted_sub = urllib.parse.quote(sub_rel, safe="/")
-        raw, headers = _http_get_bytes(f"{base_url}/{quoted_sub}")
-        if sanitize_benign_format_chars:
-            raw = sanitize_benign_format_bytes(raw)
+        try:
+            raw, headers = _http_get_bytes(f"{base_url}/{quoted_sub}")
+        except UpstreamError:
+            if "." not in Path(sub_rel).name:
+                raw, headers = _http_get_bytes(f"{base_url}/{quoted_sub}/")
+            else:
+                raise
+        if sanitize_benign_format_chars or escape_bidi_controls_to_uplus:
+            raw = sanitize_benign_format_bytes(raw, escape_bidi_controls=escape_bidi_controls_to_uplus)
         scan_untrusted_bytes(rel, raw)
         extracted[rel] = raw
 
@@ -1142,13 +1332,19 @@ def fetch_sparse_upstream(
             else:
                 raise UpstreamError(f"sparse root {sroot!r} has unsupported git object type {obj_type!r}")
 
-        run_git("sparse-checkout", "init", "--cone")
-        if tree_roots:
-            run_git("sparse-checkout", "set", *tree_roots)
-        run_git("checkout", "--quiet", "--detach", "FETCH_HEAD")
-        for broot in blob_roots:
-            if not (tmp_repo / broot).exists():
-                run_git("checkout", "--quiet", "FETCH_HEAD", "--", broot)
+        if any("/" in b for b in blob_roots):
+            run_git("sparse-checkout", "init", "--no-cone")
+            patterns = [f"/{t}/" for t in tree_roots] + [f"/{b}" for b in blob_roots]
+            run_git("sparse-checkout", "set", *patterns)
+            run_git("checkout", "--quiet", "--detach", "FETCH_HEAD")
+        else:
+            run_git("sparse-checkout", "init", "--cone")
+            if tree_roots:
+                run_git("sparse-checkout", "set", *tree_roots)
+            run_git("checkout", "--quiet", "--detach", "FETCH_HEAD")
+            for broot in blob_roots:
+                if not (tmp_repo / broot).exists():
+                    run_git("checkout", "--quiet", "FETCH_HEAD", "--", broot)
 
         extracted: dict[str, bytes] = {}
         for sroot in sparse_roots:
@@ -1905,6 +2101,7 @@ def cmd_sync(args: argparse.Namespace) -> int:
 
     preset_obj = UPSTREAM_PRESETS.get(upstream_id)
     sanitize_fmt = bool(preset_obj and preset_obj.sanitize_benign_format_chars)
+    escape_bidi = bool(preset_obj and preset_obj.escape_bidi_controls_to_uplus)
 
     try:
         if transport == "git_sparse":
@@ -1936,6 +2133,7 @@ def cmd_sync(args: argparse.Namespace) -> int:
                 exclude_extensions=exclude_extensions,
                 include_files=include_files,
                 sanitize_benign_format_chars=sanitize_fmt,
+                escape_bidi_controls_to_uplus=escape_bidi,
             )
         else:
             raise UpstreamError(f"unsupported transport {transport!r}")

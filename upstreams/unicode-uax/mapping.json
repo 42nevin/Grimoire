@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "upstream_id": "unicode-uax",
+  "pinned_sha": "a1a8d43fc51554b79e0f6ff23c0c922831c5d6a1",
+  "units": {
+    "guide:tr14": {
+      "kind": "guide",
+      "upstream_path": "docs/tr14",
+      "reviewed_sha256": "296df5332aefe695b4951b511288b118bc6a7b43db7fadfd60f6062096acc7c0",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/text-shaping-and-i18n-craft/SKILL.md",
+        "skills/text-shaping-and-i18n-craft/references/bidi-cjk-metrics-and-ime.md",
+        "skills/filesystem-and-vfs-craft/SKILL.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/typescript-craft/SKILL.md"
+      ],
+      "rationale": "Unicode UAX #9 (paragraph BiDi levels, directional isolates, post-wrap L1-L4 reordering), UAX #14 (line breaking & CJK kinsoku), UAX #15 (NFC vs NFD normalization boundaries), and UAX #29 (extended grapheme clusters & 5-coordinate separation) distilled across text-shaping-and-i18n-craft, filesystem-and-vfs-craft, and stack skills."
+    },
+    "guide:tr15": {
+      "kind": "guide",
+      "upstream_path": "docs/tr15",
+      "reviewed_sha256": "efcf19da85342bd87fb93b590975ca422597243f2e19c6cb46e941d0d2d48d73",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/text-shaping-and-i18n-craft/SKILL.md",
+        "skills/text-shaping-and-i18n-craft/references/bidi-cjk-metrics-and-ime.md",
+        "skills/filesystem-and-vfs-craft/SKILL.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/typescript-craft/SKILL.md"
+      ],
+      "rationale": "Unicode UAX #9 (paragraph BiDi levels, directional isolates, post-wrap L1-L4 reordering), UAX #14 (line breaking & CJK kinsoku), UAX #15 (NFC vs NFD normalization boundaries), and UAX #29 (extended grapheme clusters & 5-coordinate separation) distilled across text-shaping-and-i18n-craft, filesystem-and-vfs-craft, and stack skills."
+    },
+    "guide:tr29": {
+      "kind": "guide",
+      "upstream_path": "docs/tr29",
+      "reviewed_sha256": "fa897898e622b4e398f6bf9826bee30d01f14085e7f7a517f7f81011aca43d9b",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/text-shaping-and-i18n-craft/SKILL.md",
+        "skills/text-shaping-and-i18n-craft/references/bidi-cjk-metrics-and-ime.md",
+        "skills/filesystem-and-vfs-craft/SKILL.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/typescript-craft/SKILL.md"
+      ],
+      "rationale": "Unicode UAX #9 (paragraph BiDi levels, directional isolates, post-wrap L1-L4 reordering), UAX #14 (line breaking & CJK kinsoku), UAX #15 (NFC vs NFD normalization boundaries), and UAX #29 (extended grapheme clusters & 5-coordinate separation) distilled across text-shaping-and-i18n-craft, filesystem-and-vfs-craft, and stack skills."
+    },
+    "guide:tr9": {
+      "kind": "guide",
+      "upstream_path": "docs/tr9",
+      "reviewed_sha256": "3c281b38800bad85b16bf3a169b8cb693d8a2dbceb60903feb26e68a2659ee8a",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/text-shaping-and-i18n-craft/SKILL.md",
+        "skills/text-shaping-and-i18n-craft/references/bidi-cjk-metrics-and-ime.md",
+        "skills/filesystem-and-vfs-craft/SKILL.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/typescript-craft/SKILL.md"
+      ],
+      "rationale": "Unicode UAX #9 (paragraph BiDi levels, directional isolates, post-wrap L1-L4 reordering), UAX #14 (line breaking & CJK kinsoku), UAX #15 (NFC vs NFD normalization boundaries), and UAX #29 (extended grapheme clusters & 5-coordinate separation) distilled across text-shaping-and-i18n-craft, filesystem-and-vfs-craft, and stack skills."
+    }
+  }
+}

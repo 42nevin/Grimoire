@@ -21,7 +21,8 @@
     "code_opt": {
       "name": "find-code-optimization-opportunities",
       "files": [
-        "skills/find-code-optimization-opportunities/SKILL.md"
+        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/find-code-optimization-opportunities/references/data-layout-and-allocation-tactics.md"
       ],
       "companion_skills": []
     },
@@ -99,6 +100,11 @@
       "id": "canonical_domain_reframing",
       "question": "Domain reframing (`reframe`): when an informal user description could refer to 2-3 distinct technical problems, how should you frame canonical terminology and citations before searching or designing?",
       "gold": "First list the 2-3 distinct problem classes it could be with the canonical term and observable distinguishing sign for each, map concepts onto established CS/domain and neighboring-field vocabulary (noting where analogies break), and cite only primary systems/papers/docs whose exact term usage is verified (dropping unverified citations)."
+    },
+    {
+      "id": "flat_profile_indices_compound_maps_and_cold_outline",
+      "question": "In systems performance tuning on flat profiles, why replace `Map<K1, Map<K2, V>>` and 64-bit `T*` graphs with compound-key flat maps and `u32` array indices, why default types to thread-compatible rather than thread-safe, and why move check-failure formatting into `#[cold]`/`noinline` helpers?",
+      "gold": "Compound-key flat open-addressed maps eliminate nested heap headers and double probes, while `u32` indices into contiguous `T[]` halve pointer bytes and avoid L3/DRAM pointer chasing. Thread-compatible defaults let single-owner callers pay zero atomic/lock tax. Outlining cold error formatting shrinks hot call-site code size so checks stay inline without evicting hot instruction-cache lines."
     }
   ],
   "scenarios": {

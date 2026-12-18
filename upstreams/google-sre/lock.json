@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "upstream_id": "google-sre",
+  "source_url": "https://sre.google/sre-book",
+  "tracked_ref": "current",
+  "pinned_sha": "7979df60dc2dd0a6127ee8b264457d90d2d9a570",
+  "pinned_commit_date": "2026-10-08T04:48:00+00:00",
+  "sparse_roots": [
+    "docs"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 2,
+  "total_bytes": 176655,
+  "tree_sha256": "6627861ed6013854124236d123d779d0701510e7f17c5b6554f82d3aa0e47796",
+  "files": {
+    "docs/addressing-cascading-failures": {
+      "bytes": 104870,
+      "sha256": "d67024d52d72a1254c830d3c29e6d1b2afade88e133ffcff64b94711c2aaa11a"
+    },
+    "docs/handling-overload": {
+      "bytes": 71785,
+      "sha256": "945d15db67ad15a7f5e75833f8c0d014c8dc61d57909f7a3abd48459ad12cc9e"
+    }
+  },
+  "transport": "http_static",
+  "include_files": [
+    "docs/addressing-cascading-failures",
+    "docs/handling-overload"
+  ],
+  "materialized": false
+}

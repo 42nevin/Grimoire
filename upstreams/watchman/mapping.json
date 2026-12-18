@@ -1,0 +1,709 @@
+{
+  "schema_version": 1,
+  "upstream_id": "watchman",
+  "pinned_sha": "8c7df7fa3510f72ca3b09eeb862a894809a3a0f8",
+  "units": {
+    "guide:watchman-bser": {
+      "kind": "guide",
+      "upstream_path": "website/docs/bser.md",
+      "reviewed_sha256": "a468339fd406170a5391c30e38d9d97d98c0c1b0fe2f1bb1a36b5933668682a0",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-capabilities": {
+      "kind": "guide",
+      "upstream_path": "website/docs/capabilities.md",
+      "reviewed_sha256": "881681b315f10d42962e61063e65659c0afa2515da889dd1a1337afdbc66441d",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-casefolding": {
+      "kind": "guide",
+      "upstream_path": "website/docs/casefolding.md",
+      "reviewed_sha256": "8ae81eb304451d5912bd264a6c624142285c222456c96114024880fec5737d66",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md",
+        "skills/filesystem-and-vfs-craft/references/watchers-locks-and-leases.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Dirty-subtree watcher model, monotonic clockspec cursors over wall timestamps, Linux direct-notify sync cookies vs macOS FSEvents post-FlushSync lag + quiescence settle windows, case-insensitive rename aliasing, and overflow recrawls distilled into filesystem-and-vfs-craft and apple-workflow."
+    },
+    "guide:watchman-cli-options": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cli-options.md",
+      "reviewed_sha256": "d535bf5bce9d92cbb0c6a37233d7baf9943ff2886f632121e16bb89f76dbefd6",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-clockspec": {
+      "kind": "guide",
+      "upstream_path": "website/docs/clockspec.md",
+      "reviewed_sha256": "e46f1d284a90bf12d2858dcda4e081c01edb9fb908481951877295ddf3110fd7",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md",
+        "skills/filesystem-and-vfs-craft/references/watchers-locks-and-leases.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Dirty-subtree watcher model, monotonic clockspec cursors over wall timestamps, Linux direct-notify sync cookies vs macOS FSEvents post-FlushSync lag + quiescence settle windows, case-insensitive rename aliasing, and overflow recrawls distilled into filesystem-and-vfs-craft and apple-workflow."
+    },
+    "guide:watchman-cmd-clock": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/clock.md",
+      "reviewed_sha256": "34d396f1d98d62e5c67d13a44ac90a835cd81b9dd4daf99929e8445b8bad4d64",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-find": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/find.md",
+      "reviewed_sha256": "62c593356d6221854916432e5cfe998d88b1885ac0f2e8d593795b39325a8da1",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-flush-subscriptions": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/flush-subscriptions.md",
+      "reviewed_sha256": "27ca23f3fba2497f3c6e596804e84c13dccc572e1abbc4db4b71dbfb3456501c",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-get-config": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/get-config.md",
+      "reviewed_sha256": "6a70638194be5595e771f8a7e2132427a532d0f5b80cc3c46b275d434fb7dd25",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-get-sockname": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/get-sockname.md",
+      "reviewed_sha256": "55d0d5dc8e2dc49496c4977168e0b31557a579a58e6ebc8739c535eed3bdef6d",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-list-capabilities": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/list-capabilities.md",
+      "reviewed_sha256": "3c65ea7ad1400273d714dfcd0a486b53cfa876834e50a084e69fc1c8c4e75fac",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-log": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/log.md",
+      "reviewed_sha256": "7accf106b44d8d7f6f0691b6e030513fa0f527b0f191b3cba55fb99d6178e886",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-log-level": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/log-level.md",
+      "reviewed_sha256": "e8d337275b4b9ed3fc6dfce66a8dded4a93e0eb1b3f737f64a259180a307b004",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-query": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/query.md",
+      "reviewed_sha256": "f18aa474961413870b2490835b06952b323b7fa3c21ecbfbd306bf4cd7cb3eee",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-shutdown-server": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/shutdown-server.md",
+      "reviewed_sha256": "8be70910250240712c26f13e1c61a32be16bdace33ed3420550c455027cc1216",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-since": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/since.md",
+      "reviewed_sha256": "7cb185bf09f956083e35cf09573fc73f83168f77c3438ff0065ebcd0ae3d991a",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-state-enter": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/state-enter.md",
+      "reviewed_sha256": "41d849e63192031d335f4db985d44809ffeb97dddaba770b0192942ba910b205",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-state-leave": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/state-leave.md",
+      "reviewed_sha256": "23f004452953b0cafc47d5b5fbbd7114c9eb5945946a8481167891df6e612edc",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-subscribe": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/subscribe.md",
+      "reviewed_sha256": "35006a504c8b32813577e3603dae990954eb86df966c07cd817edf193271b59e",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-trigger": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/trigger.md",
+      "reviewed_sha256": "279c9539f8cfb0bd4cafb7ef7955a197d578e03b069fc4f9c9e2b923a19c151e",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-trigger-del": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/trigger-del.md",
+      "reviewed_sha256": "3be135d059c9de19c3b0d610e239c04519002f3e561008127de041a32b11a4fa",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-trigger-list": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/trigger-list.md",
+      "reviewed_sha256": "55d70cd216dee157f5ad5e60b10cce8f4695bc28741859e26a09857415c096ba",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-unsubscribe": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/unsubscribe.md",
+      "reviewed_sha256": "b7c4942b34a7e104c017116761b0b93f1e1b2804026bbbd95c4331f8ff397c9c",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-version": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/version.md",
+      "reviewed_sha256": "944d81fc3e020d80d149887e8412bad575d186280591e03935725bed81482e0b",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-watch": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/watch.md",
+      "reviewed_sha256": "6e6a2d2af986976fcfc3a16f91925faa5062b2e3ee660fdb61c895b7a4a9b69b",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-watch-del": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/watch-del.md",
+      "reviewed_sha256": "92da99614f23f07496707cd402ff22f5322cbe5b90630f4d343651c0dbb14d73",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-watch-del-all": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/watch-del-all.md",
+      "reviewed_sha256": "3c3ac0015849d7a15457fa45a8dfc46bfba752e22def93fb7a1fbc333081902e",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-watch-list": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/watch-list.md",
+      "reviewed_sha256": "d9690be154ea103b66559cc8753478e91af06a4bd40af097ead589e05521d8ca",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-cmd-watch-project": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cmd/watch-project.md",
+      "reviewed_sha256": "8d84ef8e51267fcdc29a9455a4aec5ddd72a6c07f7e5b652603387bf4565c14c",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-compatibility": {
+      "kind": "guide",
+      "upstream_path": "website/docs/compatibility.md",
+      "reviewed_sha256": "e91bf42b31976f9d5087bf513af6cb22c0d8b0ac348516c311e211125e4239e9",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-config": {
+      "kind": "guide",
+      "upstream_path": "website/docs/config.md",
+      "reviewed_sha256": "394967dd85c8a947dba31ed38cd08242645a75ab2d65b3108dffa6c1f1bb221a",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-contributing": {
+      "kind": "guide",
+      "upstream_path": "website/docs/contributing.md",
+      "reviewed_sha256": "e763a67883c1e764f29e2d7c3a440f9faea2acfcdf3bf283ed544ec04ed9c1ab",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md",
+        "skills/filesystem-and-vfs-craft/references/watchers-locks-and-leases.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Dirty-subtree watcher model, monotonic clockspec cursors over wall timestamps, Linux direct-notify sync cookies vs macOS FSEvents post-FlushSync lag + quiescence settle windows, case-insensitive rename aliasing, and overflow recrawls distilled into filesystem-and-vfs-craft and apple-workflow."
+    },
+    "guide:watchman-cookies": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cookies.md",
+      "reviewed_sha256": "29bb6eb9fc642b204f6c329dce637a0a9898e842be073f16fb5c6778f599058a",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md",
+        "skills/filesystem-and-vfs-craft/references/watchers-locks-and-leases.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Dirty-subtree watcher model, monotonic clockspec cursors over wall timestamps, Linux direct-notify sync cookies vs macOS FSEvents post-FlushSync lag + quiescence settle windows, case-insensitive rename aliasing, and overflow recrawls distilled into filesystem-and-vfs-craft and apple-workflow."
+    },
+    "guide:watchman-cppclient": {
+      "kind": "guide",
+      "upstream_path": "website/docs/cppclient.md",
+      "reviewed_sha256": "06d465568f379a309fc4bc4385a1e58b7bca7031663312ef3198e8aa726ea191",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md",
+        "skills/filesystem-and-vfs-craft/references/watchers-locks-and-leases.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Dirty-subtree watcher model, monotonic clockspec cursors over wall timestamps, Linux direct-notify sync cookies vs macOS FSEvents post-FlushSync lag + quiescence settle windows, case-insensitive rename aliasing, and overflow recrawls distilled into filesystem-and-vfs-craft and apple-workflow."
+    },
+    "guide:watchman-expr-allof": {
+      "kind": "guide",
+      "upstream_path": "website/docs/expr/allof.md",
+      "reviewed_sha256": "362966cb8f567dd6f98a34c9e7db28f753035d74997fd8de5f158f705c5cf7fc",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-expr-anyof": {
+      "kind": "guide",
+      "upstream_path": "website/docs/expr/anyof.md",
+      "reviewed_sha256": "9be3f1096dc6cb14a8dc55ed12ea047ab617545a43919137997cab52e53f21c6",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-expr-dirname": {
+      "kind": "guide",
+      "upstream_path": "website/docs/expr/dirname.md",
+      "reviewed_sha256": "50a451094af1d72342a2ff8c224efba247b072e5ac65bc9f7fa3cc1dbd373c6c",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-expr-empty": {
+      "kind": "guide",
+      "upstream_path": "website/docs/expr/empty.md",
+      "reviewed_sha256": "8f0f49e190cac4e2044a7b5342ed6181beb179fd2af42cdc916956b20600eb02",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-expr-exists": {
+      "kind": "guide",
+      "upstream_path": "website/docs/expr/exists.md",
+      "reviewed_sha256": "04a36c3bde6a7956950d7b62958d6eb5e1b255e1f8fd36a3aaf15aeb1fb8fc23",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-expr-false": {
+      "kind": "guide",
+      "upstream_path": "website/docs/expr/false.md",
+      "reviewed_sha256": "a87b325e8616fcd69b8c0bec748727c40eab698e4f0f604a59c5380640825c48",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-expr-match": {
+      "kind": "guide",
+      "upstream_path": "website/docs/expr/match.md",
+      "reviewed_sha256": "fba8a33cfd320a6f520007a9e2f12dbfe13bfa7c6d898193cfd6adedc5969244",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-expr-name": {
+      "kind": "guide",
+      "upstream_path": "website/docs/expr/name.md",
+      "reviewed_sha256": "2379dfc77556aeed1fe79baa7a8afd6863fed9859f8e1e72e054183417dce621",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-expr-not": {
+      "kind": "guide",
+      "upstream_path": "website/docs/expr/not.md",
+      "reviewed_sha256": "98204103e5035dddb6b75f42f11ff80a2f6c85f88065ceac534e0e648eac321d",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-expr-pcre": {
+      "kind": "guide",
+      "upstream_path": "website/docs/expr/pcre.md",
+      "reviewed_sha256": "9d09be070da1ac81e347b942ac0e7adc271b93ca14d90b022f4f2db128ba4f39",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-expr-since": {
+      "kind": "guide",
+      "upstream_path": "website/docs/expr/since.md",
+      "reviewed_sha256": "39587b64c824ea012a0aa1f7b96404ef0471c47a072543842b7f3143136c5896",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-expr-size": {
+      "kind": "guide",
+      "upstream_path": "website/docs/expr/size.md",
+      "reviewed_sha256": "d58dc4058e2645a91efadc713d41a020eefd9dfb0cc84084fa52ce74907412aa",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-expr-suffix": {
+      "kind": "guide",
+      "upstream_path": "website/docs/expr/suffix.md",
+      "reviewed_sha256": "a94de0581d84769364694924f1c8b9705179da86ab2eafc957aa7f05bf7648d7",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-expr-true": {
+      "kind": "guide",
+      "upstream_path": "website/docs/expr/true.md",
+      "reviewed_sha256": "ee4b56411be739d2c923be64b1f3c5b01c8e3cb4e35b2f4f9d8111f9ca49be90",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-expr-type": {
+      "kind": "guide",
+      "upstream_path": "website/docs/expr/type.md",
+      "reviewed_sha256": "818e42d032604931e852365b3002705be3fb49cb74c168531579c7addc392079",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-file-query": {
+      "kind": "guide",
+      "upstream_path": "website/docs/file-query.md",
+      "reviewed_sha256": "7cf49ae9bede2ec810a52b7c02674398785de6c309b9c57e319ef0a1fe0f20a9",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md",
+        "skills/filesystem-and-vfs-craft/references/watchers-locks-and-leases.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Dirty-subtree watcher model, monotonic clockspec cursors over wall timestamps, Linux direct-notify sync cookies vs macOS FSEvents post-FlushSync lag + quiescence settle windows, case-insensitive rename aliasing, and overflow recrawls distilled into filesystem-and-vfs-craft and apple-workflow."
+    },
+    "guide:watchman-install": {
+      "kind": "guide",
+      "upstream_path": "website/docs/install.md",
+      "reviewed_sha256": "81b0dacbe494cb2fa01068d9d43476e0626652cd4430b272b9ecfc74d98664ef",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-nodejs": {
+      "kind": "guide",
+      "upstream_path": "website/docs/nodejs.md",
+      "reviewed_sha256": "9ea3c0e840d47132bc9d664b47000037ea47aa8fbb727b56e942cad7df8ad705",
+      "disposition": "reference_only",
+      "priority": "P3",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md"
+      ],
+      "rationale": "Watchman daemon CLI/protocol/client-binding reference; general watcher physics distilled into filesystem-and-vfs-craft."
+    },
+    "guide:watchman-release-notes": {
+      "kind": "guide",
+      "upstream_path": "website/docs/release-notes.md",
+      "reviewed_sha256": "7ce2c36f1748a0d1d61e3cfff4c651d22d880ff4a000faab08de444b4a883f94",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md",
+        "skills/filesystem-and-vfs-craft/references/watchers-locks-and-leases.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Dirty-subtree watcher model, monotonic clockspec cursors over wall timestamps, Linux direct-notify sync cookies vs macOS FSEvents post-FlushSync lag + quiescence settle windows, case-insensitive rename aliasing, and overflow recrawls distilled into filesystem-and-vfs-craft and apple-workflow."
+    },
+    "guide:watchman-scm-query": {
+      "kind": "guide",
+      "upstream_path": "website/docs/scm-query.md",
+      "reviewed_sha256": "3620b93155f9ce005481e5e1c9a50a9e865f873a54c34e2985ce55314acf8cf3",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md",
+        "skills/filesystem-and-vfs-craft/references/watchers-locks-and-leases.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Dirty-subtree watcher model, monotonic clockspec cursors over wall timestamps, Linux direct-notify sync cookies vs macOS FSEvents post-FlushSync lag + quiescence settle windows, case-insensitive rename aliasing, and overflow recrawls distilled into filesystem-and-vfs-craft and apple-workflow."
+    },
+    "guide:watchman-simple-query": {
+      "kind": "guide",
+      "upstream_path": "website/docs/simple-query.md",
+      "reviewed_sha256": "d67668382dfb2cbacf2c64dc65875025a6168531e4d6755d19ce7804c2d3f88e",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md",
+        "skills/filesystem-and-vfs-craft/references/watchers-locks-and-leases.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Dirty-subtree watcher model, monotonic clockspec cursors over wall timestamps, Linux direct-notify sync cookies vs macOS FSEvents post-FlushSync lag + quiescence settle windows, case-insensitive rename aliasing, and overflow recrawls distilled into filesystem-and-vfs-craft and apple-workflow."
+    },
+    "guide:watchman-socket-interface": {
+      "kind": "guide",
+      "upstream_path": "website/docs/socket-interface.md",
+      "reviewed_sha256": "d395f6f3252f0812aaa0d791fe917553707c150c6959d28fc5ae4d3443545fdf",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md",
+        "skills/filesystem-and-vfs-craft/references/watchers-locks-and-leases.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Dirty-subtree watcher model, monotonic clockspec cursors over wall timestamps, Linux direct-notify sync cookies vs macOS FSEvents post-FlushSync lag + quiescence settle windows, case-insensitive rename aliasing, and overflow recrawls distilled into filesystem-and-vfs-craft and apple-workflow."
+    },
+    "guide:watchman-troubleshooting": {
+      "kind": "guide",
+      "upstream_path": "website/docs/troubleshooting.md",
+      "reviewed_sha256": "acef849c96e1408a9dee9a1ff807c6f0e0c172f92c59302f8e08df2ee087c5f4",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md",
+        "skills/filesystem-and-vfs-craft/references/watchers-locks-and-leases.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Dirty-subtree watcher model, monotonic clockspec cursors over wall timestamps, Linux direct-notify sync cookies vs macOS FSEvents post-FlushSync lag + quiescence settle windows, case-insensitive rename aliasing, and overflow recrawls distilled into filesystem-and-vfs-craft and apple-workflow."
+    },
+    "guide:watchman-watchman-make": {
+      "kind": "guide",
+      "upstream_path": "website/docs/watchman-make.md",
+      "reviewed_sha256": "5ce14ac5a48f4de5079ed814877d3a4dbdd6081c0f1622e94e5d7ace6f2ab9f7",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md",
+        "skills/filesystem-and-vfs-craft/references/watchers-locks-and-leases.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Dirty-subtree watcher model, monotonic clockspec cursors over wall timestamps, Linux direct-notify sync cookies vs macOS FSEvents post-FlushSync lag + quiescence settle windows, case-insensitive rename aliasing, and overflow recrawls distilled into filesystem-and-vfs-craft and apple-workflow."
+    },
+    "guide:watchman-watchman-replicate-subscription": {
+      "kind": "guide",
+      "upstream_path": "website/docs/watchman-replicate-subscription.md",
+      "reviewed_sha256": "7a0a94c26eda6a372337f1f8b214b28848b83f61e8e0db4e0e86cbac3097d5da",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md",
+        "skills/filesystem-and-vfs-craft/references/watchers-locks-and-leases.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Dirty-subtree watcher model, monotonic clockspec cursors over wall timestamps, Linux direct-notify sync cookies vs macOS FSEvents post-FlushSync lag + quiescence settle windows, case-insensitive rename aliasing, and overflow recrawls distilled into filesystem-and-vfs-craft and apple-workflow."
+    },
+    "guide:watchman-watchman-wait": {
+      "kind": "guide",
+      "upstream_path": "website/docs/watchman-wait.md",
+      "reviewed_sha256": "88f5ed684595f6c1618765c99a340c69f7a0574d51bb33858287b05906d8f0d1",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/filesystem-and-vfs-craft/SKILL.md",
+        "skills/filesystem-and-vfs-craft/references/watchers-locks-and-leases.md",
+        "skills/apple-workflow/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "Dirty-subtree watcher model, monotonic clockspec cursors over wall timestamps, Linux direct-notify sync cookies vs macOS FSEvents post-FlushSync lag + quiescence settle windows, case-insensitive rename aliasing, and overflow recrawls distilled into filesystem-and-vfs-craft and apple-workflow."
+    }
+  }
+}

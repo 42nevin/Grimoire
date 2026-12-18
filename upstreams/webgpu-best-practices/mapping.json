@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "upstream_id": "webgpu-best-practices",
+  "pinned_sha": "e7e373e1fbe9ecdc52864f02fad522d53b2d636b",
+  "units": {
+    "guide:webgpu-bind-groups": {
+      "kind": "guide",
+      "upstream_path": "webgpu-best-practices/bind-groups.md",
+      "reviewed_sha256": "b3eda0dcf438baa4da9411ac0f3cf246ba3629cd19a3d78997f966bdab946cd4",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/gpu-rendering-craft/SKILL.md",
+        "skills/gpu-rendering-craft/references/uploads-alignment-and-readback.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/typescript-craft/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "WebGPU/GPU pipeline laws: explicit shared BindGroupLayouts vs layout:'auto', mappedAtCreation vs writeBuffer/StagingBelt + 256B dynamic offsets, single shared INDIRECT buffer batching, WGSL vec3 16B alignment trap, *Srgb linear shader output & per-frame GPUExternalTexture import, non-awaiting pushErrorScope/popErrorScope + labels, and bounded device.lost recovery distilled into gpu-rendering-craft and stack/platform leaves."
+    },
+    "guide:webgpu-buffer-uploads": {
+      "kind": "guide",
+      "upstream_path": "webgpu-best-practices/buffer-uploads.md",
+      "reviewed_sha256": "5f5ae9f2c8d85a408c711dbf9a7d4740ced12bb991c0d463009bf419da5be8de",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/gpu-rendering-craft/SKILL.md",
+        "skills/gpu-rendering-craft/references/uploads-alignment-and-readback.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/typescript-craft/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "WebGPU/GPU pipeline laws: explicit shared BindGroupLayouts vs layout:'auto', mappedAtCreation vs writeBuffer/StagingBelt + 256B dynamic offsets, single shared INDIRECT buffer batching, WGSL vec3 16B alignment trap, *Srgb linear shader output & per-frame GPUExternalTexture import, non-awaiting pushErrorScope/popErrorScope + labels, and bounded device.lost recovery distilled into gpu-rendering-craft and stack/platform leaves."
+    },
+    "guide:webgpu-compute-vertex-data": {
+      "kind": "guide",
+      "upstream_path": "webgpu-best-practices/compute-vertex-data.md",
+      "reviewed_sha256": "33f84cb43a91b467cbb352f3741b2e2a8400d3c911c7030c57638c1e30c9acf7",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/gpu-rendering-craft/SKILL.md",
+        "skills/gpu-rendering-craft/references/uploads-alignment-and-readback.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/typescript-craft/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "WebGPU/GPU pipeline laws: explicit shared BindGroupLayouts vs layout:'auto', mappedAtCreation vs writeBuffer/StagingBelt + 256B dynamic offsets, single shared INDIRECT buffer batching, WGSL vec3 16B alignment trap, *Srgb linear shader output & per-frame GPUExternalTexture import, non-awaiting pushErrorScope/popErrorScope + labels, and bounded device.lost recovery distilled into gpu-rendering-craft and stack/platform leaves."
+    },
+    "guide:webgpu-device-loss": {
+      "kind": "guide",
+      "upstream_path": "webgpu-best-practices/device-loss.md",
+      "reviewed_sha256": "9250f4ab9704a69e43b347983dead8a258733f8a894cf9d7c24a3551aa1bdb0d",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/gpu-rendering-craft/SKILL.md",
+        "skills/gpu-rendering-craft/references/uploads-alignment-and-readback.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/typescript-craft/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "WebGPU/GPU pipeline laws: explicit shared BindGroupLayouts vs layout:'auto', mappedAtCreation vs writeBuffer/StagingBelt + 256B dynamic offsets, single shared INDIRECT buffer batching, WGSL vec3 16B alignment trap, *Srgb linear shader output & per-frame GPUExternalTexture import, non-awaiting pushErrorScope/popErrorScope + labels, and bounded device.lost recovery distilled into gpu-rendering-craft and stack/platform leaves."
+    },
+    "guide:webgpu-dynamic-shader-construction": {
+      "kind": "guide",
+      "upstream_path": "webgpu-best-practices/dynamic-shader-construction.md",
+      "reviewed_sha256": "06ccc2a1a6dc4bab3c945ff9223b07d9a8612230237a966e3a29c9a81b0661ea",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/gpu-rendering-craft/SKILL.md",
+        "skills/gpu-rendering-craft/references/uploads-alignment-and-readback.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/typescript-craft/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "WebGPU/GPU pipeline laws: explicit shared BindGroupLayouts vs layout:'auto', mappedAtCreation vs writeBuffer/StagingBelt + 256B dynamic offsets, single shared INDIRECT buffer batching, WGSL vec3 16B alignment trap, *Srgb linear shader output & per-frame GPUExternalTexture import, non-awaiting pushErrorScope/popErrorScope + labels, and bounded device.lost recovery distilled into gpu-rendering-craft and stack/platform leaves."
+    },
+    "guide:webgpu-error-handling": {
+      "kind": "guide",
+      "upstream_path": "webgpu-best-practices/error-handling.md",
+      "reviewed_sha256": "0bfdbfc695ddaa66a8c09822ff0fb748ff6b8c10a369f7026a1df3d5cade6d23",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/gpu-rendering-craft/SKILL.md",
+        "skills/gpu-rendering-craft/references/uploads-alignment-and-readback.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/typescript-craft/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "WebGPU/GPU pipeline laws: explicit shared BindGroupLayouts vs layout:'auto', mappedAtCreation vs writeBuffer/StagingBelt + 256B dynamic offsets, single shared INDIRECT buffer batching, WGSL vec3 16B alignment trap, *Srgb linear shader output & per-frame GPUExternalTexture import, non-awaiting pushErrorScope/popErrorScope + labels, and bounded device.lost recovery distilled into gpu-rendering-craft and stack/platform leaves."
+    },
+    "guide:webgpu-img-textures": {
+      "kind": "guide",
+      "upstream_path": "webgpu-best-practices/img-textures.md",
+      "reviewed_sha256": "a6945cec28285c71e90e56ef93d781d08c1a764bc8ab933edd2730bbf14aaddb",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/gpu-rendering-craft/SKILL.md",
+        "skills/gpu-rendering-craft/references/uploads-alignment-and-readback.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/typescript-craft/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "WebGPU/GPU pipeline laws: explicit shared BindGroupLayouts vs layout:'auto', mappedAtCreation vs writeBuffer/StagingBelt + 256B dynamic offsets, single shared INDIRECT buffer batching, WGSL vec3 16B alignment trap, *Srgb linear shader output & per-frame GPUExternalTexture import, non-awaiting pushErrorScope/popErrorScope + labels, and bounded device.lost recovery distilled into gpu-rendering-craft and stack/platform leaves."
+    },
+    "guide:webgpu-indirect-draws": {
+      "kind": "guide",
+      "upstream_path": "webgpu-best-practices/indirect-draws.md",
+      "reviewed_sha256": "680a4003f25c36e9888c7990c9c196eeb1cac489499cf50da96ae141b499036b",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/gpu-rendering-craft/SKILL.md",
+        "skills/gpu-rendering-craft/references/uploads-alignment-and-readback.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/typescript-craft/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "WebGPU/GPU pipeline laws: explicit shared BindGroupLayouts vs layout:'auto', mappedAtCreation vs writeBuffer/StagingBelt + 256B dynamic offsets, single shared INDIRECT buffer batching, WGSL vec3 16B alignment trap, *Srgb linear shader output & per-frame GPUExternalTexture import, non-awaiting pushErrorScope/popErrorScope + labels, and bounded device.lost recovery distilled into gpu-rendering-craft and stack/platform leaves."
+    },
+    "guide:webgpu-pipeline-caching": {
+      "kind": "guide",
+      "upstream_path": "webgpu-best-practices/pipeline-caching.md",
+      "reviewed_sha256": "e27afb2e565ae2cdc30f8e2060ab08ec45b67fc94bd0b381dbecfa7086398932",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/gpu-rendering-craft/SKILL.md",
+        "skills/gpu-rendering-craft/references/uploads-alignment-and-readback.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/typescript-craft/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "WebGPU/GPU pipeline laws: explicit shared BindGroupLayouts vs layout:'auto', mappedAtCreation vs writeBuffer/StagingBelt + 256B dynamic offsets, single shared INDIRECT buffer batching, WGSL vec3 16B alignment trap, *Srgb linear shader output & per-frame GPUExternalTexture import, non-awaiting pushErrorScope/popErrorScope + labels, and bounded device.lost recovery distilled into gpu-rendering-craft and stack/platform leaves."
+    },
+    "guide:webgpu-render-bundles": {
+      "kind": "guide",
+      "upstream_path": "webgpu-best-practices/render-bundles.md",
+      "reviewed_sha256": "b687fa48b9389b85cab98cfa2f799b7ef7ccd5f72e0ec48b98455fae39d017df",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/gpu-rendering-craft/SKILL.md",
+        "skills/gpu-rendering-craft/references/uploads-alignment-and-readback.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/typescript-craft/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "WebGPU/GPU pipeline laws: explicit shared BindGroupLayouts vs layout:'auto', mappedAtCreation vs writeBuffer/StagingBelt + 256B dynamic offsets, single shared INDIRECT buffer batching, WGSL vec3 16B alignment trap, *Srgb linear shader output & per-frame GPUExternalTexture import, non-awaiting pushErrorScope/popErrorScope + labels, and bounded device.lost recovery distilled into gpu-rendering-craft and stack/platform leaves."
+    },
+    "guide:webgpu-webgl-performance-comparison": {
+      "kind": "guide",
+      "upstream_path": "webgpu-best-practices/webgl-performance-comparison.md",
+      "reviewed_sha256": "43395ff2a29048ea8d455580882420884eb57de34c2845130440fdccfb20df9b",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/gpu-rendering-craft/SKILL.md",
+        "skills/gpu-rendering-craft/references/uploads-alignment-and-readback.md",
+        "skills/rust-craft/SKILL.md",
+        "skills/typescript-craft/SKILL.md",
+        "skills/apple-workflow/references/apple-platforms.md"
+      ],
+      "rationale": "WebGPU/GPU pipeline laws: explicit shared BindGroupLayouts vs layout:'auto', mappedAtCreation vs writeBuffer/StagingBelt + 256B dynamic offsets, single shared INDIRECT buffer batching, WGSL vec3 16B alignment trap, *Srgb linear shader output & per-frame GPUExternalTexture import, non-awaiting pushErrorScope/popErrorScope + labels, and bounded device.lost recovery distilled into gpu-rendering-craft and stack/platform leaves."
+    }
+  }
+}

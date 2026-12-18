@@ -1,0 +1,4 @@
+interface:
+  display_name: "Media & Color Pipeline"
+  short_description: "Rational A/V clocks, codec send/receive/seek state machines, audio-master sync, OKLCH, and HDR/EDR"
+  default_prompt: "Use $media-and-color-pipeline to design or audit audio/video demux/decode loops, rational timebase math, generation-fenced seeking, audio-master sync, premultiplied linear color, OKLCH gamut mapping, and HDR/EDR pipelines."

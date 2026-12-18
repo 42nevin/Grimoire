@@ -1,0 +1,17 @@
+# Upstream Lock & Distillation Ledger (`harfbuzz`)
+
+- **Upstream**: `https://harfbuzz.github.io` (`current` @ `63bcca246057fb14e1e33bdbd0ff8fcf2531c072`, `2026-11-20T17:57:14+00:00`)
+- **Locked Snapshot**: `6` files, `39939` bytes, `tree_sha256=50b7bdfdb335c83d...`
+- **Triaged Units**: `6` total (`guide`=6)
+- **Disposition Breakdown**: `distilled_into`=6
+
+## 1. Coding-Agent & Harness Guides (6)
+
+| Unit | Disposition | Priority | Grimoire Target(s) | Distillation / Exclusion Rationale |
+| --- | --- | :---: | --- | --- |
+| `buffers-language-script-and-direction` | `distilled_into` | `none` | `skills/text-shaping-and-i18n-craft/SKILL.md`, `skills/text-shaping-and-i18n-craft/references/bidi-cjk-metrics-and-ime.md` | HarfBuzz shaping model: single-(direction, script, language, face) run itemization, Cluster Levels 0/1/2 monotonicity, hb_shape_plan caching, (x_advance, y_advance) + (x_offset, y_offset) positioning, and HB_GLYPH_FLAG_UNSAFE_TO_BREAK line-break reshaping distilled into text-shaping-and-i18n-craft. |
+| `clusters` | `distilled_into` | `none` | `skills/text-shaping-and-i18n-craft/SKILL.md`, `skills/text-shaping-and-i18n-craft/references/bidi-cjk-metrics-and-ime.md` | HarfBuzz shaping model: single-(direction, script, language, face) run itemization, Cluster Levels 0/1/2 monotonicity, hb_shape_plan caching, (x_advance, y_advance) + (x_offset, y_offset) positioning, and HB_GLYPH_FLAG_UNSAFE_TO_BREAK line-break reshaping distilled into text-shaping-and-i18n-craft. |
+| `shaping-and-shape-plans` | `distilled_into` | `none` | `skills/text-shaping-and-i18n-craft/SKILL.md`, `skills/text-shaping-and-i18n-craft/references/bidi-cjk-metrics-and-ime.md` | HarfBuzz shaping model: single-(direction, script, language, face) run itemization, Cluster Levels 0/1/2 monotonicity, hb_shape_plan caching, (x_advance, y_advance) + (x_offset, y_offset) positioning, and HB_GLYPH_FLAG_UNSAFE_TO_BREAK line-break reshaping distilled into text-shaping-and-i18n-craft. |
+| `what-does-harfbuzz-do` | `distilled_into` | `none` | `skills/text-shaping-and-i18n-craft/SKILL.md`, `skills/text-shaping-and-i18n-craft/references/bidi-cjk-metrics-and-ime.md` | HarfBuzz shaping model: single-(direction, script, language, face) run itemization, Cluster Levels 0/1/2 monotonicity, hb_shape_plan caching, (x_advance, y_advance) + (x_offset, y_offset) positioning, and HB_GLYPH_FLAG_UNSAFE_TO_BREAK line-break reshaping distilled into text-shaping-and-i18n-craft. |
+| `what-is-harfbuzz` | `distilled_into` | `none` | `skills/text-shaping-and-i18n-craft/SKILL.md`, `skills/text-shaping-and-i18n-craft/references/bidi-cjk-metrics-and-ime.md` | HarfBuzz shaping model: single-(direction, script, language, face) run itemization, Cluster Levels 0/1/2 monotonicity, hb_shape_plan caching, (x_advance, y_advance) + (x_offset, y_offset) positioning, and HB_GLYPH_FLAG_UNSAFE_TO_BREAK line-break reshaping distilled into text-shaping-and-i18n-craft. |
+| `working-with-harfbuzz-clusters` | `distilled_into` | `none` | `skills/text-shaping-and-i18n-craft/SKILL.md`, `skills/text-shaping-and-i18n-craft/references/bidi-cjk-metrics-and-ime.md` | HarfBuzz shaping model: single-(direction, script, language, face) run itemization, Cluster Levels 0/1/2 monotonicity, hb_shape_plan caching, (x_advance, y_advance) + (x_offset, y_offset) positioning, and HB_GLYPH_FLAG_UNSAFE_TO_BREAK line-break reshaping distilled into text-shaping-and-i18n-craft. |

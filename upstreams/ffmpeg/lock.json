@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "upstream_id": "ffmpeg",
+  "source_url": "https://github.com/FFmpeg/FFmpeg.git",
+  "tracked_ref": "master",
+  "pinned_sha": "f2cd33c9248fd5a25ba5b5d3e29d899d0df02b3b",
+  "pinned_commit_date": "2026-12-17T15:00:44Z",
+  "sparse_roots": [
+    "libavcodec/avcodec.h",
+    "libavformat/avformat.h",
+    "libavutil/channel_layout.h",
+    "libavutil/frame.h",
+    "libavutil/pixfmt.h",
+    "libavutil/rational.h",
+    "doc/examples"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 34,
+  "total_bytes": 627653,
+  "tree_sha256": "94002f7710677affd65a8733d527fd6e40c7041de5f2fc26e76810340827c512",
+  "files": {
+    "doc/examples/.gitignore": {
+      "bytes": 353,
+      "sha256": "217c75f7098d289d850bbfc9ce0be5d5e67c92ff8ea88a5985fa392189cefb07"
+    },
+    "doc/examples/Makefile": {
+      "bytes": 2831,
+      "sha256": "e7ae658ab2c20b066e6359078edab05e4a5bedf559bbfa82b428d0202cdfc40a"
+    },
+    "doc/examples/Makefile.example": {
+      "bytes": 2103,
+      "sha256": "e2a4f8f5829caaf9c0f1cf93d28d944d5c8c79e760d4ce64d2eaf89df9f1bf2d"
+    },
+    "doc/examples/README": {
+      "bytes": 921,
+      "sha256": "62449d3a232b8cd634f6293afdac97330ce0b7a67130e1a126df8670c5ff87b4"
+    },
+    "doc/examples/avio_http_serve_files.c": {
+      "bytes": 5250,
+      "sha256": "1a8e90bb702d32074bab2d5a72e7de1f077fdc7006d29db70e6e7e0984b2f929"
+    },
+    "doc/examples/avio_list_dir.c": {
+      "bytes": 4218,
+      "sha256": "a9281301000b5ab55783ef134a5aa07fe187aee97d7891a721235a558f907d03"
+    },
+    "doc/examples/avio_read_callback.c": {
+      "bytes": 4099,
+      "sha256": "6ac07cdbed4d7487208b701df024e0af4146f4f355382b8185f2d2faa63f893f"
+    },
+    "doc/examples/decode_audio.c": {
+      "bytes": 7423,
+      "sha256": "5d9a16e09501b0d4767ab2733375f2ba4791f792caf2d92a28d36e505e6f1384"
+    },
+    "doc/examples/decode_filter_audio.c": {
+      "bytes": 11062,
+      "sha256": "95e4c398719f2016b2c4360457f30857649043cc73ebd14f994e520f7bc5bfe0"
+    },
+    "doc/examples/decode_filter_video.c": {
+      "bytes": 10385,
+      "sha256": "de4920497284507099c9108a89b8ccd5666c1f64214e66472194f439680bb9d7"
+    },
+    "doc/examples/decode_video.c": {
+      "bytes": 5652,
+      "sha256": "e4b4cd6a3750a6dbb6d1fffcc15acf9f6ffc4ea6852e18cb2cd62eada4138f78"
+    },
+    "doc/examples/demux_decode.c": {
+      "bytes": 13735,
+      "sha256": "e1ce42ba6d835c80f2d380da2c69ef9025663db2e709166d5f3da2cee64e07d5"
+    },
+    "doc/examples/encode_audio.c": {
+      "bytes": 7631,
+      "sha256": "dd4d96aa42ad7aa6ca9917d25c9a5e6ddaab8950655edfec1d7a02d605ca09af"
+    },
+    "doc/examples/encode_video.c": {
+      "bytes": 6633,
+      "sha256": "c9b1c21af4f6af47c40d36391d03b4e1d920e9199c6aae98064fb648b620beb5"
+    },
+    "doc/examples/extract_mvs.c": {
+      "bytes": 6262,
+      "sha256": "7b4ba185272866ee134d4594bd5a75903eeb85ab81a80e24a2c8b6944610b034"
+    },
+    "doc/examples/filter_audio.c": {
+      "bytes": 11899,
+      "sha256": "5ce4d08d9eb229ff69bdf66e961fb24af83e28255758afdd6afc7ef36c7a27ad"
+    },
+    "doc/examples/hw_decode.c": {
+      "bytes": 8265,
+      "sha256": "7eeb4a0a337c28aa2756a27f0a135c9e5acdd76a9cf6fc6f483d23e08e3f823e"
+    },
+    "doc/examples/mux.c": {
+      "bytes": 21546,
+      "sha256": "7ea79dc87031e872fb1f27e190f71da6e67ca78056a6957f1561af76aa8ee96d"
+    },
+    "doc/examples/qsv_decode.c": {
+      "bytes": 7293,
+      "sha256": "fcd4c209b0aeff3d957ce50ab38b3ca2cb67e0696d506ef21af5f1eea813b0f0"
+    },
+    "doc/examples/qsv_transcode.c": {
+      "bytes": 15350,
+      "sha256": "d5372e67e94c33194092628ebc8bcd0627f57b2f77d2f9576f1dd7d155775b42"
+    },
+    "doc/examples/remux.c": {
+      "bytes": 6576,
+      "sha256": "50400642ae3147b563d186ec335bb7a94939e715ab6fd722dfb9c05632d7af55"
+    },
+    "doc/examples/resample_audio.c": {
+      "bytes": 8222,
+      "sha256": "cb2eaba58e7d21e57367d0e925f254f06ea6b8368af0d17168417d1e8487f4b5"
+    },
+    "doc/examples/scale_video.c": {
+      "bytes": 5105,
+      "sha256": "c56a52fc425bd0e47d5ee06e14f5127b614d9e75560eff02d345083df297ca0f"
+    },
+    "doc/examples/show_metadata.c": {
+      "bytes": 2092,
+      "sha256": "fe5315ac3fe6b82632fc0f51bbe5c63fee4fee9734d4b9221ed0c0c3787661ac"
+    },
+    "doc/examples/transcode.c": {
+      "bytes": 24648,
+      "sha256": "3152ac03ea0a80d8159bbb4213fd79fc7f0283bcdf5e3b8a9688fb0b50be41ad"
+    },
+    "doc/examples/transcode_aac.c": {
+      "bytes": 34532,
+      "sha256": "ac5701ee830622f3c67ea642c768d4108086f6425113bafa15b24b5fab1e7a41"
+    },
+    "doc/examples/vaapi_encode.c": {
+      "bytes": 7111,
+      "sha256": "e4903465e29d6ad7891e1afea0e86165692645d3aba92bcda292b40dd1c9f31c"
+    },
+    "doc/examples/vaapi_transcode.c": {
+      "bytes": 10079,
+      "sha256": "8d2e7cba70d587ec4df8e8d6bbe8f2af0e66222ad6f6bced0c122a3a6c7dd22c"
+    },
+    "libavcodec/avcodec.h": {
+      "bytes": 111465,
+      "sha256": "e53e8edb9844978aec0014333d32cfcb7977ce721db437fb466a7fa88e2eb8c0"
+    },
+    "libavformat/avformat.h": {
+      "bytes": 130232,
+      "sha256": "ab13e8f1d39d3bd11bcb01497e6805df87552061111a33acde250c07719e31df"
+    },
+    "libavutil/channel_layout.h": {
+      "bytes": 35181,
+      "sha256": "eeebd67b523a7fd9bc22cf21d94e03efbf775a1b84350dddfdf45fc617fc50fc"
+    },
+    "libavutil/frame.h": {
+      "bytes": 44503,
+      "sha256": "ed1107d8a7564d2177263e40cb2c8c55e19c78e571e80fc2d9d274f853e0b3ce"
+    },
+    "libavutil/pixfmt.h": {
+      "bytes": 48709,
+      "sha256": "52171700869a5c92398737d9763aa204b52f6d0d59297e8fd3f8aa70ae569884"
+    },
+    "libavutil/rational.h": {
+      "bytes": 6287,
+      "sha256": "f4fb850924b414f9ca35579df4e50d6f406734eb9735bbfbf388ae22ec5a0a9c"
+    }
+  },
+  "materialized": false
+}

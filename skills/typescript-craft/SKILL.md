@@ -5,7 +5,7 @@ description: "Write, typecheck, and audit TypeScript, Node.js, Browser DOM, and 
 
 # TypeScript Craft
 
-Refs: [Wasm/Worker/OPFS, DOM harnesses & JS/TS sharp edges](references/wasm-dom-harnesses-and-sharp-edges.md) | [Browser layout & rendering pipeline](references/layout-and-rendering-pipeline.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `codegen-and-platform-hygiene`, `xunit-test-patterns`, `multi-surface-ui-verification`, `change-review`, `defensive-code-assessment`.
+Refs: [Wasm/Worker/OPFS, DOM harnesses & JS/TS sharp edges](references/wasm-dom-harnesses-and-sharp-edges.md) | [Browser layout & rendering pipeline](references/layout-and-rendering-pipeline.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `codegen-and-platform-hygiene`, `xunit-test-patterns`, `multi-surface-ui-verification`, `change-review`, `defensive-code-assessment`, `text-shaping-and-i18n-craft`, `gpu-rendering-craft`.
 
 ## 1. Strict Types, Boundary Parsing & Coercion Traps
 
@@ -27,6 +27,6 @@ Refs: [Wasm/Worker/OPFS, DOM harnesses & JS/TS sharp edges](references/wasm-dom-
 
 ## 4. DOM Reconciliation, Layout/Compositor Pipeline & Browser Harnesses
 
-- **Focus & IME preservation**: reconcile DOM attributes/children in place and **preserve active/focused input subtrees** (replacing nodes mid-edit drops focus/caret and aborts CJK/IME composition); batch log/Worker appends via chunked `DocumentFragment` flushes.
+- **Focus, IME & BiDi preservation**: reconcile DOM attributes/children in place and **preserve active/focused input subtrees** (replacing nodes mid-edit drops focus/caret and aborts CJK/IME composition); guard `Enter`/`Escape`/`Arrow` keyhandlers with `if (e.isComposing || e.keyCode === 229) return;`, isolate dynamic user strings in `<bdi>` / `unicode-bidi: isolate` (`text-shaping-and-i18n-craft`), and follow `gpu-rendering-craft` on WebGPU canvases; batch log/Worker appends via chunked `DocumentFragment` flushes.
 - **Layout, compositor & HiDPI canvas**: batch all layout reads (`getBoundingClientRect`, `offsetWidth`) before DOM writes per frame to prevent forced synchronous reflow; animate `transform`/`opacity` on the compositor (avoid blanket `will-change` VRAM bloat); mark `wheel`/`touch*` listeners `{ passive: true }` so scrolling never stalls on main-thread JS; add `min-width: 0` / `min-height: 0` on shrinking flex/grid children; watch `transform`/`filter`/`contain` creating unintended `position: fixed` containing blocks; and size `<canvas>` backing stores via `devicePixelContentBoxSize` / `devicePixelRatio` ([references/layout-and-rendering-pipeline.md](references/layout-and-rendering-pipeline.md)).
 - **Image sizing & Playwright**: attach `onload`/`onerror` to a **fresh `new Image()` before setting `.src`** (cached/data URLs can fire synchronously or skip re-fire on reused elements). Serve static builds from exact `dist` root, attach `dialog`/`console`/`pageerror`/idle listeners **before** `page.goto()`, wait on causal idle + semantic DOM state (zero `sleep`s), re-query handles after renderer swaps, and note Playwright WebKit != installed macOS Safari check.

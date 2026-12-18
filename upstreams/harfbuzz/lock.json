@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "upstream_id": "harfbuzz",
+  "source_url": "https://harfbuzz.github.io",
+  "tracked_ref": "current",
+  "pinned_sha": "63bcca246057fb14e1e33bdbd0ff8fcf2531c072",
+  "pinned_commit_date": "2026-11-20T17:57:14+00:00",
+  "sparse_roots": [
+    "docs"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 6,
+  "total_bytes": 39939,
+  "tree_sha256": "50b7bdfdb335c83d5f4dc329c9e7c78db6cb1ba478721b537f824174f633c501",
+  "files": {
+    "docs/buffers-language-script-and-direction.html": {
+      "bytes": 4917,
+      "sha256": "91251f61d43d14f9eee6f9ebfa3e7bb3eb93eb933c2ce2759bf98320677c13f7"
+    },
+    "docs/clusters.html": {
+      "bytes": 6519,
+      "sha256": "f9d72dccf441f002db3649fa578f369579b3c64ca0ae996e0c39832853e77b39"
+    },
+    "docs/shaping-and-shape-plans.html": {
+      "bytes": 8214,
+      "sha256": "3223c413b1f7e3f33e3fdaa1f48444c2fc4cf7cdbd4912f0f4c6086d8cbb29ac"
+    },
+    "docs/what-does-harfbuzz-do.html": {
+      "bytes": 4500,
+      "sha256": "ac3211a31dd58ef84c9e38d231cdb62459f553d2dee6f8da8710b0ada1754ed1"
+    },
+    "docs/what-is-harfbuzz.html": {
+      "bytes": 5551,
+      "sha256": "86701e48fe541d35c9b7a83c95da6084cc0f03a46b4f657f1a2b4ba2d9c1e7ef"
+    },
+    "docs/working-with-harfbuzz-clusters.html": {
+      "bytes": 10238,
+      "sha256": "4429dc330728a7dabd63b4c8b03764948ca9d6a8c1d0cbd6bdf6ca520b2fa820"
+    }
+  },
+  "transport": "http_static",
+  "include_files": [
+    "docs/buffers-language-script-and-direction.html",
+    "docs/clusters.html",
+    "docs/shaping-and-shape-plans.html",
+    "docs/what-does-harfbuzz-do.html",
+    "docs/what-is-harfbuzz.html",
+    "docs/working-with-harfbuzz-clusters.html"
+  ],
+  "materialized": false
+}

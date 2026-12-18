@@ -1,0 +1,4 @@
+interface:
+  display_name: "GPU Rendering Craft"
+  short_description: "WebGPU/wgpu/Metal frame pipelining, 256B & WGSL alignment, StagingBelt, sRGB/linear, and device-loss recovery"
+  default_prompt: "Use $gpu-rendering-craft to design or audit WebGPU, wgpu, or Metal rendering/compute pipelines, buffer/texture upload alignments, WGSL struct layouts, sRGB/linear surfaces, error scopes, device-loss recovery, and headless golden tests."

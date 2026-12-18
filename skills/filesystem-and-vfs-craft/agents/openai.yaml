@@ -1,0 +1,4 @@
+interface:
+  display_name: "Filesystem & VFS Craft"
+  short_description: "Cross-platform watchers, NFD/NFC & case-folding, atomic fsync, file locks, and FD leases"
+  default_prompt: "Use $filesystem-and-vfs-craft to design or audit file-watcher reconciliation, NFD/NFC & case-insensitive path identity, atomic fsync/rename durability, file locking, and generation-fenced FD leases."

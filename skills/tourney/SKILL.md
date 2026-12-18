@@ -1,6 +1,6 @@
 ---
 name: tourney
-description: "Run standalone top-level blind multi-family architecture Tourneys (Design-Only or Prototype) under Marshal; governs family selection, closed-book sealing, N*(N-1) peer critique, escape hatches, composite audits, and sibling PM handoff."
+description: "Run standalone top-level blind multi-family architecture Tourneys (Design-Only or Prototype) under Marshal; governs family selection, closed-book sealing, N*(N-1) peer critique, escape hatches, composite audits, and PM handoff."
 ---
 
 # Tourney
@@ -36,7 +36,7 @@ Refs & companions (hold if required skill missing): [prototype-tourney.md](refer
   - **Trigger B — Disposable Pre-Spec Confirmation Spike (`T2-SPIKE`)**: Prototype Tourney only, when an unmeasured composite gates irreversible Tier-2 rulings (`Pre-Bench Hard Veto`, `Matched Diagnostic Twin`, `Fail-Closed Amendment`, Pass 1 + `<= 1` Pass 2 per [references/prototype-tourney.md](references/prototype-tourney.md)).
 - **Scoring & Ties**: score discriminators `PASS (Evidenced) | CONDITIONAL (Tier-2 / Bounded) | UNTESTED | MISSING | FAIL` (missing draft != failed criterion). Factual ties → `<= 1` de-seated `sherlock` spike (`0` merged code). Value ties → [five-line value tie card](../spec-workflow/references/debate.md#five-line-value-tie-card) to Principal.
 
-## 5. Verification Helpers & Sibling PM Handoff
+## 5. Verification Helpers & PM Handoff
 
 - Audit tool calls via `readConversation` and run `python3 tools/tourney_verify.py` (`seal`, `check-leaks`, `check-paired`) for SHA-256 manifests, leak scans, and paired telemetry checks.
-- Present `COMPARISON-LEDGER.md`, surviving dissent, and Tier-2 Decision Card to Principal (never alter FRs/ACs/thresholds unilaterally). On ruling, archive Tourney workspace read-only and propose a scope-locked **sibling `product-manager` workspace** pinned to base commit (`Gate 1 Tier-2 rulings → Gate 2 Formal Spec by spec-writer → Gate 3 Disjoint slices`).
+- Present `COMPARISON-LEDGER.md`, surviving dissent, and Tier-2 Decision Card to Principal (never alter FRs/ACs/thresholds unilaterally). On ruling, default to archiving the Tourney workspace read-only and proposing a scope-locked **sibling `product-manager` workspace** pinned to base commit (`ws.workspace.proposeSibling`); when Principal explicitly asks for in-workspace handoff, create one co-equal PM via `ws.agent.create(..., { specialist: "product-manager", topLevel: true })` (no `taskNoteId`; never as a sub-agent; verify binding and pass sealed rulings + base commit + scope lock; fall back to `proposeSibling` if `topLevel: true` / `peerAgents` or the top-level cap is unavailable). Delivery remains `Gate 1 Tier-2 rulings → Gate 2 Formal Spec by spec-writer → Gate 3 Disjoint slices`.

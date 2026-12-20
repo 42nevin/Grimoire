@@ -1,0 +1,333 @@
+{
+  "schema_version": 1,
+  "upstream_id": "observable-plot",
+  "source_url": "https://github.com/observablehq/plot.git",
+  "tracked_ref": "main",
+  "pinned_sha": "fddb8ce10b4a7dc459038321178d02ffa53dc2e8",
+  "pinned_commit_date": "2026-12-12T13:06:25-08:00",
+  "sparse_roots": [
+    "docs"
+  ],
+  "exclude_prefixes": [
+    "docs/.vitepress/",
+    "docs/public/",
+    "docs/data/",
+    "docs/components/"
+  ],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap",
+    ".js",
+    ".ts",
+    ".vue",
+    ".css",
+    ".json",
+    ".csv",
+    ".tsv"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 67,
+  "total_bytes": 673799,
+  "tree_sha256": "19f4f8d4f7894dfb606492fdfc283eee469730b115cb0233a45d43b7a61c023c",
+  "files": {
+    "docs/api.md": {
+      "bytes": 653,
+      "sha256": "12f35a7fcb51df2a88a6b4425774ae0648363b75eef9e319a1d0d5149872e7b0"
+    },
+    "docs/community.md": {
+      "bytes": 2877,
+      "sha256": "73a0ff5c7dcb00522f7fa1f022f32191e2b8de8bf2191665e0cd014131a3ab03"
+    },
+    "docs/features/accessibility.md": {
+      "bytes": 1479,
+      "sha256": "1bc50890bb6b782bd770a3f88a9f943b0aec38d2cfe15de78bdddcbc16620b88"
+    },
+    "docs/features/curves.md": {
+      "bytes": 4134,
+      "sha256": "325be3f9420e4df3534626c4d75f5788fb5aab5671baf8c6d75697f90c91eaae"
+    },
+    "docs/features/facets.md": {
+      "bytes": 14075,
+      "sha256": "99fc6972d71bc923b9e2034d03ba659eb34de374b3dfcd443b896b4780ae747c"
+    },
+    "docs/features/formats.md": {
+      "bytes": 2605,
+      "sha256": "451ba8964613e87eb9eec29ce0e5f005114e0d4a261a5db2df435b2b74dfa290"
+    },
+    "docs/features/interactions.md": {
+      "bytes": 4613,
+      "sha256": "68128a84f14c0a8006cedede7c237312dd1213674fe83078387cd8ec6b69684f"
+    },
+    "docs/features/intervals.md": {
+      "bytes": 4041,
+      "sha256": "56b1ced94192d3912ba279ad53d5566f2556c6bbfc236c7f648d42dc6255c2f5"
+    },
+    "docs/features/legends.md": {
+      "bytes": 6927,
+      "sha256": "4138625d6b6f1014a6d480a67855e7f400dceb6a6d7cef4d23049a61df63db8a"
+    },
+    "docs/features/markers.md": {
+      "bytes": 2864,
+      "sha256": "3b3bf25e08cd6f8e455328e81e0f2ea01f754ef3693ab221637f88c2aed04648"
+    },
+    "docs/features/marks.md": {
+      "bytes": 30815,
+      "sha256": "6f72912edf3ce7fa4c92b5c5149d5d1fdb26fda69f9e6bb7ce71a7b1f4619204"
+    },
+    "docs/features/plots.md": {
+      "bytes": 16258,
+      "sha256": "1004509d5a814f9d08d103a8669597e8849525a1c71417c1b512428243ea4925"
+    },
+    "docs/features/projections.md": {
+      "bytes": 14354,
+      "sha256": "68c560b275f833b73495bb46d787815464f029f1eedc8107da449af2e87ce0f4"
+    },
+    "docs/features/scales.md": {
+      "bytes": 59646,
+      "sha256": "a40bd45d2141c58fb102104a477a94a81a2c948f1f02ee616e2c6ae28979575d"
+    },
+    "docs/features/shorthand.md": {
+      "bytes": 13100,
+      "sha256": "c067d334cc166883b416f3589f90a35abd386df9cda9ff039f749f7513561691"
+    },
+    "docs/features/transforms.md": {
+      "bytes": 16403,
+      "sha256": "746e47d683b975fda3371d3e0e2353f1b0831c71715fee0353b75cf431967ce1"
+    },
+    "docs/getting-started.md": {
+      "bytes": 11280,
+      "sha256": "cad800dc50cfffd453195c6fca3f363f09a35114106c2ad6ff7cbb21fc1993ec"
+    },
+    "docs/index.md": {
+      "bytes": 14817,
+      "sha256": "b9d4560cc74ac104b3f73d8e74e2f1fcb0ea878a258e68a6483273ed2b97845e"
+    },
+    "docs/interactions/crosshair.md": {
+      "bytes": 4154,
+      "sha256": "fb4c82e87c20312caa1bf64efd5c0516643972f5a793443c0f0710b5983aaa92"
+    },
+    "docs/interactions/pointer.md": {
+      "bytes": 12485,
+      "sha256": "2c85ad5c482f7d4b8be6c7e9e70fed63b76cc4d07f096921ff44622325d57d82"
+    },
+    "docs/marks/area.md": {
+      "bytes": 16618,
+      "sha256": "542862adb7cf79d32a93e83d359502674b99fe02f2ae907124004336042e1afc"
+    },
+    "docs/marks/arrow.md": {
+      "bytes": 6657,
+      "sha256": "36d62c05e2402192234ecac9c193fb04f67c1503444e96ca65cbb7ef45915256"
+    },
+    "docs/marks/auto.md": {
+      "bytes": 10770,
+      "sha256": "3bc59f906d54e537d1461e96c4ab37c6d2d7254581f349c321008200f67810b9"
+    },
+    "docs/marks/axis.md": {
+      "bytes": 18593,
+      "sha256": "60068e2ea67eb2fdc81ace02635677a9784cc757d9bf3835a5a8c1d9db896fdd"
+    },
+    "docs/marks/bar.md": {
+      "bytes": 11538,
+      "sha256": "0922c7560a5ae00a74169429165df0384a14f3de956dbd32a0cd1dfec31e9486"
+    },
+    "docs/marks/bollinger.md": {
+      "bytes": 5548,
+      "sha256": "81be384a6fbe56c2e5d98816c0595b1f4a0b60b1e24899b39fddf0d947710e5a"
+    },
+    "docs/marks/box.md": {
+      "bytes": 4948,
+      "sha256": "2aa80d7118cba95061655c84d3f6cfbfd259e01980049123d9f05d400d57b184"
+    },
+    "docs/marks/cell.md": {
+      "bytes": 7861,
+      "sha256": "795f47fc5a2c1126e66e8af9893140a34dfeb2de4b226751dfdcf697e3dd7683"
+    },
+    "docs/marks/contour.md": {
+      "bytes": 12191,
+      "sha256": "ac719a20b2f0b24913f4302a0c42cda6a202e34620d43d532d6d97f1db7efe6f"
+    },
+    "docs/marks/delaunay.md": {
+      "bytes": 8782,
+      "sha256": "30d36d7fa9de56aaf89adc75a15700cce2ad41f49302a39636c694f4d5c4eae3"
+    },
+    "docs/marks/density.md": {
+      "bytes": 9572,
+      "sha256": "62a970f41fcc6a9e39d32c713cda98d6a473f166fe5f84ae03bcc83c7dd2ef06"
+    },
+    "docs/marks/difference.md": {
+      "bytes": 7352,
+      "sha256": "8cce657d684a5c9f333425b9c284eea4cd059a99d611d970a56d6370521948fd"
+    },
+    "docs/marks/dot.md": {
+      "bytes": 14827,
+      "sha256": "f2b1d4e0915e03a7f9a24162c2745241d26679f39df36f4b66969a0058622a77"
+    },
+    "docs/marks/frame.md": {
+      "bytes": 3720,
+      "sha256": "47c01b1950e0266eedd8fa6bd5aa09d3186bd1f869f9124381bf9f7894c8e964"
+    },
+    "docs/marks/geo.md": {
+      "bytes": 9431,
+      "sha256": "3f1165bafb33443c725a08e1ee7f6a0726d4afc9eecc92514265f16edfa8194c"
+    },
+    "docs/marks/grid.md": {
+      "bytes": 3414,
+      "sha256": "4f0ed01f7ce24983a6a711c4bb96090273191829f3de219b317077c7cfd4d846"
+    },
+    "docs/marks/hexgrid.md": {
+      "bytes": 1353,
+      "sha256": "4d664db24844ef9239dbf501a8433ce1541df841f54372cd1063bce395846af3"
+    },
+    "docs/marks/image.md": {
+      "bytes": 7853,
+      "sha256": "939b5ef9a1cbf0df39fc98787ded442857918437faf644340c4494d853874726"
+    },
+    "docs/marks/line.md": {
+      "bytes": 18174,
+      "sha256": "f10e5a28d00c4d26cbef846b46c38d08063fc2e105dcdd9915ad38ef152f431a"
+    },
+    "docs/marks/linear-regression.md": {
+      "bytes": 6171,
+      "sha256": "8ea083de90f02808502838e7f7603af1b226baa072627ba4313a72b292140401"
+    },
+    "docs/marks/link.md": {
+      "bytes": 6721,
+      "sha256": "9a90585b8bebf7428fa62453b7e87ededcfd5cd88b2c5dffff4a1305c9e4246c"
+    },
+    "docs/marks/raster.md": {
+      "bytes": 17226,
+      "sha256": "7dc4d7e3fd591fae3341005886c683259918292c792d10b4dbaeaa67106a23d2"
+    },
+    "docs/marks/rect.md": {
+      "bytes": 11763,
+      "sha256": "c7a41c7056ec4e128facba7a1adcff06e3ca96f92c2ce356769e4b2926d8350f"
+    },
+    "docs/marks/rule.md": {
+      "bytes": 9248,
+      "sha256": "ffd8d5fd9f8952312a01ec73db44929f6b314386582811dbe36332f0afb65f3f"
+    },
+    "docs/marks/text.md": {
+      "bytes": 16424,
+      "sha256": "3f070d989230ca169dfa2a6c10e4b631ebfa4eb4a73ebed404514ca4f7143020"
+    },
+    "docs/marks/tick.md": {
+      "bytes": 4429,
+      "sha256": "387f95f9fb6505f83395368fa968d0880ce0d8ff0999120c79d95aab08788962"
+    },
+    "docs/marks/tip.md": {
+      "bytes": 12680,
+      "sha256": "03cb78c38626b8f2f08d72c891c2d533e89e412c8f9fc3d189b565edb07f990c"
+    },
+    "docs/marks/tree.md": {
+      "bytes": 5543,
+      "sha256": "314f0cb8f17acfbd7aabea01ef4c33cbbf989fd60551d7caf8c9d11d66640024"
+    },
+    "docs/marks/vector.md": {
+      "bytes": 10225,
+      "sha256": "6efc0c160b4f405c28a96766bea73b618a275150b1c8b0bf73043c256660d95d"
+    },
+    "docs/marks/waffle.md": {
+      "bytes": 11049,
+      "sha256": "7e9eefdde13e4b1d5c0d71ffe120075e25b9439da8ee767f46e0b5d1e4e778eb"
+    },
+    "docs/transforms/bin.md": {
+      "bytes": 19035,
+      "sha256": "27e8d5100b80e5bddc533694aaaf6aedd29045567914d2e72323ca56ee93d70d"
+    },
+    "docs/transforms/centroid.md": {
+      "bytes": 4921,
+      "sha256": "da1d5fa400e85991bedba1e42ceee87dbf91fe240653ba3f889cb47c14059cae"
+    },
+    "docs/transforms/dodge.md": {
+      "bytes": 9770,
+      "sha256": "d8d0d51051bc6e610823893dcc475dc8da84696f517952e8fba2700f57e00421"
+    },
+    "docs/transforms/filter.md": {
+      "bytes": 3366,
+      "sha256": "dfc972ac76f42ca0feb7b1ac6a3598ac5ebdf1f2d31fdf2942866caa3e7d33ae"
+    },
+    "docs/transforms/group.md": {
+      "bytes": 19033,
+      "sha256": "7e3cebcf00537d963670c12d7e3ab52eb8a35bb286c8aafb025def603508bd50"
+    },
+    "docs/transforms/hexbin.md": {
+      "bytes": 10784,
+      "sha256": "eb799d820c80ed5875f3a3db1919d014f46abd68ddc0f1012743d3979f10a196"
+    },
+    "docs/transforms/interval.md": {
+      "bytes": 3204,
+      "sha256": "25e1321f3469ceb00d668adc69a02d2ceca8cc9973aec09d8ae0ae0c1297e866"
+    },
+    "docs/transforms/map.md": {
+      "bytes": 5789,
+      "sha256": "05294873f770c8031454cda5705a6bcfbf246539a7c9fe58129bf45154a30f2a"
+    },
+    "docs/transforms/normalize.md": {
+      "bytes": 5661,
+      "sha256": "d79022829939c76c6f056caedabb1d2a2e0162d3947704f1d6cbf947c85f278c"
+    },
+    "docs/transforms/select.md": {
+      "bytes": 5157,
+      "sha256": "b17957554104d325147528359d2c58be0ff22b5669ff409ebc707279c28f25a2"
+    },
+    "docs/transforms/shift.md": {
+      "bytes": 3285,
+      "sha256": "c1898335518f11be7c4a1b06a8031a3aa37a799383f1fde151efc53f619b51f7"
+    },
+    "docs/transforms/sort.md": {
+      "bytes": 5936,
+      "sha256": "c11ce3b41a1e4e41c0b2ab45f85dc22fbe7167846b89984cf79adbc2f8aaec6a"
+    },
+    "docs/transforms/stack.md": {
+      "bytes": 20012,
+      "sha256": "c5f4c584e8c9879bcad8e7616de615c15aacff2a2764500396e410e632b29036"
+    },
+    "docs/transforms/tree.md": {
+      "bytes": 6748,
+      "sha256": "80490b1f99d1bf469e782ef44ccd714317c974d451457f1809217fdff0c9c537"
+    },
+    "docs/transforms/window.md": {
+      "bytes": 9337,
+      "sha256": "aefd622221275d773bf249191b12d117f1db5ae286df9e9e714f6f94deb4f25c"
+    },
+    "docs/what-is-plot.md": {
+      "bytes": 4885,
+      "sha256": "5d04f547556897541cc1174b2deaddeaddbccdcc4f721f0ed7d78167eaef4be0"
+    },
+    "docs/why-plot.md": {
+      "bytes": 8615,
+      "sha256": "63561f2e1ba2e487897d767995b9e51cbfb8fbb5d6b7fe919af0949522ad5f27"
+    }
+  },
+  "materialized": false
+}

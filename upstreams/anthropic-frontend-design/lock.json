@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "upstream_id": "anthropic-frontend-design",
+  "source_url": "https://github.com/anthropics/skills.git",
+  "tracked_ref": "main",
+  "pinned_sha": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+  "pinned_commit_date": "2026-12-04T09:28:56-08:00",
+  "sparse_roots": [
+    "skills/frontend-design"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 2,
+  "total_bytes": 19564,
+  "tree_sha256": "b27aea9a71d8cff4eaadf9bc28ebe172e7c9ed5d393b74ef543c9c06bdf2c894",
+  "files": {
+    "skills/frontend-design/LICENSE.txt": {
+      "bytes": 10174,
+      "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+    },
+    "skills/frontend-design/SKILL.md": {
+      "bytes": 9390,
+      "sha256": "d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3"
+    }
+  },
+  "materialized": false
+}

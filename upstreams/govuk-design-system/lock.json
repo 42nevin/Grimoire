@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "upstream_id": "govuk-design-system",
+  "source_url": "https://github.com/alphagov/govuk-design-system.git",
+  "tracked_ref": "main",
+  "pinned_sha": "9fb22bb3fcad80ddd2f66b0554f633a5c1a91531",
+  "pinned_commit_date": "2026-12-18T11:46:30+00:00",
+  "sparse_roots": [
+    "src/patterns"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap",
+    ".njk",
+    ".scss",
+    ".js",
+    ".yaml",
+    ".yml",
+    ".json"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 36,
+  "total_bytes": 160438,
+  "tree_sha256": "eb84e10362df40e26b3c93f41418645c1a2fa31eca5aa327cd277b999de9a322",
+  "files": {
+    "src/patterns/addresses/index.md": {
+      "bytes": 7969,
+      "sha256": "744c9e430b2972d743374262e9b69a7cce2c902b4dbc2776791aa04cdc2da87a"
+    },
+    "src/patterns/bank-details/index.md": {
+      "bytes": 6351,
+      "sha256": "30beeb9a67eb33156cec47afc935f7c1814ae8a20cbb9bac5cafb233c55018d8"
+    },
+    "src/patterns/check-a-service-is-suitable/index.md": {
+      "bytes": 3237,
+      "sha256": "48262be6c2e1616a7c6dc391dbcdfe29790bf2b2b1dbd5a6caff55356228bf1c"
+    },
+    "src/patterns/check-answers/index.md": {
+      "bytes": 4257,
+      "sha256": "6322f52893e984eca1f5406d14d8027a3e6718fe0f166e28decef1f22b519e16"
+    },
+    "src/patterns/complete-multiple-tasks/index.md": {
+      "bytes": 7506,
+      "sha256": "8c1bd34e910230534ea88d4147f78f494b69377bd273add11578e9b2762778b9"
+    },
+    "src/patterns/confirm-a-phone-number/index.md": {
+      "bytes": 6259,
+      "sha256": "62224cae5b0f65d176fd1ae1fc3bc484f9524a3584a3e4f4aee973e2dffaf30d"
+    },
+    "src/patterns/confirm-an-email-address/index.md": {
+      "bytes": 4727,
+      "sha256": "e34d2eed3281271859d0baece5e5dc35e6e522ea7aa54aa01e06a327ab216658"
+    },
+    "src/patterns/confirmation-pages/index.md": {
+      "bytes": 2495,
+      "sha256": "1bf45469e000130ef826861480b55c17d1ac4624b13109a3b709bf5ef0061707"
+    },
+    "src/patterns/contact-a-department-or-service-team/index.md": {
+      "bytes": 4494,
+      "sha256": "ebfcee125453f3d525bfe7662aec4ee5be93d97c78f17226997b9934d5327881"
+    },
+    "src/patterns/cookies-page/index.md": {
+      "bytes": 7032,
+      "sha256": "c7e1bf76e36b92a335b7027faf46b792499b52e8404568c08f456c994f9dc86a"
+    },
+    "src/patterns/create-a-username/index.md": {
+      "bytes": 1754,
+      "sha256": "342a47ff6951f319cc4082bed3011b87adefe6ee94e0c55fa5bff658de59bd4d"
+    },
+    "src/patterns/create-accounts/index.md": {
+      "bytes": 3176,
+      "sha256": "bf119f187ce0c1b378c9cb722bb380deb496cc27ba6400b6252701aa4b3dee67"
+    },
+    "src/patterns/dates/index.md": {
+      "bytes": 3476,
+      "sha256": "661559fde650c2d8b7b2f986ef020056ddbd9882938e082ed197a5e85a5f34ed"
+    },
+    "src/patterns/email-addresses/index.md": {
+      "bytes": 4211,
+      "sha256": "1debe35a858fd15bcb0f5b7d31d7356ab3bf9e0ce74cc47dc260903f61bbbb46"
+    },
+    "src/patterns/equality-information/index.md": {
+      "bytes": 11399,
+      "sha256": "ba025daccf4823b8a5a4f37e16b88a2f6375f585d758605231ceeb61d4dc1196"
+    },
+    "src/patterns/ethnic-group/index.md": {
+      "bytes": 391,
+      "sha256": "b81df980db9d7ba634846a48026deeba71cf2fea23a70a015a603d8de90e13c4"
+    },
+    "src/patterns/exit-a-page-quickly/index.md": {
+      "bytes": 5256,
+      "sha256": "97b7cc6edda22053bb0013f35d6e128f1e6836d8ecc3d89a89c69ea851b95941"
+    },
+    "src/patterns/gender-or-sex/index.md": {
+      "bytes": 195,
+      "sha256": "976ad2aedbe2c4f3f490382c29e5683892b7983b3019c5bec4d408273d2ad61c"
+    },
+    "src/patterns/index.md": {
+      "bytes": 491,
+      "sha256": "629ebb35edebe7d9783a344d8907d42e7174cd42a31201d269e4c94e376438b5"
+    },
+    "src/patterns/interruption-pages/index.md": {
+      "bytes": 3572,
+      "sha256": "a5a86fd0b3d14e1688479f6d4f3ee594b57866c298ef3570a9789e50d664604c"
+    },
+    "src/patterns/names/index.md": {
+      "bytes": 5497,
+      "sha256": "3a5b1befe16d0e687a8aabd74a4af9f18bf1c3125404bad52a5f1feba0a8808e"
+    },
+    "src/patterns/national-insurance-numbers/index.md": {
+      "bytes": 2831,
+      "sha256": "54b4f45edafb98d2d93ac6f250d89469d0016d42d85d0798e8adc0dc82ede58f"
+    },
+    "src/patterns/navigate-a-service/index.md": {
+      "bytes": 9334,
+      "sha256": "e72a2ef22b58125e62a48927800a4a3b24e93d1ece717ec3b6194370b016e3e1"
+    },
+    "src/patterns/page-not-found-pages/index.md": {
+      "bytes": 2104,
+      "sha256": "e56fc2d343536fe85b82ff5aa365e16e5dbc60b255dfa63ccd37678c606eed05"
+    },
+    "src/patterns/passwords/index.md": {
+      "bytes": 4596,
+      "sha256": "cb45be8ffe9a1de19a8361ea3cb2c1782312f38661512dbca2ebdde5cda49e9b"
+    },
+    "src/patterns/payment-card-details/index.md": {
+      "bytes": 4112,
+      "sha256": "2e38ede2bd4a1ef8efc0c81a20f654582b0ce61b9ae6c40320ac1ef52ae8af7b"
+    },
+    "src/patterns/phone-numbers/index.md": {
+      "bytes": 5134,
+      "sha256": "b012c06e17f3ac0c08a07c794a514055e90247288457b7bce3e1ad6b5546e0d2"
+    },
+    "src/patterns/problem-with-the-service-pages/index.md": {
+      "bytes": 3956,
+      "sha256": "1a1bb810e64ff5d32b743481b4137a29fc8916841042885f708ef499c9fedb37"
+    },
+    "src/patterns/question-pages/index.md": {
+      "bytes": 8628,
+      "sha256": "64dee8c2621d63d520d779b81d80b210380abc971738d450de820b7d1a8197eb"
+    },
+    "src/patterns/service-unavailable-pages/index.md": {
+      "bytes": 4116,
+      "sha256": "fdbe9bde0d68d32f2c39c782aa79f43a30588134dd9dd8587c0c6e7d9cceea2c"
+    },
+    "src/patterns/start-pages/index.md": {
+      "bytes": 233,
+      "sha256": "309306007624c03769b829b77228621a349554c077e55adf4a8242212e4f5e64"
+    },
+    "src/patterns/start-using-a-service/index.md": {
+      "bytes": 5818,
+      "sha256": "1e535d8d6e03252930ce475d1b43b4ae0ec9ead378cb27453f8b68501f49da5b"
+    },
+    "src/patterns/step-by-step-navigation/index.md": {
+      "bytes": 8903,
+      "sha256": "abc8886dcb0ad044c0d61f7d77f136b425e4a268c70bb9a6a5d986eec7fb5e4e"
+    },
+    "src/patterns/task-list-pages/index.md": {
+      "bytes": 291,
+      "sha256": "7501377c2ccc38d4b1f2149650b2771f370bab6be270ed3bfac6c41dc0e4c15a"
+    },
+    "src/patterns/understand-the-impact-of-an-emergency/index.md": {
+      "bytes": 223,
+      "sha256": "f5a1cd8e1d84d064a55eabda96d1f2ae687dfb7b4c2adb769177020622cd7282"
+    },
+    "src/patterns/validation/index.md": {
+      "bytes": 6414,
+      "sha256": "80388ab3551e7cfbee5dd6a6024be2b3092492e865d1c2c863c008c89fa1c0f3"
+    }
+  },
+  "materialized": false
+}

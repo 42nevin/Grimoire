@@ -1,0 +1,860 @@
+{
+  "schema_version": 1,
+  "upstream_id": "jakubkrehel-skills",
+  "pinned_sha": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+  "units": {
+    "guide:better-accessibility-focus-and-keyboard": {
+      "kind": "guide",
+      "upstream_path": "skills/better-accessibility/focus-and-keyboard.md",
+      "reviewed_sha256": "4269eb91cf977b184b43b27e0c432fe5a22bc5dcf364d8f49b571618ad6b8d1f",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md",
+        "skills/accessible-ui-verification/SKILL.md"
+      ],
+      "rationale": "Hit-area expansion (>=24px desktop / >=44px touch, pointer-events: none overlays, drag alternatives), accessible submit-validated forms, focus restoration, and reduced-motion/zoom contracts."
+    },
+    "guide:better-accessibility-forms": {
+      "kind": "guide",
+      "upstream_path": "skills/better-accessibility/forms.md",
+      "reviewed_sha256": "ed63f7424eb1d3515e4261504467d77840317dda7c0df86c965ee334b3499589",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md",
+        "skills/accessible-ui-verification/SKILL.md"
+      ],
+      "rationale": "Hit-area expansion (>=24px desktop / >=44px touch, pointer-events: none overlays, drag alternatives), accessible submit-validated forms, focus restoration, and reduced-motion/zoom contracts."
+    },
+    "guide:better-accessibility-hit-areas": {
+      "kind": "guide",
+      "upstream_path": "skills/better-accessibility/hit-areas.md",
+      "reviewed_sha256": "c723a5c5a0935148dbf54dcc1b9fa140251f50a6e953ed79f77af498eae3b615",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md",
+        "skills/accessible-ui-verification/SKILL.md"
+      ],
+      "rationale": "Hit-area expansion (>=24px desktop / >=44px touch, pointer-events: none overlays, drag alternatives), accessible submit-validated forms, focus restoration, and reduced-motion/zoom contracts."
+    },
+    "guide:better-accessibility-motion-and-zoom": {
+      "kind": "guide",
+      "upstream_path": "skills/better-accessibility/motion-and-zoom.md",
+      "reviewed_sha256": "2b494485f8bdbf559bc118c04374696a55bae8b9fb55cddcf376b2a84a968d2b",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md",
+        "skills/accessible-ui-verification/SKILL.md"
+      ],
+      "rationale": "Hit-area expansion (>=24px desktop / >=44px touch, pointer-events: none overlays, drag alternatives), accessible submit-validated forms, focus restoration, and reduced-motion/zoom contracts."
+    },
+    "guide:better-accessibility-reporting": {
+      "kind": "guide",
+      "upstream_path": "skills/better-accessibility/reporting.md",
+      "reviewed_sha256": "6203f74162d308d844bd6db8b677502757da922b274ef72cacdba63819073659",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md",
+        "skills/accessible-ui-verification/SKILL.md"
+      ],
+      "rationale": "Hit-area expansion (>=24px desktop / >=44px touch, pointer-events: none overlays, drag alternatives), accessible submit-validated forms, focus restoration, and reduced-motion/zoom contracts."
+    },
+    "guide:better-accessibility-screen-readers": {
+      "kind": "guide",
+      "upstream_path": "skills/better-accessibility/screen-readers.md",
+      "reviewed_sha256": "c160daac50123b9ea42cdb57f2c08aaebe6184b8b975f945c90bb6506f25d660",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md",
+        "skills/accessible-ui-verification/SKILL.md"
+      ],
+      "rationale": "Hit-area expansion (>=24px desktop / >=44px touch, pointer-events: none overlays, drag alternatives), accessible submit-validated forms, focus restoration, and reduced-motion/zoom contracts."
+    },
+    "guide:better-accessibility-semantics-and-aria": {
+      "kind": "guide",
+      "upstream_path": "skills/better-accessibility/semantics-and-aria.md",
+      "reviewed_sha256": "5e9da08a9564797894c977e91352f895211184e0d71c790fcbf58403da52c9a7",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md",
+        "skills/accessible-ui-verification/SKILL.md"
+      ],
+      "rationale": "Hit-area expansion (>=24px desktop / >=44px touch, pointer-events: none overlays, drag alternatives), accessible submit-validated forms, focus restoration, and reduced-motion/zoom contracts."
+    },
+    "guide:better-colors-color-formats": {
+      "kind": "guide",
+      "upstream_path": "skills/better-colors/color-formats.md",
+      "reviewed_sha256": "9f0afd3f963efb97609d1827c63ec13496dd7aea959cb8b20270052ed4c86c0f",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "3-tier OKLCH palette/semantic/component token hierarchy, separator-vs-border and primary-vs-accent role separation, and dual-theme contrast discipline."
+    },
+    "guide:better-colors-color-usage": {
+      "kind": "guide",
+      "upstream_path": "skills/better-colors/color-usage.md",
+      "reviewed_sha256": "1260c1658a2f5108bca0bf41b0a7b8521b588b7b2c94c722188fdf9d06bc5327",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "3-tier OKLCH palette/semantic/component token hierarchy, separator-vs-border and primary-vs-accent role separation, and dual-theme contrast discipline."
+    },
+    "guide:better-colors-contrast": {
+      "kind": "guide",
+      "upstream_path": "skills/better-colors/contrast.md",
+      "reviewed_sha256": "25cbbe55c61530d6170ae11f45353c5ab8798e2781a73aea8caaf122151d1919",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "3-tier OKLCH palette/semantic/component token hierarchy, separator-vs-border and primary-vs-accent role separation, and dual-theme contrast discipline."
+    },
+    "guide:better-colors-palette-generation": {
+      "kind": "guide",
+      "upstream_path": "skills/better-colors/palette-generation.md",
+      "reviewed_sha256": "5aa3e75737fc16cd3b99aa6f74ce8716361527c2033c08f6ad8982860df92d06",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "3-tier OKLCH palette/semantic/component token hierarchy, separator-vs-border and primary-vs-accent role separation, and dual-theme contrast discipline."
+    },
+    "guide:better-colors-palette-structure": {
+      "kind": "guide",
+      "upstream_path": "skills/better-colors/palette-structure.md",
+      "reviewed_sha256": "03b27e19943912455029ae71f890ac954a5d18ef917fa9e9f78561ad5c5453a5",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "3-tier OKLCH palette/semantic/component token hierarchy, separator-vs-border and primary-vs-accent role separation, and dual-theme contrast discipline."
+    },
+    "guide:better-colors-reporting": {
+      "kind": "guide",
+      "upstream_path": "skills/better-colors/reporting.md",
+      "reviewed_sha256": "a1bc3a334d51ae7d48da0fb5807cecd36f4446913240edb3365793527ef16bec",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "3-tier OKLCH palette/semantic/component token hierarchy, separator-vs-border and primary-vs-accent role separation, and dual-theme contrast discipline."
+    },
+    "guide:better-colors-token-naming": {
+      "kind": "guide",
+      "upstream_path": "skills/better-colors/token-naming.md",
+      "reviewed_sha256": "993d8adb1843fb9d2d32bf717dd33427a923c7831325d9fe6a7b2052adf47395",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "3-tier OKLCH palette/semantic/component token hierarchy, separator-vs-border and primary-vs-accent role separation, and dual-theme contrast discipline."
+    },
+    "guide:better-interface-review-format": {
+      "kind": "guide",
+      "upstream_path": "skills/better-interface/review-format.md",
+      "reviewed_sha256": "21655c85833395f0a617a54ae4517e365e663aada17d8995f0b4a65cf31d2697",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Concentric surface geometry, dual-theme shadow-vs-ring elevation, stroke-matched directional icons, grouping/alignment hierarchy, and verb-first locale-safe UI microcopy."
+    },
+    "guide:better-layout-grouping-and-alignment": {
+      "kind": "guide",
+      "upstream_path": "skills/better-layout/grouping-and-alignment.md",
+      "reviewed_sha256": "1e336424914cafb1e3afbcc599cacf1eb3211c24b09f4298b060a3ea84886ca2",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Concentric surface geometry, dual-theme shadow-vs-ring elevation, stroke-matched directional icons, grouping/alignment hierarchy, and verb-first locale-safe UI microcopy."
+    },
+    "guide:better-layout-reporting": {
+      "kind": "guide",
+      "upstream_path": "skills/better-layout/reporting.md",
+      "reviewed_sha256": "57a9bb08903f5005254bf09fe771f72f383934272812c21160041a704121ee3c",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Concentric surface geometry, dual-theme shadow-vs-ring elevation, stroke-matched directional icons, grouping/alignment hierarchy, and verb-first locale-safe UI microcopy."
+    },
+    "guide:better-layout-spacing-and-adaptivity": {
+      "kind": "guide",
+      "upstream_path": "skills/better-layout/spacing-and-adaptivity.md",
+      "reviewed_sha256": "72323eed8434d18e78ab8d216246caae09465d7f253d1f0dd62fa273e5d30e8e",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Concentric surface geometry, dual-theme shadow-vs-ring elevation, stroke-matched directional icons, grouping/alignment hierarchy, and verb-first locale-safe UI microcopy."
+    },
+    "guide:better-motion-drag": {
+      "kind": "guide",
+      "upstream_path": "skills/better-motion/drag.md",
+      "reviewed_sha256": "d3b21e8bac26452a9a3833f8fef12dfe925b95fbcc0f75944ff193d4e77e143d",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Explicit interaction state machines, interruptible enter/exit transitions, FLIP layout projection, two-phase drag physics, and compositor performance hygiene."
+    },
+    "guide:better-motion-enter-exit": {
+      "kind": "guide",
+      "upstream_path": "skills/better-motion/enter-exit.md",
+      "reviewed_sha256": "64e3ebb6345d9e4967f2a0938e13142fd550f1541438c44ed12438c84f77c5fe",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Explicit interaction state machines, interruptible enter/exit transitions, FLIP layout projection, two-phase drag physics, and compositor performance hygiene."
+    },
+    "guide:better-motion-icon-transitions": {
+      "kind": "guide",
+      "upstream_path": "skills/better-motion/icon-transitions.md",
+      "reviewed_sha256": "e46ad034b392aad99f46a70a7f5de8caf5fb65f187c834fd15fa82bdf24b90bf",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Explicit interaction state machines, interruptible enter/exit transitions, FLIP layout projection, two-phase drag physics, and compositor performance hygiene."
+    },
+    "guide:better-motion-layout-animation": {
+      "kind": "guide",
+      "upstream_path": "skills/better-motion/layout-animation.md",
+      "reviewed_sha256": "b56368d8e2e3e8fb3aba5f06700b1ddfb4dcf5d88e68d6aa22770fadab50bf2b",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Explicit interaction state machines, interruptible enter/exit transitions, FLIP layout projection, two-phase drag physics, and compositor performance hygiene."
+    },
+    "guide:better-motion-performance": {
+      "kind": "guide",
+      "upstream_path": "skills/better-motion/performance.md",
+      "reviewed_sha256": "303e65a5289770cd556c7d156889ca6cf165838a2cebad1b5c1ec8b1259b570b",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Explicit interaction state machines, interruptible enter/exit transitions, FLIP layout projection, two-phase drag physics, and compositor performance hygiene."
+    },
+    "guide:better-motion-reporting": {
+      "kind": "guide",
+      "upstream_path": "skills/better-motion/reporting.md",
+      "reviewed_sha256": "6678abcc298b094410621253d7fb19df6fe1970d4b667ca0b3987ec7cc6b24ea",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Explicit interaction state machines, interruptible enter/exit transitions, FLIP layout projection, two-phase drag physics, and compositor performance hygiene."
+    },
+    "guide:better-motion-slow-motion": {
+      "kind": "guide",
+      "upstream_path": "skills/better-motion/slow-motion.md",
+      "reviewed_sha256": "23264f6b3ad314d4f5705fcf7d2a19b357720e7efca595e355c9dd8a2be60096",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Explicit interaction state machines, interruptible enter/exit transitions, FLIP layout projection, two-phase drag physics, and compositor performance hygiene."
+    },
+    "guide:better-motion-transitions": {
+      "kind": "guide",
+      "upstream_path": "skills/better-motion/transitions.md",
+      "reviewed_sha256": "4b537ef891ead4a543efb46fe813bdc56bdcd6f7cc08ab402851fdb51fc29cc2",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Explicit interaction state machines, interruptible enter/exit transitions, FLIP layout projection, two-phase drag physics, and compositor performance hygiene."
+    },
+    "guide:better-typography-choosing-fonts": {
+      "kind": "guide",
+      "upstream_path": "skills/better-typography/choosing-fonts.md",
+      "reviewed_sha256": "f5afd27055735fc48d03b2ffb92b26eb561421912fea6f9e47d5bcce1af2afd4",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/text-shaping-and-i18n-craft/SKILL.md"
+      ],
+      "rationale": "UI typographic hierarchy, tabular-nums alignment, metric-matched fallback fonts, optical wrapping/punctuation, and variable-font/OpenType discipline."
+    },
+    "guide:better-typography-css-cheat-sheet": {
+      "kind": "guide",
+      "upstream_path": "skills/better-typography/css-cheat-sheet.md",
+      "reviewed_sha256": "c8af752864f740583c183d1793bc6049c5e11475f4ddca16d325429f3578e3f8",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/text-shaping-and-i18n-craft/SKILL.md"
+      ],
+      "rationale": "UI typographic hierarchy, tabular-nums alignment, metric-matched fallback fonts, optical wrapping/punctuation, and variable-font/OpenType discipline."
+    },
+    "guide:better-typography-details-and-accessibility": {
+      "kind": "guide",
+      "upstream_path": "skills/better-typography/details-and-accessibility.md",
+      "reviewed_sha256": "aa4b8740252a90ae0e26b23104c7794a7d4450f0de2679497e19d4e8ce7500cd",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/text-shaping-and-i18n-craft/SKILL.md"
+      ],
+      "rationale": "UI typographic hierarchy, tabular-nums alignment, metric-matched fallback fonts, optical wrapping/punctuation, and variable-font/OpenType discipline."
+    },
+    "guide:better-typography-reporting": {
+      "kind": "guide",
+      "upstream_path": "skills/better-typography/reporting.md",
+      "reviewed_sha256": "f644606a4e399860501c2f106987e7d5d34518e59e427402fcaed75b0eba2991",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/text-shaping-and-i18n-craft/SKILL.md"
+      ],
+      "rationale": "UI typographic hierarchy, tabular-nums alignment, metric-matched fallback fonts, optical wrapping/punctuation, and variable-font/OpenType discipline."
+    },
+    "guide:better-typography-spacing-and-sizing": {
+      "kind": "guide",
+      "upstream_path": "skills/better-typography/spacing-and-sizing.md",
+      "reviewed_sha256": "d0805a042917001533785350f9ef5b6885cfc45d72f27659673cf0f8beb2f905",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/text-shaping-and-i18n-craft/SKILL.md"
+      ],
+      "rationale": "UI typographic hierarchy, tabular-nums alignment, metric-matched fallback fonts, optical wrapping/punctuation, and variable-font/OpenType discipline."
+    },
+    "guide:better-typography-variable-fonts-and-opentype": {
+      "kind": "guide",
+      "upstream_path": "skills/better-typography/variable-fonts-and-opentype.md",
+      "reviewed_sha256": "bd590fbb10001e69771ddfd0eaec656d72de04eaccba45cae769dcc8c7e4963d",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/text-shaping-and-i18n-craft/SKILL.md"
+      ],
+      "rationale": "UI typographic hierarchy, tabular-nums alignment, metric-matched fallback fonts, optical wrapping/punctuation, and variable-font/OpenType discipline."
+    },
+    "guide:better-typography-wrapping-and-punctuation": {
+      "kind": "guide",
+      "upstream_path": "skills/better-typography/wrapping-and-punctuation.md",
+      "reviewed_sha256": "db373af9d72884eb5d84cd7ad89a7e62519fe3e6cb03c7aa15f1bae818072e2c",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/text-shaping-and-i18n-craft/SKILL.md"
+      ],
+      "rationale": "UI typographic hierarchy, tabular-nums alignment, metric-matched fallback fonts, optical wrapping/punctuation, and variable-font/OpenType discipline."
+    },
+    "guide:better-ui-icons": {
+      "kind": "guide",
+      "upstream_path": "skills/better-ui/icons.md",
+      "reviewed_sha256": "34208fc67b0be11bfa45362be9702ad841a507c5a2f5adbacc7a38b70f1a24ac",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Concentric surface geometry, dual-theme shadow-vs-ring elevation, stroke-matched directional icons, grouping/alignment hierarchy, and verb-first locale-safe UI microcopy."
+    },
+    "guide:better-ui-reporting": {
+      "kind": "guide",
+      "upstream_path": "skills/better-ui/reporting.md",
+      "reviewed_sha256": "ef99d565552b45172c69410e073bbe1a198ef8160aa9b50b37fb661d440025d0",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Concentric surface geometry, dual-theme shadow-vs-ring elevation, stroke-matched directional icons, grouping/alignment hierarchy, and verb-first locale-safe UI microcopy."
+    },
+    "guide:better-ui-surfaces": {
+      "kind": "guide",
+      "upstream_path": "skills/better-ui/surfaces.md",
+      "reviewed_sha256": "e25de5b595cbd96bdd8a29ce56f439ea8cd950cb82c0b9be84d171fb00599938",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Concentric surface geometry, dual-theme shadow-vs-ring elevation, stroke-matched directional icons, grouping/alignment hierarchy, and verb-first locale-safe UI microcopy."
+    },
+    "guide:better-writing-patterns": {
+      "kind": "guide",
+      "upstream_path": "skills/better-writing/patterns.md",
+      "reviewed_sha256": "7ecc6a7d34f11cb501d31d8d3aff6e59ec211c096d0c8774daa9086a2224b2cf",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Concentric surface geometry, dual-theme shadow-vs-ring elevation, stroke-matched directional icons, grouping/alignment hierarchy, and verb-first locale-safe UI microcopy."
+    },
+    "guide:better-writing-reporting": {
+      "kind": "guide",
+      "upstream_path": "skills/better-writing/reporting.md",
+      "reviewed_sha256": "fc0fd488c6c0ce2e1a9987ed56f4e1eba08d203546884d55d320c127453c7bcf",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Concentric surface geometry, dual-theme shadow-vs-ring elevation, stroke-matched directional icons, grouping/alignment hierarchy, and verb-first locale-safe UI microcopy."
+    },
+    "guide:break-scenarios": {
+      "kind": "guide",
+      "upstream_path": "skills/break/scenarios.md",
+      "reviewed_sha256": "08416dd130474b6b9a5f347c831b1d029c7d0083d9787d9b25448544ef1b9112",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/accessible-ui-verification/SKILL.md",
+        "skills/gui-e2e-verification/SKILL.md",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Cross-viewport/theme rendered verification, stress scenarios, and novel-interaction variant comparison are covered by accessible-ui-verification, gui-e2e-verification, and interface-design-craft."
+    },
+    "guide:build-design-figma": {
+      "kind": "guide",
+      "upstream_path": "skills/build-design/figma.md",
+      "reviewed_sha256": "998359b07687762f0d4a7dc320b76fb6e985ff1e468f91ef1a14e4bcaac18942",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Figma MCP tool-coupled workflow excluded to keep Grimoire design skills host- and vendor-neutral."
+    },
+    "guide:explain-interface-find-the-effect": {
+      "kind": "guide",
+      "upstream_path": "skills/explain-interface/find-the-effect.md",
+      "reviewed_sha256": "7bdc909d8ec064f0a7a295a4632f3790e8bf0226a3b98c76cb2fbf5fac46580a",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/accessible-ui-verification/SKILL.md",
+        "skills/gui-e2e-verification/SKILL.md",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Cross-viewport/theme rendered verification, stress scenarios, and novel-interaction variant comparison are covered by accessible-ui-verification, gui-e2e-verification, and interface-design-craft."
+    },
+    "guide:explain-interface-from-an-image": {
+      "kind": "guide",
+      "upstream_path": "skills/explain-interface/from-an-image.md",
+      "reviewed_sha256": "8b2287edc9d0c519251389257973fd237a1b44441cb265974ca66df842056e98",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/accessible-ui-verification/SKILL.md",
+        "skills/gui-e2e-verification/SKILL.md",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Cross-viewport/theme rendered verification, stress scenarios, and novel-interaction variant comparison are covered by accessible-ui-verification, gui-e2e-verification, and interface-design-craft."
+    },
+    "guide:explain-interface-no-browser": {
+      "kind": "guide",
+      "upstream_path": "skills/explain-interface/no-browser.md",
+      "reviewed_sha256": "8d48861e81ff1c1634a9d0f0ffa5108aef78087b32e3f60a16edd46d864e2b17",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/accessible-ui-verification/SKILL.md",
+        "skills/gui-e2e-verification/SKILL.md",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Cross-viewport/theme rendered verification, stress scenarios, and novel-interaction variant comparison are covered by accessible-ui-verification, gui-e2e-verification, and interface-design-craft."
+    },
+    "guide:explain-interface-read-the-system": {
+      "kind": "guide",
+      "upstream_path": "skills/explain-interface/read-the-system.md",
+      "reviewed_sha256": "d21bcb5a9a1176a31a19b32f223a719326b9ad813db6f004f9a3e170bede7787",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/accessible-ui-verification/SKILL.md",
+        "skills/gui-e2e-verification/SKILL.md",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Cross-viewport/theme rendered verification, stress scenarios, and novel-interaction variant comparison are covered by accessible-ui-verification, gui-e2e-verification, and interface-design-craft."
+    },
+    "guide:interface-review-removed-signals": {
+      "kind": "guide",
+      "upstream_path": "skills/interface-review/removed-signals.md",
+      "reviewed_sha256": "85179b4e434cd2d2dbe68c0253e66d7f433a878147bfcdad8b904024c9e583cb",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Concentric surface geometry, dual-theme shadow-vs-ring elevation, stroke-matched directional icons, grouping/alignment hierarchy, and verb-first locale-safe UI microcopy."
+    },
+    "guide:interface-review-scope-resolution": {
+      "kind": "guide",
+      "upstream_path": "skills/interface-review/scope-resolution.md",
+      "reviewed_sha256": "bbe09aeb8800ca741994aff3db47aed6fef9f55727e27c5959278fb2c66cd852",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Concentric surface geometry, dual-theme shadow-vs-ring elevation, stroke-matched directional icons, grouping/alignment hierarchy, and verb-first locale-safe UI microcopy."
+    },
+    "guide:state-machine-switcher": {
+      "kind": "guide",
+      "upstream_path": "skills/state-machine/switcher.md",
+      "reviewed_sha256": "b49886bbb832782d163dcd3dbe348bb34fc2f3c8035c0ac9c6c835675b283c55",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Explicit interaction state machines, interruptible enter/exit transitions, FLIP layout projection, two-phase drag physics, and compositor performance hygiene."
+    },
+    "guide:upskill-reader-brief": {
+      "kind": "guide",
+      "upstream_path": "skills/upskill/reader-brief.md",
+      "reviewed_sha256": "6e05423dcfa3148c02fe8e8b7bc97cd2fe33d33225b1d69abd4ba8dc9fcdd2a2",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Meta skill-scraping workflow excluded; Grimoire enforces fail-closed tools/sync_upstream.py locks and maintain-docs ablation."
+    },
+    "guide:upskill-sources": {
+      "kind": "guide",
+      "upstream_path": "skills/upskill/sources.md",
+      "reviewed_sha256": "3bd00e47f0e47e01a9b813d7289c185a783d7d41d21f80b4c158edfe753e752e",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Meta skill-scraping workflow excluded; Grimoire enforces fail-closed tools/sync_upstream.py locks and maintain-docs ablation."
+    },
+    "guide:variant-picker": {
+      "kind": "guide",
+      "upstream_path": "skills/variant/picker.md",
+      "reviewed_sha256": "c787c074d6dc6d61b197c7d0e3aa18f9ca2cf52ccc7a4c93c031853fcb3ec90c",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/accessible-ui-verification/SKILL.md",
+        "skills/gui-e2e-verification/SKILL.md",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Cross-viewport/theme rendered verification, stress scenarios, and novel-interaction variant comparison are covered by accessible-ui-verification, gui-e2e-verification, and interface-design-craft."
+    },
+    "guide:viewport-audit-browsers": {
+      "kind": "guide",
+      "upstream_path": "skills/viewport-audit/browsers.md",
+      "reviewed_sha256": "6d2291cd5c4c038af476c2e98b81b73e3fcea358367130768b84f0f89a85a85f",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/accessible-ui-verification/SKILL.md",
+        "skills/gui-e2e-verification/SKILL.md",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Cross-viewport/theme rendered verification, stress scenarios, and novel-interaction variant comparison are covered by accessible-ui-verification, gui-e2e-verification, and interface-design-craft."
+    },
+    "guide:viewport-audit-checks": {
+      "kind": "guide",
+      "upstream_path": "skills/viewport-audit/checks.md",
+      "reviewed_sha256": "d750e5cd916e0baba5bbd789588f01374803fe364f9e05c1b33356ffcd367c97",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/accessible-ui-verification/SKILL.md",
+        "skills/gui-e2e-verification/SKILL.md",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Cross-viewport/theme rendered verification, stress scenarios, and novel-interaction variant comparison are covered by accessible-ui-verification, gui-e2e-verification, and interface-design-craft."
+    },
+    "guide:viewport-audit-no-browser": {
+      "kind": "guide",
+      "upstream_path": "skills/viewport-audit/no-browser.md",
+      "reviewed_sha256": "b21f2969e0fb4c4aec19c03d702087429330f4543b87ec847e9048d271b777c9",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/accessible-ui-verification/SKILL.md",
+        "skills/gui-e2e-verification/SKILL.md",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Cross-viewport/theme rendered verification, stress scenarios, and novel-interaction variant comparison are covered by accessible-ui-verification, gui-e2e-verification, and interface-design-craft."
+    },
+    "guide:viewport-audit-regression-test": {
+      "kind": "guide",
+      "upstream_path": "skills/viewport-audit/regression-test.md",
+      "reviewed_sha256": "20daf599c574ef02f43e23c86b51faf3f0d268f8ace715993994a63815b5575b",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/accessible-ui-verification/SKILL.md",
+        "skills/gui-e2e-verification/SKILL.md",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Cross-viewport/theme rendered verification, stress scenarios, and novel-interaction variant comparison are covered by accessible-ui-verification, gui-e2e-verification, and interface-design-craft."
+    },
+    "guide:viewport-audit-reporting": {
+      "kind": "guide",
+      "upstream_path": "skills/viewport-audit/reporting.md",
+      "reviewed_sha256": "0255d6272507a6335cdce6d078a75b35e478bcca36f842932337cc14a64c141c",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/accessible-ui-verification/SKILL.md",
+        "skills/gui-e2e-verification/SKILL.md",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Cross-viewport/theme rendered verification, stress scenarios, and novel-interaction variant comparison are covered by accessible-ui-verification, gui-e2e-verification, and interface-design-craft."
+    },
+    "skill:afk": {
+      "kind": "skill",
+      "upstream_path": "skills/afk/SKILL.md",
+      "reviewed_sha256": "6b63cd7d5ca695a5edbbce9b829e6bef77fc0c71b0d6c855b92a53763cdc6c53",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Unattended agent-loop workflow prompt excluded; autonomous execution boundaries are governed by delivery-authority and execution-discipline."
+    },
+    "skill:better-accessibility": {
+      "kind": "skill",
+      "upstream_path": "skills/better-accessibility/SKILL.md",
+      "reviewed_sha256": "61e2d7a619c3f9dcc8377fff0b7a4052e96e9e1307b75af0343f6da6105a2602",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md",
+        "skills/accessible-ui-verification/SKILL.md"
+      ],
+      "rationale": "Hit-area expansion (>=24px desktop / >=44px touch, pointer-events: none overlays, drag alternatives), accessible submit-validated forms, focus restoration, and reduced-motion/zoom contracts."
+    },
+    "skill:better-colors": {
+      "kind": "skill",
+      "upstream_path": "skills/better-colors/SKILL.md",
+      "reviewed_sha256": "2cf6ea56e3dd6acae58f4d87c738ef1c636d37cc49e74544da5995f15c9f2889",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/media-and-color-pipeline/SKILL.md"
+      ],
+      "rationale": "3-tier OKLCH palette/semantic/component token hierarchy, separator-vs-border and primary-vs-accent role separation, and dual-theme contrast discipline."
+    },
+    "skill:better-interface": {
+      "kind": "skill",
+      "upstream_path": "skills/better-interface/SKILL.md",
+      "reviewed_sha256": "a2a33cad3cd3d9192fcf959a83af09d933f468e166825d8b9ea99f05e6e27120",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Concentric surface geometry, dual-theme shadow-vs-ring elevation, stroke-matched directional icons, grouping/alignment hierarchy, and verb-first locale-safe UI microcopy."
+    },
+    "skill:better-layout": {
+      "kind": "skill",
+      "upstream_path": "skills/better-layout/SKILL.md",
+      "reviewed_sha256": "1678ef28c62e5d915fc216f318d629ca48cc213be24e3adad0a56ce25625506e",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Concentric surface geometry, dual-theme shadow-vs-ring elevation, stroke-matched directional icons, grouping/alignment hierarchy, and verb-first locale-safe UI microcopy."
+    },
+    "skill:better-motion": {
+      "kind": "skill",
+      "upstream_path": "skills/better-motion/SKILL.md",
+      "reviewed_sha256": "9a8057a10f43feea51acb720122d8c4100c922ede0a65fd8ed966c931a5e4c3c",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Explicit interaction state machines, interruptible enter/exit transitions, FLIP layout projection, two-phase drag physics, and compositor performance hygiene."
+    },
+    "skill:better-typography": {
+      "kind": "skill",
+      "upstream_path": "skills/better-typography/SKILL.md",
+      "reviewed_sha256": "b3ce4facc8a774baa5b456d1f1958e91bf4b12e489789ea4308a25dcdc9bf2b4",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/text-shaping-and-i18n-craft/SKILL.md"
+      ],
+      "rationale": "UI typographic hierarchy, tabular-nums alignment, metric-matched fallback fonts, optical wrapping/punctuation, and variable-font/OpenType discipline."
+    },
+    "skill:better-ui": {
+      "kind": "skill",
+      "upstream_path": "skills/better-ui/SKILL.md",
+      "reviewed_sha256": "6e1d613ee9f8fd03cbfb9eb321252855779e88cff2c941e18f84b31f35faaff1",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Concentric surface geometry, dual-theme shadow-vs-ring elevation, stroke-matched directional icons, grouping/alignment hierarchy, and verb-first locale-safe UI microcopy."
+    },
+    "skill:better-writing": {
+      "kind": "skill",
+      "upstream_path": "skills/better-writing/SKILL.md",
+      "reviewed_sha256": "1dee72c6b813789811fd17b635b0e9ee398babf33d5a1768c5a3964e86455af1",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Concentric surface geometry, dual-theme shadow-vs-ring elevation, stroke-matched directional icons, grouping/alignment hierarchy, and verb-first locale-safe UI microcopy."
+    },
+    "skill:break": {
+      "kind": "skill",
+      "upstream_path": "skills/break/SKILL.md",
+      "reviewed_sha256": "ea286368b3458b2b13080f41cfc215d90d42813038740ab9bec1d8addce38ec4",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/accessible-ui-verification/SKILL.md",
+        "skills/gui-e2e-verification/SKILL.md",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Cross-viewport/theme rendered verification, stress scenarios, and novel-interaction variant comparison are covered by accessible-ui-verification, gui-e2e-verification, and interface-design-craft."
+    },
+    "skill:build-design": {
+      "kind": "skill",
+      "upstream_path": "skills/build-design/SKILL.md",
+      "reviewed_sha256": "07f99a2c735de9bfd8cfae0fa52326188ca7e01a5069916c59cb8ce9c5a694dc",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Figma MCP tool-coupled workflow excluded to keep Grimoire design skills host- and vendor-neutral."
+    },
+    "skill:explain-interface": {
+      "kind": "skill",
+      "upstream_path": "skills/explain-interface/SKILL.md",
+      "reviewed_sha256": "30d06b8e984be57675376bfc6a59288a88449f6372e1959d7935adb04ffd66a1",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/accessible-ui-verification/SKILL.md",
+        "skills/gui-e2e-verification/SKILL.md",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Cross-viewport/theme rendered verification, stress scenarios, and novel-interaction variant comparison are covered by accessible-ui-verification, gui-e2e-verification, and interface-design-craft."
+    },
+    "skill:interface-review": {
+      "kind": "skill",
+      "upstream_path": "skills/interface-review/SKILL.md",
+      "reviewed_sha256": "51d38e6a44a6580db709d76c15ffe496539a6456c53318167f4198e43d42ed15",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Concentric surface geometry, dual-theme shadow-vs-ring elevation, stroke-matched directional icons, grouping/alignment hierarchy, and verb-first locale-safe UI microcopy."
+    },
+    "skill:state-machine": {
+      "kind": "skill",
+      "upstream_path": "skills/state-machine/SKILL.md",
+      "reviewed_sha256": "79adb1298e14a3d891b4ed0fc9ad8a857667b37986ed5c835f87e3dd60bf74ba",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Explicit interaction state machines, interruptible enter/exit transitions, FLIP layout projection, two-phase drag physics, and compositor performance hygiene."
+    },
+    "skill:upskill": {
+      "kind": "skill",
+      "upstream_path": "skills/upskill/SKILL.md",
+      "reviewed_sha256": "1c55175901efdf863d55332aa45c72d93fc47104d09d32e285c5f3df21760b39",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Meta skill-scraping workflow excluded; Grimoire enforces fail-closed tools/sync_upstream.py locks and maintain-docs ablation."
+    },
+    "skill:variant": {
+      "kind": "skill",
+      "upstream_path": "skills/variant/SKILL.md",
+      "reviewed_sha256": "59a516a25557ac9c2028967ce6f87637debef6da0ac215ae10b6f6d56ddb9cce",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/accessible-ui-verification/SKILL.md",
+        "skills/gui-e2e-verification/SKILL.md",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Cross-viewport/theme rendered verification, stress scenarios, and novel-interaction variant comparison are covered by accessible-ui-verification, gui-e2e-verification, and interface-design-craft."
+    },
+    "skill:viewport-audit": {
+      "kind": "skill",
+      "upstream_path": "skills/viewport-audit/SKILL.md",
+      "reviewed_sha256": "b31ec987ca4869bad79f28c530e0b8666b52af213d235f2f6f8229d3fcbedb9e",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/accessible-ui-verification/SKILL.md",
+        "skills/gui-e2e-verification/SKILL.md",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Cross-viewport/theme rendered verification, stress scenarios, and novel-interaction variant comparison are covered by accessible-ui-verification, gui-e2e-verification, and interface-design-craft."
+    }
+  }
+}

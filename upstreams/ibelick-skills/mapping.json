@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "upstream_id": "ibelick-skills",
+  "pinned_sha": "9cbc21ecaadc099e4ba6478b051b615cbe9d066a",
+  "units": {
+    "guide:improve-ui-plan-template": {
+      "kind": "guide",
+      "upstream_path": "skills/improve-ui/references/plan-template.md",
+      "reviewed_sha256": "8faca7a14659a7f951d3b89fb730a43a4ce99966cc00481bf83d82b90f34b868",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/accessible-ui-verification/SKILL.md"
+      ],
+      "rationale": "Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish."
+    },
+    "skill:baseline-ui": {
+      "kind": "skill",
+      "upstream_path": "skills/baseline-ui/SKILL.md",
+      "reviewed_sha256": "fea3322f36d58fdafafce2aef56e4556dd2ac7b20876b7dff7d8be7f25fa597f",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/accessible-ui-verification/SKILL.md"
+      ],
+      "rationale": "Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish."
+    },
+    "skill:component-canvas": {
+      "kind": "skill",
+      "upstream_path": "skills/component-canvas/SKILL.md",
+      "reviewed_sha256": "ef2d4b55a2ab83b5e00f0e7f13d7e5efd84a2743dac701d1854fafd9d09418ea",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Standalone React dev-canvas scaffolding excluded; throwaway variant exploration is governed concisely by accessible-ui-verification."
+    },
+    "skill:create-canvas": {
+      "kind": "skill",
+      "upstream_path": "skills/create-canvas/SKILL.md",
+      "reviewed_sha256": "a2043194d190b49f3aaebdd85de3466d689f87fb6c2b54207635088dba7de5d4",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Standalone React dev-canvas scaffolding excluded; throwaway variant exploration is governed concisely by accessible-ui-verification."
+    },
+    "skill:create-design-md": {
+      "kind": "skill",
+      "upstream_path": "skills/create-design-md/SKILL.md",
+      "reviewed_sha256": "adba4fa94a9ca0291811ac26405e8fe15c1a6375743a80971c6f895bb837eeed",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/accessible-ui-verification/SKILL.md"
+      ],
+      "rationale": "Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish."
+    },
+    "skill:device-frames": {
+      "kind": "skill",
+      "upstream_path": "skills/device-frames/SKILL.md",
+      "reviewed_sha256": "fb743a64a514880d28a2c36433e14bab5564d92cd658b9e949c52ea32b8edb3d",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Marketing promo video recording, device-frame mockups, and social-media reel generation excluded as outside UI/UX, motion, and data-visualization scope."
+    },
+    "skill:extract-taste": {
+      "kind": "skill",
+      "upstream_path": "skills/extract-taste/SKILL.md",
+      "reviewed_sha256": "ececde6ca106351c7c5953f316c4a1db88675825907fca8fa9e6a0200004d552",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/accessible-ui-verification/SKILL.md"
+      ],
+      "rationale": "Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish."
+    },
+    "skill:filming-software": {
+      "kind": "skill",
+      "upstream_path": "skills/filming-software/SKILL.md",
+      "reviewed_sha256": "8dfe14861f02fb05902dce8cefdc17694bca5d882e2e0171016bfb90134360b8",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Marketing promo video recording, device-frame mockups, and social-media reel generation excluded as outside UI/UX, motion, and data-visualization scope."
+    },
+    "skill:fixing-accessibility": {
+      "kind": "skill",
+      "upstream_path": "skills/fixing-accessibility/SKILL.md",
+      "reviewed_sha256": "549261e8a53b53a1a20c0ddbf736821e5fc0876ad82eee76e0efab8e9ee9dadf",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/accessible-ui-verification/SKILL.md"
+      ],
+      "rationale": "Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish."
+    },
+    "skill:fixing-metadata": {
+      "kind": "skill",
+      "upstream_path": "skills/fixing-metadata/SKILL.md",
+      "reviewed_sha256": "b8315ff95a92dcfa48c33e2b4838a31d9448bd46252aab45726549ce865d6547",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Marketing SEO / OpenGraph metadata boilerplate excluded as outside UI/UX interface, motion, and data-visualization craft."
+    },
+    "skill:fixing-motion-performance": {
+      "kind": "skill",
+      "upstream_path": "skills/fixing-motion-performance/SKILL.md",
+      "reviewed_sha256": "0a2d654902bc04263ce68c8c02967ef03f17b482e855360a5463211d99d7baa9",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Compositor-only transform/opacity discipline, scoped will-change lifecycle, off-screen loop pausing, and prefers-reduced-motion compliance."
+    },
+    "skill:improve-ui": {
+      "kind": "skill",
+      "upstream_path": "skills/improve-ui/SKILL.md",
+      "reviewed_sha256": "fa2ac808f6d9dab7bb3620880b014d2c18e227e5b006102856038096e573e69a",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/accessible-ui-verification/SKILL.md"
+      ],
+      "rationale": "Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish."
+    },
+    "skill:photographing-software": {
+      "kind": "skill",
+      "upstream_path": "skills/photographing-software/SKILL.md",
+      "reviewed_sha256": "999bc9130229c4af59c787a5b475f4fbb7f93656e4f9707d772d78d5a41aba1a",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Marketing promo video recording, device-frame mockups, and social-media reel generation excluded as outside UI/UX, motion, and data-visualization scope."
+    },
+    "skill:refine-taste": {
+      "kind": "skill",
+      "upstream_path": "skills/refine-taste/SKILL.md",
+      "reviewed_sha256": "de87769b5feaebc5ff84523c4fa55a6a16869fe96e5538b84eec2e311904308a",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/accessible-ui-verification/SKILL.md"
+      ],
+      "rationale": "Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish."
+    },
+    "skill:session-reels": {
+      "kind": "skill",
+      "upstream_path": "skills/session-reels/SKILL.md",
+      "reviewed_sha256": "112dc22178469850cfe7b7afc986535dbca770719beb1981dba7b644828abf6c",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Marketing promo video recording, device-frame mockups, and social-media reel generation excluded as outside UI/UX, motion, and data-visualization scope."
+    },
+    "skill:ui-skills-root": {
+      "kind": "skill",
+      "upstream_path": "skills/ui-skills-root/SKILL.md",
+      "reviewed_sha256": "d4e1033f910467164a9cd3931277c1b309cb87c6d23cb5f184a65bfdf92b1c9c",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/accessible-ui-verification/SKILL.md"
+      ],
+      "rationale": "Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish."
+    }
+  }
+}

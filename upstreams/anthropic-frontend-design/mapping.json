@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "upstream_id": "anthropic-frontend-design",
+  "pinned_sha": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+  "units": {
+    "skill:frontend-design": {
+      "kind": "skill",
+      "upstream_path": "skills/frontend-design/SKILL.md",
+      "reviewed_sha256": "d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Greenfield 0->1 aesthetic direction vs existing design-system mode split and explicit AI-slop visual-tell bans."
+    }
+  }
+}

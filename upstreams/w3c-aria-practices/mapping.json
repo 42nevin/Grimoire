@@ -1,0 +1,367 @@
+{
+  "schema_version": 1,
+  "upstream_id": "w3c-aria-practices",
+  "pinned_sha": "cd214bd34a458293874367971d546c7c08c0e5d7",
+  "units": {
+    "guide:apg-accordion": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/accordion/accordion-pattern.html",
+      "reviewed_sha256": "b92e332620f7e4aa1f66895580687168d402846729317e2ab40a2b235aba4368",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-alert": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/alert/alert-pattern.html",
+      "reviewed_sha256": "95cd840f23b95d147143ad1dfa7d877a45b0b3ea7c0584fba8caec3ac2afa795",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-alertdialog": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/alertdialog/alertdialog-pattern.html",
+      "reviewed_sha256": "424ce8965d7f5321a5a31a4b75e6571e22afef012f9d9f3139d3b8c7ed6ce01e",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-breadcrumb": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/breadcrumb/breadcrumb-pattern.html",
+      "reviewed_sha256": "4186000b88a6194198deabc837f46e3865cdd8d3453825c23ab3349f732e2789",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-button": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/button/button-pattern.html",
+      "reviewed_sha256": "d4cf3c946ccef12dabc131bb119653bb93cc73bbbae5525d9bc541d36e233207",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-carousel": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/carousel/carousel-pattern.html",
+      "reviewed_sha256": "ac977ede9f935cb833807ef31f53e77675ed0d3c675011ee1586354b75a17889",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-checkbox": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/checkbox/checkbox-pattern.html",
+      "reviewed_sha256": "d001a8dea1b4362f563389c239c5d567bfa281b9a107b5543b5cc9758cf8c018",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-combobox": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/combobox/combobox-pattern.html",
+      "reviewed_sha256": "c8aaf0f98655af5598eff0c3592dc55a6dd1cff4e7eb3e19a2960fa72dacc178",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-dialog-modal": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/dialog-modal/dialog-modal-pattern.html",
+      "reviewed_sha256": "14ce04000352a8d8ee6cf2ec4419e1cf28a8d6648736a1cf6653d38bc24099e3",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-disclosure": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/disclosure/disclosure-pattern.html",
+      "reviewed_sha256": "4bf2a34ce6ebae8ea48be053eed3c34a1cac1f56667901e1aeaae90881f7016d",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-feed": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/feed/feed-pattern.html",
+      "reviewed_sha256": "6e6a4b71c0addb56fa1c70d8ac94581cf6a493190f2c8f8e978390916b58245d",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-grid": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/grid/grid-pattern.html",
+      "reviewed_sha256": "f78463a1b06da20d902f0cf914dccaf88bc2feca004acd56381923f64df481a8",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-landmarks": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/landmarks/landmarks-pattern.html",
+      "reviewed_sha256": "9a664e676747bc7e515887d16338c198e0c8ae99ab8c1926c53d106892c096b1",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-link": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/link/link-pattern.html",
+      "reviewed_sha256": "4aa6e11115b1c21052c0811b3648c6bd9b85268aa87606ed1ed78e3a9181fdd5",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-listbox": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/listbox/listbox-pattern.html",
+      "reviewed_sha256": "291221ce08796169162804ca35d3f20d51bb34eec5a3e7b705e3a2eeb6e024f0",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-menu-button": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/menu-button/menu-button-pattern.html",
+      "reviewed_sha256": "03676120b61f3c0fba5a93d2d89a0c18b005a275fc8980fb0498c5851dc222d2",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-menubar": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/menubar/menu-and-menubar-pattern.html",
+      "reviewed_sha256": "9ee874954e948e6922b1c7fc8e497f54bc582d7c05d9647b77e5687f647cf4ab",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-meter": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/meter/meter-pattern.html",
+      "reviewed_sha256": "cec8cee795147baa7810aa112d6957e507365b7c47c98e38480a81384640f320",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-radio": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/radio/radio-group-pattern.html",
+      "reviewed_sha256": "b441e2988c88ecffbdb9e3ad4a072be6a996e154c5e57656dc8016da59878b43",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-slider": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/slider/slider-pattern.html",
+      "reviewed_sha256": "539566f1e8791f3b5ba875422d020fac181b04180fce08b484e8d334e0e4b26d",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-slider-multithumb": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/slider-multithumb/slider-multithumb-pattern.html",
+      "reviewed_sha256": "3c2493e4a010f401e9ff997ed451799954f291e6c8266f79a6a6e9947d056322",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-spinbutton": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/spinbutton/spinbutton-pattern.html",
+      "reviewed_sha256": "f693bb865eac29549a3e9c1cc09ec2689bd02f47375585ec1e4b092b635cd4cf",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-switch": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/switch/switch-pattern.html",
+      "reviewed_sha256": "35e96c67ea685cfb07d2c8c26ec55007f5f5860861926cb13489f6a12512a5ab",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-table": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/table/table-pattern.html",
+      "reviewed_sha256": "9987d5bea43742e105774180cb147050fb043bf34ca3a34dc987f3f2da4371e1",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-tabs": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/tabs/tabs-pattern.html",
+      "reviewed_sha256": "63b7ccff9b8b52c551d6ad769c97f3d05e6a6ee3b8f898a874a2f0a6270a7cf0",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-toolbar": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/toolbar/toolbar-pattern.html",
+      "reviewed_sha256": "203201f6599316e740efd890a8f3050236a89483cdc2634c7097d9b0462774f8",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-tooltip": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/tooltip/tooltip-pattern.html",
+      "reviewed_sha256": "a18444c181e40a454374fec58d70cb2bdbacab642fecc8c614106e2b97b9ce6e",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-treegrid": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/treegrid/treegrid-pattern.html",
+      "reviewed_sha256": "ed466b82a10a7ab1c062b8eed79dd36f84a77f13cacf060899deb047a9a87cf2",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-treeview": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/treeview/treeview-pattern.html",
+      "reviewed_sha256": "999443e493406abbd270d3ea8f283d2a5e402de2a709f6c6d7056fa746edd343",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    },
+    "guide:apg-windowsplitter": {
+      "kind": "guide",
+      "upstream_path": "content/patterns/windowsplitter/windowsplitter-pattern.html",
+      "reviewed_sha256": "b24c7a75590658bbbbc302db18bc1aa90e6530fa19cca7d737938061ae6220cc",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "W3C WAI-ARIA APG composite single-Tab-stop focus model, roving tabindex vs aria-activedescendant, layered Escape ownership, and role/state/keyboard transition state machines."
+    }
+  }
+}

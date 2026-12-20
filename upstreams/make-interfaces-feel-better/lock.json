@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "upstream_id": "make-interfaces-feel-better",
+  "source_url": "https://github.com/jakubkrehel/make-interfaces-feel-better.git",
+  "tracked_ref": "main",
+  "pinned_sha": "2a1d3affe5ba207b68e084feef52b3254e9f7485",
+  "pinned_commit_date": "2026-12-18T01:27:20+01:00",
+  "sparse_roots": [
+    "skills"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 10,
+  "total_bytes": 32152,
+  "tree_sha256": "b169f7650c1d98670f7d753ba8957a75f91f1b21d746613374b929ae397748be",
+  "files": {
+    "skills/make-interfaces-feel-better/SKILL.md": {
+      "bytes": 4470,
+      "sha256": "1cbabbffea98c7577c89ec51be540cb0b29b3c5ff350a213d3a735b788a2ae23"
+    },
+    "skills/make-interfaces-feel-better/agents/openai.yaml": {
+      "bytes": 137,
+      "sha256": "cfd001d736ca9f821cd2b6983c2a2d22f6eca7247f7737343ac2c4cf74ee1341"
+    },
+    "skills/make-interfaces-feel-better/animations.md": {
+      "bytes": 5802,
+      "sha256": "6db12a3670b3f57febff4b9d9d1af4d131b0c094f6bcb69bd27c257aa7e20b75"
+    },
+    "skills/make-interfaces-feel-better/feedback.md": {
+      "bytes": 2348,
+      "sha256": "1f1906463dfed16029777a42c316b7bc5b44ad8a683112ab9dcf06028aeba16d"
+    },
+    "skills/make-interfaces-feel-better/icons.md": {
+      "bytes": 2463,
+      "sha256": "72dab5aad3cd6fc443d449fb95fbd427b253a93c89e66a2b1edae86a0c5ca9a7"
+    },
+    "skills/make-interfaces-feel-better/interactions.md": {
+      "bytes": 3823,
+      "sha256": "a7cdaf1af28ebcbc93bab7b01a9cc808b8f380a8fa17cfd0c223d45318f92088"
+    },
+    "skills/make-interfaces-feel-better/performance.md": {
+      "bytes": 1909,
+      "sha256": "6d8e2a6c63d698c924c4f9c295f28ed2341eb405bf7f920059dd303c1a406412"
+    },
+    "skills/make-interfaces-feel-better/review.md": {
+      "bytes": 3957,
+      "sha256": "ed3c3ce70560428a03923db53611d654e7f4f6298978d2a6d7bbfcb8f6b15206"
+    },
+    "skills/make-interfaces-feel-better/surfaces.md": {
+      "bytes": 4274,
+      "sha256": "6fbaabf1a1e0110a5117c3bc2addf54f03005d69cad75929f1ab556165e8dee6"
+    },
+    "skills/make-interfaces-feel-better/typography.md": {
+      "bytes": 2969,
+      "sha256": "359657123e357e659db05c1a722910370c0f6b42c9e8b570a1ac7aa3e9b1af5f"
+    }
+  },
+  "materialized": false
+}

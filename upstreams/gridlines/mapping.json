@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "upstream_id": "gridlines",
+  "pinned_sha": "ae393199f0adcc1e09fec3f916444b03bf721d15",
+  "units": {
+    "skill:gridlines": {
+      "kind": "skill",
+      "upstream_path": "skills/gridlines/SKILL.md",
+      "reviewed_sha256": "7a859123476572dfdb9ee03323d8cd4df0532979b43c1f0ddb4a6d1bd8c535a4",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "<=1px visible ink-bound alignment tolerance, two-rail box_rail = text_rail - control_inline_padding geometry, sidebar/toolbar guide rails, and negative-space-first grouping."
+    }
+  }
+}

@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "upstream_id": "ibelick-skills",
+  "source_url": "https://github.com/ibelick/skills.git",
+  "tracked_ref": "main",
+  "pinned_sha": "9cbc21ecaadc099e4ba6478b051b615cbe9d066a",
+  "pinned_commit_date": "2026-12-11T09:53:32+01:00",
+  "sparse_roots": [
+    "skills"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 38,
+  "total_bytes": 442067,
+  "tree_sha256": "c58b564eca7b57c6fe4e63e1447260320fcdb95477be024fcea706b64b19b64d",
+  "files": {
+    "skills/baseline-ui/SKILL.md": {
+      "bytes": 3419,
+      "sha256": "fea3322f36d58fdafafce2aef56e4556dd2ac7b20876b7dff7d8be7f25fa597f"
+    },
+    "skills/component-canvas/SKILL.md": {
+      "bytes": 8900,
+      "sha256": "ef2d4b55a2ab83b5e00f0e7f13d7e5efd84a2743dac701d1854fafd9d09418ea"
+    },
+    "skills/create-canvas/SKILL.md": {
+      "bytes": 13554,
+      "sha256": "a2043194d190b49f3aaebdd85de3466d689f87fb6c2b54207635088dba7de5d4"
+    },
+    "skills/create-design-md/SKILL.md": {
+      "bytes": 16208,
+      "sha256": "adba4fa94a9ca0291811ac26405e8fe15c1a6375743a80971c6f895bb837eeed"
+    },
+    "skills/device-frames/SKILL.md": {
+      "bytes": 17645,
+      "sha256": "fb743a64a514880d28a2c36433e14bab5564d92cd658b9e949c52ea32b8edb3d"
+    },
+    "skills/extract-taste/SKILL.md": {
+      "bytes": 14175,
+      "sha256": "ececde6ca106351c7c5953f316c4a1db88675825907fca8fa9e6a0200004d552"
+    },
+    "skills/extract-taste/canvas/annotate.js": {
+      "bytes": 30728,
+      "sha256": "bdc6c6eee7a020c390738dd186e13680208904d33b3cc4c994c0af99afb1d62a"
+    },
+    "skills/extract-taste/canvas/canvas.js": {
+      "bytes": 32403,
+      "sha256": "4a0af5a1eb2d34d6c76730dfc38065d520d39ae4800ca206e9b313cdf2d96868"
+    },
+    "skills/extract-taste/canvas/index.html": {
+      "bytes": 11282,
+      "sha256": "85113ffd9e9e281ec53b96eb473244199e0762ad9c8772e2c3354a0f6d32aa89"
+    },
+    "skills/extract-taste/measure.mjs": {
+      "bytes": 44140,
+      "sha256": "14d2f04e4f7094986583c2cd5eefce4ad400a181f95f35077fee4abc017eb150"
+    },
+    "skills/filming-software/SKILL.md": {
+      "bytes": 10420,
+      "sha256": "8dfe14861f02fb05902dce8cefdc17694bca5d882e2e0171016bfb90134360b8"
+    },
+    "skills/fixing-accessibility/SKILL.md": {
+      "bytes": 4718,
+      "sha256": "549261e8a53b53a1a20c0ddbf736821e5fc0876ad82eee76e0efab8e9ee9dadf"
+    },
+    "skills/fixing-metadata/SKILL.md": {
+      "bytes": 4439,
+      "sha256": "b8315ff95a92dcfa48c33e2b4838a31d9448bd46252aab45726549ce865d6547"
+    },
+    "skills/fixing-motion-performance/SKILL.md": {
+      "bytes": 5565,
+      "sha256": "0a2d654902bc04263ce68c8c02967ef03f17b482e855360a5463211d99d7baa9"
+    },
+    "skills/improve-ui/SKILL.md": {
+      "bytes": 7830,
+      "sha256": "fa2ac808f6d9dab7bb3620880b014d2c18e227e5b006102856038096e573e69a"
+    },
+    "skills/improve-ui/agents/openai.yaml": {
+      "bytes": 386,
+      "sha256": "933af431364517518cbcfcd4e70eb8e8b390ead920abc48c071a4eedb6747183"
+    },
+    "skills/improve-ui/references/plan-template.md": {
+      "bytes": 1590,
+      "sha256": "8faca7a14659a7f951d3b89fb730a43a4ce99966cc00481bf83d82b90f34b868"
+    },
+    "skills/photographing-software/SKILL.md": {
+      "bytes": 17701,
+      "sha256": "999bc9130229c4af59c787a5b475f4fbb7f93656e4f9707d772d78d5a41aba1a"
+    },
+    "skills/refine-taste/SKILL.md": {
+      "bytes": 5705,
+      "sha256": "de87769b5feaebc5ff84523c4fa55a6a16869fe96e5538b84eec2e311904308a"
+    },
+    "skills/refine-taste/session.js": {
+      "bytes": 5999,
+      "sha256": "2797d20e8ee07aaac9ad0b4888fbf937c40355b4fb994d323d82a997b69c5157"
+    },
+    "skills/refine-taste/session.mjs": {
+      "bytes": 8433,
+      "sha256": "143e430f0fcbb9b8775230aca3f1f98ab8da2d488c1a2882eb60f6529c2f47f4"
+    },
+    "skills/refine-taste/versions.html": {
+      "bytes": 2903,
+      "sha256": "2243395603864ca844ae41ba390626e342c565341dd5a87abc93aa7cafae30b3"
+    },
+    "skills/session-reels/SKILL.md": {
+      "bytes": 4825,
+      "sha256": "112dc22178469850cfe7b7afc986535dbca770719beb1981dba7b644828abf6c"
+    },
+    "skills/session-reels/export.ts": {
+      "bytes": 11514,
+      "sha256": "149bf362c1d3104b342d01cfb06208a88d743d3097b4bfb2dbc1b93450417330"
+    },
+    "skills/session-reels/feed.ts": {
+      "bytes": 2464,
+      "sha256": "6dd78c12b0b388faa033279ecf4e07e8828fc9c08db0289d226141d3ed5ef9de"
+    },
+    "skills/session-reels/notes.ts": {
+      "bytes": 3481,
+      "sha256": "55b923f3be7ccf7d1ef1f315dc5eb72948bf37dcd0f03cb3e6ebe0b88fedf3ce"
+    },
+    "skills/session-reels/page.css": {
+      "bytes": 11408,
+      "sha256": "af340c079a064be0a2013507c5edf568055871c1320a64e43f8f57c0092955e4"
+    },
+    "skills/session-reels/page.ts": {
+      "bytes": 19570,
+      "sha256": "3e58aa68215db8398e7d67e427d5d32ce81055baf005ebbe437eb00d3b481e8c"
+    },
+    "skills/session-reels/parse.ts": {
+      "bytes": 17942,
+      "sha256": "e708d419016bebca0d249d5a7b0e7de05f6ab7549df14a6058f4760d7cef6ff4"
+    },
+    "skills/session-reels/redact.ts": {
+      "bytes": 8117,
+      "sha256": "0f2970dafee2ae51d636490f2ccac9f45cabe4889424ac0b19d20258e64c0bf3"
+    },
+    "skills/session-reels/reel.ts": {
+      "bytes": 13798,
+      "sha256": "d8f38630c012cad94e378a375d1a67be894b7b1ad7ac1e565ec6d87e9071cafb"
+    },
+    "skills/session-reels/render.ts": {
+      "bytes": 15017,
+      "sha256": "9d300d4100f0bfb8d5c781ddba6468432436258a5b8838c77a9ec2f62c53a543"
+    },
+    "skills/session-reels/review.ts": {
+      "bytes": 803,
+      "sha256": "b6d7e42a92e93730fee301838addf359cb2bfbd77cfa2a7742f93f2c7512eef7"
+    },
+    "skills/session-reels/serve.ts": {
+      "bytes": 11919,
+      "sha256": "e9d741b3eb450ec992faedd904b5ccb5ed8ca2d75d55cc5d008e92365667a4e7"
+    },
+    "skills/session-reels/sessions.ts": {
+      "bytes": 5394,
+      "sha256": "8b0c43d93127b7a9cb1b79c45daea5009211e4aa63709029deb02e0cca6beb20"
+    },
+    "skills/session-reels/storyboard.ts": {
+      "bytes": 17633,
+      "sha256": "5022c9445109a11c20ad9ea02f741569b3314aaf7b7771b11f4b4345bfed90ef"
+    },
+    "skills/session-reels/test/security.mjs": {
+      "bytes": 28591,
+      "sha256": "142fcdb4826a05afa6e0e40a1ba704b3514edb9ce0e593237c1fe4df92aff6b2"
+    },
+    "skills/ui-skills-root/SKILL.md": {
+      "bytes": 1448,
+      "sha256": "d4e1033f910467164a9cd3931277c1b309cb87c6d23cb5f184a65bfdf92b1c9c"
+    }
+  },
+  "materialized": false
+}

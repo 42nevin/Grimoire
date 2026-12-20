@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "upstream_id": "w3c-design-tokens",
+  "source_url": "https://www.designtokens.org/tr/2025.10",
+  "tracked_ref": "current",
+  "pinned_sha": "db2d2e4e98ad535d9157ec4414fe21d53f30c24a",
+  "pinned_commit_date": "1970-01-01T00:00:00+00:00",
+  "sparse_roots": [
+    "docs"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 3,
+  "total_bytes": 659538,
+  "tree_sha256": "287854085c0bafbc0170f764f2278b9c0cc4c5096ba9810671840d40dcd3d3f3",
+  "files": {
+    "docs/color": {
+      "bytes": 153791,
+      "sha256": "52d7c809e0a0d19ae105c4c8a9dc88cb1e37b8689f242c007f97b94f1af300db"
+    },
+    "docs/format": {
+      "bytes": 355889,
+      "sha256": "f6fd3708336e7d0c0aa840bee9313b47ca335d04521cb032393a37597894a6e6"
+    },
+    "docs/resolver": {
+      "bytes": 149858,
+      "sha256": "add0f88ccbf5d7f972aa5ed111b17c5038783487bd99a34f34e4bc1ccdf29328"
+    }
+  },
+  "transport": "http_static",
+  "include_files": [
+    "docs/color",
+    "docs/format",
+    "docs/resolver"
+  ],
+  "materialized": false
+}

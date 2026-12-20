@@ -36,6 +36,7 @@ import argparse
 import base64
 import email.utils
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -225,6 +226,57 @@ WEBGPU_BP_SPARSE_ROOTS = ("webgpu-best-practices",)
 WGPU_SOURCE_URL = "https://github.com/gfx-rs/wgpu.git"
 WGPU_TRACKED_REF = "trunk"
 WGPU_SPARSE_ROOTS = ("docs",)
+EMILKOWALSKI_SKILLS_SOURCE_URL = "https://github.com/emilkowalski/skills.git"
+EMILKOWALSKI_SKILLS_TRACKED_REF = "main"
+EMILKOWALSKI_SKILLS_SPARSE_ROOTS = ("skills",)
+JAKUBKREHEL_SKILLS_SOURCE_URL = "https://github.com/jakubkrehel/skills.git"
+JAKUBKREHEL_SKILLS_TRACKED_REF = "main"
+JAKUBKREHEL_SKILLS_SPARSE_ROOTS = ("skills",)
+MAKE_INTERFACES_FEEL_BETTER_SOURCE_URL = "https://github.com/jakubkrehel/make-interfaces-feel-better.git"
+MAKE_INTERFACES_FEEL_BETTER_TRACKED_REF = "main"
+MAKE_INTERFACES_FEEL_BETTER_SPARSE_ROOTS = ("skills",)
+GRIDLINES_SOURCE_URL = "https://github.com/pritamux/gridlines.git"
+GRIDLINES_TRACKED_REF = "main"
+GRIDLINES_SPARSE_ROOTS = ("skills",)
+IBELICK_SKILLS_SOURCE_URL = "https://github.com/ibelick/skills.git"
+IBELICK_SKILLS_TRACKED_REF = "main"
+IBELICK_SKILLS_SPARSE_ROOTS = ("skills",)
+WEB_INTERFACE_GUIDELINES_SOURCE_URL = "https://github.com/vercel-labs/web-interface-guidelines.git"
+WEB_INTERFACE_GUIDELINES_TRACKED_REF = "main"
+WEB_INTERFACE_GUIDELINES_SPARSE_ROOTS = ("command.md",)
+ANTHROPIC_FRONTEND_DESIGN_SOURCE_URL = "https://github.com/anthropics/skills.git"
+ANTHROPIC_FRONTEND_DESIGN_TRACKED_REF = "main"
+ANTHROPIC_FRONTEND_DESIGN_SPARSE_ROOTS = ("skills/frontend-design",)
+W3C_ARIA_PRACTICES_SOURCE_URL = "https://github.com/w3c/aria-practices.git"
+W3C_ARIA_PRACTICES_TRACKED_REF = "main"
+W3C_ARIA_PRACTICES_SPARSE_ROOTS = ("content/patterns",)
+W3C_ARIA_PRACTICES_EXCLUDE_PREFIXES = (
+    "*/examples/",
+    "*/images/",
+)
+W3C_DESIGN_TOKENS_SOURCE_URL = "https://www.designtokens.org/tr/2025.10"
+W3C_DESIGN_TOKENS_TRACKED_REF = "current"
+W3C_DESIGN_TOKENS_SPARSE_ROOTS = ("docs",)
+W3C_DESIGN_TOKENS_INCLUDE_FILES = (
+    "docs/color",
+    "docs/format",
+    "docs/resolver",
+)
+GOVUK_DESIGN_SYSTEM_SOURCE_URL = "https://github.com/alphagov/govuk-design-system.git"
+GOVUK_DESIGN_SYSTEM_TRACKED_REF = "main"
+GOVUK_DESIGN_SYSTEM_SPARSE_ROOTS = ("src/patterns",)
+TUFTE_DATA_VIZ_SOURCE_URL = "https://github.com/caylent/tufte-data-viz.git"
+TUFTE_DATA_VIZ_TRACKED_REF = "main"
+TUFTE_DATA_VIZ_SPARSE_ROOTS = ("SKILL.md", "rules")
+OBSERVABLE_PLOT_SOURCE_URL = "https://github.com/observablehq/plot.git"
+OBSERVABLE_PLOT_TRACKED_REF = "main"
+OBSERVABLE_PLOT_SPARSE_ROOTS = ("docs",)
+OBSERVABLE_PLOT_EXCLUDE_PREFIXES = (
+    "docs/.vitepress/",
+    "docs/public/",
+    "docs/data/",
+    "docs/components/",
+)
 RESERVED_UPSTREAM_META_FILES = {
     "lock.json",
     "mapping.json",
@@ -541,6 +593,127 @@ UPSTREAM_PRESETS: dict[str, UpstreamPreset] = {
         exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
         sanitize_benign_format_chars=True,
     ),
+    "emilkowalski-skills": UpstreamPreset(
+        upstream_id="emilkowalski-skills",
+        source_url=EMILKOWALSKI_SKILLS_SOURCE_URL,
+        tracked_ref=EMILKOWALSKI_SKILLS_TRACKED_REF,
+        sparse_roots=EMILKOWALSKI_SKILLS_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
+    "jakubkrehel-skills": UpstreamPreset(
+        upstream_id="jakubkrehel-skills",
+        source_url=JAKUBKREHEL_SKILLS_SOURCE_URL,
+        tracked_ref=JAKUBKREHEL_SKILLS_TRACKED_REF,
+        sparse_roots=JAKUBKREHEL_SKILLS_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
+    "make-interfaces-feel-better": UpstreamPreset(
+        upstream_id="make-interfaces-feel-better",
+        source_url=MAKE_INTERFACES_FEEL_BETTER_SOURCE_URL,
+        tracked_ref=MAKE_INTERFACES_FEEL_BETTER_TRACKED_REF,
+        sparse_roots=MAKE_INTERFACES_FEEL_BETTER_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
+    "gridlines": UpstreamPreset(
+        upstream_id="gridlines",
+        source_url=GRIDLINES_SOURCE_URL,
+        tracked_ref=GRIDLINES_TRACKED_REF,
+        sparse_roots=GRIDLINES_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
+    "ibelick-skills": UpstreamPreset(
+        upstream_id="ibelick-skills",
+        source_url=IBELICK_SKILLS_SOURCE_URL,
+        tracked_ref=IBELICK_SKILLS_TRACKED_REF,
+        sparse_roots=IBELICK_SKILLS_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
+    "web-interface-guidelines": UpstreamPreset(
+        upstream_id="web-interface-guidelines",
+        source_url=WEB_INTERFACE_GUIDELINES_SOURCE_URL,
+        tracked_ref=WEB_INTERFACE_GUIDELINES_TRACKED_REF,
+        sparse_roots=WEB_INTERFACE_GUIDELINES_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
+    "anthropic-frontend-design": UpstreamPreset(
+        upstream_id="anthropic-frontend-design",
+        source_url=ANTHROPIC_FRONTEND_DESIGN_SOURCE_URL,
+        tracked_ref=ANTHROPIC_FRONTEND_DESIGN_TRACKED_REF,
+        sparse_roots=ANTHROPIC_FRONTEND_DESIGN_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
+    "w3c-aria-practices": UpstreamPreset(
+        upstream_id="w3c-aria-practices",
+        source_url=W3C_ARIA_PRACTICES_SOURCE_URL,
+        tracked_ref=W3C_ARIA_PRACTICES_TRACKED_REF,
+        sparse_roots=W3C_ARIA_PRACTICES_SPARSE_ROOTS,
+        exclude_prefixes=W3C_ARIA_PRACTICES_EXCLUDE_PREFIXES,
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS + (".js", ".css"),
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
+    "w3c-design-tokens": UpstreamPreset(
+        upstream_id="w3c-design-tokens",
+        source_url=W3C_DESIGN_TOKENS_SOURCE_URL,
+        tracked_ref=W3C_DESIGN_TOKENS_TRACKED_REF,
+        sparse_roots=W3C_DESIGN_TOKENS_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        transport="http_static",
+        include_files=W3C_DESIGN_TOKENS_INCLUDE_FILES,
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
+    "govuk-design-system": UpstreamPreset(
+        upstream_id="govuk-design-system",
+        source_url=GOVUK_DESIGN_SYSTEM_SOURCE_URL,
+        tracked_ref=GOVUK_DESIGN_SYSTEM_TRACKED_REF,
+        sparse_roots=GOVUK_DESIGN_SYSTEM_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS + (".njk", ".scss", ".js", ".yaml", ".yml", ".json"),
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
+    "tufte-data-viz": UpstreamPreset(
+        upstream_id="tufte-data-viz",
+        source_url=TUFTE_DATA_VIZ_SOURCE_URL,
+        tracked_ref=TUFTE_DATA_VIZ_TRACKED_REF,
+        sparse_roots=TUFTE_DATA_VIZ_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
+    "observable-plot": UpstreamPreset(
+        upstream_id="observable-plot",
+        source_url=OBSERVABLE_PLOT_SOURCE_URL,
+        tracked_ref=OBSERVABLE_PLOT_TRACKED_REF,
+        sparse_roots=OBSERVABLE_PLOT_SPARSE_ROOTS,
+        exclude_prefixes=OBSERVABLE_PLOT_EXCLUDE_PREFIXES,
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS + (".js", ".ts", ".vue", ".css", ".json", ".csv", ".tsv"),
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
 }
 
 
@@ -626,6 +799,17 @@ def validate_rel_posix_path(rel: str) -> None:
 def has_excluded_extension(rel: str, exclude_extensions: tuple[str, ...] | list[str]) -> bool:
     lower = rel.lower()
     return any(lower.endswith(ext.lower()) for ext in exclude_extensions)
+
+
+def matches_excluded_prefix(rel: str, exclude_prefixes: tuple[str, ...] | list[str]) -> bool:
+    padded = "/" + rel
+    for ex in exclude_prefixes:
+        if ex.startswith("*/"):
+            if ("/" + ex[2:]) in padded:
+                return True
+        elif rel.startswith(ex):
+            return True
+    return False
 
 
 def is_forbidden_unicode(cp: int, *, at_start: bool) -> str | None:
@@ -737,7 +921,15 @@ def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[
     for rel in sorted(files_manifest):
         sha = str(files_manifest[rel]["sha256"])
 
-        # --- Root-level agent instructions (AGENTS.md / CLAUDE.md) ---
+        # --- Root-level agent instructions, standalone SKILL.md & command.md ---
+        if rel == "SKILL.md":
+            register("skill", "root-skill", rel, sha)
+            continue
+
+        if rel == "command.md":
+            register("guideline", "command", rel, sha)
+            continue
+
         m_root_instr = re.fullmatch(r"(AGENTS|CLAUDE|copilot-instructions)\.md", rel)
         if m_root_instr:
             register("instruction", m_root_instr.group(1), rel, sha)
@@ -879,6 +1071,14 @@ def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[
                 register("guide", f"{m_top_ref.group(1)}-{slug}", rel, sha)
             continue
 
+        m_top_extra_md = re.fullmatch(r"skills/([A-Za-z0-9_.-]+)/([A-Za-z0-9_./-]+)\.md", rel)
+        if m_top_extra_md:
+            stem = Path(rel).stem.lower()
+            if stem not in {"readme", "index", "license"}:
+                slug = m_top_extra_md.group(2).replace("/", "-")
+                register("guide", f"{m_top_extra_md.group(1)}-{slug}", rel, sha)
+            continue
+
         m_lint_toml = re.fullmatch(r"lints/([A-Za-z0-9_.-]+)\.toml", rel)
         if m_lint_toml:
             register("guideline", f"lints-{m_lint_toml.group(1)}", rel, sha)
@@ -1016,6 +1216,40 @@ def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[
                 register("guide", f"webgpu-{slug}", rel, sha)
             continue
 
+        m_rule = re.fullmatch(r"rules/([A-Za-z0-9_./-]+)\.md", rel)
+        if m_rule:
+            stem = Path(rel).stem.lower()
+            if stem not in {"readme", "index"}:
+                slug = m_rule.group(1).replace("/", "-")
+                register("guideline", f"rule-{slug}", rel, sha)
+            continue
+
+        m_apg = re.fullmatch(r"content/patterns/([A-Za-z0-9_.-]+)/[A-Za-z0-9_.-]+-pattern\.html", rel)
+        if m_apg:
+            register("guide", f"apg-{m_apg.group(1)}", rel, sha)
+            continue
+
+        m_apg_other = re.fullmatch(r"content/patterns/([A-Za-z0-9_./-]+)\.html", rel)
+        if m_apg_other:
+            stem = Path(rel).stem.lower()
+            if stem not in {"readme", "index", "patterns"}:
+                slug = m_apg_other.group(1).replace("/", "-")
+                register("guide", f"apg-{slug}", rel, sha)
+            continue
+
+        m_govuk_idx = re.fullmatch(r"src/patterns/([A-Za-z0-9_.-]+)/index\.md", rel)
+        if m_govuk_idx:
+            register("guide", f"govuk-{m_govuk_idx.group(1)}", rel, sha)
+            continue
+
+        m_govuk_other = re.fullmatch(r"src/patterns/([A-Za-z0-9_./-]+)\.md", rel)
+        if m_govuk_other:
+            stem = Path(rel).stem.lower()
+            if stem not in {"readme", "index"}:
+                slug = m_govuk_other.group(1).replace("/", "-")
+                register("guide", f"govuk-{slug}", rel, sha)
+            continue
+
     return units
 
 
@@ -1091,6 +1325,7 @@ def _http_get_bytes(url: str, *, timeout: int = 60) -> tuple[bytes, dict[str, st
         headers={
             "User-Agent": "grimoire-sync-upstream/1.0",
             "Accept": "*/*",
+            "Connection": "close",
         },
     )
     try:
@@ -1099,7 +1334,7 @@ def _http_get_bytes(url: str, *, timeout: int = 60) -> tuple[bytes, dict[str, st
             return resp.read(), headers
     except urllib.error.HTTPError as exc:
         raise UpstreamError(f"HTTP {exc.code} fetching {url}") from exc
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+    except (urllib.error.URLError, http.client.IncompleteRead, TimeoutError, OSError) as exc:
         raise UpstreamError(f"network failure fetching {url}: {exc}") from exc
 
 
@@ -1134,7 +1369,7 @@ def _validate_include_files(
         validate_rel_posix_path(rel)
         if not any(rel == sr or rel.startswith(sr + "/") for sr in sparse_roots):
             raise UpstreamError(f"include_files entry {rel!r} outside sparse_roots {sparse_roots!r}")
-        if any(rel.startswith(ex) for ex in exclude_prefixes):
+        if matches_excluded_prefix(rel, exclude_prefixes):
             raise UpstreamError(f"include_files entry {rel!r} matches excluded prefix")
         if has_excluded_extension(rel, exclude_extensions):
             raise UpstreamError(f"include_files entry {rel!r} matches excluded extension")
@@ -1271,6 +1506,7 @@ def fetch_sparse_upstream(
     exclude_extensions: tuple[str, ...] = DEFAULT_EXCLUDE_EXTENSIONS,
     scratch_parent: Path,
     sanitize_benign_format_chars: bool = False,
+    escape_bidi_controls_to_uplus: bool = False,
 ) -> tuple[str, str, dict[str, bytes]]:
     """Fetch sparse roots at `ref` in an isolated temp git repo; return `(sha, commit_date, files)`."""
     git_bin = shutil.which("git")
@@ -1355,12 +1591,12 @@ def fetch_sparse_upstream(
             if stat.S_ISLNK(st_root.st_mode):
                 raise UpstreamError(f"symlink forbidden in upstream: {sroot}")
             if stat.S_ISREG(st_root.st_mode):
-                if any(sroot.startswith(ex) for ex in exclude_prefixes) or has_excluded_extension(sroot, exclude_extensions):
+                if matches_excluded_prefix(sroot, exclude_prefixes) or has_excluded_extension(sroot, exclude_extensions):
                     continue
                 with open_regular_ro(root_path) as f:
                     raw = f.read()
-                if sanitize_benign_format_chars:
-                    raw = sanitize_benign_format_bytes(raw)
+                if sanitize_benign_format_chars or escape_bidi_controls_to_uplus:
+                    raw = sanitize_benign_format_bytes(raw, escape_bidi_controls=escape_bidi_controls_to_uplus)
                 scan_untrusted_bytes(sroot, raw)
                 extracted[sroot] = raw
                 continue
@@ -1373,7 +1609,7 @@ def fetch_sparse_upstream(
                 for dn in sorted(dirnames):
                     sub = dp / dn
                     rel_dir = sub.relative_to(tmp_repo).as_posix() + "/"
-                    if any(rel_dir.startswith(ex) for ex in exclude_prefixes):
+                    if matches_excluded_prefix(rel_dir, exclude_prefixes):
                         continue
                     if sub.is_symlink():
                         raise UpstreamError(f"symlink directory forbidden in upstream: {rel_dir}")
@@ -1386,7 +1622,7 @@ def fetch_sparse_upstream(
                     fp = dp / fn
                     rel = fp.relative_to(tmp_repo).as_posix()
                     validate_rel_posix_path(rel)
-                    if any(rel.startswith(ex) for ex in exclude_prefixes):
+                    if matches_excluded_prefix(rel, exclude_prefixes):
                         continue
                     if has_excluded_extension(rel, exclude_extensions):
                         continue
@@ -1397,8 +1633,8 @@ def fetch_sparse_upstream(
                         raise UpstreamError(f"non-regular file forbidden in upstream: {rel}")
                     with open_regular_ro(fp) as f:
                         raw = f.read()
-                    if sanitize_benign_format_chars:
-                        raw = sanitize_benign_format_bytes(raw)
+                    if sanitize_benign_format_chars or escape_bidi_controls_to_uplus:
+                        raw = sanitize_benign_format_bytes(raw, escape_bidi_controls=escape_bidi_controls_to_uplus)
                     scan_untrusted_bytes(rel, raw)
                     extracted[rel] = raw
 
@@ -1597,8 +1833,9 @@ def verify_single_upstream(
     upstream_id: str,
     *,
     allow_untriaged: bool = False,
+    require_ledger: bool = True,
 ) -> list[str]:
-    """Verify read-only hash lock, directory isolation, hygiene, and triage coverage."""
+    """Verify read-only hash lock, directory isolation, hygiene, triage coverage, and LEDGER.md parity."""
     issues: list[str] = []
     if not UPSTREAM_ID_RE.fullmatch(upstream_id):
         return [f"upstreams/{upstream_id}: invalid upstream id"]
@@ -1695,7 +1932,7 @@ def verify_single_upstream(
             continue
         if not any(rel == sr or rel.startswith(sr + "/") for sr in sparse_roots):
             issues.append(f"upstreams/{upstream_id}/lock.json: {rel} outside declared sparse_roots")
-        if any(rel.startswith(ex) for ex in exclude_prefixes):
+        if matches_excluded_prefix(rel, exclude_prefixes):
             issues.append(f"upstreams/{upstream_id}/lock.json: {rel} matches excluded prefix")
         if has_excluded_extension(rel, exclude_extensions):
             issues.append(f"upstreams/{upstream_id}/lock.json: {rel} matches excluded extension")
@@ -1790,12 +2027,18 @@ def verify_single_upstream(
                 )
 
     if not allow_untriaged and not issues:
-        issues.extend(verify_upstream_mapping(repo, upstream_id, lock))
+        issues.extend(verify_upstream_mapping(repo, upstream_id, lock, require_ledger=require_ledger))
 
     return issues
 
 
-def verify_upstream_mapping(repo: Path, upstream_id: str, lock: dict[str, Any]) -> list[str]:
+def verify_upstream_mapping(
+    repo: Path,
+    upstream_id: str,
+    lock: dict[str, Any],
+    *,
+    require_ledger: bool = True,
+) -> list[str]:
     """Ensure every discovered upstream instruction unit is triaged and current."""
     issues: list[str] = []
     upstream_dir = repo / "upstreams" / upstream_id
@@ -1882,6 +2125,27 @@ def verify_upstream_mapping(repo: Path, upstream_id: str, lock: dict[str, Any]) 
             if (not isinstance(planned, list) or not planned
                     or any(not isinstance(p, str) or not p.startswith("skills/") for p in planned)):
                 issues.append(f"upstreams/{upstream_id}/mapping.json: {uid} (planned_new_skill) requires planned_targets under skills/")
+
+    if not issues and require_ledger:
+        ledger_path = upstream_dir / "LEDGER.md"
+        if not ledger_path.exists():
+            issues.append(
+                f"upstreams/{upstream_id}/LEDGER.md: missing distillation ledger "
+                f"(run `python3 tools/sync_upstream.py report --upstream {upstream_id} --output upstreams/{upstream_id}/LEDGER.md`)"
+            )
+        else:
+            try:
+                with open_regular_ro(ledger_path) as f:
+                    actual_md = f.read().decode("utf-8")
+            except (UpstreamError, UnicodeDecodeError, OSError) as exc:
+                issues.append(f"upstreams/{upstream_id}/LEDGER.md: invalid ledger file ({exc})")
+            else:
+                expected_md = render_markdown_report(lock, mapping)
+                if actual_md != expected_md:
+                    issues.append(
+                        f"upstreams/{upstream_id}/LEDGER.md: STALE_UPSTREAM_LEDGER "
+                        f"(out of sync with lock.json + mapping.json; regenerate via `sync_upstream.py report`)"
+                    )
 
     return issues
 
@@ -2114,6 +2378,7 @@ def cmd_sync(args: argparse.Namespace) -> int:
                 exclude_extensions=exclude_extensions,
                 scratch_parent=scratch_parent,
                 sanitize_benign_format_chars=sanitize_fmt,
+                escape_bidi_controls_to_uplus=escape_bidi,
             )
         elif transport == "gitiles":
             pinned_sha, commit_date, extracted = fetch_gitiles_upstream(
@@ -2259,7 +2524,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
 def cmd_report(args: argparse.Namespace) -> int:
     repo = discover_repo_root(args.repo)
     upstream_id = args.upstream or DEFAULT_UPSTREAM_ID
-    issues = verify_single_upstream(repo, upstream_id, allow_untriaged=False)
+    issues = verify_single_upstream(repo, upstream_id, allow_untriaged=False, require_ledger=False)
     if issues:
         print(f"UPSTREAM_REPORT: FAIL (verify failed with {len(issues)} issue(s)):")
         for item in issues:

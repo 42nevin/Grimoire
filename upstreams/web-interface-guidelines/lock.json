@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "upstream_id": "web-interface-guidelines",
+  "source_url": "https://github.com/vercel-labs/web-interface-guidelines.git",
+  "tracked_ref": "main",
+  "pinned_sha": "434b7f91364665f2f733b310ec54809bf8f37937",
+  "pinned_commit_date": "2026-10-05T13:49:16-07:00",
+  "sparse_roots": [
+    "command.md"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 1,
+  "total_bytes": 8055,
+  "tree_sha256": "465d4814b85fe71455b166c65a469bb56a05fe8a85fceb2b98771a668ff837a6",
+  "files": {
+    "command.md": {
+      "bytes": 8055,
+      "sha256": "d246b026f4f29b5823a9cc857f9edf3d2507002e055e32040cadeaf3b38e0234"
+    }
+  },
+  "materialized": false
+}

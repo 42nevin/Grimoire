@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "upstream_id": "tufte-data-viz",
+  "source_url": "https://github.com/caylent/tufte-data-viz.git",
+  "tracked_ref": "main",
+  "pinned_sha": "080e2fabec52346b8d7aaa47723a55daa0738447",
+  "pinned_commit_date": "2026-11-19T09:58:24-08:00",
+  "sparse_roots": [
+    "SKILL.md",
+    "rules"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 12,
+  "total_bytes": 114206,
+  "tree_sha256": "5c4f7dc1baadb1d4d7bfa4d5f56718d8c9c6e8ffd792570f1dd2c3387eee7f4f",
+  "files": {
+    "SKILL.md": {
+      "bytes": 14326,
+      "sha256": "9269616734a0513e8037b09a388cd97c50cdff146d11768e46c4c080a37d5dff"
+    },
+    "rules/anti-patterns.md": {
+      "bytes": 6864,
+      "sha256": "691889ad8290cc0b5245358ac0a5350466c326a9e0b03104d91c0087e7751b1a"
+    },
+    "rules/chartjs.md": {
+      "bytes": 8547,
+      "sha256": "378ee42c77095a1612fd05f4a70bbe955078ab66d97797c8d30bcfc88f3de26f"
+    },
+    "rules/echarts.md": {
+      "bytes": 7314,
+      "sha256": "0cb9c753967b50fc6778d38b7424f21b7f6e97d9a7f26efb7b16f8617f05d25e"
+    },
+    "rules/interactive-and-accessible.md": {
+      "bytes": 8132,
+      "sha256": "14f1703b3ba34750c37c354b55a0feec6f7cf545b9376cf931692e43346628de"
+    },
+    "rules/maps.md": {
+      "bytes": 21943,
+      "sha256": "0af1f3ca178d0f1e1ceee47f6e87b860e7bcdae6d818e4076b732a2aeb5d578a"
+    },
+    "rules/matplotlib.md": {
+      "bytes": 8163,
+      "sha256": "fcecebaf781257874be0ff5aa6a6c0d2a175a16c25d878d1fced4caf030ea4dc"
+    },
+    "rules/plotly.md": {
+      "bytes": 6243,
+      "sha256": "7a7f8601f31cb5c2783de5546d818aab8275754f64b79985bbc40213fc8009eb"
+    },
+    "rules/recharts.md": {
+      "bytes": 9101,
+      "sha256": "1e59267454660b6558f1c86405a396587191b8d6763d3c288f3c87b84e6eb92c"
+    },
+    "rules/small-multiples-sparklines.md": {
+      "bytes": 9959,
+      "sha256": "ad75c558930dfeb55afd3749a2e65d1ac8e6f6f061aba422b84de381d08dcd03"
+    },
+    "rules/svg-html.md": {
+      "bytes": 7782,
+      "sha256": "b8af775dc880081021a1a804df05b21dc7cae4f8d339fb2a785a42cc5b306b77"
+    },
+    "rules/typography-and-color.md": {
+      "bytes": 5832,
+      "sha256": "95fa1a0f2461acdc85e56d97716fff9e7edfb07f8c259e0bac282bc100d3a2f6"
+    }
+  },
+  "materialized": false
+}

@@ -25,6 +25,8 @@
         "skills/accessible-ui-verification/SKILL.md"
       ],
       "companion_skills": [
+        "interface-design-craft",
+        "data-visualization-craft",
         "typescript-craft",
         "gui-e2e-verification",
         "local-verification-run"

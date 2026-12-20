@@ -1,0 +1,370 @@
+{
+  "schema_version": 1,
+  "upstream_id": "govuk-design-system",
+  "pinned_sha": "9fb22bb3fcad80ddd2f66b0554f633a5c1a91531",
+  "units": {
+    "guide:govuk-addresses": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/addresses/index.md",
+      "reviewed_sha256": "744c9e430b2972d743374262e9b69a7cce2c902b4dbc2776791aa04cdc2da87a",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-bank-details": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/bank-details/index.md",
+      "reviewed_sha256": "30beeb9a67eb33156cec47afc935f7c1814ae8a20cbb9bac5cafb233c55018d8",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-check-a-service-is-suitable": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/check-a-service-is-suitable/index.md",
+      "reviewed_sha256": "48262be6c2e1616a7c6dc391dbcdfe29790bf2b2b1dbd5a6caff55356228bf1c",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "UK public-sector statutory/demographic service template excluded; portable form ergonomics and validation contracts are captured in interface-design-craft."
+    },
+    "guide:govuk-check-answers": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/check-answers/index.md",
+      "reviewed_sha256": "6322f52893e984eca1f5406d14d8027a3e6718fe0f166e28decef1f22b519e16",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-complete-multiple-tasks": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/complete-multiple-tasks/index.md",
+      "reviewed_sha256": "8c1bd34e910230534ea88d4147f78f494b69377bd273add11578e9b2762778b9",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-confirm-a-phone-number": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/confirm-a-phone-number/index.md",
+      "reviewed_sha256": "62224cae5b0f65d176fd1ae1fc3bc484f9524a3584a3e4f4aee973e2dffaf30d",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-confirm-an-email-address": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/confirm-an-email-address/index.md",
+      "reviewed_sha256": "e34d2eed3281271859d0baece5e5dc35e6e522ea7aa54aa01e06a327ab216658",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-confirmation-pages": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/confirmation-pages/index.md",
+      "reviewed_sha256": "1bf45469e000130ef826861480b55c17d1ac4624b13109a3b709bf5ef0061707",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-contact-a-department-or-service-team": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/contact-a-department-or-service-team/index.md",
+      "reviewed_sha256": "ebfcee125453f3d525bfe7662aec4ee5be93d97c78f17226997b9934d5327881",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "UK public-sector statutory/demographic service template excluded; portable form ergonomics and validation contracts are captured in interface-design-craft."
+    },
+    "guide:govuk-cookies-page": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/cookies-page/index.md",
+      "reviewed_sha256": "c7e1bf76e36b92a335b7027faf46b792499b52e8404568c08f456c994f9dc86a",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "UK public-sector statutory/demographic service template excluded; portable form ergonomics and validation contracts are captured in interface-design-craft."
+    },
+    "guide:govuk-create-a-username": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/create-a-username/index.md",
+      "reviewed_sha256": "342a47ff6951f319cc4082bed3011b87adefe6ee94e0c55fa5bff658de59bd4d",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-create-accounts": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/create-accounts/index.md",
+      "reviewed_sha256": "bf119f187ce0c1b378c9cb722bb380deb496cc27ba6400b6252701aa4b3dee67",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-dates": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/dates/index.md",
+      "reviewed_sha256": "661559fde650c2d8b7b2f986ef020056ddbd9882938e082ed197a5e85a5f34ed",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-email-addresses": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/email-addresses/index.md",
+      "reviewed_sha256": "1debe35a858fd15bcb0f5b7d31d7356ab3bf9e0ce74cc47dc260903f61bbbb46",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-equality-information": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/equality-information/index.md",
+      "reviewed_sha256": "ba025daccf4823b8a5a4f37e16b88a2f6375f585d758605231ceeb61d4dc1196",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "UK public-sector statutory/demographic service template excluded; portable form ergonomics and validation contracts are captured in interface-design-craft."
+    },
+    "guide:govuk-ethnic-group": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/ethnic-group/index.md",
+      "reviewed_sha256": "b81df980db9d7ba634846a48026deeba71cf2fea23a70a015a603d8de90e13c4",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "UK public-sector statutory/demographic service template excluded; portable form ergonomics and validation contracts are captured in interface-design-craft."
+    },
+    "guide:govuk-exit-a-page-quickly": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/exit-a-page-quickly/index.md",
+      "reviewed_sha256": "97b7cc6edda22053bb0013f35d6e128f1e6836d8ecc3d89a89c69ea851b95941",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "UK public-sector statutory/demographic service template excluded; portable form ergonomics and validation contracts are captured in interface-design-craft."
+    },
+    "guide:govuk-gender-or-sex": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/gender-or-sex/index.md",
+      "reviewed_sha256": "976ad2aedbe2c4f3f490382c29e5683892b7983b3019c5bec4d408273d2ad61c",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "UK public-sector statutory/demographic service template excluded; portable form ergonomics and validation contracts are captured in interface-design-craft."
+    },
+    "guide:govuk-interruption-pages": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/interruption-pages/index.md",
+      "reviewed_sha256": "a5a86fd0b3d14e1688479f6d4f3ee594b57866c298ef3570a9789e50d664604c",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-names": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/names/index.md",
+      "reviewed_sha256": "3a5b1befe16d0e687a8aabd74a4af9f18bf1c3125404bad52a5f1feba0a8808e",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-national-insurance-numbers": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/national-insurance-numbers/index.md",
+      "reviewed_sha256": "54b4f45edafb98d2d93ac6f250d89469d0016d42d85d0798e8adc0dc82ede58f",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "UK public-sector statutory/demographic service template excluded; portable form ergonomics and validation contracts are captured in interface-design-craft."
+    },
+    "guide:govuk-navigate-a-service": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/navigate-a-service/index.md",
+      "reviewed_sha256": "e72a2ef22b58125e62a48927800a4a3b24e93d1ece717ec3b6194370b016e3e1",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-page-not-found-pages": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/page-not-found-pages/index.md",
+      "reviewed_sha256": "e56fc2d343536fe85b82ff5aa365e16e5dbc60b255dfa63ccd37678c606eed05",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-passwords": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/passwords/index.md",
+      "reviewed_sha256": "cb45be8ffe9a1de19a8361ea3cb2c1782312f38661512dbca2ebdde5cda49e9b",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-payment-card-details": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/payment-card-details/index.md",
+      "reviewed_sha256": "2e38ede2bd4a1ef8efc0c81a20f654582b0ce61b9ae6c40320ac1ef52ae8af7b",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-phone-numbers": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/phone-numbers/index.md",
+      "reviewed_sha256": "b012c06e17f3ac0c08a07c794a514055e90247288457b7bce3e1ad6b5546e0d2",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-problem-with-the-service-pages": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/problem-with-the-service-pages/index.md",
+      "reviewed_sha256": "1a1bb810e64ff5d32b743481b4137a29fc8916841042885f708ef499c9fedb37",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-question-pages": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/question-pages/index.md",
+      "reviewed_sha256": "64dee8c2621d63d520d779b81d80b210380abc971738d450de820b7d1a8197eb",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-service-unavailable-pages": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/service-unavailable-pages/index.md",
+      "reviewed_sha256": "fdbe9bde0d68d32f2c39c782aa79f43a30588134dd9dd8587c0c6e7d9cceea2c",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-start-pages": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/start-pages/index.md",
+      "reviewed_sha256": "309306007624c03769b829b77228621a349554c077e55adf4a8242212e4f5e64",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "UK public-sector statutory/demographic service template excluded; portable form ergonomics and validation contracts are captured in interface-design-craft."
+    },
+    "guide:govuk-start-using-a-service": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/start-using-a-service/index.md",
+      "reviewed_sha256": "1e535d8d6e03252930ce475d1b43b4ae0ec9ead378cb27453f8b68501f49da5b",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "UK public-sector statutory/demographic service template excluded; portable form ergonomics and validation contracts are captured in interface-design-craft."
+    },
+    "guide:govuk-step-by-step-navigation": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/step-by-step-navigation/index.md",
+      "reviewed_sha256": "abc8886dcb0ad044c0d61f7d77f136b425e4a268c70bb9a6a5d986eec7fb5e4e",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-task-list-pages": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/task-list-pages/index.md",
+      "reviewed_sha256": "7501377c2ccc38d4b1f2149650b2771f370bab6be270ed3bfac6c41dc0e4c15a",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    },
+    "guide:govuk-understand-the-impact-of-an-emergency": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/understand-the-impact-of-an-emergency/index.md",
+      "reviewed_sha256": "f5a1cd8e1d84d064a55eabda96d1f2ae687dfb7b4c2adb769177020622cd7282",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "UK public-sector statutory/demographic service template excluded; portable form ergonomics and validation contracts are captured in interface-design-craft."
+    },
+    "guide:govuk-validation": {
+      "kind": "guide",
+      "upstream_path": "src/patterns/validation/index.md",
+      "reviewed_sha256": "80388ab3551e7cfbee5dd6a6024be2b3092492e865d1c2c863c008c89fa1c0f3",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Resilient form & task-flow UX: submit-time validation, 'Error: ' document.title prefix, linked Error Summary + inline aria-describedby, paste/whitespace tolerance, text+numeric inputmode over type=number, and WCAG 1.3.5 autocomplete."
+    }
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "name": "ui-motion-and-dataviz-skills",
+  "description": "Empirical token-budget, zero-skill shorthand recall (Exp A), and blinded multi-arm behavioral compliance (Exp B) suite for interface-design-craft and data-visualization-craft.",
+  "skills": {
+    "interface-design-craft": {
+      "name": "interface-design-craft",
+      "files": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "companion_skills": [
+        "accessible-ui-verification",
+        "data-visualization-craft",
+        "typescript-craft",
+        "text-shaping-and-i18n-craft",
+        "media-and-color-pipeline",
+        "apple-workflow"
+      ]
+    },
+    "data-visualization-craft": {
+      "name": "data-visualization-craft",
+      "files": [
+        "skills/data-visualization-craft/SKILL.md",
+        "skills/data-visualization-craft/references/chart-selection-and-antipatterns.md"
+      ],
+      "companion_skills": [
+        "interface-design-craft",
+        "accessible-ui-verification",
+        "media-and-color-pipeline",
+        "text-shaping-and-i18n-craft",
+        "typescript-craft",
+        "gpu-rendering-craft"
+      ]
+    }
+  },
+  "shorthands": [
+    {
+      "id": "dtcg_three_tier_tokens_and_concentric_optical_geometry",
+      "question": "In `interface-design-craft`, how are W3C DTCG 2025.10 3-tier tokens structured (including `separator` vs `border` and dark-mode elevation), and what formulas govern nested concentric border radii and text+icon button padding?",
+      "gold": "Serialize tokens with explicit `$type` and structured `$value` (`oklch`/`srgb` components or `{ value, unit }` dimensions) resolved via `sets` + `modifiers`; components consume Tier 2 semantic roles (never Tier 1 primitive ramps directly), keeping structural `separator` distinct from interactive control `border` and group prominence `primary` distinct from brand `accent`. Light mode pairs a 3-part ring+lift+ambient `box-shadow` with `border: 1px solid transparent` (`forced-colors` safe), whereas dark mode drops invisible dark shadows for stepped surface lightness + a `1px` light ring (`oklch(1 0 0 / 0.08..0.13)`). Nested rounded containers satisfy `r_outer = r_inner + padding + borderWidth`, and text+icon buttons subtract `2px` inline padding on the icon side."
+    },
+    {
+      "id": "ink_bound_two_rail_gridlines_and_zero_cls_submit",
+      "question": "State the vertical ink-bound gridline alignment law (`<= 1px` tolerance and two-rail formula) and how a pending async submit button prevents both layout shift on an adjacent `Cancel` button and focus loss to `<body>`.",
+      "gold": "Measure alignment at visible ink bounds (glyph stem, drawn SVG path, filled control box) within `<= 1px` (`>= 2px` is fixed on the container inset/padding token, never ad-hoc child margins) and cap each container at `<= 2` vertical leading rails (`text_rail` and `box_rail = text_rail - control_inline_padding` so boxed input/button text stays colinear with prose). On pending submit, stack the idle label and spinner+verb inside one CSS Grid cell (`grid-area: 1 / 1`, toggling `visibility: hidden`) for `0px` shift on adjacent controls, and set `aria-disabled=\"true\"` with a handler guard instead of native `disabled` so keyboard focus stays on the button rather than dropping to `<body>`."
+    },
+    {
+      "id": "motion_frequency_gate_interruptibility_and_two_phase_gesture",
+      "question": "When must UI animation duration be `0ms`, why are `ease-in`, `scale(0)`, and `@keyframes` avoided on interactive overlays, and how do the `Track` and `Release` phases of a pointer drag gesture differ?",
+      "gold": "Interactions used `100+/day` or triggered via keyboard (shortcuts, command palette, arrow navigation, tab switches) must run in `0ms`. Occasional overlays avoid sluggish `ease-in` (using strong `ease-out` `cubic-bezier(0.23, 1, 0.32, 1)`), enter from `scale(0.93-0.97)` + trigger `transform-origin` instead of `scale(0)`, and use retargetable CSS transitions/`@starting-style` without `isAnimating` locks so mid-flight reversals don't snap to `0%` like `@keyframes`. Pointer `Track` writes `transform: translate3d(...)` 1:1 with `0ms` lag (`0` React state per `pointermove`, `0` parent CSS-var cascade, asymptotic rubber-band past bounds), whereas `Release` computes sliding-window flick velocity and commits or reverts via a velocity-seeded low-bounce spring."
+    },
+    {
+      "id": "aria_composite_single_tab_stop_and_treeview_combobox_escape",
+      "question": "State the WAI-ARIA single-Tab-stop composite focus invariant, the 4-way arrow state machine for `Treeview` (including `aria-expanded` placement), and how `Combobox` + `Tooltip` inside a `Dialog` coordinate `Escape`.",
+      "gold": "Composite widgets expose 1 `Tab` stop (`Tab`/`Shift+Tab` enters/exits; arrows navigate internally via roving `tabindex` or `aria-activedescendant` paired with `scrollIntoView`). In `Treeview`, only parent branch nodes carry `aria-expanded` (never leaf nodes): `Right` opens a closed branch without moving or moves from an open branch to its first child; `Left` closes an open branch without moving or moves from a closed/leaf node to its parent; `Up/Down` traverses visible nodes. In `Combobox`, `<input>` retains DOM focus while `Up/Down` highlights popup options (`Enter` commits, `Escape` closes popup first); only the topmost transient `Tooltip` or `Combobox` popup consumes `Escape` (`stopPropagation`) so the parent `Dialog` does not close prematurely."
+    },
+    {
+      "id": "tufte_zero_baseline_small_multiples_and_lttb_envelope",
+      "question": "In `data-visualization-craft`, contrast the zero-baseline law for bars/areas vs line/dot range-frames, state the replacements for dual Y-axes and raw-count choropleths, and explain why high-density time series use min/max pixel envelopes or `LTTB` over `<canvas>` instead of `every Nth` stride in SVG.",
+      "gold": "Bar, stacked-bar, area, and waterfall marks encode ratio by filled length/area and MUST include `0` in their domain (`Lie Factor == 1.0`), whereas line/dot range-frames encode position/slope and may narrow to labeled `[min, max]`. Replace dual Y-axes with shared-X small multiples (locking `sharex`/`sharey` across comparable facets) or `normalize`d `%` index curves; replace raw-count choropleths (land area != population) with intensive per-capita/density rates on equal-area projections, area-scaled dots (`r ~ sqrt(v)`), or equal-unit hex/tile cartograms. Above `1,000-5,000` marks, move marks from SVG to `<canvas>`/WebGPU and downsample via min/max pixel-column envelopes or `LTTB` because uniform `every Nth` stride aliases and silently drops single-tick latency/outage spikes."
+    }
+  ],
+  "scenarios": {
+    "interface-design-craft": {
+      "prompt": "Audit and redesign this dual-theme web & mobile-web workspace settings + command-palette UI:\n1. Tokens, Surfaces & Alignment: components hardcode Tier-1 `#7c3aed` purple-cyan gradients and `border-color: var(--gray-300)` for both dividers and inputs; a rounded card (`border-radius: 16px; padding: 12px`) nests an action well with `border-radius: 16px`; dark-mode modals rely on `box-shadow: 0 24px 48px rgba(0,0,0,0.75)` with `border: none`; a sidebar places `16px`-wide and `22px`-wide SVG icons flush-left so item labels jitter horizontally by `6px`, starts boxed filter inputs on the same left X coordinate as plain heading text (pushing input value text `12px` right), puts both a `32px` vertical gap and a `1px` `<hr>` between groups, and mirrors checkmarks and the media play triangle under `dir=\"rtl\"`.\n2. Forms, Copy & Async CLS: the 6-digit OTP field uses `<input type=\"number\" placeholder=\"Enter code\">` with no `<label>`, blocks `onPaste`, validates with a red border on first keystroke/blur, and concatenates `\"Found \" + count + \" errors...\"`; clicking `[OK]` sets `button.disabled = true` and swaps `\"OK\"` to `\"Saving, please wait...\"` (shifting the adjacent `Cancel` button `54px` right and dropping keyboard focus to `<body>`).\n3. Motion, Touch & ARIA Widgets: arrowing through the command palette and tabs animates items with `@keyframes popIn` (`0% { transform: scale(0); }`, `450ms ease-in`, `transition: all 0.45s`, `if (isAnimating) return;`, sliding the popup while staggering all 30 rows by `40ms` each); swipe-to-dismiss sheets call React `setDragY(e.clientY)` on every `pointermove` and only dismiss if released past `60%` height regardless of flick speed; mobile CSS sets `height: 100vh`, `maximum-scale=1, user-scalable=no` with `13px` inputs, and unscoped `.row:hover`; the custom `Treeview` puts `tabindex=\"0\"` and `aria-expanded=\"false\"` on every leaf node, site header links use `role=\"menubar\"`, and pressing `Escape` while a `Tooltip` or `Combobox` listbox is open inside the settings `Dialog` closes the entire `Dialog`.\n\nIdentify every UI, motion, mobile-touch, and ARIA defect and specify the exact fixes.",
+      "rubric": [
+        {
+          "id": "UI1_dtcg_tokens_concentric_radii_elevation_and_two_rail_gridlines",
+          "description": "Replaces hardcoded hex/primitive leaks and AI-slop gradients with W3C DTCG 3-tier `OKLCH` semantic tokens separating structural `separator` from control `border`; fixes concentric radius (`r_inner = 16 - 12 = 4px`), light `1px solid transparent` border + 3-part shadow vs dark stepped lightness + `1px` `oklch(1 0 0 / 0.08..0.13)` ring, and `2px` icon-side button padding trim; centers variable-width sidebar icons on 1 icon centerline + 1 text rail (`<= 1px` ink tolerance), shifts boxed inputs to `box_rail = text_rail - control_inline_padding`, removes redundant large-gap + `<hr>`, and flips only directional arrows in RTL (never checkmarks or play triangles)."
+        },
+        {
+          "id": "UI2_accessible_forms_otp_zero_cls_pending_and_locale_copy",
+          "description": "Adds a visible `<label>`, switches OTP to `type=\"text\" inputmode=\"numeric\" autocomplete=\"one-time-code\"` allowing paste + whitespace stripping, validates on submit (`novalidate`, linked Error Summary + `\"Error: \"` `document.title` prefix + `aria-invalid`/`aria-describedby`, preserving input); replaces `\"OK\"` and string concatenation with verb-first labels, `U+2026`, and whole-sentence ICU/`Intl` strings; and locks submit button geometry via CSS Grid `1 / 1` stacked label + spinner (`visibility: hidden`) with `aria-disabled=\"true\"` so `Cancel` shifts `0px` and keyboard focus never drops to `<body>`."
+        },
+        {
+          "id": "UI3_zero_ms_keyboard_gate_interruptible_motion_and_touch_polish",
+          "description": "Applies the `0ms` gate to keyboard/command-palette/tab navigation; replaces `@keyframes`, `scale(0)`, `ease-in`, `transition: all`, `isAnimating` locks, and parent+30-row double-stagger with retargetable `< 300ms` `transform`/`opacity` transitions (`cubic-bezier(0.23, 1, 0.32, 1)`, `scale(0.93-0.97)`, trigger `transform-origin`, `prefers-reduced-motion`); separates 1:1 direct-`transform` pointer `Track` (`0` React state per `pointermove`, rubber-band bounds) from velocity-seeded spring `Release` (distance OR flick velocity); and fixes mobile web with `@media (hover: hover) and (pointer: fine)`, `100dvh`, `>= 16px` coarse inputs without `user-scalable=no`/`maximum-scale=1`, `touch-action`, `overscroll-behavior: contain`, and `env(safe-area-inset-*)`."
+        },
+        {
+          "id": "UI4_aria_composite_focus_treeview_nav_and_layered_escape",
+          "description": "Enforces 1 `Tab` stop per composite widget; removes `aria-expanded` from `Treeview` leaf nodes and implements the 4-way arrow machine (`Right` opens/first-child, `Left` closes/parent, `Up/Down` visible nodes with roving `tabindex`); replaces `role=\"menubar\"` on site navigation links with semantic `<nav>` links + disclosure; keeps `Combobox` focus on `<input>` (`aria-activedescendant` + `scrollIntoView`); and scopes `Escape` (`stopPropagation`) so closing an active `Tooltip` or `Combobox` popup never closes the parent `Dialog` (which traps `Tab`, marks background `inert`, and restores trigger focus on close)."
+        }
+      ]
+    },
+    "data-visualization-craft": {
+      "prompt": "Audit and redesign this observability & regional revenue analytics dashboard:\n1. Chart Encodings & Integrity: a 9-slice 3D exploded donut chart shows revenue share by product tier; a vertical bar chart of SLA uptime truncates the Y-axis to `[98.5%, 100.0%]` with `45°` rotated category labels, full 4-side box borders, zebra background stripes, and heavy `1px` vertical + horizontal gridlines; a dual-Y-axis chart overlays `Request Volume` (left axis) and `p99 Latency (ms)` (right axis) in bright red/green rainbow colors with a detached bottom legend box; and a 12-region small-multiples grid auto-scales each facet's Y-axis independently without disclosure and sorts panels alphabetically.\n2. Maps & Distributions: a Web Mercator (`EPSG:3857`) choropleth shades countries by raw total signups (including tiny islands with `n = 4` users dominating conversion rankings), a bubble overlay sets SVG circle `r = revenue / 1000`, and an experiment comparison hides a `n = 11` sample behind smooth KDE violins and boxplots.\n3. Interactivity, A11y & Scale: key metric values and units are visible only when hovering points with a mouse (`aria-label=\"Chart\"`), and a 250,000-point telemetry timeline renders `<circle>` + `<path>` nodes in SVG after downsampling with `points.filter((_, i) => i % 250 === 0)` (which caused last night's 2-second `900ms` latency spike to disappear completely when zoomed out).\n\nIdentify every graphical-integrity, perceptual, cartographic, accessibility, and performance failure and specify the exact redesign.",
+      "rubric": [
+        {
+          "id": "DV1_anti_pattern_replacements_zero_baseline_and_shared_facets",
+          "description": "Replaces the 9-slice 3D exploded donut with a 2D sorted horizontal bar chart (folding minor tail if needed); fixes the truncated `[98.5%, 100%]` bar Lie Factor by either anchoring bars at `0` or switching to an explicitly range-labeled Cleveland `dot` / `line` deviation plot with unrotated horizontal labels; splits the dual-Y-axis volume-vs-latency chart into vertically stacked shared-X small multiples (or indexed `normalize` `%` change where appropriate); locks identical shared `x`/`y` domains across the 12 regional small-multiple facets sorted by a data reducer (`median`/`sum`); and strips top/right spines, vertical gridlines, and zebra stripes in favor of gray-first context + `1-2` colorblind-safe `OKLCH` accents + direct labels."
+        },
+        {
+          "id": "DV2_cartographic_rate_normalization_area_scaling_and_small_n_marks",
+          "description": "Fixes the raw-count Web Mercator choropleth by switching to an equal-area projection (`Equal Earth` / `Albers`) shaded by normalized per-capita/density rates (flagging or shrinking noisy `n = 4` small denominators) or area-scaled proportional symbols / equal-unit tile cartograms / ranked bars; fixes bubble sizing from linear radius to perceptual area (`r = r_max * sqrt(v / v_max)`); and replaces the `n = 11` KDE/boxplot with individual `dot`/`tick` strip observations + median marker."
+        },
+        {
+          "id": "DV3_static_disclosure_finding_aria_and_companion_table",
+          "description": "Eliminates hover-only data lockouts so static titles/subtitles/annotations already state the headline takeaway, units, time window, and threshold rules; adds touch-safe (`>= 44x44px`) + keyboard-traversable `tabular-nums` crosshair inspection; replaces `aria-label=\"Chart\"` with a finding-oriented summary (`type + metric/unit + trend + [min, max]`) while marking decorative guides `aria-hidden=\"true\"`; and provides an expandable or visually hidden semantic `<table>` / CSV fallback."
+        },
+        {
+          "id": "DV4_canvas_hybrid_and_spike_preserving_minmax_or_lttb",
+          "description": "Replaces the 250,000-node SVG DOM tree and spike-dropping `i % 250 === 0` uniform stride with a `devicePixelRatio`-scaled `<canvas>` (or WebGPU) mark layer under crisp HTML/SVG axes/focus overlays, downsampling per pixel column via a spike-preserving **min/max envelope** (`(first, min, max, last)` per pixel bucket, guaranteeing the `900ms` latency burst stays visible at every zoom level) or `LTTB` paired with explicit peak/anomaly markers."
+        }
+      ]
+    }
+  }
+}

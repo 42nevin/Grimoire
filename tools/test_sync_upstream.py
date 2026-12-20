@@ -676,6 +676,8 @@ class TestSyncUpstream(unittest.TestCase):
 
     def test_docc_tokio_standalone_refs_and_extensionless_docs_discovery(self) -> None:
         files = {
+            "SKILL.md": {"sha256": "1" * 64, "bytes": 10},
+            "command.md": {"sha256": "f" * 64, "bytes": 10},
             "references/build_settings.md": {"sha256": "2" * 64, "bytes": 10},
             "Guide.docc/MigrationGuide.md": {"sha256": "3" * 64, "bytes": 10},
             "Guide.docc/DataRaceSafety.md": {"sha256": "4" * 64, "bytes": 10},
@@ -689,11 +691,17 @@ class TestSyncUpstream(unittest.TestCase):
             "libavcodec/avcodec.h": {"sha256": "c" * 64, "bytes": 10},
             "doc/examples/demux_decode.c": {"sha256": "d" * 64, "bytes": 10},
             "webgpu-best-practices/buffer-uploads.md": {"sha256": "e" * 64, "bytes": 10},
+            "skills/animate/RECIPES.md": {"sha256": "0" * 64, "bytes": 10},
+            "rules/anti-patterns.md": {"sha256": "1" * 63 + "a", "bytes": 10},
+            "content/patterns/tabs/tabs-pattern.html": {"sha256": "1" * 63 + "b", "bytes": 10},
+            "src/patterns/validation/index.md": {"sha256": "1" * 63 + "c", "bytes": 10},
         }
         units = su.discover_trackable_units(files)
         self.assertEqual(
             set(units.keys()),
             {
+                "skill:root-skill",
+                "guideline:command",
                 "guide:ref-build_settings",
                 "guide:MigrationGuide",
                 "guide:DataRaceSafety",
@@ -707,21 +715,20 @@ class TestSyncUpstream(unittest.TestCase):
                 "guideline:libavcodec-avcodec",
                 "guide:example-demux_decode",
                 "guide:webgpu-buffer-uploads",
+                "guide:animate-RECIPES",
+                "guideline:rule-anti-patterns",
+                "guide:apg-tabs",
+                "guide:govuk-validation",
             },
         )
+        self.assertTrue(su.matches_excluded_prefix("content/patterns/tabs/examples/a.html", ("*/examples/",)))
+        self.assertFalse(su.matches_excluded_prefix("content/patterns/tabs/tabs-pattern.html", ("*/examples/",)))
         escaped = su.sanitize_benign_format_bytes("RTL ‮ spec ⁦iso⁩".encode("utf-8"), escape_bidi_controls=True)
         su.scan_untrusted_bytes("docs/tr9", escaped)
         self.assertIn(b"<U+202E>", escaped)
 
     def test_skills_directory_isolation_breach_fails_closed(self) -> None:
-        for leak_dir in (
-            "pstack", "gacui", "tigerbeetle", "chromium", "sqlite",
-            "rust-analyzer", "uv", "beautifulrust", "trailofbits-skills",
-            "openai-plugins", "xcode-build-optimization", "swift-migration-guide",
-            "swift-testing", "tokio-website", "aws-builders-library", "chrome-renderingng",
-            "abseil-fast", "google-sre", "watchman", "ffmpeg", "w3c-css-color",
-            "harfbuzz", "unicode-uax", "webgpu-best-practices", "wgpu",
-        ):
+        for leak_dir in ("pstack", *su.UPSTREAM_PRESETS.keys()):
             with self.subTest(leak_dir=leak_dir), tempfile.TemporaryDirectory() as td:
                 repo = self._make_grimoire_repo(Path(td))
                 self._write(repo, f"skills/{leak_dir}/SKILL.md", "raw upstream leak\n")

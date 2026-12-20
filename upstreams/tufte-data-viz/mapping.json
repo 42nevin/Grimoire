@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "upstream_id": "tufte-data-viz",
+  "pinned_sha": "080e2fabec52346b8d7aaa47723a55daa0738447",
+  "units": {
+    "guideline:rule-anti-patterns": {
+      "kind": "guideline",
+      "upstream_path": "rules/anti-patterns.md",
+      "reviewed_sha256": "691889ad8290cc0b5245358ac0a5350466c326a9e0b03104d91c0087e7751b1a",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/data-visualization-craft/SKILL.md",
+        "skills/data-visualization-craft/references/chart-selection-and-antipatterns.md"
+      ],
+      "rationale": "Data-ink maximization, Lie-Factor zero-baseline integrity, anti-pattern replacements, shared-domain small multiples & sparklines, gray-first OKLCH direct labeling, equal-area rate cartography, and accessible static+interactive chart disclosure."
+    },
+    "guideline:rule-chartjs": {
+      "kind": "guideline",
+      "upstream_path": "rules/chartjs.md",
+      "reviewed_sha256": "378ee42c77095a1612fd05f4a70bbe955078ab66d97797c8d30bcfc88f3de26f",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/data-visualization-craft/references/chart-selection-and-antipatterns.md"
+      ],
+      "rationale": "Library-specific chartjunk-stripping config overrides consolidated into the portable 10-point universal library default reset."
+    },
+    "guideline:rule-echarts": {
+      "kind": "guideline",
+      "upstream_path": "rules/echarts.md",
+      "reviewed_sha256": "0cb9c753967b50fc6778d38b7424f21b7f6e97d9a7f26efb7b16f8617f05d25e",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/data-visualization-craft/references/chart-selection-and-antipatterns.md"
+      ],
+      "rationale": "Library-specific chartjunk-stripping config overrides consolidated into the portable 10-point universal library default reset."
+    },
+    "guideline:rule-interactive-and-accessible": {
+      "kind": "guideline",
+      "upstream_path": "rules/interactive-and-accessible.md",
+      "reviewed_sha256": "14f1703b3ba34750c37c354b55a0feec6f7cf545b9376cf931692e43346628de",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/data-visualization-craft/SKILL.md",
+        "skills/data-visualization-craft/references/chart-selection-and-antipatterns.md"
+      ],
+      "rationale": "Data-ink maximization, Lie-Factor zero-baseline integrity, anti-pattern replacements, shared-domain small multiples & sparklines, gray-first OKLCH direct labeling, equal-area rate cartography, and accessible static+interactive chart disclosure."
+    },
+    "guideline:rule-maps": {
+      "kind": "guideline",
+      "upstream_path": "rules/maps.md",
+      "reviewed_sha256": "0af1f3ca178d0f1e1ceee47f6e87b860e7bcdae6d818e4076b732a2aeb5d578a",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/data-visualization-craft/SKILL.md",
+        "skills/data-visualization-craft/references/chart-selection-and-antipatterns.md"
+      ],
+      "rationale": "Data-ink maximization, Lie-Factor zero-baseline integrity, anti-pattern replacements, shared-domain small multiples & sparklines, gray-first OKLCH direct labeling, equal-area rate cartography, and accessible static+interactive chart disclosure."
+    },
+    "guideline:rule-matplotlib": {
+      "kind": "guideline",
+      "upstream_path": "rules/matplotlib.md",
+      "reviewed_sha256": "fcecebaf781257874be0ff5aa6a6c0d2a175a16c25d878d1fced4caf030ea4dc",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/data-visualization-craft/references/chart-selection-and-antipatterns.md"
+      ],
+      "rationale": "Library-specific chartjunk-stripping config overrides consolidated into the portable 10-point universal library default reset."
+    },
+    "guideline:rule-plotly": {
+      "kind": "guideline",
+      "upstream_path": "rules/plotly.md",
+      "reviewed_sha256": "7a7f8601f31cb5c2783de5546d818aab8275754f64b79985bbc40213fc8009eb",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/data-visualization-craft/references/chart-selection-and-antipatterns.md"
+      ],
+      "rationale": "Library-specific chartjunk-stripping config overrides consolidated into the portable 10-point universal library default reset."
+    },
+    "guideline:rule-recharts": {
+      "kind": "guideline",
+      "upstream_path": "rules/recharts.md",
+      "reviewed_sha256": "1e59267454660b6558f1c86405a396587191b8d6763d3c288f3c87b84e6eb92c",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/data-visualization-craft/references/chart-selection-and-antipatterns.md"
+      ],
+      "rationale": "Library-specific chartjunk-stripping config overrides consolidated into the portable 10-point universal library default reset."
+    },
+    "guideline:rule-small-multiples-sparklines": {
+      "kind": "guideline",
+      "upstream_path": "rules/small-multiples-sparklines.md",
+      "reviewed_sha256": "ad75c558930dfeb55afd3749a2e65d1ac8e6f6f061aba422b84de381d08dcd03",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/data-visualization-craft/SKILL.md",
+        "skills/data-visualization-craft/references/chart-selection-and-antipatterns.md"
+      ],
+      "rationale": "Data-ink maximization, Lie-Factor zero-baseline integrity, anti-pattern replacements, shared-domain small multiples & sparklines, gray-first OKLCH direct labeling, equal-area rate cartography, and accessible static+interactive chart disclosure."
+    },
+    "guideline:rule-svg-html": {
+      "kind": "guideline",
+      "upstream_path": "rules/svg-html.md",
+      "reviewed_sha256": "b8af775dc880081021a1a804df05b21dc7cae4f8d339fb2a785a42cc5b306b77",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/data-visualization-craft/SKILL.md",
+        "skills/data-visualization-craft/references/chart-selection-and-antipatterns.md"
+      ],
+      "rationale": "Data-ink maximization, Lie-Factor zero-baseline integrity, anti-pattern replacements, shared-domain small multiples & sparklines, gray-first OKLCH direct labeling, equal-area rate cartography, and accessible static+interactive chart disclosure."
+    },
+    "guideline:rule-typography-and-color": {
+      "kind": "guideline",
+      "upstream_path": "rules/typography-and-color.md",
+      "reviewed_sha256": "95fa1a0f2461acdc85e56d97716fff9e7edfb07f8c259e0bac282bc100d3a2f6",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/data-visualization-craft/SKILL.md",
+        "skills/data-visualization-craft/references/chart-selection-and-antipatterns.md"
+      ],
+      "rationale": "Data-ink maximization, Lie-Factor zero-baseline integrity, anti-pattern replacements, shared-domain small multiples & sparklines, gray-first OKLCH direct labeling, equal-area rate cartography, and accessible static+interactive chart disclosure."
+    },
+    "skill:root-skill": {
+      "kind": "skill",
+      "upstream_path": "SKILL.md",
+      "reviewed_sha256": "9269616734a0513e8037b09a388cd97c50cdff146d11768e46c4c080a37d5dff",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/data-visualization-craft/SKILL.md",
+        "skills/data-visualization-craft/references/chart-selection-and-antipatterns.md"
+      ],
+      "rationale": "Data-ink maximization, Lie-Factor zero-baseline integrity, anti-pattern replacements, shared-domain small multiples & sparklines, gray-first OKLCH direct labeling, equal-area rate cartography, and accessible static+interactive chart disclosure."
+    }
+  }
+}

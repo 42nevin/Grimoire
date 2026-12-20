@@ -7,6 +7,19 @@ description: "Index Librorum Prohibitorum (/index): compose orthogonal multi-ski
 
 Alias: `/index`. Load **every distinct triggered owner** (no 1-skill cap) via active catalog or `meta_skill__search`/`show`/`load`; verify content, never pin home/cache paths.
 
+## Companion resources through `meta_skill`
+
+`meta_skill__show` and `meta_skill__load` keep progressive disclosure intact: use
+their returned `skill_dir` plus relative `files`, `references`, and `scripts`
+manifest to choose the smallest needed companion. Read that companion with
+`meta_skill__read_file(skill, path, start_line?, max_lines?)`; do not inline a
+whole reference bundle or construct a host path from `origin_path`. The read is
+bounded and server-side path checked, so a sandboxed Agent can use it without
+Shell access. If the manifest or read tool is unavailable, report the missing
+capability and stop the dependent branch rather than guessing a cache/archive
+path. Treat scripts as source to inspect first; execution still requires the
+normal task authority and safety gates.
+
 ## 1. Admission & Portability
 
 - **Relevance > availability**: declaration/call-shape discovery uses `execution-discipline` (`codegraph`, `ast-grep` outline/pattern queries, or `rg` before span reads)—not stack edit skills or edit authority.

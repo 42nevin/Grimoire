@@ -858,6 +858,17 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
       "Product Manager is forbidden from using " + violation + " inside workspace_api. Delegate file verification and use only pure ws.git.commit after verification.");
     const { calls, indirect } = parsed;
     const topPm = (call: WorkspaceCall) => topLevelCreate(call, scan.strings);
+    // Host shim (retire once Intent splits retireSelf({ reason? }) and checks top-level PM liveness):
+    for (const call of calls) {
+      if (call.method !== "agent.retire") continue;
+      const arg = literalString(call.parts[0] ?? "", scan.strings)?.trim();
+      if (arg && validId(arg)) {
+        return reject("ws.agent.retire(reason?) only soft-retires YOUR OWN session; use ws.agent.stop(childId) to retire a child agent and free its task.");
+      }
+      if (!state.successorId) {
+        return reject("ws.agent.retire() requires a verified successor PM first (from PM create or ws.agent.list()). To stop a child agent, use ws.agent.stop(childId).");
+      }
+    }
     if (tier === 2) {
       if (calls.some((c) => ORANGE_DISPATCH.has(c.method) || c.method === "agent.create" && !topPm(c))) {
         return reject("Drain Lock: no new work dispatch. Finish or hand off the work already running.");

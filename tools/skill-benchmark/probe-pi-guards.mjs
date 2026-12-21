@@ -700,10 +700,10 @@ async function probeGates(install) {
     'ws.note.edit("x",{old:"a",new:"b"})', 'ws.note.add("x",{content:"a;ws.agent.delegate()"})',
     'ws.note.editLines("x",{startLine:1,endLine:1,content:"text"})', 'ws.workspace.info()',
     'ws.workspace.details()', 'ws.workspace.setStatusMessage("Draining old children.")', 'ws.script.list()',
-    'ws.script.status("test")', retire, stop(A), snap, 'ws.help("agent")',
+    'ws.script.status("test")', stop(A), snap, 'ws.help("agent")',
     'const result = await ws.note.read("x"); return result',
   ]) await red.begin(code);
-  for (const code of [...blocked, send(A), watch(A), 'ws.git.commit("x")', 'ws.note.create({title:"new"})',
+  for (const code of [...blocked, retire, send(A), watch(A), 'ws.git.commit("x")', 'ws.note.create({title:"new"})',
     'ws.terminal.list()', 'ws.task.updateStatus("x","complete")',
     'ws.note.add("x",{content:ws.agent.wakeOrCreate({})})', 'ws.script.stop("live-build")',
     'ws.note.read("x");ws.git.commit("x")', 'return await ws.note["read"]("x");',
@@ -770,6 +770,7 @@ async function probeReceipts(install) {
 
   const cause = childCause([A]);
   const clean = await rotation(install);
+  await clean.run(create, "ok: true\nid: " + NEXT);
   const pending = await clean.issue(retire);
   for (const [code, text, isError] of [
     [delegate, trace(cause), true],
@@ -787,7 +788,8 @@ async function probeReceipts(install) {
   ]) {
     await clean.result({ code, id: "not-issued" }, text, isError);
     await clean.run(code, text, isError);
-    assert.equal(clean.state(), undefined, "not a correlated busy result: " + code);
+    assert.equal(clean.state().retireBusyStreak, 0, "not a correlated busy result: " + code);
+    assert.equal(clean.state().lastBlockers, undefined, "no blockers on unrelated result: " + code);
   }
   await clean.result(pending, trace(cause), true);
   assert.equal(clean.state().retireBusyStreak, 1);
@@ -943,6 +945,44 @@ async function probePm10Smoke(install) {
   }
 }
 
+async function probeRetireGuard(install) {
+  const peerSpecWriter = { ...nextRow, id: C, acpSessionId: "spec-session", name: "Spec Writer", specialist: "spec-writer" };
+  const r = await rotation(install);
+  // Multi-top-level delivery workspace with a non-PM top-level peer must NOT satisfy successorId.
+  await r.rows(top, [selfRow, peerSpecWriter]);
+  assert.equal(r.state(), undefined);
+  for (const code of [
+    "return await ws.agent.retire(" + JSON.stringify(A) + ");",
+    "const oldId = " + JSON.stringify(A) + "; return await ws.agent.retire(oldId);",
+    'return await ws.agent.retire("Retiring exhausted child implementor");',
+    "return await ws.agent.retire();",
+  ]) {
+    const blocked = await r.call("workspace_api", { code });
+    assert.equal(blocked?.block, true, "must block without successor: " + code);
+    assert.match(blocked.reason, /ws\.agent\.stop/);
+  }
+  // Once a verified standby PM exists alongside the non-PM top-level peer, self-retire is allowed.
+  await r.rows(top, [selfRow, nextRow, peerSpecWriter]);
+  assert.equal(r.state()?.successorId, NEXT);
+  for (const code of [
+    "return await ws.agent.retire(" + JSON.stringify(A) + ");",
+    'return await ws.agent.retire("  ' + A + '  ");',
+    'await ws.note.read("x"); return await ws.agent.retire(' + JSON.stringify(A) + ");",
+  ]) {
+    const blocked = await r.call("workspace_api", { code });
+    assert.equal(blocked?.block, true, "must block bare agent ID even with successor: " + code);
+    assert.match(blocked.reason, /ws\.agent\.stop/);
+  }
+  for (const code of [
+    "return await ws.agent.retire();",
+    retire,
+    'return await ws.agent.retire("Handed off to PM#6 (' + A + ')");',
+    'try { return await ws.agent.retire("handoff"); } catch (err) { await ws.agent.reportBlocker(String(err)); }',
+  ]) {
+    await r.begin(code);
+  }
+}
+
 async function probeRotation(install) {
   await probePm10Smoke(install);
   await probeMeter(install);
@@ -951,6 +991,7 @@ async function probeRotation(install) {
   await probeReceipts(install);
   await probeCaughtRetirement(install);
   await probeSuccessor(install);
+  await probeRetireGuard(install);
 }
 
 async function probePlainLanguage(install) {

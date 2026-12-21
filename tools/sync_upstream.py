@@ -908,10 +908,14 @@ DOCS_GUIDELINE_STEMS = {
 SKILL_COMPANION_HELPER_RE = re.compile(
     r"^(?:pstack/|\.github/|plugins/[A-Za-z0-9_.-]+/)?skills/([A-Za-z0-9_.-]+)/(.+)$"
 )
+PLUGIN_ROOT_COMPANION_HELPER_RE = re.compile(
+    r"^plugins/([A-Za-z0-9_.-]+)/((?:ct_analyzer|scripts|workflows|schemas|assets|hooks|references|prompts/clusters)/.+)$"
+)
 SKILL_COMPANION_SKIP_DIRS = {
     "test",
     "tests",
     "evals",
+    "evals-extra",
     "fixtures",
     "__pycache__",
     ".calcifier",
@@ -928,12 +932,32 @@ SKILL_COMPANION_SKIP_NAMES = {
     "Cargo.toml",
     "Cargo.lock",
     "requirements-test.txt",
+    "test_helper.bash",
     ".gitignore",
     "LICENSE",
     "LICENSE.txt",
     "README",
     "Makefile",
 }
+
+
+def _is_skipped_companion_helper(subpath: str) -> bool:
+    if subpath == "agents/openai.yaml" or subpath.endswith((".md", ".bats")):
+        return True
+    parts = subpath.split("/")
+    fname = parts[-1]
+    if any(seg in SKILL_COMPANION_SKIP_DIRS for seg in parts[:-1]):
+        return True
+    if fname in SKILL_COMPANION_SKIP_NAMES:
+        return True
+    if (
+        fname.startswith("test_")
+        or ".test." in fname
+        or ".test-helper." in fname
+        or fname.endswith("_test.py")
+    ):
+        return True
+    return False
 
 
 def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[str, UpstreamUnit]:
@@ -984,6 +1008,29 @@ def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[
             name = m_alt_pb.group(1)
             if name.lower() != "readme":
                 register("playbook", name, rel, sha)
+            continue
+
+        m_pstack_ref = re.fullmatch(r"pstack/skills/([A-Za-z0-9_.-]+)/references/([A-Za-z0-9_./-]+)\.md", rel)
+        if m_pstack_ref:
+            stem = Path(rel).stem.lower()
+            if stem not in {"readme", "index"}:
+                slug = m_pstack_ref.group(2).replace("/", "-")
+                register("guide", f"{m_pstack_ref.group(1)}-{slug}", rel, sha)
+            continue
+
+        m_pstack_skill_md = re.fullmatch(r"pstack/skills/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)\.md", rel)
+        if m_pstack_skill_md:
+            stem = m_pstack_skill_md.group(2).lower()
+            if stem not in {"readme", "index", "changelog", "license"}:
+                register("guide", f"{m_pstack_skill_md.group(1)}-{m_pstack_skill_md.group(2)}", rel, sha)
+            continue
+
+        m_pstack_doc = re.fullmatch(r"pstack/docs/(guide|harness)/([A-Za-z0-9_./-]+)\.md", rel)
+        if m_pstack_doc:
+            stem = Path(rel).stem.lower()
+            if stem not in {"readme", "index"}:
+                slug = m_pstack_doc.group(2).replace("/", "-")
+                register("guide", f"pstack-{m_pstack_doc.group(1)}-{slug}", rel, sha)
             continue
 
         m_agent = re.fullmatch(r"pstack/agents/([A-Za-z0-9_.-]+)\.md", rel)
@@ -1084,6 +1131,12 @@ def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[
             register("helper", "ubuntu-build", rel, sha)
             continue
 
+        m_ubuntu_vl = re.fullmatch(r"\.github/Ubuntu/vl/([A-Za-z0-9_./-]+)", rel)
+        if m_ubuntu_vl:
+            slug = m_ubuntu_vl.group(1).replace("/", "-")
+            register("helper", f"ubuntu-vl-{slug}", rel, sha)
+            continue
+
         # --- Top-level skills/ & lints/ patterns (BeautifulRust) ---
         m_top_skill = re.fullmatch(r"skills/([A-Za-z0-9_.-]+)/SKILL\.md", rel)
         if m_top_skill:
@@ -1142,6 +1195,28 @@ def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[
                 register("guide", f"{m_plug_ref.group(1)}-{slug}", rel, sha)
             continue
 
+        m_plug_skill_doc = re.fullmatch(
+            r"plugins/[A-Za-z0-9_.-]+/skills/([A-Za-z0-9_.-]+)/((?:(?:resources|workflows|templates|prompts|examples)/[A-Za-z0-9_./-]+)|[A-Za-z0-9_.-]+)\.md",
+            rel,
+        )
+        if m_plug_skill_doc:
+            stem = Path(rel).stem.lower()
+            if stem not in {"readme", "index", "changelog", "license"}:
+                slug = m_plug_skill_doc.group(2).replace("/", "-")
+                register("guide", f"{m_plug_skill_doc.group(1)}-{slug}", rel, sha)
+            continue
+
+        m_plug_root_doc = re.fullmatch(
+            r"plugins/([A-Za-z0-9_.-]+)/(references|docs|examples)/([A-Za-z0-9_./-]+)\.md",
+            rel,
+        )
+        if m_plug_root_doc:
+            stem = Path(rel).stem.lower()
+            if stem not in {"readme", "index", "changelog", "license"}:
+                slug = f"{m_plug_root_doc.group(2)}-{m_plug_root_doc.group(3).replace('/', '-')}"
+                register("guide", f"{m_plug_root_doc.group(1)}-{slug}", rel, sha)
+            continue
+
         m_plug_agent = re.fullmatch(r"plugins/[A-Za-z0-9_.-]+/agents/([A-Za-z0-9_.-]+)\.md", rel)
         if m_plug_agent:
             name = m_plug_agent.group(1)
@@ -1161,6 +1236,13 @@ def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[
             name = m_plug_cluster.group(1)
             if name.lower() != "readme":
                 register("prompt", f"cluster-{name}", rel, sha)
+            continue
+
+        m_plug_gen_prompt = re.fullmatch(r"plugins/[A-Za-z0-9_.-]+/prompts/general/([A-Za-z0-9_.-]+)\.md", rel)
+        if m_plug_gen_prompt:
+            name = m_plug_gen_prompt.group(1)
+            if name.lower() != "readme":
+                register("prompt", f"general-{name}", rel, sha)
             continue
 
         # --- Root-level references/ & DocC / Tokio guides ---
@@ -1283,22 +1365,18 @@ def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[
         m_skill_comp = SKILL_COMPANION_HELPER_RE.fullmatch(rel)
         if m_skill_comp:
             comp_skill, comp_sub = m_skill_comp.group(1), m_skill_comp.group(2)
-            if comp_sub == "agents/openai.yaml" or comp_sub.endswith(".md"):
-                continue
-            comp_parts = comp_sub.split("/")
-            comp_fname = comp_parts[-1]
-            if any(seg in SKILL_COMPANION_SKIP_DIRS for seg in comp_parts[:-1]):
-                continue
-            if comp_fname in SKILL_COMPANION_SKIP_NAMES:
-                continue
-            if (
-                comp_fname.startswith("test_")
-                or ".test." in comp_fname
-                or ".test-helper." in comp_fname
-                or comp_fname.endswith("_test.py")
-            ):
+            if _is_skipped_companion_helper(comp_sub):
                 continue
             register("helper", f"{comp_skill}-{comp_sub.replace('/', '-')}", rel, sha)
+            continue
+
+        # --- Plugin-root companion helpers (analyzers, scripts, workflows, schemas, hooks) ---
+        m_plug_comp = PLUGIN_ROOT_COMPANION_HELPER_RE.fullmatch(rel)
+        if m_plug_comp:
+            plug_name, plug_sub = m_plug_comp.group(1), m_plug_comp.group(2)
+            if _is_skipped_companion_helper(plug_sub):
+                continue
+            register("helper", f"{plug_name}-{plug_sub.replace('/', '-')}", rel, sha)
             continue
 
     return units

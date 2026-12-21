@@ -396,6 +396,105 @@
       ],
       "rationale": "Linux/Wasm vmake -> makefile regeneration and Clang/GCC/Emscripten build wrapper; derived-manifest regeneration and target-switch full-rebuild rules distilled into codegen-and-platform-hygiene. Multi-compiler Clang/GCC/Emscripten build-configuration fingerprint invalidation, separated debug symbols (.dSYM/--add-gnu-debuglink/-gseparate-dwarf), chunked UTF-16 Wasm heap decoding, and realpath-contained leaf-only OPFS fixture serving distilled into cpp-craft and typescript-craft."
     },
+    "helper:ubuntu-vl-cmd-makefile": {
+      "kind": "helper",
+      "upstream_path": ".github/Ubuntu/vl/cmd/makefile",
+      "reviewed_sha256": "2758e159278514e2bd9670fd1ba7dceedcba8b72c8103074d329e40f18c20e82",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI."
+    },
+    "helper:ubuntu-vl-cmd-vbuild": {
+      "kind": "helper",
+      "upstream_path": ".github/Ubuntu/vl/cmd/vbuild",
+      "reviewed_sha256": "76d03f5af5b3074ecc4480c801aacda51b566b723051dc74598346c739e5aa42",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI."
+    },
+    "helper:ubuntu-vl-cmd-vmake": {
+      "kind": "helper",
+      "upstream_path": ".github/Ubuntu/vl/cmd/vmake",
+      "reviewed_sha256": "526ab6c8f6cdd3c33947658b69b85023ba899a2e29258718030a95dfcbf75a95",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI."
+    },
+    "helper:ubuntu-vl-cmd-vt4": {
+      "kind": "helper",
+      "upstream_path": ".github/Ubuntu/vl/cmd/vt4",
+      "reviewed_sha256": "31535f4a27e9dd821ecb4e87d5cc16433fb004ad940ec74ea53f23e28ad90e9e",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI."
+    },
+    "helper:ubuntu-vl-cmd-vutil_CppFromVcxproj": {
+      "kind": "helper",
+      "upstream_path": ".github/Ubuntu/vl/cmd/vutil_CppFromVcxproj",
+      "reviewed_sha256": "c7d0e4bea38e6f1a5d164c0208621d65c32fff62b97731c9c8ed1e52a2ef4d37",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI."
+    },
+    "helper:ubuntu-vl-makefile-cpp": {
+      "kind": "helper",
+      "upstream_path": ".github/Ubuntu/vl/makefile-cpp",
+      "reviewed_sha256": "af061967af590bd32a8a644ffc7d04348a3884522fb43ec52ba419b8d9647ef6",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI."
+    },
+    "helper:ubuntu-vl-vmake-cpp": {
+      "kind": "helper",
+      "upstream_path": ".github/Ubuntu/vl/vmake-cpp",
+      "reviewed_sha256": "9549de4019402cc85948307b6c4efbb67f596016d1dbae02ad16f430533b5c68",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI."
+    },
+    "helper:ubuntu-vl-wasm-unittest-app.html": {
+      "kind": "helper",
+      "upstream_path": ".github/Ubuntu/vl/wasm-unittest/app.html",
+      "reviewed_sha256": "a07587744ae6b232b58e28c95586414071b75b7e19f902d3f92df18d6822aff2",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI."
+    },
+    "helper:ubuntu-vl-wasm-unittest-app.js": {
+      "kind": "helper",
+      "upstream_path": ".github/Ubuntu/vl/wasm-unittest/app.js",
+      "reviewed_sha256": "d1807edea988435c5521230adfc7108e4fbcfb600808dfd0dd2a0f1851440065",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI."
+    },
+    "helper:ubuntu-vl-wasm-unittest-app.sh": {
+      "kind": "helper",
+      "upstream_path": ".github/Ubuntu/vl/wasm-unittest/app.sh",
+      "reviewed_sha256": "9bf7563dcdd39f28eff1914dd1c1c73ee24064691f0461cfb12404c87452af05",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI."
+    },
+    "helper:ubuntu-vl-wasm.sh": {
+      "kind": "helper",
+      "upstream_path": ".github/Ubuntu/vl/wasm.sh",
+      "reviewed_sha256": "6070d98e7f3021e2c97134297013cc2cd2667ea7cb8249be01965c8533d7db4f",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI."
+    },
     "instruction:copilot-instructions": {
       "kind": "instruction",
       "upstream_path": ".github/copilot-instructions.md",

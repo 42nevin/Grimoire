@@ -2,8 +2,8 @@
 
 - **Upstream**: `https://github.com/cursor/plugins.git` (`main` @ `8b41f6814e682e6c9614ab8537724a0dc72bdc3a`, `2026-12-10T14:16:56-08:00`)
 - **Locked Snapshot**: `181` files, `886022` bytes, `tree_sha256=56b689e538c5aa7a...`
-- **Triaged Units**: `146` total (`skill`=36, `principle`=24, `playbook`=22, `agent`=2, `helper`=62)
-- **Disposition Breakdown**: `covered_by`=31, `distilled_into`=44, `excluded`=71
+- **Triaged Units**: `165` total (`skill`=36, `principle`=24, `playbook`=22, `agent`=2, `guide`=19, `helper`=62)
+- **Disposition Breakdown**: `covered_by`=34, `distilled_into`=45, `excluded`=86
 
 ## 1. Operational Skills (36)
 
@@ -109,7 +109,31 @@
 | `comment-sicko` | `distilled_into` | `none` | `skills/change-review/SKILL.md`, `skills/codebase-coherence-audit/SKILL.md` | Persona discarded, strict rules distilled into change-review and codebase-coherence-audit: 5-clause comment keep-list (license, proven external/vendor gotcha, style/faulty-lint ignore, public API doc contract, unencodable RFC/issue constraint) + structural refactor flag on self-owned workaround alibis and bug-masking suppressions. |
 | `poteto-agent` | `excluded` | `none` | `specialists/implementor.md`, `specialists/developer.md` | Cursor delegate subagent hardcoded to search ~/.cursor/plugins/ for poteto-mode/SKILL.md; superseded by Grimoire implementor and developer specialists. |
 
-## 5. Build & Execution Wrapper Helpers (62)
+## 5. Coding-Agent & Harness Guides (19)
+
+| Unit | Disposition | Priority | Grimoire Target(s) | Distillation / Exclusion Rationale |
+| --- | --- | :---: | --- | --- |
+| `create-verification-skill-feature-map-example-create-note` | `covered_by` | `none` | `skills/verification-harness-design/SKILL.md` | Example app feature-verification notes covered by verification-harness-design M3 user-flow verifiers. |
+| `create-verification-skill-feature-map-example-search` | `covered_by` | `none` | `skills/verification-harness-design/SKILL.md` | Example app feature-verification notes covered by verification-harness-design M3 user-flow verifiers. |
+| `poteto-help-prompting` | `excluded` | `none` | — | Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills. |
+| `poteto-help-recipes` | `excluded` | `none` | — | Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills. |
+| `poteto-mode-bugbot-triage` | `excluded` | `none` | — | Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills. |
+| `poteto-mode-worker` | `excluded` | `none` | — | Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills. |
+| `pstack-guide-01-setup` | `excluded` | `none` | — | Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills. |
+| `pstack-guide-02-poteto-mode` | `excluded` | `none` | — | Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills. |
+| `pstack-guide-03-understand` | `excluded` | `none` | — | Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills. |
+| `pstack-guide-04-design` | `excluded` | `none` | — | Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills. |
+| `pstack-guide-05-build-and-clean` | `excluded` | `none` | — | Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills. |
+| `pstack-guide-06-verify-and-ship` | `excluded` | `none` | — | Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills. |
+| `pstack-guide-07-overnight` | `excluded` | `none` | — | Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills. |
+| `pstack-guide-08-principles` | `excluded` | `none` | — | Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills. |
+| `pstack-guide-09-make-it-yours` | `excluded` | `none` | — | Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills. |
+| `pstack-guide-10-recipes-and-pitfalls` | `excluded` | `none` | — | Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills. |
+| `pstack-harness-claude-code` | `excluded` | `none` | — | Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills. |
+| `statechart-render` | `covered_by` | `none` | `skills/first-principles-axiomatic-design/SKILL.md` | State-machine transition rendering conventions covered by explicit state-transition modeling. |
+| `typescript-best-practices-patterns` | `covered_by` | `none` | `skills/typescript-craft/SKILL.md` | TypeScript boundary parsing, discriminated unions, and branded ID patterns covered by typescript-craft. |
+
+## 6. Build & Execution Wrapper Helpers (62)
 
 | Unit | Disposition | Priority | Grimoire Target(s) | Distillation / Exclusion Rationale |
 | --- | --- | :---: | --- | --- |
@@ -121,7 +145,7 @@
 | `poteto-mode-scripts-watch-pr-types.compile.ts` | `excluded` | `none` | — | Excluded host-coupled Cursor/GitHub PR polling daemon and Bun bootstrap wrapper. |
 | `poteto-mode-scripts-watch-pr-types.ts` | `excluded` | `none` | — | Excluded host-coupled Cursor/GitHub PR polling daemon and Bun bootstrap wrapper. |
 | `poteto-mode-scripts-watch-pr-watch-pr` | `excluded` | `none` | — | Excluded host-coupled Cursor/GitHub PR polling daemon and Bun bootstrap wrapper. |
-| `poteto-mode-scripts-worktree-audit.sh` | `covered_by` | `P2` | `skills/local-verification-run/SKILL.md` | Covered by local-verification-run safe git worktree inspection and structured verification evidence logging. |
+| `poteto-mode-scripts-worktree-audit.sh` | `distilled_into` | `P1` | `skills/maintenance-lanes/scripts/worktree_audit.sh`, `skills/maintenance-lanes/SKILL.md` | Host-neutral read-only git worktree reclamation inventory and merge/WIP/scratch classifier. |
 | `show-me-your-work-references-decision-log-template.tsv` | `covered_by` | `P2` | `skills/local-verification-run/SKILL.md` | Covered by local-verification-run safe git worktree inspection and structured verification evidence logging. |
 | `show-me-your-work-scripts-log.sh` | `covered_by` | `P2` | `skills/local-verification-run/SKILL.md` | Covered by local-verification-run safe git worktree inspection and structured verification evidence logging. |
 | `statechart-scripts-backends-cfg.ts` | `excluded` | `none` | — | Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md. |

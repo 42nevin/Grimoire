@@ -272,12 +272,23 @@ def git_list_dir_md(repo: Path, ref: str, rel_dir: str) -> list[str]:
     return sorted(out)
 
 
+def _is_bundled_skill_companion_script(repo: Path | None, rel: str, matched: str) -> bool:
+    """Allow `skills/<skill>/*.md` in mixed specialist suites to reference bundled `scripts/*` inside `skills/`."""
+    if repo is None or not rel.startswith("skills/"):
+        return False
+    clean = matched.removeprefix("./")
+    cand = ((repo / rel).parent / clean).resolve()
+    skills_root = (repo / "skills").resolve()
+    return cand.is_relative_to(skills_root) and cand.is_file()
+
+
 def audit_specialist_text(
     rel: str,
     text: str,
     forbid: list[tuple[re.Pattern[str], str]],
     prose_forbid: list[tuple[re.Pattern[str], str]],
     known_ids: set[str] | None = None,
+    repo: Path | None = None,
 ) -> list[str]:
     """Validate YAML frontmatter, modelOptions, teamAgents, and portability rules for one specialist file."""
     errors: list[str] = []
@@ -308,17 +319,21 @@ def audit_specialist_text(
 
     if rr:
         for pat, desc in prose_forbid:
-            m = pat.search(rr)
-            if m:
+            for m in pat.finditer(rr):
+                if desc.startswith("repo-specific helper") and _is_bundled_skill_companion_script(repo, rel, m.group(0)):
+                    continue
                 errors.append(f"{rel}:roleReminder: matched {desc} ({m.group(0)!r})")
+                break
 
     body_start_line = (fm.count("\n") + 3) if fm else 1
     for offset, line in enumerate(body.splitlines()):
         line_no = body_start_line + offset
         for pat, desc in prose_forbid:
-            m = pat.search(line)
-            if m:
+            for m in pat.finditer(line):
+                if desc.startswith("repo-specific helper") and _is_bundled_skill_companion_script(repo, rel, m.group(0)):
+                    continue
                 errors.append(f"{rel}:{line_no}: matched {desc} ({m.group(0)!r})")
+                break
 
     return errors
 
@@ -811,7 +826,7 @@ def cmd_audit(args: argparse.Namespace) -> int:
 
             if target_kind == "specialist":
                 hygiene_errors.extend(
-                    audit_specialist_text(rel, new_text, forbid, prose_forbid, known_ids=known_spec_ids)
+                    audit_specialist_text(rel, new_text, forbid, prose_forbid, known_ids=known_spec_ids, repo=repo)
                 )
                 continue
 

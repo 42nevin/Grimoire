@@ -17,8 +17,8 @@
 
 | Unit | Disposition | Priority | Grimoire Target(s) | Distillation / Exclusion Rationale |
 | --- | --- | :---: | --- | --- |
-| `lints-clippy` | `distilled_into` | `none` | `skills/rust-craft/SKILL.md`, `skills/rust-craft/references/idioms-api-and-lints.md` | Tested clippy.toml thresholds (max-fn-params-bools = 0, allow-unwrap-in-tests = true, allow-print-in-tests = true); embedded into rust-craft lint baseline. |
-| `lints-lints` | `distilled_into` | `none` | `skills/rust-craft/SKILL.md`, `skills/rust-craft/references/idioms-api-and-lints.md` | Drop-in [workspace.lints] table separating universal safety/idiom warnings (unsafe_op_in_unsafe_fn, undocumented_unsafe_blocks, allow_attributes_without_reason, lossy casts) from library-only lints; distilled into rust-craft. |
+| `lints-clippy` | `distilled_into` | `P1` | `skills/rust-craft/assets/clippy.toml`, `skills/rust-craft/references/idioms-api-and-lints.md` | Drop-in clippy.toml template enforcing max-fn-params-bools = 0 and test-only unwrap/print allowances. |
+| `lints-lints` | `distilled_into` | `P1` | `skills/rust-craft/assets/cargo-lints.toml`, `skills/rust-craft/references/idioms-api-and-lints.md` | Drop-in Cargo [lints] / [workspace.lints] configuration template paired with rust-craft lint baseline. |
 
 ## 3. Coding-Agent & Harness Guides (6)
 

@@ -27,6 +27,185 @@
       ],
       "rationale": "Cursor delegate subagent hardcoded to search ~/.cursor/plugins/ for poteto-mode/SKILL.md; superseded by Grimoire implementor and developer specialists."
     },
+    "guide:create-verification-skill-feature-map-example-create-note": {
+      "kind": "guide",
+      "upstream_path": "pstack/skills/create-verification-skill/references/feature-map-example/create-note.md",
+      "reviewed_sha256": "644a44c74f35d38c2feb7cd05a0121fdebbb623e8dc376c185b565a581d1ccf7",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md"
+      ],
+      "rationale": "Example app feature-verification notes covered by verification-harness-design M3 user-flow verifiers."
+    },
+    "guide:create-verification-skill-feature-map-example-search": {
+      "kind": "guide",
+      "upstream_path": "pstack/skills/create-verification-skill/references/feature-map-example/search.md",
+      "reviewed_sha256": "6e87b9e7f2791a7776ba1bb83f371cd285c306c67f19d245cc4dd6ca3015c823",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md"
+      ],
+      "rationale": "Example app feature-verification notes covered by verification-harness-design M3 user-flow verifiers."
+    },
+    "guide:poteto-help-prompting": {
+      "kind": "guide",
+      "upstream_path": "pstack/skills/poteto-help/references/prompting.md",
+      "reviewed_sha256": "463f450c44a60afd001a2f69fdf8a5dea174351f339369b12ec3c41515e564d3",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills."
+    },
+    "guide:poteto-help-recipes": {
+      "kind": "guide",
+      "upstream_path": "pstack/skills/poteto-help/references/recipes.md",
+      "reviewed_sha256": "2ae5ce6cfd8724a23a01e95863768aa30f2128564327a5abb688a336f31727ce",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills."
+    },
+    "guide:poteto-mode-bugbot-triage": {
+      "kind": "guide",
+      "upstream_path": "pstack/skills/poteto-mode/references/bugbot-triage.md",
+      "reviewed_sha256": "b2d146c770d8d3593e1ef3d77b668039b8e1f78093ea1a86f1d45d7f99614309",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills."
+    },
+    "guide:poteto-mode-worker": {
+      "kind": "guide",
+      "upstream_path": "pstack/skills/poteto-mode/worker.md",
+      "reviewed_sha256": "d051060527ab1649fb1e69d1e7d416950264f9955c3de3635c0d63569f1b90d8",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills."
+    },
+    "guide:pstack-guide-01-setup": {
+      "kind": "guide",
+      "upstream_path": "pstack/docs/guide/01-setup.md",
+      "reviewed_sha256": "86f1343beb84df874b9f31b9ad53dc85852a68b004cd974fb37ee130f252de0c",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills."
+    },
+    "guide:pstack-guide-02-poteto-mode": {
+      "kind": "guide",
+      "upstream_path": "pstack/docs/guide/02-poteto-mode.md",
+      "reviewed_sha256": "264e3127a8fdfa6e3e2ac64645ae81e4f5fb8a3e6f00d5f98f7ffc528c8da8ff",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills."
+    },
+    "guide:pstack-guide-03-understand": {
+      "kind": "guide",
+      "upstream_path": "pstack/docs/guide/03-understand.md",
+      "reviewed_sha256": "4486cf55f20b1a351b25a06b2a19f6a7081d6af4748a4178946907c2b7861392",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills."
+    },
+    "guide:pstack-guide-04-design": {
+      "kind": "guide",
+      "upstream_path": "pstack/docs/guide/04-design.md",
+      "reviewed_sha256": "e41952810df24c07a21ad10ebc2674a3350a03d4961a273fb6f681de87150a13",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills."
+    },
+    "guide:pstack-guide-05-build-and-clean": {
+      "kind": "guide",
+      "upstream_path": "pstack/docs/guide/05-build-and-clean.md",
+      "reviewed_sha256": "4a0538dc0e52632a8871be9957e8177adaca6f5fa254f0bbb31d30b921d0cd1c",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills."
+    },
+    "guide:pstack-guide-06-verify-and-ship": {
+      "kind": "guide",
+      "upstream_path": "pstack/docs/guide/06-verify-and-ship.md",
+      "reviewed_sha256": "994366cec9bd2ad73e32ab3bcea516d0f063f848602efb32c51ebf801e526a8b",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills."
+    },
+    "guide:pstack-guide-07-overnight": {
+      "kind": "guide",
+      "upstream_path": "pstack/docs/guide/07-overnight.md",
+      "reviewed_sha256": "5bd1a4336b09947832d3b58afb22bcdfbe698ff76c1bdaab23af545f04cf8e60",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills."
+    },
+    "guide:pstack-guide-08-principles": {
+      "kind": "guide",
+      "upstream_path": "pstack/docs/guide/08-principles.md",
+      "reviewed_sha256": "0b26b85292f0c09768abe727c9e92987dbf81f5b439a4871034c2fd1c4cb1723",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills."
+    },
+    "guide:pstack-guide-09-make-it-yours": {
+      "kind": "guide",
+      "upstream_path": "pstack/docs/guide/09-make-it-yours.md",
+      "reviewed_sha256": "13b1a5d079d5d493f9e9ab97bf3461b7eacd882bdc848bcb75bfd3ae810ddd51",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills."
+    },
+    "guide:pstack-guide-10-recipes-and-pitfalls": {
+      "kind": "guide",
+      "upstream_path": "pstack/docs/guide/10-recipes-and-pitfalls.md",
+      "reviewed_sha256": "287815da2cbebe9b867d4da7d0a3632f069a32b6481815be9d6cad43b12b5fbf",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills."
+    },
+    "guide:pstack-harness-claude-code": {
+      "kind": "guide",
+      "upstream_path": "pstack/docs/harness/claude-code.md",
+      "reviewed_sha256": "289a9127a3597d7b3fbbe10c40aea4aea3f15cd5361a75be43806a07b96f634f",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-specific onboarding tutorial, worker prompt wrapper, or bot triage prose excluded from portable skills."
+    },
+    "guide:statechart-render": {
+      "kind": "guide",
+      "upstream_path": "pstack/skills/statechart/references/render.md",
+      "reviewed_sha256": "bc96fbf39d013fd8f580fba0a3a4edd49e939bf7e9c03f4f045cb6d13d897f84",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/first-principles-axiomatic-design/SKILL.md"
+      ],
+      "rationale": "State-machine transition rendering conventions covered by explicit state-transition modeling."
+    },
+    "guide:typescript-best-practices-patterns": {
+      "kind": "guide",
+      "upstream_path": "pstack/skills/typescript-best-practices/references/patterns.md",
+      "reviewed_sha256": "12e70c9419a8b3f5d6a1ab80e272c1f00a43ac0b3bbf72d68199033570e5de77",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/typescript-craft/SKILL.md"
+      ],
+      "rationale": "TypeScript boundary parsing, discriminated unions, and branded ID patterns covered by typescript-craft."
+    },
     "helper:poteto-mode-scripts-bootstrap.ts": {
       "kind": "helper",
       "upstream_path": "pstack/skills/poteto-mode/scripts/bootstrap.ts",
@@ -103,12 +282,13 @@
       "kind": "helper",
       "upstream_path": "pstack/skills/poteto-mode/scripts/worktree-audit.sh",
       "reviewed_sha256": "06be04b38346ded24ce761d373726f98cd9b9737f20ec98214e88b5f08f521b8",
-      "disposition": "covered_by",
-      "priority": "P2",
+      "disposition": "distilled_into",
+      "priority": "P1",
       "grimoire_targets": [
-        "skills/local-verification-run/SKILL.md"
+        "skills/maintenance-lanes/scripts/worktree_audit.sh",
+        "skills/maintenance-lanes/SKILL.md"
       ],
-      "rationale": "Covered by local-verification-run safe git worktree inspection and structured verification evidence logging."
+      "rationale": "Host-neutral read-only git worktree reclamation inventory and merge/WIP/scratch classifier."
     },
     "helper:show-me-your-work-references-decision-log-template.tsv": {
       "kind": "helper",
@@ -1076,7 +1256,7 @@
         "skills/local-verification-run/SKILL.md",
         "skills/qa-verification-protocol/SKILL.md"
       ],
-      "rationale": "Non-vacuous completion against the real built artifact with observable oracle/command output—never proxy self-reports or 'it compiles'."
+      "rationale": "Non-vacuous completion against the real built artifact with observable oracle/command output\u2014never proxy self-reports or 'it compiles'."
     },
     "principle:principle-redesign-from-first-principles": {
       "kind": "principle",
@@ -1229,7 +1409,7 @@
         "skills/codebase-coherence-audit/SKILL.md",
         "skills/verification-harness-design/SKILL.md"
       ],
-      "rationale": "Bottom-up recurring agent-mistake elimination ladder (>=2 occurrences fixed at 1. single-owner architecture, 2. static types, 3. lint whose error names exact replacement, 4. behavior test, 5. prose last — proven red on real past mistake and retiring duplicate prose); distilled into codebase-coherence-audit."
+      "rationale": "Bottom-up recurring agent-mistake elimination ladder (>=2 occurrences fixed at 1. single-owner architecture, 2. static types, 3. lint whose error names exact replacement, 4. behavior test, 5. prose last \u2014 proven red on real past mistake and retiring duplicate prose); distilled into codebase-coherence-audit."
     },
     "skill:create-formal-verification-skill": {
       "kind": "skill",
@@ -1534,7 +1714,7 @@
       "grimoire_targets": [
         "skills/maintain-docs/SKILL.md"
       ],
-      "rationale": "One-mode-per-doc Diátaxis partitioning (Tutorial, How-to, Reference, Explanation) + Google developer style + STE pre-step warnings and Global English pronoun/modifier clarity; distilled into maintain-docs."
+      "rationale": "One-mode-per-doc Di\u00e1taxis partitioning (Tutorial, How-to, Reference, Explanation) + Google developer style + STE pre-step warnings and Global English pronoun/modifier clarity; distilled into maintain-docs."
     },
     "skill:typescript-best-practices": {
       "kind": "skill",

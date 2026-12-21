@@ -80,24 +80,24 @@
       "upstream_path": "lints/clippy.toml",
       "reviewed_sha256": "965e59e8ed23fbe42a260229d6fa2a99ae9ae207b5f4338c3c9ef2526d4b24d5",
       "disposition": "distilled_into",
-      "priority": "none",
+      "priority": "P1",
       "grimoire_targets": [
-        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/assets/clippy.toml",
         "skills/rust-craft/references/idioms-api-and-lints.md"
       ],
-      "rationale": "Tested clippy.toml thresholds (max-fn-params-bools = 0, allow-unwrap-in-tests = true, allow-print-in-tests = true); embedded into rust-craft lint baseline."
+      "rationale": "Drop-in clippy.toml template enforcing max-fn-params-bools = 0 and test-only unwrap/print allowances."
     },
     "guideline:lints-lints": {
       "kind": "guideline",
       "upstream_path": "lints/lints.toml",
       "reviewed_sha256": "ec06c539416d1f807e64d93048f18ae3646ee1c20a03dd7dd232183dd11be41e",
       "disposition": "distilled_into",
-      "priority": "none",
+      "priority": "P1",
       "grimoire_targets": [
-        "skills/rust-craft/SKILL.md",
+        "skills/rust-craft/assets/cargo-lints.toml",
         "skills/rust-craft/references/idioms-api-and-lints.md"
       ],
-      "rationale": "Drop-in [workspace.lints] table separating universal safety/idiom warnings (unsafe_op_in_unsafe_fn, undocumented_unsafe_blocks, allow_attributes_without_reason, lossy casts) from library-only lints; distilled into rust-craft."
+      "rationale": "Drop-in Cargo [lints] / [workspace.lints] configuration template paired with rust-craft lint baseline."
     },
     "skill:rust-best-practices": {
       "kind": "skill",

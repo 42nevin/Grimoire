@@ -1,0 +1,68 @@
+# Drop-in Cargo lint configuration for crate Cargo.toml ([lints]) or workspace root
+# Cargo.toml (replace [lints.*] with [workspace.lints.*] and add `[lints] workspace = true`
+# to each workspace member). Requires rust-version >= "1.81" for #[expect(...)].
+#
+# Enforce strictly in CI (never via #![deny(warnings)] in source):
+#   cargo clippy --all-targets --all-features -- -D warnings
+#
+# Suppress locally with an explicit expiring reason:
+#   #[expect(clippy::unwrap_used, reason = "compile-time literal pattern is infallible")]
+#
+# Lints marked [lib] target published library crates; internal/application crates may drop them.
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "warn"          # require inner unsafe blocks inside unsafe fn
+missing_debug_implementations = "warn"   # public types implement Debug
+missing_docs = "warn"                    # [lib] document every public item
+unreachable_pub = "warn"                 # flag pub items that are not exported
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[lints.clippy]
+# Enable groups at lower priority so explicit overrides below take precedence.
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+
+# Panics and error documentation.
+unwrap_used = "warn"                     # propagate with ? or justify via expect("reason")
+expect_used = "allow"                    # expect("invariant reason") is the explicit panic form
+panic_in_result_fn = "warn"              # Result-returning functions must not also panic
+missing_panics_doc = "warn"              # [lib] document reachable panics under # Panics
+missing_errors_doc = "warn"              # [lib] document error conditions under # Errors
+missing_assert_message = "warn"          # require context on non-test assertions
+
+# Expiring, reasoned suppressions (Rust 1.81+).
+allow_attributes = "warn"                # prefer #[expect] over #[allow]
+allow_attributes_without_reason = "warn" # require reason = "..." on every suppression
+
+# Unsafe block hygiene.
+undocumented_unsafe_blocks = "warn"      # require // SAFETY: proof above every unsafe block
+multiple_unsafe_ops_per_block = "warn"   # isolate one unsafe operation per block
+
+# API shape and ownership visibility.
+fn_params_excessive_bools = "warn"       # replace bool flags with two-variant enums or split fns
+struct_excessive_bools = "warn"          # replace boolean flag bags with state enums or bitflags
+clone_on_ref_ptr = "warn"                # write Arc::clone(&x) / Rc::clone(&x) explicitly
+redundant_clone = "warn"                 # flag clones whose source value is never used afterward
+rc_buffer = "warn"                       # prefer Rc<str> / Rc<[T]> / Arc<str> over Rc<String>
+
+# SemVer evolution.
+exhaustive_enums = "warn"                # [lib] mark exported enums #[non_exhaustive]
+
+# Everyday idioms and leftover debug output.
+string_add = "warn"                      # build strings via format! or push_str rather than +
+wildcard_imports = "warn"                # ban glob imports outside test `use super::*;`
+dbg_macro = "warn"
+todo = "warn"
+print_stdout = "warn"                    # [lib] emit structured logs/diagnostics, not stdout
+print_stderr = "warn"                    # [lib] emit structured logs/diagnostics, not stderr
+
+# Lossy numeric casts.
+as_conversions = "warn"                  # prefer From / TryFrom over raw `as`
+cast_possible_truncation = "warn"
+cast_sign_loss = "warn"
+
+# High-noise pedantic lints disabled by default.
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+module_inception = "allow"
+enum_glob_use = "allow"

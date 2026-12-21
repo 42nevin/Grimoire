@@ -2,8 +2,8 @@
 
 - **Upstream**: `https://github.com/vczh-libraries/GacUI.git` (`master` @ `85947f21cf3dcf84d43ffc7fb80afa79fef9a13e`, `2026-12-11T02:09:00-08:00`)
 - **Locked Snapshot**: `338` files, `2635483` bytes, `tree_sha256=f487c422e04a134f...`
-- **Triaged Units**: `53` total (`instruction`=1, `prompt`=6, `guideline`=13, `job`=8, `learning`=4, `guide`=16, `helper`=5)
-- **Disposition Breakdown**: `covered_by`=3, `distilled_into`=38, `reference_only`=12
+- **Triaged Units**: `64` total (`instruction`=1, `prompt`=6, `guideline`=13, `job`=8, `learning`=4, `guide`=16, `helper`=16)
+- **Disposition Breakdown**: `covered_by`=3, `distilled_into`=38, `excluded`=11, `reference_only`=12
 
 ## 1. Root Instructions (1)
 
@@ -83,7 +83,7 @@
 | `unittest-gacui_snapshots` | `reference_only` | `P3` | `skills/multi-surface-ui-verification/SKILL.md` | GacUI snapshot viewer usage for inspecting recorded JSON rendering frames; framework-specific tool reference. |
 | `unittest-vlpp` | `covered_by` | `none` | `skills/xunit-test-patterns/SKILL.md` | Vlpp TEST_FILE/TEST_CATEGORY/TEST_CASE/TEST_ASSERT/TEST_ERROR macro reference; general test structure and assertion discipline covered by xunit-test-patterns. |
 
-## 7. Build & Execution Wrapper Helpers (5)
+## 7. Build & Execution Wrapper Helpers (16)
 
 | Unit | Disposition | Priority | Grimoire Target(s) | Distillation / Exclusion Rationale |
 | --- | --- | :---: | --- | --- |
@@ -92,3 +92,14 @@
 | `copilotRemember` | `distilled_into` | `none` | `skills/maintain-docs/SKILL.md` | Archives completed investigation logs into timestamped Learning backup folders for chronological refine extraction; lifecycle concept covered by maintain-docs and local-verification-run records. |
 | `copilotShared` | `reference_only` | `P3` | — | Shared PowerShell helper resolving Visual Studio .sln roots, latest built binaries, and .vcxproj.user /F: filter arguments; Windows MSBuild helper reference. |
 | `ubuntu-build` | `distilled_into` | `none` | `skills/codegen-and-platform-hygiene/SKILL.md`, `skills/cpp-craft/SKILL.md`, `skills/cpp-craft/references/modern-cpp-and-cross-platform-patterns.md`, `skills/typescript-craft/SKILL.md`, `skills/typescript-craft/references/wasm-dom-harnesses-and-sharp-edges.md` | Linux/Wasm vmake -> makefile regeneration and Clang/GCC/Emscripten build wrapper; derived-manifest regeneration and target-switch full-rebuild rules distilled into codegen-and-platform-hygiene. Multi-compiler Clang/GCC/Emscripten build-configuration fingerprint invalidation, separated debug symbols (.dSYM/--add-gnu-debuglink/-gseparate-dwarf), chunked UTF-16 Wasm heap decoding, and realpath-contained leaf-only OPFS fixture serving distilled into cpp-craft and typescript-craft. |
+| `ubuntu-vl-cmd-makefile` | `excluded` | `none` | — | Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI. |
+| `ubuntu-vl-cmd-vbuild` | `excluded` | `none` | — | Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI. |
+| `ubuntu-vl-cmd-vmake` | `excluded` | `none` | — | Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI. |
+| `ubuntu-vl-cmd-vt4` | `excluded` | `none` | — | Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI. |
+| `ubuntu-vl-cmd-vutil_CppFromVcxproj` | `excluded` | `none` | — | Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI. |
+| `ubuntu-vl-makefile-cpp` | `excluded` | `none` | — | Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI. |
+| `ubuntu-vl-vmake-cpp` | `excluded` | `none` | — | Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI. |
+| `ubuntu-vl-wasm-unittest-app.html` | `excluded` | `none` | — | Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI. |
+| `ubuntu-vl-wasm-unittest-app.js` | `excluded` | `none` | — | Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI. |
+| `ubuntu-vl-wasm-unittest-app.sh` | `excluded` | `none` | — | Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI. |
+| `ubuntu-vl-wasm.sh` | `excluded` | `none` | — | Repository-specific C++ vcxproj-to-Makefile build script or Emscripten Wasm test harness local to GacUI. |

@@ -18,7 +18,7 @@ description: "Research reusable open-source projects before implementation, mapp
 | Dimension | Required Evidence |
 | --- | --- |
 | Maintenance & community | Latest non-bot commit/release, archive status, responsiveness, dated stars, sampled recent issues/PRs + window |
-| Supply chain & publishers | Measured (never guessed) version-matched transitive advisories, registry publisher ACL concentration (bus/takeover risk), install hooks (`postinstall`/`setup.py`/build scripts); mark unmeasurable signals `unassessable` + reason (absent != clean and != risk) |
+| Supply chain & publishers | Measured (never guessed) version-matched direct + attested lockfile advisories, registry publisher ACL concentration (bus/takeover risk), install hooks (`postinstall`/`setup.py`/build scripts) via [scripts/supply_chain_audit.py](scripts/supply_chain_audit.py); mark unmeasurable signals `unassessable` + reason (absent != clean and != risk) |
 | Stack & ops fit | Language/runtime/FFI/storage/concurrency/packaging cost (README demo != prod fit) |
 | Reuse vs adaptation | Public API coverage vs fork/extension surface, coupling, test gaps, maintenance cost (+ reusable algorithms even if building from scratch) |
 

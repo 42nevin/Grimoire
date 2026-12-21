@@ -417,6 +417,39 @@
       ],
       "rationale": "Distilled cross-language agentic-actions-auditor security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
     },
+    "guide:algorand-vulnerability-scanner-resources-VULNERABILITY_PATTERNS": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/algorand-vulnerability-scanner/resources/VULNERABILITY_PATTERNS.md",
+      "reviewed_sha256": "847a801ca435c23ede46a547511598ea12fa453fe09874128ee612f21142188a",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:atheris-examples": {
+      "kind": "guide",
+      "upstream_path": "plugins/testing-handbook-skills/skills/atheris/examples.md",
+      "reviewed_sha256": "e5ed1413286ca10ea238b9952a3ef19db13e2f4b24b2aaf18ec908bfaacfc815",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+      ],
+      "rationale": "CodeQL, Semgrep, SARIF, fuzzing, and mutation-testing workflow guidance covered in verification-harness-design."
+    },
+    "guide:atheris-structured-input": {
+      "kind": "guide",
+      "upstream_path": "plugins/testing-handbook-skills/skills/atheris/structured-input.md",
+      "reviewed_sha256": "0f33bf58db91eaabc2bbff2e4eec5c3811ab5a74866ce4698320dfa384d76f4b",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+      ],
+      "rationale": "CodeQL, Semgrep, SARIF, fuzzing, and mutation-testing workflow guidance covered in verification-harness-design."
+    },
     "guide:audit-augmentation-formats": {
       "kind": "guide",
       "upstream_path": "plugins/trailmark/skills/audit-augmentation/references/formats.md",
@@ -425,6 +458,75 @@
       "priority": "P3",
       "grimoire_targets": [],
       "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
+    },
+    "guide:audit-context-building-resources-ANALYSIS_FORMAT": {
+      "kind": "guide",
+      "upstream_path": "plugins/audit-context-building/skills/audit-context-building/resources/ANALYSIS_FORMAT.md",
+      "reviewed_sha256": "351a0b6d61454e09fcd3ae39a4201771e0745687d8b9a2a857e2a74e28caeeb3",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Micro-context, insecure-default taxonomy, and calibrated variant-analysis guidance covered in defensive-code-assessment."
+    },
+    "guide:audit-context-building-resources-DOMAIN_NOTES": {
+      "kind": "guide",
+      "upstream_path": "plugins/audit-context-building/skills/audit-context-building/resources/DOMAIN_NOTES.md",
+      "reviewed_sha256": "ca3090f7f8d18f7145b253b283f5d33c36b314cea231aae8466bf23f122e2ed1",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Micro-context, insecure-default taxonomy, and calibrated variant-analysis guidance covered in defensive-code-assessment."
+    },
+    "guide:audit-context-building-resources-FUNCTION_MICRO_ANALYSIS_EXAMPLE": {
+      "kind": "guide",
+      "upstream_path": "plugins/audit-context-building/skills/audit-context-building/resources/FUNCTION_MICRO_ANALYSIS_EXAMPLE.md",
+      "reviewed_sha256": "3351010d83b61bfb34a0359498f153817fdfa6528cead54536b06e035ff2399c",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Micro-context, insecure-default taxonomy, and calibrated variant-analysis guidance covered in defensive-code-assessment."
+    },
+    "guide:cairo-vulnerability-scanner-resources-VULNERABILITY_PATTERNS": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/cairo-vulnerability-scanner/resources/VULNERABILITY_PATTERNS.md",
+      "reviewed_sha256": "615bee673bd545579e6ce01f64e17e85417e698ac779354bb84eaf02ef82dfab",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:code-maturity-assessor-resources-ASSESSMENT_CRITERIA": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/code-maturity-assessor/resources/ASSESSMENT_CRITERIA.md",
+      "reviewed_sha256": "0ffe131842b209de7910cc2ac77fc1e2cdea1e16455bfba79505c8ba8179009f",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:code-maturity-assessor-resources-EXAMPLE_REPORT": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/code-maturity-assessor/resources/EXAMPLE_REPORT.md",
+      "reviewed_sha256": "47f37a7460cf281cb4ca2aeb3abced762ce4b7dd4db21e7b12772b2202e4fc42",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:code-maturity-assessor-resources-REPORT_FORMAT": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/code-maturity-assessor/resources/REPORT_FORMAT.md",
+      "reviewed_sha256": "28474cce17be996e839353978fc06a830ac3fbd1219efbacc914de567fcdd7dc",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
     },
     "guide:codeql-build-fixes": {
       "kind": "guide",
@@ -570,6 +672,42 @@
       ],
       "rationale": "CodeQL & SARIF non-vacuity checks (extracted_file_count > 0 verification against 0-source DBs, explicit .qls suite selection over default suite, Apple Silicon arm64e tracer exit-137 workaround, and SARIF provenance dedup) distilled into verification-harness-design."
     },
+    "guide:codeql-workflows-build-database": {
+      "kind": "guide",
+      "upstream_path": "plugins/static-analysis/skills/codeql/workflows/build-database.md",
+      "reviewed_sha256": "06794bb67182303b0c81d30b3772531537d9f986b7b2cbe2a9ffa4b4f3e230ba",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+      ],
+      "rationale": "CodeQL, Semgrep, SARIF, fuzzing, and mutation-testing workflow guidance covered in verification-harness-design."
+    },
+    "guide:codeql-workflows-create-data-extensions": {
+      "kind": "guide",
+      "upstream_path": "plugins/static-analysis/skills/codeql/workflows/create-data-extensions.md",
+      "reviewed_sha256": "f3643e4916e7586c7738c14f781e3919bce35129d75beb00812b963efbbc4673",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+      ],
+      "rationale": "CodeQL, Semgrep, SARIF, fuzzing, and mutation-testing workflow guidance covered in verification-harness-design."
+    },
+    "guide:codeql-workflows-run-analysis": {
+      "kind": "guide",
+      "upstream_path": "plugins/static-analysis/skills/codeql/workflows/run-analysis.md",
+      "reviewed_sha256": "83b0e0bccdb7f9f3962022b4477bcc888a6728eebcd25495378a860da72930c6",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+      ],
+      "rationale": "CodeQL, Semgrep, SARIF, fuzzing, and mutation-testing workflow guidance covered in verification-harness-design."
+    },
     "guide:constant-time-analysis-compiled": {
       "kind": "guide",
       "upstream_path": "plugins/constant-time-analysis/skills/constant-time-analysis/references/compiled.md",
@@ -656,6 +794,69 @@
       "grimoire_targets": [],
       "rationale": "Language-specific bytecode/interpreter constant-time reference outside core stack skills; cataloged in upstream ledger."
     },
+    "guide:cosmos-vulnerability-scanner-resources-ADVANCED_VULNERABILITY_PATTERNS": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/cosmos-vulnerability-scanner/resources/ADVANCED_VULNERABILITY_PATTERNS.md",
+      "reviewed_sha256": "c5d8582061f30cae4c17953f8493a8c2e452a67cb3b9449664705fff9cc8e671",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:cosmos-vulnerability-scanner-resources-COSMWASM_VULNERABILITY_PATTERNS": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/cosmos-vulnerability-scanner/resources/COSMWASM_VULNERABILITY_PATTERNS.md",
+      "reviewed_sha256": "9df45b35b92cb07bee7aafdd6f1a8742831dcdb9be413f9c353d21cc0c0f02a3",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:cosmos-vulnerability-scanner-resources-DISCOVERY": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/cosmos-vulnerability-scanner/resources/DISCOVERY.md",
+      "reviewed_sha256": "33f3d3c7ccc2816463f8bf60bbe29582ae5a10216e70bb16dae5829a775d847d",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:cosmos-vulnerability-scanner-resources-EVM_VULNERABILITY_PATTERNS": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/cosmos-vulnerability-scanner/resources/EVM_VULNERABILITY_PATTERNS.md",
+      "reviewed_sha256": "eb038859445add39e9b9332b38da99d4418fa249e5ca879140652fe031cfe426",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:cosmos-vulnerability-scanner-resources-IBC_VULNERABILITY_PATTERNS": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/cosmos-vulnerability-scanner/resources/IBC_VULNERABILITY_PATTERNS.md",
+      "reviewed_sha256": "3462dcadf15038c0e48a48d866c8db688497779f2fafbfe215abcdcd7e40f3c7",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:cosmos-vulnerability-scanner-resources-STATE_VULNERABILITY_PATTERNS": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/cosmos-vulnerability-scanner/resources/STATE_VULNERABILITY_PATTERNS.md",
+      "reviewed_sha256": "323863a7d6faae1a36a134d65bd000071606a719602262cca8d88e69e6b1edae",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:cosmos-vulnerability-scanner-resources-VULNERABILITY_PATTERNS": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/cosmos-vulnerability-scanner/resources/VULNERABILITY_PATTERNS.md",
+      "reviewed_sha256": "e8fa593eabe0ee4f7a7734dd50c67bd83ec87842c3ff87d4b735c88de4ae579c",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
     "guide:crypto-protocol-diagram-ascii-sequence-diagram": {
       "kind": "guide",
       "upstream_path": "plugins/trailmark/skills/crypto-protocol-diagram/references/ascii-sequence-diagram.md",
@@ -664,6 +865,24 @@
       "priority": "P3",
       "grimoire_targets": [],
       "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
+    },
+    "guide:crypto-protocol-diagram-examples-simple-handshake-expected-output": {
+      "kind": "guide",
+      "upstream_path": "plugins/trailmark/skills/crypto-protocol-diagram/examples/simple-handshake/expected-output.md",
+      "reviewed_sha256": "d1b782cf4181e6af43efa74b907a86d2cb3332842027160350518121979b06ed",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:crypto-protocol-diagram-examples-simple-proverif-expected-output": {
+      "kind": "guide",
+      "upstream_path": "plugins/trailmark/skills/crypto-protocol-diagram/examples/simple-proverif/expected-output.md",
+      "reviewed_sha256": "1f8f409ac8c70600f771b24c58b76bd5cb80ab2458be4c08d9d2478536ed6933",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
     },
     "guide:crypto-protocol-diagram-mermaid-sequence-syntax": {
       "kind": "guide",
@@ -745,6 +964,50 @@
       "priority": "P3",
       "grimoire_targets": [],
       "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
+    },
+    "guide:differential-review-adversarial": {
+      "kind": "guide",
+      "upstream_path": "plugins/differential-review/skills/differential-review/adversarial.md",
+      "reviewed_sha256": "3cb823f38c6e551cbcf5f72325d2bb219dacdad774072519c31d50d92db19800",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/change-review/SKILL.md"
+      ],
+      "rationale": "Risk-scaled diff review, git-blame guard history, and spec-to-code compliance rules covered in change-review."
+    },
+    "guide:differential-review-methodology": {
+      "kind": "guide",
+      "upstream_path": "plugins/differential-review/skills/differential-review/methodology.md",
+      "reviewed_sha256": "16b335d24cf2145e3dc4a37f50056550d29db2efa20e6df78fec95ec1e6fb0b4",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/change-review/SKILL.md"
+      ],
+      "rationale": "Risk-scaled diff review, git-blame guard history, and spec-to-code compliance rules covered in change-review."
+    },
+    "guide:differential-review-patterns": {
+      "kind": "guide",
+      "upstream_path": "plugins/differential-review/skills/differential-review/patterns.md",
+      "reviewed_sha256": "52abb18abbc73502a3d3b2f36a7a035adc1db40fd812d1d5424cf065036a06e9",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/change-review/SKILL.md"
+      ],
+      "rationale": "Risk-scaled diff review, git-blame guard history, and spec-to-code compliance rules covered in change-review."
+    },
+    "guide:differential-review-reporting": {
+      "kind": "guide",
+      "upstream_path": "plugins/differential-review/skills/differential-review/reporting.md",
+      "reviewed_sha256": "0016876dc6f158e926448bff1b6f634796757c7afe09dff177cfe30250724fc4",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/change-review/SKILL.md"
+      ],
+      "rationale": "Risk-scaled diff review, git-blame guard history, and spec-to-code compliance rules covered in change-review."
     },
     "guide:dimensional-analysis-annotate": {
       "kind": "guide",
@@ -1014,6 +1277,18 @@
       "grimoire_targets": [],
       "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
+    "guide:git-cleanup-references-merge-evidence": {
+      "kind": "guide",
+      "upstream_path": "plugins/git-cleanup/references/merge-evidence.md",
+      "reviewed_sha256": "b59035261f3e05a13d3e8d51068d1433892605b657b12b02f4bd58b937698320",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/maintenance-lanes/SKILL.md",
+        "skills/maintenance-lanes/scripts/worktree_audit.sh"
+      ],
+      "rationale": "Self-refuting branch/worktree merge-evidence taxonomy covered by maintenance-lanes and worktree_audit.sh."
+    },
     "guide:github-triage-reviewing-prs": {
       "kind": "guide",
       "upstream_path": "plugins/github-triage/skills/github-triage/references/reviewing-prs.md",
@@ -1040,6 +1315,99 @@
       "priority": "P3",
       "grimoire_targets": [],
       "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
+    },
+    "guide:guidelines-advisor-resources-ASSESSMENT_AREAS": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/guidelines-advisor/resources/ASSESSMENT_AREAS.md",
+      "reviewed_sha256": "951352a5e7c3afa717ed62770ae1b7c152c4792480e3beebefc68f9c96d2a46c",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:guidelines-advisor-resources-DELIVERABLES": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/guidelines-advisor/resources/DELIVERABLES.md",
+      "reviewed_sha256": "5a9a6e14acb0be5dd8e15440227d5cf659931ec79cca346661f9ef22bc5f21c2",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:guidelines-advisor-resources-EXAMPLE_REPORT": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/guidelines-advisor/resources/EXAMPLE_REPORT.md",
+      "reviewed_sha256": "4c31c1718afaece6c7ba2c3519373167ca5d81f937fb4356c8d9b45d280833f0",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:insecure-defaults-references-debug-features": {
+      "kind": "guide",
+      "upstream_path": "plugins/insecure-defaults/references/debug-features.md",
+      "reviewed_sha256": "c83c54a3f8a36939b61f897f919dde8f2b41c18b8249a653c071ab749f562cf6",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Micro-context, insecure-default taxonomy, and calibrated variant-analysis guidance covered in defensive-code-assessment."
+    },
+    "guide:insecure-defaults-references-default-credentials": {
+      "kind": "guide",
+      "upstream_path": "plugins/insecure-defaults/references/default-credentials.md",
+      "reviewed_sha256": "259a036867182b0480d0ee8be3c89fe8199a086c7084a0410adb9899cb024ab9",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Micro-context, insecure-default taxonomy, and calibrated variant-analysis guidance covered in defensive-code-assessment."
+    },
+    "guide:insecure-defaults-references-fail-open-security": {
+      "kind": "guide",
+      "upstream_path": "plugins/insecure-defaults/references/fail-open-security.md",
+      "reviewed_sha256": "0e837dd32f600c7788cf34407f9ef836e8af7ed028e83019a099c036afccf39c",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Micro-context, insecure-default taxonomy, and calibrated variant-analysis guidance covered in defensive-code-assessment."
+    },
+    "guide:insecure-defaults-references-fallback-secrets": {
+      "kind": "guide",
+      "upstream_path": "plugins/insecure-defaults/references/fallback-secrets.md",
+      "reviewed_sha256": "eea72165e891ff40d2d6f7eea5bc0ee20c13332856b1e5914334f06f5f984f59",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Micro-context, insecure-default taxonomy, and calibrated variant-analysis guidance covered in defensive-code-assessment."
+    },
+    "guide:insecure-defaults-references-permissive-access": {
+      "kind": "guide",
+      "upstream_path": "plugins/insecure-defaults/references/permissive-access.md",
+      "reviewed_sha256": "6e4bd7798b7d1e4065f25e57c4409764eda47ce192cd7f683f9771ed54626842",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Micro-context, insecure-default taxonomy, and calibrated variant-analysis guidance covered in defensive-code-assessment."
+    },
+    "guide:insecure-defaults-references-weak-crypto": {
+      "kind": "guide",
+      "upstream_path": "plugins/insecure-defaults/references/weak-crypto.md",
+      "reviewed_sha256": "df424cfe3ba37fc69482b4dcd7d03b0191cb8db3b2e239a416cb295f11dc70ef",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Micro-context, insecure-default taxonomy, and calibrated variant-analysis guidance covered in defensive-code-assessment."
     },
     "guide:interpreting-culture-index-anti-patterns": {
       "kind": "guide",
@@ -1266,6 +1634,159 @@
       "grimoire_targets": [],
       "rationale": "HR behavioral survey interpretation plugin unrelated to software engineering; excluded from Grimoire."
     },
+    "guide:interpreting-culture-index-templates-burnout-report": {
+      "kind": "guide",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/templates/burnout-report.md",
+      "reviewed_sha256": "5eafbee230afd8a634cac6eec59467bd58edcd4c228b79cbf271a37a064dbbce",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:interpreting-culture-index-templates-comparison-report": {
+      "kind": "guide",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/templates/comparison-report.md",
+      "reviewed_sha256": "860fe1c74bcd7197e7467172eb5043f6ecf2b20453a2e582ea1229b3841632e9",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:interpreting-culture-index-templates-hiring-profile": {
+      "kind": "guide",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/templates/hiring-profile.md",
+      "reviewed_sha256": "88659bedba664848f626f4f5268f12af27d0c67bbcb38c8ae7892704ba83083f",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:interpreting-culture-index-templates-individual-report": {
+      "kind": "guide",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/templates/individual-report.md",
+      "reviewed_sha256": "9bf72414b88b8d8aa5b8a4f0f47ab382bbd2f5bf394008a5ec7fdf94fe728018",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:interpreting-culture-index-templates-predicted-profile": {
+      "kind": "guide",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/templates/predicted-profile.md",
+      "reviewed_sha256": "7a41262b3f8d9a2ae78ce625abc32b4052ab11f2637715da75990205003fa9b2",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:interpreting-culture-index-templates-team-report": {
+      "kind": "guide",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/templates/team-report.md",
+      "reviewed_sha256": "285c3aadd95ea640bf8f05e67394fbcf08546d73306c2d1e7b00a0f2717d491a",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:interpreting-culture-index-workflows-analyze-team": {
+      "kind": "guide",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/workflows/analyze-team.md",
+      "reviewed_sha256": "6c3f4197e89fe63ce952d84bbca4dd854d653611da672fe07a7479f3505848d0",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:interpreting-culture-index-workflows-coach-manager": {
+      "kind": "guide",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/workflows/coach-manager.md",
+      "reviewed_sha256": "0a85d1e8313a15ab72dab1fed127eedf295c7872c2922a536b72c7d4db66413c",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:interpreting-culture-index-workflows-compare-profiles": {
+      "kind": "guide",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/workflows/compare-profiles.md",
+      "reviewed_sha256": "0565646cb48115b5559b1dd4ed984b932edfb64f796e87ff965091cab58e73b9",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:interpreting-culture-index-workflows-define-hiring-profile": {
+      "kind": "guide",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/workflows/define-hiring-profile.md",
+      "reviewed_sha256": "158c94c591144eeb750791793aa430d27e226f4b5f0d1d93e852d585c44d4ef1",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:interpreting-culture-index-workflows-detect-burnout": {
+      "kind": "guide",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/workflows/detect-burnout.md",
+      "reviewed_sha256": "057ac690ac791325c1a998d1a7a0492aac0bd9f0e6da8fb461ea40edd4cd8353",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:interpreting-culture-index-workflows-extract-from-pdf": {
+      "kind": "guide",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/workflows/extract-from-pdf.md",
+      "reviewed_sha256": "200cdb731c59ac38f31b5b66e1dd5b70406699d33754d506b401fd8187a876ec",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:interpreting-culture-index-workflows-interpret-individual": {
+      "kind": "guide",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/workflows/interpret-individual.md",
+      "reviewed_sha256": "73b4aac88682763f86632028dbdf770676a7e8de4b7dcd94d62b0a6afc9097f8",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:interpreting-culture-index-workflows-interview-debrief": {
+      "kind": "guide",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/workflows/interview-debrief.md",
+      "reviewed_sha256": "4fa70a59ee0f0014b5ed7a76c6ee4837671a6f73b6ae331c4567fea95f857d64",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:interpreting-culture-index-workflows-mediate-conflict": {
+      "kind": "guide",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/workflows/mediate-conflict.md",
+      "reviewed_sha256": "09253a19ab9dc2bf207cc395400a84c0a977f8eb3e1794d75c846f81827d7232",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:interpreting-culture-index-workflows-plan-onboarding": {
+      "kind": "guide",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/workflows/plan-onboarding.md",
+      "reviewed_sha256": "82869f576c2260ac0baa05463c916f9583fecbe1fda756d2c78a39dca4491b53",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:interpreting-culture-index-workflows-predict-from-interview": {
+      "kind": "guide",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/workflows/predict-from-interview.md",
+      "reviewed_sha256": "f689863698e37244e17f2c2cceb4477b9abcf6725964d0eaf706a0989c107965",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
     "guide:let-fate-decide-INTERPRETATION_GUIDE": {
       "kind": "guide",
       "upstream_path": "plugins/let-fate-decide/skills/let-fate-decide/references/INTERPRETATION_GUIDE.md",
@@ -1292,6 +1813,15 @@
       "priority": "P3",
       "grimoire_targets": [],
       "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
+    },
+    "guide:mermaid-to-proverif-examples-simple-handshake-diagram": {
+      "kind": "guide",
+      "upstream_path": "plugins/trailmark/skills/mermaid-to-proverif/examples/simple-handshake/diagram.md",
+      "reviewed_sha256": "04fc49508ead6b829bddfacd28e97f5f0fdb39b94992180874af36760871b6eb",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
     },
     "guide:mermaid-to-proverif-proverif-syntax": {
       "kind": "guide",
@@ -1569,6 +2099,42 @@
       ],
       "rationale": "Distilled mutation-testing compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
+    "guide:mutation-testing-workflows-analyzing-results": {
+      "kind": "guide",
+      "upstream_path": "plugins/mutation-testing/skills/mutation-testing/workflows/analyzing-results.md",
+      "reviewed_sha256": "e3e17d2e66cf0dbaa359c051a00540dcdca86a4c5a18147b8268aed03fccd3f7",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+      ],
+      "rationale": "CodeQL, Semgrep, SARIF, fuzzing, and mutation-testing workflow guidance covered in verification-harness-design."
+    },
+    "guide:mutation-testing-workflows-bug-hunter": {
+      "kind": "guide",
+      "upstream_path": "plugins/mutation-testing/skills/mutation-testing/workflows/bug-hunter.md",
+      "reviewed_sha256": "db4274ed9634cbe7aadef295d594ad15d163f57e6c66a896a20d80827f791a47",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+      ],
+      "rationale": "CodeQL, Semgrep, SARIF, fuzzing, and mutation-testing workflow guidance covered in verification-harness-design."
+    },
+    "guide:mutation-testing-workflows-configuration": {
+      "kind": "guide",
+      "upstream_path": "plugins/mutation-testing/skills/mutation-testing/workflows/configuration.md",
+      "reviewed_sha256": "f5651cd506c9eb843d25a5e468549c3f417370d9b635b779461549e4083224b0",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+      ],
+      "rationale": "CodeQL, Semgrep, SARIF, fuzzing, and mutation-testing workflow guidance covered in verification-harness-design."
+    },
     "guide:open-sourcing-c-cpp": {
       "kind": "guide",
       "upstream_path": "plugins/open-sourcing/skills/open-sourcing/references/c-cpp.md",
@@ -1657,6 +2223,15 @@
       ],
       "rationale": "Distilled open-sourcing measured lockfile advisory sweeps, registry publisher ACL concentration, install-script hooks, license/hygiene checks, and unassessable-data honesty into evaluate-open-source."
     },
+    "guide:patching-bugs-references-records": {
+      "kind": "guide",
+      "upstream_path": "plugins/patching-bugs/references/records.md",
+      "reviewed_sha256": "565ad030d31b129b247136daa768fb3780d2dfba67a229b98bf90badfef3a371",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
     "guide:post-patch-validation-evidence-model": {
       "kind": "guide",
       "upstream_path": "plugins/post-patch-validation/skills/post-patch-validation/references/evidence-model.md",
@@ -1728,6 +2303,63 @@
       ],
       "rationale": "Distilled property-based-testing compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
+    "guide:regression-hunt-docs-regression-definition": {
+      "kind": "guide",
+      "upstream_path": "plugins/regression-hunt/docs/regression-definition.md",
+      "reviewed_sha256": "118e1a2cbb02a73a6e6683bd1e0194be0f7933238bf4fe49c85b20d256863542",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:regression-hunt-docs-report-definitions": {
+      "kind": "guide",
+      "upstream_path": "plugins/regression-hunt/docs/report-definitions.md",
+      "reviewed_sha256": "fc407c45bd826d7bd390b29c453f9a3cb0ae962564b41ce3d24d95790a25904d",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:regression-hunt-docs-system-flow": {
+      "kind": "guide",
+      "upstream_path": "plugins/regression-hunt/docs/system-flow.md",
+      "reviewed_sha256": "de9b347ea2c8a9294a0bf8a6d788859247224727c867804f1de7b7deac15f94c",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:regression-hunt-examples-request": {
+      "kind": "guide",
+      "upstream_path": "plugins/regression-hunt/examples/request.md",
+      "reviewed_sha256": "1b8c355558ecccd95c4912e31fd95b26b07271e286ded15a02d556c20a6a6983",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:regression-hunt-references-evidence": {
+      "kind": "guide",
+      "upstream_path": "plugins/regression-hunt/references/evidence.md",
+      "reviewed_sha256": "0eadbef231d7234e1c11997c0760598ffcceb4fa58eb8d5ff4278f4d19c49cc4",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:sarif-parsing-resources-jq-queries": {
+      "kind": "guide",
+      "upstream_path": "plugins/static-analysis/skills/sarif-parsing/resources/jq-queries.md",
+      "reviewed_sha256": "f44ec4e219c93504ec69fdeb2c60668ee3934585e5565fffdaa43f6b224b5d6a",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+      ],
+      "rationale": "CodeQL, Semgrep, SARIF, fuzzing, and mutation-testing workflow guidance covered in verification-harness-design."
+    },
     "guide:second-opinion-antigravity-invocation": {
       "kind": "guide",
       "upstream_path": "plugins/second-opinion/skills/second-opinion/references/antigravity-invocation.md",
@@ -1775,6 +2407,24 @@
         "skills/codebase-coherence-audit/SKILL.md"
       ],
       "rationale": "Cross-round review ledger, mechanical scope fences, and structured diff walkthroughs in second-opinion are already covered by change-review, codebase-coherence-audit, and delivery-authority."
+    },
+    "guide:secure-workflow-guide-resources-EXAMPLE_REPORT": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/secure-workflow-guide/resources/EXAMPLE_REPORT.md",
+      "reviewed_sha256": "c55fb9e549a38c9bebc9b23f5f16fb498bd20a8f867868232623a4bd721df340",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:secure-workflow-guide-resources-WORKFLOW_STEPS": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/secure-workflow-guide/resources/WORKFLOW_STEPS.md",
+      "reviewed_sha256": "8b048011407a9a123a01ba4548b62a944f8cd5f271e4e0cdfe58b09583bd9291",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
     },
     "guide:semgrep-rule-creator-quick-reference": {
       "kind": "guide",
@@ -1859,6 +2509,18 @@
         "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "Test-first AST rule authoring & variant porting (paired ruleid: + near-miss ok: fixtures, banning todoruleid:/todook: and generic regex fallback, AST dump inspection, mode: taint over pattern-not-inside approximations, and <50% FP variant cap) distilled into verification-harness-design."
+    },
+    "guide:semgrep-workflows-scan-workflow": {
+      "kind": "guide",
+      "upstream_path": "plugins/static-analysis/skills/semgrep/workflows/scan-workflow.md",
+      "reviewed_sha256": "ddb630d34a51a749157140d71fd05044b09301352126f2c169a3119d5eb1d1a4",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+      ],
+      "rationale": "CodeQL, Semgrep, SARIF, fuzzing, and mutation-testing workflow guidance covered in verification-harness-design."
     },
     "guide:sharp-edges-auth-patterns": {
       "kind": "guide",
@@ -2043,6 +2705,68 @@
       "grimoire_targets": [],
       "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
+    "guide:solana-vulnerability-scanner-resources-VULNERABILITY_PATTERNS": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/solana-vulnerability-scanner/resources/VULNERABILITY_PATTERNS.md",
+      "reviewed_sha256": "15e16aaf36eb2d8edad7586dd59968723327798848ee966baa6fef5edb2abb7e",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:spec-to-code-compliance-resources-ANALYSIS_FORMAT": {
+      "kind": "guide",
+      "upstream_path": "plugins/spec-to-code-compliance/skills/spec-to-code-compliance/resources/ANALYSIS_FORMAT.md",
+      "reviewed_sha256": "87824518048e6beeec2a0a3d88eee379f158c1170f8cf052e28231e0f1e90180",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/change-review/SKILL.md"
+      ],
+      "rationale": "Risk-scaled diff review, git-blame guard history, and spec-to-code compliance rules covered in change-review."
+    },
+    "guide:spec-to-code-compliance-resources-DIVERGENCE_RUBRIC": {
+      "kind": "guide",
+      "upstream_path": "plugins/spec-to-code-compliance/skills/spec-to-code-compliance/resources/DIVERGENCE_RUBRIC.md",
+      "reviewed_sha256": "c7192803ae5c489501788ae5be56a5dd36b3f0b64f88982bf41f69a4245303f1",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/change-review/SKILL.md"
+      ],
+      "rationale": "Directional spec-to-code divergence severity rule (stricter/alternative implementation = Low doc drift; omitted reachable invariant = High/Critical defect)."
+    },
+    "guide:spec-to-code-compliance-resources-DOMAIN_NOTES": {
+      "kind": "guide",
+      "upstream_path": "plugins/spec-to-code-compliance/skills/spec-to-code-compliance/resources/DOMAIN_NOTES.md",
+      "reviewed_sha256": "435459c75d21208ea73a6cda7dfc6910efc468a903f62e20f4837d5bd8b92c4a",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/change-review/SKILL.md"
+      ],
+      "rationale": "Risk-scaled diff review, git-blame guard history, and spec-to-code compliance rules covered in change-review."
+    },
+    "guide:spec-to-code-compliance-resources-WORKED_EXAMPLE": {
+      "kind": "guide",
+      "upstream_path": "plugins/spec-to-code-compliance/skills/spec-to-code-compliance/resources/WORKED_EXAMPLE.md",
+      "reviewed_sha256": "7b9ff43b20ba83e1ce934bc9161b14ce58617b65a9ae9c4583026dbf0299e927",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/change-review/SKILL.md"
+      ],
+      "rationale": "Risk-scaled diff review, git-blame guard history, and spec-to-code compliance rules covered in change-review."
+    },
+    "guide:substrate-vulnerability-scanner-resources-VULNERABILITY_PATTERNS": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/substrate-vulnerability-scanner/resources/VULNERABILITY_PATTERNS.md",
+      "reviewed_sha256": "680d9d93f9cc11731469489ca3579b844e0d0d1ffec6f73520dffdc1c3a8a9b7",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
     "guide:taint-trace-artifacts": {
       "kind": "guide",
       "upstream_path": "plugins/trailmark/skills/taint-trace/references/artifacts.md",
@@ -2160,6 +2884,96 @@
       "grimoire_targets": [],
       "rationale": "Specialized vertical/forensic/rule-authoring unit (trailmark) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
+    "guide:testing-handbook-generator-agent-prompt": {
+      "kind": "guide",
+      "upstream_path": "plugins/testing-handbook-skills/skills/testing-handbook-generator/agent-prompt.md",
+      "reviewed_sha256": "504b2f1ff37f118184085c35029b25d7934e85ec445982a9af12586f526e90e4",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:testing-handbook-generator-discovery": {
+      "kind": "guide",
+      "upstream_path": "plugins/testing-handbook-skills/skills/testing-handbook-generator/discovery.md",
+      "reviewed_sha256": "2bc2412af856e91ffacefb85a9f98811fe7238c99b485c03cf206969fee9dfa1",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:testing-handbook-generator-templates-domain-skill": {
+      "kind": "guide",
+      "upstream_path": "plugins/testing-handbook-skills/skills/testing-handbook-generator/templates/domain-skill.md",
+      "reviewed_sha256": "da2c65ad7d1795f67846d6c5d844c77727b7da7c82ce82bbd387c2d288eb201f",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:testing-handbook-generator-templates-fuzzer-skill": {
+      "kind": "guide",
+      "upstream_path": "plugins/testing-handbook-skills/skills/testing-handbook-generator/templates/fuzzer-skill.md",
+      "reviewed_sha256": "d83c4f95b97376a5f146e943fbd981cfbb6a9b786c5342edd2c63c4ca2ea5f78",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:testing-handbook-generator-templates-technique-skill": {
+      "kind": "guide",
+      "upstream_path": "plugins/testing-handbook-skills/skills/testing-handbook-generator/templates/technique-skill.md",
+      "reviewed_sha256": "565e05f3419c088c852595a918595b844cf2e4db91b9783c3047e431c0802121",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:testing-handbook-generator-templates-tool-skill": {
+      "kind": "guide",
+      "upstream_path": "plugins/testing-handbook-skills/skills/testing-handbook-generator/templates/tool-skill.md",
+      "reviewed_sha256": "4d36ed99022e09df35a948b45d19251ea44089618eef2da24ca01998cff2ebc2",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:testing-handbook-generator-testing": {
+      "kind": "guide",
+      "upstream_path": "plugins/testing-handbook-skills/skills/testing-handbook-generator/testing.md",
+      "reviewed_sha256": "3f7b53df6bb98679a7da30420d9e85b1f5fbb728faa425d1b176753870935c64",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:token-integration-analyzer-resources-ASSESSMENT_CATEGORIES": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/token-integration-analyzer/resources/ASSESSMENT_CATEGORIES.md",
+      "reviewed_sha256": "bf1313e59c960688cc73bda5b7a98579336a277c521b9b37937aa1cda3a122a7",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:token-integration-analyzer-resources-REPORT_TEMPLATES": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/token-integration-analyzer/resources/REPORT_TEMPLATES.md",
+      "reviewed_sha256": "77dc2195901cbca8f0a04687e6ac51347520b6320cfe2ca7c39d9725ffae1177",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "guide:ton-vulnerability-scanner-resources-VULNERABILITY_PATTERNS": {
+      "kind": "guide",
+      "upstream_path": "plugins/building-secure-contracts/skills/ton-vulnerability-scanner/resources/VULNERABILITY_PATTERNS.md",
+      "reviewed_sha256": "98e03c8c86113058c4f56bee0b661fe8345b3dcaf583ba4247774e8301f30936",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
     "guide:trailmark-finding-triage-input-normalization": {
       "kind": "guide",
       "upstream_path": "plugins/trailmark/skills/trailmark-finding-triage/references/input-normalization.md",
@@ -2270,6 +3084,17 @@
         "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Distilled cross-language variant-analysis security auditing, false-positive refutation, triage brocards, variant generalization, or GitHub Actions AI workflow injection rules into defensive-code-assessment."
+    },
+    "guide:variant-analysis-resources-variant-report-template": {
+      "kind": "guide",
+      "upstream_path": "plugins/variant-analysis/skills/variant-analysis/resources/variant-report-template.md",
+      "reviewed_sha256": "03333c762318a89dd819784a62695f7660713479a5009a15189314400836202f",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Micro-context, insecure-default taxonomy, and calibrated variant-analysis guidance covered in defensive-code-assessment."
     },
     "guide:variant-analysis-root-cause": {
       "kind": "guide",
@@ -2490,6 +3315,15 @@
       "grimoire_targets": [],
       "rationale": "Specialized vertical/forensic/rule-authoring unit (yara-authoring) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
     },
+    "guide:yara-rule-authoring-workflows-rule-development": {
+      "kind": "guide",
+      "upstream_path": "plugins/yara-authoring/skills/yara-rule-authoring/workflows/rule-development.md",
+      "reviewed_sha256": "2b562b3389cd4b33c0990322eb051dd7efda16202a6d7228fd6ec5afcc8a36b1",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
     "guide:zeroize-audit-compile-commands": {
       "kind": "guide",
       "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/references/compile-commands.md",
@@ -2560,6 +3394,42 @@
       ],
       "rationale": "Distilled mandatory O0-vs-O1/O2 IR/assembly evidence gates for OPTIMIZED_AWAY_ZEROIZE, STACK_RETENTION, and REGISTER_SPILL plus approved wipe APIs into defensive-code-assessment, cpp-craft, and rust-craft."
     },
+    "guide:zeroize-audit-prompts-report_template": {
+      "kind": "guide",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/prompts/report_template.md",
+      "reviewed_sha256": "d1b29b835d401ffb9fab2b3e63c35313525007ab5909c91168188c7e39760140",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/defensive-code-assessment/scripts/zeroize_ir_audit.py"
+      ],
+      "rationale": "Zeroization audit workflow phases and reporting rules covered by defensive-code-assessment and zeroize_ir_audit.py."
+    },
+    "guide:zeroize-audit-prompts-system": {
+      "kind": "guide",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/prompts/system.md",
+      "reviewed_sha256": "2ca13b383f53f87dfc5933ed72e06f3162102b5d16f2866540ccb43cbd58569d",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/defensive-code-assessment/scripts/zeroize_ir_audit.py"
+      ],
+      "rationale": "Zeroization audit workflow phases and reporting rules covered by defensive-code-assessment and zeroize_ir_audit.py."
+    },
+    "guide:zeroize-audit-prompts-task": {
+      "kind": "guide",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/prompts/task.md",
+      "reviewed_sha256": "cb318918dd864a654a201479d0f9b9b5f7e95b96d464952ed576a2e3b4bb3b2c",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/defensive-code-assessment/scripts/zeroize_ir_audit.py"
+      ],
+      "rationale": "Zeroization audit workflow phases and reporting rules covered by defensive-code-assessment and zeroize_ir_audit.py."
+    },
     "guide:zeroize-audit-rust-zeroization-patterns": {
       "kind": "guide",
       "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/references/rust-zeroization-patterns.md",
@@ -2572,6 +3442,111 @@
       ],
       "rationale": "Distilled 40 Rust secret-zeroization patterns (Copy/Debug/Serialize leaks, ZeroizeOnDrop + Zeroizing<Vec<u8>> capacity tail, ManuallyDrop/forget/LazyLock/Arc bypasses, .await state-machine retention, and MIR/LLVM DSE checks) into rust-craft."
     },
+    "guide:zeroize-audit-workflows-phase-0-preflight": {
+      "kind": "guide",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/workflows/phase-0-preflight.md",
+      "reviewed_sha256": "758b424590b2fbba4eca0831d13288f173c1c6aff3a32f228f16a2ad75cbf54d",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/defensive-code-assessment/scripts/zeroize_ir_audit.py"
+      ],
+      "rationale": "Zeroization audit workflow phases and reporting rules covered by defensive-code-assessment and zeroize_ir_audit.py."
+    },
+    "guide:zeroize-audit-workflows-phase-1-source-analysis": {
+      "kind": "guide",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/workflows/phase-1-source-analysis.md",
+      "reviewed_sha256": "9b433ef005dcef14df1b070e0f1f1edc24b2503a28ac8b0d01c1d38b43fe8f62",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/defensive-code-assessment/scripts/zeroize_ir_audit.py"
+      ],
+      "rationale": "Zeroization audit workflow phases and reporting rules covered by defensive-code-assessment and zeroize_ir_audit.py."
+    },
+    "guide:zeroize-audit-workflows-phase-2-compiler-analysis": {
+      "kind": "guide",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/workflows/phase-2-compiler-analysis.md",
+      "reviewed_sha256": "b1b3ea9fcf61f1ca71e169ba06d7cc11daadf3bdf964b96aee10b659d84816fe",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/defensive-code-assessment/scripts/zeroize_ir_audit.py"
+      ],
+      "rationale": "Zeroization audit workflow phases and reporting rules covered by defensive-code-assessment and zeroize_ir_audit.py."
+    },
+    "guide:zeroize-audit-workflows-phase-3-interim-report": {
+      "kind": "guide",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/workflows/phase-3-interim-report.md",
+      "reviewed_sha256": "030bda9e7d1a01a1959c8bc1c6156dce84150500f74f679b693d495dfa545d12",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/defensive-code-assessment/scripts/zeroize_ir_audit.py"
+      ],
+      "rationale": "Zeroization audit workflow phases and reporting rules covered by defensive-code-assessment and zeroize_ir_audit.py."
+    },
+    "guide:zeroize-audit-workflows-phase-4-poc-generation": {
+      "kind": "guide",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/workflows/phase-4-poc-generation.md",
+      "reviewed_sha256": "2f5ca69c303807791c9cbe4f05349573a7297ec5df362055053a0245296b79c2",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/defensive-code-assessment/scripts/zeroize_ir_audit.py"
+      ],
+      "rationale": "Zeroization audit workflow phases and reporting rules covered by defensive-code-assessment and zeroize_ir_audit.py."
+    },
+    "guide:zeroize-audit-workflows-phase-5-poc-validation": {
+      "kind": "guide",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/workflows/phase-5-poc-validation.md",
+      "reviewed_sha256": "c1a87bc8f9d8eb3c59bff3f9ca5860d4910efcffe4c2937d84d702f673cbc8ec",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/defensive-code-assessment/scripts/zeroize_ir_audit.py"
+      ],
+      "rationale": "Zeroization audit workflow phases and reporting rules covered by defensive-code-assessment and zeroize_ir_audit.py."
+    },
+    "guide:zeroize-audit-workflows-phase-6-final-report": {
+      "kind": "guide",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/workflows/phase-6-final-report.md",
+      "reviewed_sha256": "93dd23c99a30832477fcfedaa76f1a66de4d189f3d3389373637b7c8ba0ff80b",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/defensive-code-assessment/scripts/zeroize_ir_audit.py"
+      ],
+      "rationale": "Zeroization audit workflow phases and reporting rules covered by defensive-code-assessment and zeroize_ir_audit.py."
+    },
+    "guide:zeroize-audit-workflows-phase-7-test-generation": {
+      "kind": "guide",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/workflows/phase-7-test-generation.md",
+      "reviewed_sha256": "d865b2fff2a081ce5966bc2e6ad7fe7d04dad897fcbd7139daceeeee9b3a2a63",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/defensive-code-assessment/scripts/zeroize_ir_audit.py"
+      ],
+      "rationale": "Zeroization audit workflow phases and reporting rules covered by defensive-code-assessment and zeroize_ir_audit.py."
+    },
+    "helper:audit-context-building-workflows-audit-context.js": {
+      "kind": "helper",
+      "upstream_path": "plugins/audit-context-building/workflows/audit-context.js",
+      "reviewed_sha256": "71cd025216e2589fee1e1a0ffe215fb7bbeaf22751dc7417ca6ce74497e6d0b3",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
     "helper:burpsuite-project-parser-scripts-burp-search.sh": {
       "kind": "helper",
       "upstream_path": "plugins/burpsuite-project-parser/skills/burpsuite-project-parser/scripts/burp-search.sh",
@@ -2580,6 +3555,87 @@
       "priority": "none",
       "grimoire_targets": [],
       "rationale": "Domain-specialized companion script/example for `burpsuite-project-parser` retained as upstream lock reference only."
+    },
+    "helper:c-review-scripts-assemble_findings.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/c-review/scripts/assemble_findings.py",
+      "reviewed_sha256": "bd34c140891db01b8009c20e61c204ddd6dcc5062634c1ee2db5c35bf5d4e21c",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:c-review-scripts-check_ledger.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/c-review/scripts/check_ledger.py",
+      "reviewed_sha256": "a24898bd9cac8e0c74b0934a676a1332275a676bd5e26b3ffec0d74c0e31ca86",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:c-review-scripts-enumerate_units.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/c-review/scripts/enumerate_units.py",
+      "reviewed_sha256": "13bbfbfcce11d07b44534754b430580de329c5964e1795d80405749ab975723b",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:c-review-scripts-findings_model.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/c-review/scripts/findings_model.py",
+      "reviewed_sha256": "64c25a8535eb0abca19b1dfc93ab73f56616efd5892ce2dc9018306f99a60b62",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:c-review-scripts-generate_sarif.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/c-review/scripts/generate_sarif.py",
+      "reviewed_sha256": "c68085761b699c15a6ae80bb95f18867b2181374b8f5033fe38278a1f5ec9d9e",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:c-review-scripts-render_report.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/c-review/scripts/render_report.py",
+      "reviewed_sha256": "f219ac95feccf36cc30dec5059f700686d0da3e1cf561fccbb0765a882907d00",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:c-review-workflows-c-review.js": {
+      "kind": "helper",
+      "upstream_path": "plugins/c-review/workflows/c-review.js",
+      "reviewed_sha256": "b943d67343730854d43b495016c2e6ac03e0d5ef384591a02e6a2ed3a2cd889f",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:code-improver-scripts-collect_metrics.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/code-improver/scripts/collect_metrics.py",
+      "reviewed_sha256": "352f6ddda1e4e6f5b6c7e8233665db2d7522cb2fbe46f52cfd8111bc207f879f",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:code-improver-workflows-improve.js": {
+      "kind": "helper",
+      "upstream_path": "plugins/code-improver/workflows/improve.js",
+      "reviewed_sha256": "ddbea6ea127f0f1be3df5ee02fb39971bb780ba86b186d8576bde9ceba1bf594",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
     },
     "helper:codeql-scripts-build_log.sh": {
       "kind": "helper",
@@ -2597,13 +3653,13 @@
       "kind": "helper",
       "upstream_path": "plugins/static-analysis/skills/codeql/scripts/check_db_quality.py",
       "reviewed_sha256": "fca99a149eb4689730b7d3a3314527a5716823fb5f19b6b79114f4949b726c36",
-      "disposition": "covered_by",
-      "priority": "none",
+      "disposition": "distilled_into",
+      "priority": "P1",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/scripts/static_scan_guard.py",
         "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
       ],
-      "rationale": "Companion helper/template for `codeql` covered by portable workflow rules in skills/verification-harness-design/SKILL.md, skills/verification-harness-design/references/mechanical-ast-lint-authoring.md."
+      "rationale": "Fail-closed CodeQL database quality gate checking finalised flag, baseline LoC, non-toolchain src.zip count, and extractor error ratios."
     },
     "helper:codeql-scripts-find_databases.sh": {
       "kind": "helper",
@@ -2633,13 +3689,43 @@
       "kind": "helper",
       "upstream_path": "plugins/static-analysis/skills/codeql/scripts/verify_query_suite.py",
       "reviewed_sha256": "ad1bb120201c9af5ae199d3d36a727ba12d897162f817045e8a8006e691154f8",
-      "disposition": "covered_by",
-      "priority": "none",
+      "disposition": "distilled_into",
+      "priority": "P1",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/scripts/static_scan_guard.py",
         "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
       ],
-      "rationale": "Companion helper/template for `codeql` covered by portable workflow rules in skills/verification-harness-design/SKILL.md, skills/verification-harness-design/references/mechanical-ast-lint-authoring.md."
+      "rationale": "CodeQL .qls query-suite non-vacuity verifier ensuring >= 1 .ql query resolves before analysis."
+    },
+    "helper:constant-time-analysis-ct_analyzer-__init__.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/constant-time-analysis/ct_analyzer/__init__.py",
+      "reviewed_sha256": "b74759da227e85d90cc6929cde54817a0960c716b7f2ae9319ec0c759dc698da",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:constant-time-analysis-ct_analyzer-analyzer.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/constant-time-analysis/ct_analyzer/analyzer.py",
+      "reviewed_sha256": "68a17ca12f17c05dc0e9e2ff49bf7ddae061eabcec12058f276d89fc23a1ab0c",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/scripts/ct_asm_analyzer.py",
+        "skills/defensive-code-assessment/SKILL.md"
+      ],
+      "rationale": "Multi-architecture (x86_64/arm64/riscv64/ppc64le/s390x) and multi-opt (O0..Oz) constant-time instruction and software-division helper analyzer."
+    },
+    "helper:constant-time-analysis-ct_analyzer-script_analyzers.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/constant-time-analysis/ct_analyzer/script_analyzers.py",
+      "reviewed_sha256": "d64df7dd7010c0355ec652df6e72fc1892f17173cb57fedba669d5ecf470613c",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
     },
     "helper:crypto-protocol-diagram-examples-simple-handshake-protocol.py": {
       "kind": "helper",
@@ -2722,6 +3808,87 @@
       "grimoire_targets": [],
       "rationale": "Domain-specialized companion script/example for `firebase-apk-scanner` retained as upstream lock reference only."
     },
+    "helper:fp-check-hooks-hooks.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/fp-check/hooks/hooks.json",
+      "reviewed_sha256": "ca44aaeda002bd89622f0ffd68fd2fab90bf52c6154bcb54d62e100d16a05829",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:gh-cli-hooks-cleanup-clones.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/gh-cli/hooks/cleanup-clones.sh",
+      "reviewed_sha256": "9a2a511221d3b7228ec80d8adc7c82a3f68ca164c5f29540cc2c66cfc21c8ad9",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:gh-cli-hooks-hooks.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/gh-cli/hooks/hooks.json",
+      "reviewed_sha256": "428142b25d3185467d2da13c341adbc64f01e0712f90809afe008898b4fdf2ff",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:gh-cli-hooks-intercept-github-curl.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/gh-cli/hooks/intercept-github-curl.sh",
+      "reviewed_sha256": "b475e5164e6101bc6b67114692b56ff79bae82da68bc6d30e24e354b629c045b",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:gh-cli-hooks-intercept-github-fetch.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/gh-cli/hooks/intercept-github-fetch.sh",
+      "reviewed_sha256": "1aff4f5db1bcf51010a47e047044fbca6b20a26e0f36eee55dd3e4297f19b89d",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:gh-cli-hooks-persist-session-id.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/gh-cli/hooks/persist-session-id.sh",
+      "reviewed_sha256": "71a0742583cfcde25ce3debd3474536c67f04d714d2702cee961c5fbc51bc78e",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:gh-cli-hooks-setup-shims.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/gh-cli/hooks/setup-shims.sh",
+      "reviewed_sha256": "25f39decb242d6cd6d074dc2e4b0a3a519bd341adf44a9813d6f0f8c7857dda3",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:gh-cli-hooks-shims-gh": {
+      "kind": "helper",
+      "upstream_path": "plugins/gh-cli/hooks/shims/gh",
+      "reviewed_sha256": "ddfb21427f876d62e75fa371a58aab546d177d16747970a75cd59d68547f1e81",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:git-cleanup-workflows-analyze-branches.js": {
+      "kind": "helper",
+      "upstream_path": "plugins/git-cleanup/workflows/analyze-branches.js",
+      "reviewed_sha256": "68b4a855a225ce5aaa8073f42e67d31ec28409869ec0efcd02fa4c4a0121c7b3",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
     "helper:goal-prompt-scripts-format_goal_prompt.py": {
       "kind": "helper",
       "upstream_path": "plugins/goal-prompt/skills/goal-prompt/scripts/format_goal_prompt.py",
@@ -2739,6 +3906,81 @@
       "priority": "none",
       "grimoire_targets": [],
       "rationale": "Domain-specialized companion script/example for `graph-evolution` retained as upstream lock reference only."
+    },
+    "helper:insecure-defaults-references-debug-features.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/insecure-defaults/references/debug-features.json",
+      "reviewed_sha256": "5f1ea6080d50bc4698e239dbf1c168bcbcead834b7161b754d2731bf96561e13",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Micro-context, insecure-default taxonomy, and calibrated variant-analysis guidance covered in defensive-code-assessment."
+    },
+    "helper:insecure-defaults-references-default-credentials.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/insecure-defaults/references/default-credentials.json",
+      "reviewed_sha256": "46169168a34a18439aaeb882f248a73012ecc9af95cc0f31ab962067a62d9879",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Micro-context, insecure-default taxonomy, and calibrated variant-analysis guidance covered in defensive-code-assessment."
+    },
+    "helper:insecure-defaults-references-fail-open-security.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/insecure-defaults/references/fail-open-security.json",
+      "reviewed_sha256": "c44057e9251b46eb14b7afa70931d0a0353567e640eb936e4fbd813bdb2b2946",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Micro-context, insecure-default taxonomy, and calibrated variant-analysis guidance covered in defensive-code-assessment."
+    },
+    "helper:insecure-defaults-references-fallback-secrets.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/insecure-defaults/references/fallback-secrets.json",
+      "reviewed_sha256": "717eb7850b4d0fec43c1a528f4b09a12050f11f9cfc0ebf3faae328365346f1a",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Micro-context, insecure-default taxonomy, and calibrated variant-analysis guidance covered in defensive-code-assessment."
+    },
+    "helper:insecure-defaults-references-permissive-access.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/insecure-defaults/references/permissive-access.json",
+      "reviewed_sha256": "8ee01d7845a964c255aa5d320ec372e4d71d3a14bdf6f35fe34bbeef5669e006",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Micro-context, insecure-default taxonomy, and calibrated variant-analysis guidance covered in defensive-code-assessment."
+    },
+    "helper:insecure-defaults-references-weak-crypto.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/insecure-defaults/references/weak-crypto.json",
+      "reviewed_sha256": "792b59a3488fabe5b2e72254de3b0f589de926f8f6c17deb3096033be61eaa4c",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Micro-context, insecure-default taxonomy, and calibrated variant-analysis guidance covered in defensive-code-assessment."
+    },
+    "helper:insecure-defaults-workflows-audit.js": {
+      "kind": "helper",
+      "upstream_path": "plugins/insecure-defaults/workflows/audit.js",
+      "reviewed_sha256": "d11f066eebc5390233c0a1308b6f7fc5da80a7dbd79a533e43dbd8f5cbc23572",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
     },
     "helper:interpreting-culture-index-scripts-check_deps.py": {
       "kind": "helper",
@@ -2821,6 +4063,24 @@
       "grimoire_targets": [],
       "rationale": "Domain-specialized companion script/example for `mermaid-to-proverif` retained as upstream lock reference only."
     },
+    "helper:modern-python-hooks-hooks.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/modern-python/hooks/hooks.json",
+      "reviewed_sha256": "e466d54e77e4913b54f87bcfdad6d483c8f45eae7baa6215ba26015717a06c98",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:modern-python-hooks-setup-shims.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/modern-python/hooks/setup-shims.sh",
+      "reviewed_sha256": "785c8487112ea9f9e4c8e550fe02ee734a49eaad6ba03dc7c50bf389eacbd71d",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
     "helper:modern-python-templates-dependabot.yml": {
       "kind": "helper",
       "upstream_path": "plugins/modern-python/skills/modern-python/templates/dependabot.yml",
@@ -2867,16 +4127,251 @@
       ],
       "rationale": "Companion helper/template for `open-sourcing` covered by portable workflow rules in skills/evaluate-open-source/SKILL.md."
     },
+    "helper:patching-bugs-assets-maintainer-report.html": {
+      "kind": "helper",
+      "upstream_path": "plugins/patching-bugs/assets/maintainer-report.html",
+      "reviewed_sha256": "ad97837231afba840068d7805582fa5412620a1d9d3570d05f3193ee27704526",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:patching-bugs-assets-report.css": {
+      "kind": "helper",
+      "upstream_path": "plugins/patching-bugs/assets/report.css",
+      "reviewed_sha256": "c680195fd8d6ebf1a8cc0c5464ad54005379f819287dfa9ac5ba45032362d0a1",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:patching-bugs-assets-report.html": {
+      "kind": "helper",
+      "upstream_path": "plugins/patching-bugs/assets/report.html",
+      "reviewed_sha256": "a57beb5df1366ba0f67558cc66e58bf7c6ab95dfcb02e0fbbaf5b5ca994e46a1",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:patching-bugs-schemas-finding.schema.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/patching-bugs/schemas/finding.schema.json",
+      "reviewed_sha256": "ee148944eb7533c775c4c90db2f36a16b1eab108d4e0f0edc9ed14e5e9b69001",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:patching-bugs-schemas-patch.schema.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/patching-bugs/schemas/patch.schema.json",
+      "reviewed_sha256": "0f4baa71309441f4f89d3934dbf5456aa08b4a4f5159d4f70ecb3a5d058dc480",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:patching-bugs-schemas-prove.schema.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/patching-bugs/schemas/prove.schema.json",
+      "reviewed_sha256": "597b39488d5b7a2a9212513dad55c0d26734fc455937367f686b189fe69e73cf",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:patching-bugs-schemas-regression.schema.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/patching-bugs/schemas/regression.schema.json",
+      "reviewed_sha256": "3a596a98708b745e82fb188d63e7f19fc81adb2e6d1f7c7703a913e50651511a",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:patching-bugs-schemas-report-input.schema.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/patching-bugs/schemas/report-input.schema.json",
+      "reviewed_sha256": "28b033eda23a17d8828f16c2e7c1ea82b24fc0805afd32848f988d3727a4333d",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:patching-bugs-schemas-reproduce.schema.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/patching-bugs/schemas/reproduce.schema.json",
+      "reviewed_sha256": "7f3078d2eff8a9956e7290cece0dc6f81468b99dd67612e73327d92c5d195ff3",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:patching-bugs-schemas-run.schema.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/patching-bugs/schemas/run.schema.json",
+      "reviewed_sha256": "bc38b411eb0978f6c3d70505e0e39732231881fbd25d72dfada15bd5aa641a7f",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:patching-bugs-schemas-validate.schema.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/patching-bugs/schemas/validate.schema.json",
+      "reviewed_sha256": "37a76360356fcf50e34e19e637df6d68f4c60908d8b57474372dfe4aad197c64",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:patching-bugs-scripts-arms.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/patching-bugs/scripts/arms.py",
+      "reviewed_sha256": "6bc6335eec2558e84f555b81f92511c4baaefb897fed8d1c04130c3e6c8e9d79",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:patching-bugs-scripts-native_proof.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/patching-bugs/scripts/native_proof.py",
+      "reviewed_sha256": "ba9aa3005bc69b8f289ae76215d52533845940020ebcbbe9c171cc1c9ff4f5b2",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:patching-bugs-scripts-records.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/patching-bugs/scripts/records.py",
+      "reviewed_sha256": "2d76977e89cad6ad57b6fc907fc9b13a32f50af632369b170df249bdadcd27af",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:patching-bugs-scripts-render.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/patching-bugs/scripts/render.py",
+      "reviewed_sha256": "238743119345c939a59736cd1de6e39585a0a12632a4d34965efa7d55bf1bdb4",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:patching-bugs-scripts-repair_scope.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/patching-bugs/scripts/repair_scope.py",
+      "reviewed_sha256": "5b643f3c5d7fd957394bf3646a799cbba3de306d7230ed06592ae85be05a107c",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:patching-bugs-scripts-report_sections.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/patching-bugs/scripts/report_sections.py",
+      "reviewed_sha256": "258e927a4ada0161cd84359815f88f3be044be452b8dcff50baeb93d3c062ca9",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:patching-bugs-scripts-report_views.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/patching-bugs/scripts/report_views.py",
+      "reviewed_sha256": "72e04ecfbf04686d0abff174c6b753bc6367db8ca42c0cffbdf6e05175e1b694",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:patching-bugs-scripts-terminal.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/patching-bugs/scripts/terminal.py",
+      "reviewed_sha256": "6924c66ee88402420a74a23a5c4288fff3b5535232a136320871683f0c22b01d",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:patching-bugs-scripts-verdict.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/patching-bugs/scripts/verdict.py",
+      "reviewed_sha256": "3d6710bb178d511f93cf960ef875a761cebf4edf67f57f11f2a6e2c52733792e",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
     "helper:post-patch-validation-scripts-post_patch_validation.py": {
       "kind": "helper",
       "upstream_path": "plugins/post-patch-validation/skills/post-patch-validation/scripts/post_patch_validation.py",
       "reviewed_sha256": "4f3e0d4c8557d8632ea998e634fc6bd18a932ecabb94ceba8c51045a795decf3",
-      "disposition": "covered_by",
-      "priority": "none",
+      "disposition": "distilled_into",
+      "priority": "P1",
       "grimoire_targets": [
-        "skills/change-review/SKILL.md"
+        "skills/empirical-root-cause-spike/scripts/dual_worktree_repro.py",
+        "skills/empirical-root-cause-spike/SKILL.md"
       ],
-      "rationale": "Companion helper/template for `post-patch-validation` covered by portable workflow rules in skills/change-review/SKILL.md."
+      "rationale": "Side-blind dual-worktree pre/post verifier enforcing argv-only execution, flock worktree leases, and whole-line stdout REPRO_REACHED sentinels."
+    },
+    "helper:post-patch-validation-workflows-validate-patch.js": {
+      "kind": "helper",
+      "upstream_path": "plugins/post-patch-validation/workflows/validate-patch.js",
+      "reviewed_sha256": "632e39ebdecda2dee79b695346c2f8024c2a31a10b364396f4244757b3e65a71",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:regression-hunt-scripts-evidence.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/regression-hunt/scripts/evidence.py",
+      "reviewed_sha256": "f8c3bdd09acbce994436fed45a4cdf834d119e6bd359b406227b8cd18b877a5a",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:regression-hunt-scripts-registry.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/regression-hunt/scripts/registry.py",
+      "reviewed_sha256": "065f14123472ca07474c6b46591852ac71f2e9427b64c35b3c144f8084a54795",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:regression-hunt-scripts-report.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/regression-hunt/scripts/report.py",
+      "reviewed_sha256": "f062f018265d4b2b84c2b5f563a116c05c2bc59c61fce1c889386f01595e3705",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:regression-hunt-scripts-runtime.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/regression-hunt/scripts/runtime.py",
+      "reviewed_sha256": "05c742dad0a6ab7ede53d812f4cd61c918f91d7837a5e1f6bda586a423735c89",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:regression-hunt-scripts-snapshot.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/regression-hunt/scripts/snapshot.py",
+      "reviewed_sha256": "6371624b39b918b44fc92d2118d67e2abd1748ab6c77b7e80033e6e62d97e6ef",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
     },
     "helper:review-walkthrough-scripts-render_walkthrough.py": {
       "kind": "helper",
@@ -2902,17 +4397,53 @@
       ],
       "rationale": "Companion helper/template for `review-walkthrough` covered by portable workflow rules in skills/change-review/SKILL.md, skills/codebase-coherence-audit/SKILL.md."
     },
+    "helper:rust-review-prompts-clusters-manifest.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/rust-review/prompts/clusters/manifest.json",
+      "reviewed_sha256": "76dbca40fa7a46df81d8af6eda3a0e66229c7277e254e86c7ab95bba0b8eb1cd",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:rust-review-scripts-build_run_plan.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/rust-review/scripts/build_run_plan.py",
+      "reviewed_sha256": "2fa42b567741e6735d2e1099561dae9cde5c631ea7408bc84bc1aaac74d3f782",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:rust-review-scripts-generate_sarif.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/rust-review/scripts/generate_sarif.py",
+      "reviewed_sha256": "0cfd2f1f0ff6927f64bbe0be2c75cf84954602d49cb338a15c4908b841373fe8",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:rust-review-scripts-validate_artifacts.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/rust-review/scripts/validate_artifacts.py",
+      "reviewed_sha256": "f373bc7dafabd027afe0fd825169440736c7425c559b7bf4a8779e9ec3ace658",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
     "helper:sarif-parsing-resources-sarif_helpers.py": {
       "kind": "helper",
       "upstream_path": "plugins/static-analysis/skills/sarif-parsing/resources/sarif_helpers.py",
       "reviewed_sha256": "06d8e63849bd2b93baf31b23a33550447eed2ac457c2687f173933039e5ad247",
-      "disposition": "covered_by",
-      "priority": "none",
+      "disposition": "distilled_into",
+      "priority": "P1",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/scripts/static_scan_guard.py",
         "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
       ],
-      "rationale": "Companion helper/template for `sarif-parsing` covered by portable workflow rules in skills/verification-harness-design/SKILL.md, skills/verification-harness-design/references/mechanical-ast-lint-authoring.md."
+      "rationale": "SARIF 2.1.0 \u00a73.27.10 rule-inherited severity resolver and full-POSIX-path location fingerprinter."
     },
     "helper:second-opinion-references-codex-review-schema.json": {
       "kind": "helper",
@@ -2926,29 +4457,38 @@
       ],
       "rationale": "Companion helper/template for `second-opinion` covered by portable workflow rules in skills/change-review/SKILL.md, skills/codebase-coherence-audit/SKILL.md."
     },
+    "helper:semgrep-rule-variant-creator-workflows-port-rule-to-languages.js": {
+      "kind": "helper",
+      "upstream_path": "plugins/semgrep-rule-variant-creator/workflows/port-rule-to-languages.js",
+      "reviewed_sha256": "c2b7962d65a937e3e8df8a09136b29949ba4891fcdca624113ab0d6600258ece",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
     "helper:semgrep-scripts-merge_sarif.py": {
       "kind": "helper",
       "upstream_path": "plugins/static-analysis/skills/semgrep/scripts/merge_sarif.py",
       "reviewed_sha256": "8b6094e18a0e4d36250c72c81903edac914552df7eb2a7eebd1ac449d105f7ba",
-      "disposition": "covered_by",
-      "priority": "none",
+      "disposition": "distilled_into",
+      "priority": "P1",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/scripts/static_scan_guard.py",
         "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
       ],
-      "rationale": "Companion helper/template for `semgrep` covered by portable workflow rules in skills/verification-harness-design/SKILL.md, skills/verification-harness-design/references/mechanical-ast-lint-authoring.md."
+      "rationale": "Non-vacuous SARIF merger excluding failed scan shards, deduplicating on full POSIX paths, and cross-checking Semgrep JSON parity."
     },
     "helper:semgrep-scripts-run-scans.sh": {
       "kind": "helper",
       "upstream_path": "plugins/static-analysis/skills/semgrep/scripts/run-scans.sh",
       "reviewed_sha256": "ac3d815dbd5cdfa0419596411058378ab659bd243c7dc87495114e773aa40347",
-      "disposition": "covered_by",
-      "priority": "none",
+      "disposition": "distilled_into",
+      "priority": "P1",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/scripts/static_scan_guard.py",
         "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
       ],
-      "rationale": "Companion helper/template for `semgrep` covered by portable workflow rules in skills/verification-harness-design/SKILL.md, skills/verification-harness-design/references/mechanical-ast-lint-authoring.md."
+      "rationale": "Semgrep >1 MB oversized source silent-skip check integrated into static_scan_guard.py semgrep-oversized."
     },
     "helper:slicing-code-context-scripts-build_slice_packet.py": {
       "kind": "helper",
@@ -2959,49 +4499,80 @@
       "grimoire_targets": [],
       "rationale": "Domain-specialized companion script/example for `slicing-code-context` retained as upstream lock reference only."
     },
+    "helper:spec-to-code-compliance-workflows-spec-compliance.js": {
+      "kind": "helper",
+      "upstream_path": "plugins/spec-to-code-compliance/workflows/spec-compliance.js",
+      "reviewed_sha256": "782c17752a1b8f9e83e65120d59b7588548aba0441943ce5388163226f6d5238",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:static-analysis-workflows-codeql-build.js": {
+      "kind": "helper",
+      "upstream_path": "plugins/static-analysis/workflows/codeql-build.js",
+      "reviewed_sha256": "34d9ecfaaecf10636c150a3db975bd1ae215b40b7be847515859441e8382c203",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
+    "helper:static-analysis-workflows-semgrep-scan.js": {
+      "kind": "helper",
+      "upstream_path": "plugins/static-analysis/workflows/semgrep-scan.js",
+      "reviewed_sha256": "20b0c7b286a5905a886e836ffb7932456abbfaddbffb35b93737f18e1dca345b",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
     "helper:supply-chain-risk-auditor-scripts-collect.py": {
       "kind": "helper",
       "upstream_path": "plugins/supply-chain-risk-auditor/skills/supply-chain-risk-auditor/scripts/collect.py",
       "reviewed_sha256": "fd75cffad628980a6da521b5d3a40fb5dd16c5bb9ad63a25245e5208d08abff7",
-      "disposition": "covered_by",
-      "priority": "none",
+      "disposition": "distilled_into",
+      "priority": "P1",
       "grimoire_targets": [
+        "skills/evaluate-open-source/scripts/supply_chain_audit.py",
         "skills/evaluate-open-source/SKILL.md"
       ],
-      "rationale": "Companion helper/template for `supply-chain-risk-auditor` covered by portable workflow rules in skills/evaluate-open-source/SKILL.md."
+      "rationale": "Direct + attested lockfile dependency collector isolating non-registry sources and verifying registry existence before OSV clean verdicts."
     },
     "helper:supply-chain-risk-auditor-scripts-model.py": {
       "kind": "helper",
       "upstream_path": "plugins/supply-chain-risk-auditor/skills/supply-chain-risk-auditor/scripts/model.py",
       "reviewed_sha256": "78a20954b76e81216991b57453ceddbdb867035a0d6993b98cfa05a7f8d008d3",
-      "disposition": "covered_by",
-      "priority": "none",
+      "disposition": "distilled_into",
+      "priority": "P1",
       "grimoire_targets": [
+        "skills/evaluate-open-source/scripts/supply_chain_audit.py",
         "skills/evaluate-open-source/SKILL.md"
       ],
-      "rationale": "Companion helper/template for `supply-chain-risk-auditor` covered by portable workflow rules in skills/evaluate-open-source/SKILL.md."
+      "rationale": "Tri-state Signal invariant (assessed_clean requires datum; flagged/unassessable require reason) and coverage reconciliation."
     },
     "helper:supply-chain-risk-auditor-scripts-render.py": {
       "kind": "helper",
       "upstream_path": "plugins/supply-chain-risk-auditor/skills/supply-chain-risk-auditor/scripts/render.py",
       "reviewed_sha256": "9d6091645c8a8edf5c50d24bd70ff881efa30b920d93b46ea1775ee2dd328bc7",
-      "disposition": "covered_by",
-      "priority": "none",
+      "disposition": "distilled_into",
+      "priority": "P1",
       "grimoire_targets": [
+        "skills/evaluate-open-source/scripts/supply_chain_audit.py",
         "skills/evaluate-open-source/SKILL.md"
       ],
-      "rationale": "Companion helper/template for `supply-chain-risk-auditor` covered by portable workflow rules in skills/evaluate-open-source/SKILL.md."
+      "rationale": "Blast-radius-ordered Markdown and JSON supply-chain report renderer surfacing minimum Tier-A coverage."
     },
     "helper:supply-chain-risk-auditor-scripts-sources.py": {
       "kind": "helper",
       "upstream_path": "plugins/supply-chain-risk-auditor/skills/supply-chain-risk-auditor/scripts/sources.py",
       "reviewed_sha256": "4eb66952dca285b4790d1193b39f240e8015025ee054a215f4c696cbba2478e2",
-      "disposition": "covered_by",
-      "priority": "none",
+      "disposition": "distilled_into",
+      "priority": "P1",
       "grimoire_targets": [
+        "skills/evaluate-open-source/scripts/supply_chain_audit.py",
         "skills/evaluate-open-source/SKILL.md"
       ],
-      "rationale": "Companion helper/template for `supply-chain-risk-auditor` covered by portable workflow rules in skills/evaluate-open-source/SKILL.md."
+      "rationale": "Zero-dependency UID-checked 6h caching HTTP adapters for OSV batch, crates.io, npm, PyPI, Go proxy, deps.dev, GitHub, and Scorecard."
     },
     "helper:taint-trace-scripts-activation.py": {
       "kind": "helper",
@@ -3192,6 +4763,15 @@
       "grimoire_targets": [],
       "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
     },
+    "helper:testing-handbook-skills-scripts-validate-skills.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/testing-handbook-skills/scripts/validate-skills.py",
+      "reviewed_sha256": "e0c0aae6ac2bd886949c934c49aceaa3507e2e10e4b39ecf4c38faa29941e293",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
+    },
     "helper:trailmark-finding-triage-scripts-evidence_packet.py": {
       "kind": "helper",
       "upstream_path": "plugins/trailmark/skills/trailmark-finding-triage/scripts/evidence_packet.py",
@@ -3200,6 +4780,15 @@
       "priority": "none",
       "grimoire_targets": [],
       "rationale": "Domain-specialized companion script/example for `trailmark-finding-triage` retained as upstream lock reference only."
+    },
+    "helper:trailmark-workflows-taint-trace-run.js": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/workflows/taint-trace-run.js",
+      "reviewed_sha256": "65c3e95b05736b2b31efa07513d765830af943a9fc68e8cc1d4c194bdbf2ac24",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
     },
     "helper:variant-analysis-resources-codeql-cpp.ql": {
       "kind": "helper",
@@ -3320,6 +4909,15 @@
         "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
       ],
       "rationale": "Companion helper/template for `variant-analysis` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md."
+    },
+    "helper:variant-analysis-workflows-variants.js": {
+      "kind": "helper",
+      "upstream_path": "plugins/variant-analysis/workflows/variants.js",
+      "reviewed_sha256": "325fc6b077cd8e2b107d2e13ded23582b573d278928fda7dd23d55c4f8b8e404",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Host-coupled plugin workflow/hook, multi-agent report orchestrator, or out-of-scope domain resource excluded from portable skills."
     },
     "helper:yara-rule-authoring-examples-MAL_Mac_ProtonRAT_Jan25.yar": {
       "kind": "helper",
@@ -3490,15 +5088,13 @@
       "kind": "helper",
       "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/analyze_cfg.py",
       "reviewed_sha256": "1a5bede45f21383c3377a5e639fa676bfe204154303b80c98cd59feaebec2c32",
-      "disposition": "covered_by",
-      "priority": "none",
+      "disposition": "distilled_into",
+      "priority": "P1",
       "grimoire_targets": [
-        "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
-        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
-        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+        "skills/defensive-code-assessment/scripts/zeroize_ir_audit.py",
+        "skills/defensive-code-assessment/SKILL.md"
       ],
-      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+      "rationale": "Fixpoint CFG dominator solver verifying secure wipe blocks dominate every reachable function return."
     },
     "helper:zeroize-audit-tools-analyze_heap.sh": {
       "kind": "helper",
@@ -3518,43 +5114,37 @@
       "kind": "helper",
       "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/analyze_ir_semantic.py",
       "reviewed_sha256": "202a002ce09f5d0e1cccbf3a7791231a61795b6e2f4dcf2d384151278a0d788a",
-      "disposition": "covered_by",
-      "priority": "none",
+      "disposition": "distilled_into",
+      "priority": "P1",
       "grimoire_targets": [
-        "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
-        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
-        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+        "skills/defensive-code-assessment/scripts/zeroize_ir_audit.py",
+        "skills/defensive-code-assessment/SKILL.md"
       ],
-      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+      "rationale": "SSA LLVM IR inspector catching non-volatile memset wipes, unrolled zero-store runs, stack allocas, and phi register promotion."
     },
     "helper:zeroize-audit-tools-diff_ir.sh": {
       "kind": "helper",
       "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/diff_ir.sh",
       "reviewed_sha256": "2fa82d280acbab6aeffad7cd11fe88dd5388c2ad9df50b4a22cc0529e1687ec7",
-      "disposition": "covered_by",
-      "priority": "none",
+      "disposition": "distilled_into",
+      "priority": "P1",
       "grimoire_targets": [
-        "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
-        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
-        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+        "skills/defensive-code-assessment/scripts/zeroize_ir_audit.py",
+        "skills/defensive-code-assessment/SKILL.md"
       ],
-      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+      "rationale": "Cross-optimization LLVM IR normalizer and diff detector pinpointing OPTIMIZED_AWAY_ZEROIZE across O0..O3."
     },
     "helper:zeroize-audit-tools-diff_rust_mir.sh": {
       "kind": "helper",
       "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/diff_rust_mir.sh",
       "reviewed_sha256": "2d383e50a3ccca17f5a8e5af26f08241cd5811e330f9e5d2ce9e5a249778cbdd",
-      "disposition": "covered_by",
-      "priority": "none",
+      "disposition": "distilled_into",
+      "priority": "P1",
       "grimoire_targets": [
-        "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
-        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
-        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+        "skills/defensive-code-assessment/scripts/zeroize_ir_audit.py",
+        "skills/defensive-code-assessment/SKILL.md"
       ],
-      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+      "rationale": "Cross-optimization Rust MIR normalizer and diff detector catching elided zeroize calls and drop_in_place glue."
     },
     "helper:zeroize-audit-tools-emit_asm.sh": {
       "kind": "helper",
@@ -3700,29 +5290,23 @@
       "kind": "helper",
       "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/scripts/check_llvm_patterns.py",
       "reviewed_sha256": "0a17e661233fa48feab2b84fa08b685632bef51c8a479c0504e2de6369e73b5c",
-      "disposition": "covered_by",
-      "priority": "none",
+      "disposition": "distilled_into",
+      "priority": "P1",
       "grimoire_targets": [
-        "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
-        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
-        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+        "skills/defensive-code-assessment/scripts/zeroize_ir_audit.py"
       ],
-      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+      "rationale": "LLVM IR volatile vs non-volatile wipe pattern classifier integrated into zeroize_ir_audit.py."
     },
     "helper:zeroize-audit-tools-scripts-check_mir_patterns.py": {
       "kind": "helper",
       "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/scripts/check_mir_patterns.py",
       "reviewed_sha256": "6591eac1ea39b5e2e4cab93fcc01a3f9db6ea421676583bb31e6677140ff6cef",
-      "disposition": "covered_by",
-      "priority": "none",
+      "disposition": "distilled_into",
+      "priority": "P1",
       "grimoire_targets": [
-        "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
-        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
-        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+        "skills/defensive-code-assessment/scripts/zeroize_ir_audit.py"
       ],
-      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+      "rationale": "Rust MIR zeroize and drop_in_place pattern detector integrated into zeroize_ir_audit.py."
     },
     "helper:zeroize-audit-tools-scripts-check_rust_asm.py": {
       "kind": "helper",
@@ -3731,12 +5315,10 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
-        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
-        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+        "skills/defensive-code-assessment/scripts/ct_asm_analyzer.py",
+        "skills/defensive-code-assessment/scripts/zeroize_ir_audit.py"
       ],
-      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+      "rationale": "Architecture-specific Rust assembly/zeroize checks covered by ct_asm_analyzer.py and zeroize_ir_audit.py."
     },
     "helper:zeroize-audit-tools-scripts-check_rust_asm_aarch64.py": {
       "kind": "helper",
@@ -3745,12 +5327,10 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
-        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
-        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+        "skills/defensive-code-assessment/scripts/ct_asm_analyzer.py",
+        "skills/defensive-code-assessment/scripts/zeroize_ir_audit.py"
       ],
-      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+      "rationale": "Architecture-specific Rust assembly/zeroize checks covered by ct_asm_analyzer.py and zeroize_ir_audit.py."
     },
     "helper:zeroize-audit-tools-scripts-check_rust_asm_x86.py": {
       "kind": "helper",
@@ -3759,12 +5339,10 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/defensive-code-assessment/SKILL.md",
-        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
-        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
-        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+        "skills/defensive-code-assessment/scripts/ct_asm_analyzer.py",
+        "skills/defensive-code-assessment/scripts/zeroize_ir_audit.py"
       ],
-      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+      "rationale": "Architecture-specific Rust assembly/zeroize checks covered by ct_asm_analyzer.py and zeroize_ir_audit.py."
     },
     "helper:zeroize-audit-tools-scripts-find_dangerous_apis.py": {
       "kind": "helper",
@@ -4084,6 +5662,611 @@
       "priority": "P3",
       "grimoire_targets": [],
       "rationale": "Specialized vertical/forensic/rule-authoring unit (entry-point-analyzer) outside Grimoire's default general software engineering stack; cataloged in upstream ledger for on-demand reference without inflating core skills."
+    },
+    "prompt:general-abi-mismatch-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/abi-mismatch-finder.md",
+      "reviewed_sha256": "235bbd82a8794e6a2b8d5c360811a362a5927ca1d417a8508e4e0abba9fb04ee",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-adversarial-trait-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/adversarial-trait-finder.md",
+      "reviewed_sha256": "7cd0587f25560c80bca17767931ca3cbd833dbc6a7b352c82a1d54ebdfe63e16",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-arithmetic-overflow-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/arithmetic-overflow-finder.md",
+      "reviewed_sha256": "f2a1fb7fc32898a7f54c4da1467db149bce55e6d4b1d2ee08e01648862b63488",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-assertion-reachable-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/assertion-reachable-finder.md",
+      "reviewed_sha256": "9bab8d87093e4dabf3461d9575dd23fc66c3f83949eafd5e30b9fab94bd7dc30",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-async-blocking-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/async-blocking-finder.md",
+      "reviewed_sha256": "05cd757a948d102fdd547874d8267167ca0895d393119f9af6fc3a08167b48d1",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-atomic-race-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/atomic-race-finder.md",
+      "reviewed_sha256": "3128365d7e44adf4b69058b77bb63432648cbc9adb10e8b6d4a902da25ce54e1",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-buffer-overflow-unsafe-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/buffer-overflow-unsafe-finder.md",
+      "reviewed_sha256": "13c538ed4dbc0535a0fbef691f4c79fe538ed9d675af0c88ff6d48594ff08570",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-bufwriter-unflushed-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/bufwriter-unflushed-finder.md",
+      "reviewed_sha256": "d6bb277a0ea6575862b6620f7820c425f4321dc9d8f7d7627b026f01d169517c",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-cancel-safety-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/cancel-safety-finder.md",
+      "reviewed_sha256": "75fea515a1e818c90ec1ff024b7e3d595e4247fb8a9f6c5b2004baa56bc3c51c",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-cargo-lint-config-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/cargo-lint-config-finder.md",
+      "reviewed_sha256": "ae2eddc58db7394b212ac8b7b8cc38a2a94138a5cc932f073ce7beb639b1036a",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-closure-ffi-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/closure-ffi-finder.md",
+      "reviewed_sha256": "e02de116960cd52bc81074e11a522ace6ab70fa4773fe9235c86d85154f7f36a",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-closure-panic-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/closure-panic-finder.md",
+      "reviewed_sha256": "9ec22b968985aa82e068996107bb2027eaf7aadb4ae135f5871ed562984a750b",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-collection-key-mutation-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/collection-key-mutation-finder.md",
+      "reviewed_sha256": "ade9461584d12c45fa434bfd55a83e974dbef1e8315a133dc08bccfcf12d0089",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-cstring-dangling-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/cstring-dangling-finder.md",
+      "reviewed_sha256": "3bbd4e310ad0fac5303729f5d693eaba4ffee77aa32dd408877412c0e002b26c",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-deprecated-api-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/deprecated-api-finder.md",
+      "reviewed_sha256": "2356c3a229d51939bb377c2d1ce32fd1df4959411c679c62fb1199fff01ec63a",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-destructor-skip-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/destructor-skip-finder.md",
+      "reviewed_sha256": "258025c6150e5f4edda8669743bcb556ea50c87b070b5221032b0b7630f03b8c",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-double-free-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/double-free-finder.md",
+      "reviewed_sha256": "c6b15798988e9a05bd03ff49ee27cd180224c44545b91b2dd53d9db580b701a3",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-drop-panic-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/drop-panic-finder.md",
+      "reviewed_sha256": "b37e62548f486406183b2ecfd395b1f070954ada3c7499bf65f76718e0d85968",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "DROPPANIC audit rule preventing double-panic aborts during unwind and Mutex poisoning inside Drop::drop."
+    },
+    "prompt:general-dyn-trait-ffi-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/dyn-trait-ffi-finder.md",
+      "reviewed_sha256": "73dc05f43283ff438052a142a78a8bb9da18b5946ae4bbf87c07f27e5b162f56",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-float-edge-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/float-edge-finder.md",
+      "reviewed_sha256": "c4dc578ae38787a5bc54544a9c876a7a80e3d9a0bdcec8bb239a5c6dc8790e58",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-foreign-drop-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/foreign-drop-finder.md",
+      "reviewed_sha256": "76a52b3ed8077443e8ead91faaa1c5b7e4bafab7c68e6504a081899ad683dfac",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-invalid-free-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/invalid-free-finder.md",
+      "reviewed_sha256": "ee7faafdb62f1cd5c696b1e2afa7bfc42078fd47121af55ab2e14004006e1ffd",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-lossy-from-into-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/lossy-from-into-finder.md",
+      "reviewed_sha256": "104ff498f652f9fdf4d2798dfebb092dc380b708df2ea97e9960f65d8d308b75",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-lossy-str-conversion-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/lossy-str-conversion-finder.md",
+      "reviewed_sha256": "3b7e787ee0dec3651af699293258e5997d468bc0fdf55fa8314cb6ead9903fa3",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "LOSSYSTR audit rule against from_utf8_lossy / to_string_lossy U+FFFD conflation on auth, path, and deduplication keys."
+    },
+    "prompt:general-msrv-mismatch-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/msrv-mismatch-finder.md",
+      "reviewed_sha256": "61663658007d08e2ef2911a096b54d837e829badf4ac92d688fb01c459d9e5d1",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-nondeterminism-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/nondeterminism-finder.md",
+      "reviewed_sha256": "dad119c84180920e4258e493d969a9598f7b8aaa22b7bd2a44437ddb5fd7e5eb",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-opaque-pointer-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/opaque-pointer-finder.md",
+      "reviewed_sha256": "3469427249df12d83b82ff90b3d72837d8d4c215e98d4d35f2d35f2a197d4d40",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-ord-eq-hash-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/ord-eq-hash-finder.md",
+      "reviewed_sha256": "58055286593db6ad08917709582f3cef6da17fd01793182abc567b4bb67a627f",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-out-of-bounds-index-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/out-of-bounds-index-finder.md",
+      "reviewed_sha256": "8629f653d73e0e267e2ba548a3c88295efe03793f5853473dda2b0cfbe42845d",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-packed-field-ref-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/packed-field-ref-finder.md",
+      "reviewed_sha256": "eb28bd82060275326b718a4839e252345fd4ed86dcb828f28c5e039fa9e16f37",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-panic-unwind-unsafe-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/panic-unwind-unsafe-finder.md",
+      "reviewed_sha256": "30a82a7d83ee1cbea971a2d87f6e996db077c48fc1e6b1afbed3c27dd3d26459",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-path-traversal-join-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/path-traversal-join-finder.md",
+      "reviewed_sha256": "13c8e5ad1330baa012cf7014d386e61e243a0f31fa42bab498ffb4838116c934",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-pointer-exposure-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/pointer-exposure-finder.md",
+      "reviewed_sha256": "e5dda8d39ec41c1d83be1de783e5c1f379913aa6467dbaba8353f8bcd7ff3e18",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-raw-fd-lifecycle-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/raw-fd-lifecycle-finder.md",
+      "reviewed_sha256": "f4e485de5943cfb1128bc7a1bdd6bb23bef4c422bfbd63b2c5229a95bd4befcd",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-recursive-deserialize-stack-overflow-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/recursive-deserialize-stack-overflow-finder.md",
+      "reviewed_sha256": "0f16fbc717bf048c5adbe23bbe2c056993becec796e8ec36325e6fd75ef44c5c",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "SERFIELDS audit rule requiring manual serde::Serialize declared field/element counts to match emitted items for binary formats."
+    },
+    "prompt:general-recursive-drop-stack-overflow-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/recursive-drop-stack-overflow-finder.md",
+      "reviewed_sha256": "212ccf950aa2bd0b91950179c4d7e5d42ad7eb4a2707950ff9112017f43575b0",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-recursive-format-stack-overflow-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/recursive-format-stack-overflow-finder.md",
+      "reviewed_sha256": "085f4241ffa49123f1be72a9b26fab67b231ee20c90fa402e66fc3a113bfae46",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-refcell-borrow-panic-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/refcell-borrow-panic-finder.md",
+      "reviewed_sha256": "119970e1ef75547d54d76e1bb7251b83e189621e2aa817f0f5b47cede8c81414",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-repr-c-padding-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/repr-c-padding-finder.md",
+      "reviewed_sha256": "31d73bff27df552ef2d8e4d9d1b203757f128ca818823ea4363f184f86995667",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-resource-exhaustion-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/resource-exhaustion-finder.md",
+      "reviewed_sha256": "d8a169f355cfa18d30177bb19171190c290890d51af8ebde996767c1e07098f5",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-result-discarded-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/result-discarded-finder.md",
+      "reviewed_sha256": "99fbad8883f690e690c6509008e1acd7654b5b98f087b896bae4082b7d14c79b",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-select-bias-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/select-bias-finder.md",
+      "reviewed_sha256": "24c1284014a89c74327b0dc123b6c5ec0a9bf57bd0971f883ec51426ac69dfb5",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-send-sync-bounds-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/send-sync-bounds-finder.md",
+      "reviewed_sha256": "8f27a590734113e7094f45f2b71d115e807e9eb35d33fe8de2883c403e7957f4",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-serialize-struct-mismatch-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/serialize-struct-mismatch-finder.md",
+      "reviewed_sha256": "3a4f25ef4afa7a676016fe0b1631b5b1a41c53a532a4ed5e6128f5807f52ac1e",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "SERFIELDS audit rule requiring manual serde::Serialize declared field/element counts to match emitted items for binary formats."
+    },
+    "prompt:general-shared-memory-race-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/shared-memory-race-finder.md",
+      "reviewed_sha256": "400c82d7872b1e848daadd6fe3fc4834397198b6340777dbbf57cfd28a5f7daf",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-static-mut-race-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/static-mut-race-finder.md",
+      "reviewed_sha256": "dc3edd55cad150f52c6f1a2e5ccffc1d1224d831766ba9ec952e76128bc7b9d8",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-str-slice-boundary-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/str-slice-boundary-finder.md",
+      "reviewed_sha256": "870e5114e4d318e7cdaccf96315d67d8b3e3fafab01f497ab74d4e40dc72d4a9",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-string-comparison-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/string-comparison-finder.md",
+      "reviewed_sha256": "bc7ec9e43749b367c4aeb88c60a8fd5139b37b98a72d1faf66f47a9d0525f548",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-toctou-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/toctou-finder.md",
+      "reviewed_sha256": "87917e3b47b0f2c6ee83af499144dabca50bd91e7a87f63963c301582457e09f",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-uninitialized-read-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/uninitialized-read-finder.md",
+      "reviewed_sha256": "591021ed80c16ab7e4b4552b90773b508e68cbc4aaf124f1c64a823c308623fe",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-union-ub-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/union-ub-finder.md",
+      "reviewed_sha256": "be8259632d1bd20dff2cc53c3fbedd48358fab381d64abef0cb0f2feee0bd9c1",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "UNIONUB audit rule for inactive #[repr(C)] union variant bit-validity and overlapping union field references."
+    },
+    "prompt:general-unsafe-sync-impl-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/unsafe-sync-impl-finder.md",
+      "reviewed_sha256": "88f21b78fc146827e10ddfe823ed34057aaaedcd834141cb1ef10f1c3c4d3d65",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-unwrap-on-untrusted-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/unwrap-on-untrusted-finder.md",
+      "reviewed_sha256": "49fd0889307a1ab13c32ef654f2541d1424500ebb5d50db231feede71f2cb8b7",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-use-after-free-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/use-after-free-finder.md",
+      "reviewed_sha256": "8a8237880088a98a3b49c402672809431cda66f6e03fb0e98f84e7a96faf4bda",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
+    },
+    "prompt:general-vec-set-len-uninit-finder": {
+      "kind": "prompt",
+      "upstream_path": "plugins/rust-review/prompts/general/vec-set-len-uninit-finder.md",
+      "reviewed_sha256": "b641f302ec14455aeb2a1fcfaeae4986d2b0a91fd26966e1228786d3932f2195",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Rust soundness, concurrency, FFI, and panic-DoS defect class covered in rust-craft unsafe-concurrency-and-ffi-audit.md."
     },
     "prompt:git-cleanup": {
       "kind": "prompt",

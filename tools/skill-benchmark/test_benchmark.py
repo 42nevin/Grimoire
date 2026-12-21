@@ -1836,6 +1836,56 @@ class TestSkillLinkAndQuoteHygiene(unittest.TestCase):
             self.assertIn("skills/demo/scripts/probe.js: javascript syntax error", bad.stdout)
             self.assertIn("skills/demo/scripts/run.sh: shell syntax error", bad.stdout)
 
+    def test_mixed_specialist_suite_allows_bundled_skill_script_but_rejects_external_repo_script(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            self._write(
+                repo,
+                "specialists/sherlock.md",
+                "---\nname: Sherlock\ndescription: Investigator.\n---\nUse empirical spike.\n",
+            )
+            self._write(
+                repo,
+                "skills/spike/SKILL.md",
+                "---\nname: spike\ndescription: Spike.\n---\nRun [scripts/repro.py](scripts/repro.py).\n",
+            )
+            self._write(repo, "skills/spike/scripts/repro.py", "def ok() -> int:\n    return 0\n")
+            suite_p = self._write(
+                repo,
+                "suite.json",
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "name": "mixed-spec",
+                        "target_kind": "specialist",
+                        "skills": {
+                            "s1": {
+                                "name": "Sherlock",
+                                "files": ["specialists/sherlock.md", "skills/spike/SKILL.md"],
+                            }
+                        },
+                    }
+                ),
+            )
+            ok = run_cli("audit", "--repo", str(repo), "--suite", str(suite_p))
+            self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+
+            # Unbundled external repo script or specialist prompt referencing scripts/*.py must fail closed
+            self._write(
+                repo,
+                "skills/spike/SKILL.md",
+                "---\nname: spike\ndescription: Spike.\n---\nRun [scripts/repro.py](scripts/repro.py) and scripts/pack_handoff.py.\n",
+            )
+            self._write(
+                repo,
+                "specialists/sherlock.md",
+                "---\nname: Sherlock\ndescription: Investigator.\n---\nRun scripts/repro.py.\n",
+            )
+            bad = run_cli("audit", "--repo", str(repo), "--suite", str(suite_p))
+            self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
+            self.assertIn("skills/spike/SKILL.md:5: matched repo-specific helper script path", bad.stdout)
+            self.assertIn("specialists/sherlock.md:5: matched repo-specific helper script path", bad.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -903,6 +903,23 @@ class TestSyncUpstream(unittest.TestCase):
                 "sha256": "9" * 64,
                 "bytes": 10,
             },
+            "plugins/constant-time-analysis/ct_analyzer/analyzer.py": {"sha256": "a" * 64, "bytes": 10},
+            "plugins/constant-time-analysis/ct_analyzer/tests/test_analyzer.py": {"sha256": "b" * 64, "bytes": 10},
+            "plugins/spec-to-code-compliance/skills/spec-to-code-compliance/resources/DIVERGENCE_RUBRIC.md": {
+                "sha256": "c" * 64,
+                "bytes": 10,
+            },
+            "plugins/differential-review/skills/differential-review/adversarial.md": {
+                "sha256": "d" * 64,
+                "bytes": 10,
+            },
+            "plugins/rust-review/prompts/general/union-ub-finder.md": {"sha256": "e" * 64, "bytes": 10},
+            "plugins/gh-cli/hooks/setup-shims.sh": {"sha256": "f" * 64, "bytes": 10},
+            "plugins/gh-cli/hooks/setup-shims.bats": {"sha256": "0" * 64, "bytes": 10},
+            "pstack/skills/typescript-best-practices/references/patterns.md": {"sha256": "1" * 63 + "2", "bytes": 10},
+            "pstack/skills/poteto-mode/worker.md": {"sha256": "1" * 63 + "3", "bytes": 10},
+            "pstack/docs/guide/01-setup.md": {"sha256": "1" * 63 + "4", "bytes": 10},
+            ".github/Ubuntu/vl/cmd/vbuild": {"sha256": "1" * 63 + "5", "bytes": 10},
         }
         units = su.discover_trackable_units(files)
         self.assertEqual(
@@ -913,6 +930,15 @@ class TestSyncUpstream(unittest.TestCase):
                 "helper:gridlines-audit.mjs",
                 "skill:ios-memgraph-leaks",
                 "helper:ios-memgraph-leaks-scripts-capture_sim_memgraph.sh",
+                "helper:constant-time-analysis-ct_analyzer-analyzer.py",
+                "guide:spec-to-code-compliance-resources-DIVERGENCE_RUBRIC",
+                "guide:differential-review-adversarial",
+                "prompt:general-union-ub-finder",
+                "helper:gh-cli-hooks-setup-shims.sh",
+                "guide:typescript-best-practices-patterns",
+                "guide:poteto-mode-worker",
+                "guide:pstack-guide-01-setup",
+                "helper:ubuntu-vl-cmd-vbuild",
             },
         )
 

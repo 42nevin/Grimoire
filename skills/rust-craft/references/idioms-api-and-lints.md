@@ -20,7 +20,7 @@ Resolve style-guide conflicts by crate boundary:
 
 ## 3. `[workspace.lints]` & `clippy.toml` Baseline
 
-Set in root `Cargo.toml` (`[lints] workspace = true`, `rust-version >= "1.81"`), enforcing `-D warnings` in CI (never `#![deny(warnings)]` in source):
+Set in root `Cargo.toml` (`[lints] workspace = true`, `rust-version >= "1.81"`), enforcing `-D warnings` in CI (never `#![deny(warnings)]` in source); drop-in templates: [../assets/cargo-lints.toml](../assets/cargo-lints.toml) and [../assets/clippy.toml](../assets/clippy.toml):
 
 ```toml
 [workspace.lints.rust]

@@ -5,7 +5,7 @@ description: "Design and build high-craft UI/UX interfaces: greenfield vs design
 
 # Interface Design, Optical Geometry & Interaction Craft
 
-Refs: [Motion choreography, two-phase gestures & mobile-web touch polish](references/motion-and-microinteractions.md); [WAI-ARIA composite widget focus & keyboard state machines](references/aria-widget-state-machines.md). Companions: `accessible-ui-verification`, `data-visualization-craft`, `typescript-craft`, `text-shaping-and-i18n-craft`, `media-and-color-pipeline`, `apple-workflow`.
+Refs: [Motion choreography, two-phase gestures & mobile-web touch polish](references/motion-and-microinteractions.md); [WAI-ARIA composite widget focus & keyboard state machines](references/aria-widget-state-machines.md). Probes: [scripts/gridline-ink-probe.js](scripts/gridline-ink-probe.js) (SVG/glyph ink rails), [scripts/viewport-sweep-probe.js](scripts/viewport-sweep-probe.js) (`320..1920px` overflow & `@container` crossings). Companions: `accessible-ui-verification`, `data-visualization-craft`, `typescript-craft`, `text-shaping-and-i18n-craft`, `media-and-color-pipeline`, `apple-workflow`.
 
 ## 1. Mode Split (`0 -> 1` vs. Existing System) & 3-Tier DTCG Tokens
 

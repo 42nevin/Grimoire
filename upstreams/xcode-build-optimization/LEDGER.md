@@ -2,8 +2,8 @@
 
 - **Upstream**: `https://github.com/AvdLee/Xcode-Build-Optimization-Agent-Skill.git` (`main` @ `6bd7b596cd688b1127ded00e812b1b6937ec35d6`, `2026-04-15T18:57:33+02:00`)
 - **Locked Snapshot**: `42` files, `275853` bytes, `tree_sha256=fe7828cd344f9d8f...`
-- **Triaged Units**: `30` total (`skill`=6, `instruction`=1, `guide`=23)
-- **Disposition Breakdown**: `distilled_into`=30
+- **Triaged Units**: `38` total (`skill`=6, `instruction`=1, `guide`=23, `helper`=8)
+- **Disposition Breakdown**: `distilled_into`=37, `excluded`=1
 
 ## 1. Operational Skills (6)
 
@@ -49,3 +49,16 @@
 | `xcode-project-analyzer-build-settings-best-practices` | `distilled_into` | `none` | `skills/codegen-and-platform-hygiene/SKILL.md`, `skills/apple-workflow/SKILL.md`, `skills/apple-workflow/references/apple-platforms.md` | 3-way split: declared build-phase inputs/outputs, write-only-on-change scripts, and cross-target flag parity -> codegen-and-platform-hygiene; Xcode Debug vs Release settings (ONLY_ACTIVE_ARCH, COMPILATION_MODE, DEBUG_INFORMATION_FORMAT, EMIT_FRONTEND_COMMAND_LINES, explicit modules, Run Script .xcfilelist sandboxing) -> apple-workflow. |
 | `xcode-project-analyzer-project-audit-checks` | `distilled_into` | `none` | `skills/codegen-and-platform-hygiene/SKILL.md`, `skills/apple-workflow/SKILL.md`, `skills/apple-workflow/references/apple-platforms.md` | 3-way split: declared build-phase inputs/outputs, write-only-on-change scripts, and cross-target flag parity -> codegen-and-platform-hygiene; Xcode Debug vs Release settings (ONLY_ACTIVE_ARCH, COMPILATION_MODE, DEBUG_INFORMATION_FORMAT, EMIT_FRONTEND_COMMAND_LINES, explicit modules, Run Script .xcfilelist sandboxing) -> apple-workflow. |
 | `xcode-project-analyzer-recommendation-format` | `distilled_into` | `none` | `skills/codegen-and-platform-hygiene/SKILL.md`, `skills/apple-workflow/SKILL.md`, `skills/apple-workflow/references/apple-platforms.md` | 3-way split: declared build-phase inputs/outputs, write-only-on-change scripts, and cross-target flag parity -> codegen-and-platform-hygiene; Xcode Debug vs Release settings (ONLY_ACTIVE_ARCH, COMPILATION_MODE, DEBUG_INFORMATION_FORMAT, EMIT_FRONTEND_COMMAND_LINES, explicit modules, Run Script .xcfilelist sandboxing) -> apple-workflow. |
+
+## 4. Build & Execution Wrapper Helpers (8)
+
+| Unit | Disposition | Priority | Grimoire Target(s) | Distillation / Exclusion Rationale |
+| --- | --- | :---: | --- | --- |
+| `spm-build-analysis-scripts-check_spm_pins.py` | `distilled_into` | `P1` | `skills/apple-workflow/scripts/xcode_build_diagnostics.py`, `skills/apple-workflow/references/instruments.md` | Consolidated clean/cached-clean/incremental/zero-change build benchmarking, -Xfrontend slow type-check diagnostics, and project.pbxproj branch-pinned SPM scanning into xcode_build_diagnostics.py. |
+| `xcode-build-benchmark-schemas-build-benchmark.schema.json` | `distilled_into` | `P1` | `skills/apple-workflow/scripts/xcode_build_diagnostics.py`, `skills/apple-workflow/references/instruments.md` | Consolidated clean/cached-clean/incremental/zero-change build benchmarking, -Xfrontend slow type-check diagnostics, and project.pbxproj branch-pinned SPM scanning into xcode_build_diagnostics.py. |
+| `xcode-build-benchmark-scripts-benchmark_builds.py` | `distilled_into` | `P1` | `skills/apple-workflow/scripts/xcode_build_diagnostics.py`, `skills/apple-workflow/references/instruments.md` | Consolidated clean/cached-clean/incremental/zero-change build benchmarking, -Xfrontend slow type-check diagnostics, and project.pbxproj branch-pinned SPM scanning into xcode_build_diagnostics.py. |
+| `xcode-build-fixer-scripts-benchmark_builds.py` | `distilled_into` | `P1` | `skills/apple-workflow/scripts/xcode_build_diagnostics.py`, `skills/apple-workflow/references/instruments.md` | Consolidated clean/cached-clean/incremental/zero-change build benchmarking, -Xfrontend slow type-check diagnostics, and project.pbxproj branch-pinned SPM scanning into xcode_build_diagnostics.py. |
+| `xcode-build-orchestrator-scripts-benchmark_builds.py` | `distilled_into` | `P1` | `skills/apple-workflow/scripts/xcode_build_diagnostics.py`, `skills/apple-workflow/references/instruments.md` | Consolidated clean/cached-clean/incremental/zero-change build benchmarking, -Xfrontend slow type-check diagnostics, and project.pbxproj branch-pinned SPM scanning into xcode_build_diagnostics.py. |
+| `xcode-build-orchestrator-scripts-diagnose_compilation.py` | `distilled_into` | `P1` | `skills/apple-workflow/scripts/xcode_build_diagnostics.py`, `skills/apple-workflow/references/instruments.md` | Consolidated clean/cached-clean/incremental/zero-change build benchmarking, -Xfrontend slow type-check diagnostics, and project.pbxproj branch-pinned SPM scanning into xcode_build_diagnostics.py. |
+| `xcode-build-orchestrator-scripts-generate_optimization_report.py` | `excluded` | `none` | — | Excluded verbose Markdown report-boilerplate generator; xcode_build_diagnostics.py emits structured JSON artifacts and concise terminal tables directly. |
+| `xcode-compilation-analyzer-scripts-diagnose_compilation.py` | `distilled_into` | `P1` | `skills/apple-workflow/scripts/xcode_build_diagnostics.py`, `skills/apple-workflow/references/instruments.md` | Consolidated clean/cached-clean/incremental/zero-change build benchmarking, -Xfrontend slow type-check diagnostics, and project.pbxproj branch-pinned SPM scanning into xcode_build_diagnostics.py. |

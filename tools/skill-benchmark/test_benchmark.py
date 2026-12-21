@@ -1770,6 +1770,72 @@ class TestSkillLinkAndQuoteHygiene(unittest.TestCase):
             self.assertIn("broken reference link `assets/missing.md`", proc.stdout)
             self.assertNotIn("broken reference link `references/ok.md`", proc.stdout)
 
+    def test_companion_scripts_enforce_reachability_hygiene_and_static_syntax_without_token_bloat(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            self._write(
+                repo,
+                "skills/demo/SKILL.md",
+                (
+                    "---\n"
+                    "name: demo\n"
+                    "description: Demo skill with companion scripts.\n"
+                    "---\n\n"
+                    "Read [guide](references/guide.md) and run `scripts/probe.js`.\n"
+                ),
+            )
+            self._write(
+                repo,
+                "skills/demo/references/guide.md",
+                "# Guide\nUse [../scripts/check.py](../scripts/check.py) and `scripts/run.sh`.\n",
+            )
+            self._write(repo, "skills/demo/scripts/probe.js", '"use strict";\nconst x = 1 + 2;\n')
+            self._write(repo, "skills/demo/scripts/check.py", "def ok() -> int:\n    return 42\n")
+            self._write(repo, "skills/demo/scripts/run.sh", "#!/usr/bin/env bash\nset -euo pipefail\necho ok\n")
+
+            suite = {
+                "schema_version": 1,
+                "name": "demo-companions",
+                "skills": {
+                    "demo": {
+                        "name": "demo",
+                        "files": [
+                            "skills/demo/SKILL.md",
+                            "skills/demo/references/guide.md",
+                        ],
+                    }
+                },
+            }
+            suite_p = self._write(repo, "suite.json", json.dumps(suite))
+            out_json = repo / "audit.json"
+            ok = run_cli("audit", "--repo", str(repo), "--suite", str(suite_p), "--json", str(out_json))
+            self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+            payload = json.loads(out_json.read_text(encoding="utf-8"))
+            self.assertEqual(payload["totals"]["files"], 2)
+
+            # 1. Orphan script + hardcoded path leak + syntax errors must all fail closed
+            self._write(repo, "skills/demo/scripts/orphan.py", "x = 1\n")
+            self._write(repo, "skills/demo/scripts/check.py", 'LEAK = "/Users/alice/secret"\ndef broken(:\n')
+            self._write(repo, "skills/demo/scripts/probe.js", "const broken = (\n")
+            self._write(repo, "skills/demo/scripts/run.sh", "#!/usr/bin/env bash\nif [[ ; then\n")
+
+            bad = run_cli(
+                "audit",
+                "--repo",
+                str(repo),
+                "--suite",
+                str(suite_p),
+                "--forbid-regex",
+                "secret",
+            )
+            self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
+            self.assertIn("skills/demo/scripts/orphan.py: orphan skill companion file", bad.stdout)
+            self.assertIn("skills/demo/scripts/check.py:1: matched hardcoded macOS user home path", bad.stdout)
+            self.assertIn("skills/demo/scripts/check.py:1: matched custom forbid regex: secret", bad.stdout)
+            self.assertIn("skills/demo/scripts/check.py:2: python syntax error", bad.stdout)
+            self.assertIn("skills/demo/scripts/probe.js: javascript syntax error", bad.stdout)
+            self.assertIn("skills/demo/scripts/run.sh: shell syntax error", bad.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

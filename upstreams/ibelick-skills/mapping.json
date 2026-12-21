@@ -15,6 +15,186 @@
       ],
       "rationale": "Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish."
     },
+    "helper:extract-taste-canvas-annotate.js": {
+      "kind": "helper",
+      "upstream_path": "skills/extract-taste/canvas/annotate.js",
+      "reviewed_sha256": "bdc6c6eee7a020c390738dd186e13680208904d33b3cc4c994c0af99afb1d62a",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded interactive taste-canvas playground and session-reel video/server asset outside portable UI/motion/dataviz scope."
+    },
+    "helper:extract-taste-canvas-canvas.js": {
+      "kind": "helper",
+      "upstream_path": "skills/extract-taste/canvas/canvas.js",
+      "reviewed_sha256": "4a0af5a1eb2d34d6c76730dfc38065d520d39ae4800ca206e9b313cdf2d96868",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded interactive taste-canvas playground and session-reel video/server asset outside portable UI/motion/dataviz scope."
+    },
+    "helper:extract-taste-canvas-index.html": {
+      "kind": "helper",
+      "upstream_path": "skills/extract-taste/canvas/index.html",
+      "reviewed_sha256": "85113ffd9e9e281ec53b96eb473244199e0762ad9c8772e2c3354a0f6d32aa89",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded interactive taste-canvas playground and session-reel video/server asset outside portable UI/motion/dataviz scope."
+    },
+    "helper:extract-taste-measure.mjs": {
+      "kind": "helper",
+      "upstream_path": "skills/extract-taste/measure.mjs",
+      "reviewed_sha256": "14d2f04e4f7094986583c2cd5eefce4ad400a181f95f35077fee4abc017eb150",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded interactive taste-canvas playground and session-reel video/server asset outside portable UI/motion/dataviz scope."
+    },
+    "helper:refine-taste-session.js": {
+      "kind": "helper",
+      "upstream_path": "skills/refine-taste/session.js",
+      "reviewed_sha256": "2797d20e8ee07aaac9ad0b4888fbf937c40355b4fb994d323d82a997b69c5157",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded interactive taste-canvas playground and session-reel video/server asset outside portable UI/motion/dataviz scope."
+    },
+    "helper:refine-taste-session.mjs": {
+      "kind": "helper",
+      "upstream_path": "skills/refine-taste/session.mjs",
+      "reviewed_sha256": "143e430f0fcbb9b8775230aca3f1f98ab8da2d488c1a2882eb60f6529c2f47f4",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded interactive taste-canvas playground and session-reel video/server asset outside portable UI/motion/dataviz scope."
+    },
+    "helper:refine-taste-versions.html": {
+      "kind": "helper",
+      "upstream_path": "skills/refine-taste/versions.html",
+      "reviewed_sha256": "2243395603864ca844ae41ba390626e342c565341dd5a87abc93aa7cafae30b3",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded interactive taste-canvas playground and session-reel video/server asset outside portable UI/motion/dataviz scope."
+    },
+    "helper:session-reels-export.ts": {
+      "kind": "helper",
+      "upstream_path": "skills/session-reels/export.ts",
+      "reviewed_sha256": "149bf362c1d3104b342d01cfb06208a88d743d3097b4bfb2dbc1b93450417330",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded interactive taste-canvas playground and session-reel video/server asset outside portable UI/motion/dataviz scope."
+    },
+    "helper:session-reels-feed.ts": {
+      "kind": "helper",
+      "upstream_path": "skills/session-reels/feed.ts",
+      "reviewed_sha256": "6dd78c12b0b388faa033279ecf4e07e8828fc9c08db0289d226141d3ed5ef9de",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded interactive taste-canvas playground and session-reel video/server asset outside portable UI/motion/dataviz scope."
+    },
+    "helper:session-reels-notes.ts": {
+      "kind": "helper",
+      "upstream_path": "skills/session-reels/notes.ts",
+      "reviewed_sha256": "55b923f3be7ccf7d1ef1f315dc5eb72948bf37dcd0f03cb3e6ebe0b88fedf3ce",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded interactive taste-canvas playground and session-reel video/server asset outside portable UI/motion/dataviz scope."
+    },
+    "helper:session-reels-page.css": {
+      "kind": "helper",
+      "upstream_path": "skills/session-reels/page.css",
+      "reviewed_sha256": "af340c079a064be0a2013507c5edf568055871c1320a64e43f8f57c0092955e4",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded interactive taste-canvas playground and session-reel video/server asset outside portable UI/motion/dataviz scope."
+    },
+    "helper:session-reels-page.ts": {
+      "kind": "helper",
+      "upstream_path": "skills/session-reels/page.ts",
+      "reviewed_sha256": "3e58aa68215db8398e7d67e427d5d32ce81055baf005ebbe437eb00d3b481e8c",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded interactive taste-canvas playground and session-reel video/server asset outside portable UI/motion/dataviz scope."
+    },
+    "helper:session-reels-parse.ts": {
+      "kind": "helper",
+      "upstream_path": "skills/session-reels/parse.ts",
+      "reviewed_sha256": "e708d419016bebca0d249d5a7b0e7de05f6ab7549df14a6058f4760d7cef6ff4",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded interactive taste-canvas playground and session-reel video/server asset outside portable UI/motion/dataviz scope."
+    },
+    "helper:session-reels-redact.ts": {
+      "kind": "helper",
+      "upstream_path": "skills/session-reels/redact.ts",
+      "reviewed_sha256": "0f2970dafee2ae51d636490f2ccac9f45cabe4889424ac0b19d20258e64c0bf3",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded interactive taste-canvas playground and session-reel video/server asset outside portable UI/motion/dataviz scope."
+    },
+    "helper:session-reels-reel.ts": {
+      "kind": "helper",
+      "upstream_path": "skills/session-reels/reel.ts",
+      "reviewed_sha256": "d8f38630c012cad94e378a375d1a67be894b7b1ad7ac1e565ec6d87e9071cafb",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded interactive taste-canvas playground and session-reel video/server asset outside portable UI/motion/dataviz scope."
+    },
+    "helper:session-reels-render.ts": {
+      "kind": "helper",
+      "upstream_path": "skills/session-reels/render.ts",
+      "reviewed_sha256": "9d300d4100f0bfb8d5c781ddba6468432436258a5b8838c77a9ec2f62c53a543",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded interactive taste-canvas playground and session-reel video/server asset outside portable UI/motion/dataviz scope."
+    },
+    "helper:session-reels-review.ts": {
+      "kind": "helper",
+      "upstream_path": "skills/session-reels/review.ts",
+      "reviewed_sha256": "b6d7e42a92e93730fee301838addf359cb2bfbd77cfa2a7742f93f2c7512eef7",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded interactive taste-canvas playground and session-reel video/server asset outside portable UI/motion/dataviz scope."
+    },
+    "helper:session-reels-serve.ts": {
+      "kind": "helper",
+      "upstream_path": "skills/session-reels/serve.ts",
+      "reviewed_sha256": "e9d741b3eb450ec992faedd904b5ccb5ed8ca2d75d55cc5d008e92365667a4e7",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded interactive taste-canvas playground and session-reel video/server asset outside portable UI/motion/dataviz scope."
+    },
+    "helper:session-reels-sessions.ts": {
+      "kind": "helper",
+      "upstream_path": "skills/session-reels/sessions.ts",
+      "reviewed_sha256": "8b0c43d93127b7a9cb1b79c45daea5009211e4aa63709029deb02e0cca6beb20",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded interactive taste-canvas playground and session-reel video/server asset outside portable UI/motion/dataviz scope."
+    },
+    "helper:session-reels-storyboard.ts": {
+      "kind": "helper",
+      "upstream_path": "skills/session-reels/storyboard.ts",
+      "reviewed_sha256": "5022c9445109a11c20ad9ea02f741569b3314aaf7b7771b11f4b4345bfed90ef",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded interactive taste-canvas playground and session-reel video/server asset outside portable UI/motion/dataviz scope."
+    },
     "skill:baseline-ui": {
       "kind": "skill",
       "upstream_path": "skills/baseline-ui/SKILL.md",

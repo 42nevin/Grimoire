@@ -2,8 +2,8 @@
 
 - **Upstream**: `https://github.com/openai/plugins.git` (`main` @ `b81fd9eb0c96f5cfa06cab4479560bdec4c52592`, `2026-12-14T14:05:03-08:00`)
 - **Locked Snapshot**: `114` files, `353124` bytes, `tree_sha256=835dbe63873d875e...`
-- **Triaged Units**: `78` total (`skill`=20, `prompt`=3, `guide`=55)
-- **Disposition Breakdown**: `distilled_into`=78
+- **Triaged Units**: `87` total (`skill`=20, `prompt`=3, `guide`=55, `helper`=9)
+- **Disposition Breakdown**: `distilled_into`=82, `excluded`=5
 
 ## 1. Operational Skills (20)
 
@@ -97,3 +97,17 @@
 | `swiftui-ui-patterns-top-bar` | `distilled_into` | `none` | `skills/apple-workflow/SKILL.md`, `skills/apple-workflow/references/apple-platforms.md` | Apple-platform-specific AppKit/SwiftUI/UIKit/App Intents/Windowing/Liquid Glass/Simulator/Signing/Notarization workflow distilled into self-contained apple-workflow (retiring external plugin router dependencies). |
 | `swiftui-view-refactor-mv-patterns` | `distilled_into` | `none` | `skills/swift-craft/SKILL.md`, `skills/apple-workflow/references/apple-platforms.md` | 3-way split: @Observable/@MainActor value-state & dependency-client seams -> swift-craft; SwiftUI view identity, .task(id:) cancellation lifecycle, and state ownership -> apple-workflow. |
 | `window-management-api-snippets` | `distilled_into` | `none` | `skills/apple-workflow/SKILL.md`, `skills/apple-workflow/references/apple-platforms.md` | Apple-platform-specific AppKit/SwiftUI/UIKit/App Intents/Windowing/Liquid Glass/Simulator/Signing/Notarization workflow distilled into self-contained apple-workflow (retiring external plugin router dependencies). |
+
+## 4. Build & Execution Wrapper Helpers (9)
+
+| Unit | Disposition | Priority | Grimoire Target(s) | Distillation / Exclusion Rationale |
+| --- | --- | :---: | --- | --- |
+| `ios-ettrace-performance-scripts-analyze_flamegraph_json.py` | `distilled_into` | `P1` | `skills/apple-workflow/scripts/analyze_ettrace_flamegraph.py`, `skills/apple-workflow/references/instruments.md` | Distilled strict ETTrace v1.1.0 processed output_<thread>.json flamegraph validator and Mach/RunLoop idle-excluded active hotspot ranker into analyze_ettrace_flamegraph.py. |
+| `ios-ettrace-performance-scripts-collect_ios_dsyms.sh` | `distilled_into` | `P1` | `skills/apple-workflow/scripts/collect_app_dsyms.sh`, `skills/apple-workflow/references/instruments.md` | Distilled and generalized dwarfdump --uuid binary/framework .dSYM collector for both iOS and macOS .app bundles into collect_app_dsyms.sh. |
+| `ios-memgraph-leaks-scripts-capture_sim_memgraph.sh` | `distilled_into` | `P1` | `skills/apple-workflow/scripts/capture_sim_memgraph.sh`, `skills/apple-workflow/references/instruments.md` | Distilled unique Simulator launchctl PID lookup and timestamped leaks --outputGraph capture into capture_sim_memgraph.sh. |
+| `ios-memgraph-leaks-scripts-summarize_memgraph_leaks.py` | `distilled_into` | `P1` | `skills/apple-workflow/scripts/summarize_memgraph_leaks.py`, `skills/apple-workflow/references/instruments.md` | Distilled .memgraph leaks --list parser, top type/image aggregation, and --traceTree/--groupByType retain-cycle summarizer into summarize_memgraph_leaks.py. |
+| `ios-simulator-browser-scripts-lib-xcode-project.mjs` | `excluded` | `none` | — | Excluded intrusive multi-file project.pbxproj mutator and SwiftUI hot-reload preview-app injector; apple-workflow enforces non-destructive xcodebuild/simctl/#Preview verification. |
+| `ios-simulator-browser-scripts-swiftui-preview-browser.mjs` | `excluded` | `none` | — | Excluded intrusive multi-file project.pbxproj mutator and SwiftUI hot-reload preview-app injector; apple-workflow enforces non-destructive xcodebuild/simctl/#Preview verification. |
+| `ios-simulator-browser-scripts-templates-FocusedPreviewApp.swift` | `excluded` | `none` | — | Excluded intrusive multi-file project.pbxproj mutator and SwiftUI hot-reload preview-app injector; apple-workflow enforces non-destructive xcodebuild/simctl/#Preview verification. |
+| `ios-simulator-browser-scripts-templates-FocusedPreviewHotReloadRuntime.swift` | `excluded` | `none` | — | Excluded intrusive multi-file project.pbxproj mutator and SwiftUI hot-reload preview-app injector; apple-workflow enforces non-destructive xcodebuild/simctl/#Preview verification. |
+| `ios-simulator-browser-scripts-templates-PreviewBrowserEntries.swift` | `excluded` | `none` | — | Excluded intrusive multi-file project.pbxproj mutator and SwiftUI hot-reload preview-app injector; apple-workflow enforces non-destructive xcodebuild/simctl/#Preview verification. |

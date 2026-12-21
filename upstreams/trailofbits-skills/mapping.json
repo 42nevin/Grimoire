@@ -2572,6 +2572,1256 @@
       ],
       "rationale": "Distilled 40 Rust secret-zeroization patterns (Copy/Debug/Serialize leaks, ZeroizeOnDrop + Zeroizing<Vec<u8>> capacity tail, ManuallyDrop/forget/LazyLock/Arc bypasses, .await state-machine retention, and MIR/LLVM DSE checks) into rust-craft."
     },
+    "helper:burpsuite-project-parser-scripts-burp-search.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/burpsuite-project-parser/skills/burpsuite-project-parser/scripts/burp-search.sh",
+      "reviewed_sha256": "f38a7a59ce482981ea4de145ec789d2095c2304b98035b78fd5f0714dcc256af",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `burpsuite-project-parser` retained as upstream lock reference only."
+    },
+    "helper:codeql-scripts-build_log.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/static-analysis/skills/codeql/scripts/build_log.sh",
+      "reviewed_sha256": "83c98d08c85a96b0b46246c14f3ffbe61370f5d184338455c6c288ddcf8df5de",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+      ],
+      "rationale": "Companion helper/template for `codeql` covered by portable workflow rules in skills/verification-harness-design/SKILL.md, skills/verification-harness-design/references/mechanical-ast-lint-authoring.md."
+    },
+    "helper:codeql-scripts-check_db_quality.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/static-analysis/skills/codeql/scripts/check_db_quality.py",
+      "reviewed_sha256": "fca99a149eb4689730b7d3a3314527a5716823fb5f19b6b79114f4949b726c36",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+      ],
+      "rationale": "Companion helper/template for `codeql` covered by portable workflow rules in skills/verification-harness-design/SKILL.md, skills/verification-harness-design/references/mechanical-ast-lint-authoring.md."
+    },
+    "helper:codeql-scripts-find_databases.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/static-analysis/skills/codeql/scripts/find_databases.sh",
+      "reviewed_sha256": "a56995c048b322bce45baf4482388a3cdf78dd59d562eca39e169c065f7f9b18",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+      ],
+      "rationale": "Companion helper/template for `codeql` covered by portable workflow rules in skills/verification-harness-design/SKILL.md, skills/verification-harness-design/references/mechanical-ast-lint-authoring.md."
+    },
+    "helper:codeql-scripts-generate_suite.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/static-analysis/skills/codeql/scripts/generate_suite.sh",
+      "reviewed_sha256": "489516c52155c2061ec2a53d8190ebe474f4bdcb53ddc53b1216dc72ff7b1d9f",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+      ],
+      "rationale": "Companion helper/template for `codeql` covered by portable workflow rules in skills/verification-harness-design/SKILL.md, skills/verification-harness-design/references/mechanical-ast-lint-authoring.md."
+    },
+    "helper:codeql-scripts-verify_query_suite.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/static-analysis/skills/codeql/scripts/verify_query_suite.py",
+      "reviewed_sha256": "ad1bb120201c9af5ae199d3d36a727ba12d897162f817045e8a8006e691154f8",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+      ],
+      "rationale": "Companion helper/template for `codeql` covered by portable workflow rules in skills/verification-harness-design/SKILL.md, skills/verification-harness-design/references/mechanical-ast-lint-authoring.md."
+    },
+    "helper:crypto-protocol-diagram-examples-simple-handshake-protocol.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/crypto-protocol-diagram/examples/simple-handshake/protocol.py",
+      "reviewed_sha256": "bb0cdf0534372bfb05ab078dd8d9b163dd3469c03b43caeaf96c121fc8a04318",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `crypto-protocol-diagram` retained as upstream lock reference only."
+    },
+    "helper:crypto-protocol-diagram-examples-simple-proverif-model.pv": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/crypto-protocol-diagram/examples/simple-proverif/model.pv",
+      "reviewed_sha256": "ded2b83e2a6fc5b85db40f50d7932b66e397472aa3542ce24eabf6bd9be48b32",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `crypto-protocol-diagram` retained as upstream lock reference only."
+    },
+    "helper:devcontainer-setup-resources-.zshrc": {
+      "kind": "helper",
+      "upstream_path": "plugins/devcontainer-setup/skills/devcontainer-setup/resources/.zshrc",
+      "reviewed_sha256": "0788e061b87afde6d0e7243e1aa2b93952c1fcdc82125278f5ac503142a5bec2",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded niche/host-coupled companion helper for `devcontainer-setup` outside core Grimoire skill scope."
+    },
+    "helper:devcontainer-setup-resources-Dockerfile": {
+      "kind": "helper",
+      "upstream_path": "plugins/devcontainer-setup/skills/devcontainer-setup/resources/Dockerfile",
+      "reviewed_sha256": "2092f264ab86c8d1b908edce6f2b475ee85d5194f4bad4b408ab9aa11fc5ab46",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded niche/host-coupled companion helper for `devcontainer-setup` outside core Grimoire skill scope."
+    },
+    "helper:devcontainer-setup-resources-devcontainer.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/devcontainer-setup/skills/devcontainer-setup/resources/devcontainer.json",
+      "reviewed_sha256": "0d3140742a2196b2f2eba1a756cb568c2732f9f09465dec2d9397aef7793e42f",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded niche/host-coupled companion helper for `devcontainer-setup` outside core Grimoire skill scope."
+    },
+    "helper:devcontainer-setup-resources-install.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/devcontainer-setup/skills/devcontainer-setup/resources/install.sh",
+      "reviewed_sha256": "022c145aef7e3890203f362460d87159b04f0835866d4610f32f1627de426822",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded niche/host-coupled companion helper for `devcontainer-setup` outside core Grimoire skill scope."
+    },
+    "helper:devcontainer-setup-resources-post_install.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/devcontainer-setup/skills/devcontainer-setup/resources/post_install.py",
+      "reviewed_sha256": "7d37aabd6a6421df6ab6448548e852e5b42d3b3d2b2aa39c9d17c4ea40543419",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded niche/host-coupled companion helper for `devcontainer-setup` outside core Grimoire skill scope."
+    },
+    "helper:diagramming-code-scripts-diagram.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/diagramming-code/scripts/diagram.py",
+      "reviewed_sha256": "a619c23ecaaa73f3acf6205b088c70b22a92b065beb35ca0aa3308efa36a3682",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `diagramming-code` retained as upstream lock reference only."
+    },
+    "helper:firebase-apk-scanner-scanner.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/firebase-apk-scanner/skills/firebase-apk-scanner/scanner.sh",
+      "reviewed_sha256": "90470b72ed4db246fc49ff9f2a70b1e343bc5f804b9e20817720548feff469f0",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `firebase-apk-scanner` retained as upstream lock reference only."
+    },
+    "helper:goal-prompt-scripts-format_goal_prompt.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/goal-prompt/skills/goal-prompt/scripts/format_goal_prompt.py",
+      "reviewed_sha256": "b0c8841a825ecb96ff3188285fe2af4c8d10756f6ea80b57f87d173bd6b2cbe9",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded niche/host-coupled companion helper for `goal-prompt` outside core Grimoire skill scope."
+    },
+    "helper:graph-evolution-scripts-graph_diff.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/graph-evolution/scripts/graph_diff.py",
+      "reviewed_sha256": "4cb00ee257d45e464e7679f654261791b3b21f2c92f7887e5b306b1de62faa55",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `graph-evolution` retained as upstream lock reference only."
+    },
+    "helper:interpreting-culture-index-scripts-check_deps.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/scripts/check_deps.py",
+      "reviewed_sha256": "db98f79ba2ae48b1957c4e22a2fb3420a4b36acf6747c4bdbfcc4acda8b1ceae",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded niche/host-coupled companion helper for `interpreting-culture-index` outside core Grimoire skill scope."
+    },
+    "helper:interpreting-culture-index-scripts-culture_index-__init__.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/scripts/culture_index/__init__.py",
+      "reviewed_sha256": "7e98c16d427c278698d7414df956bec49d75d9d2bdc79b17998268a4ea9a3844",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded niche/host-coupled companion helper for `interpreting-culture-index` outside core Grimoire skill scope."
+    },
+    "helper:interpreting-culture-index-scripts-culture_index-constants.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/scripts/culture_index/constants.py",
+      "reviewed_sha256": "8d35e6a5d22e72ced04885ea5e3a6c830f7c3c9c4a8037e874430bc056e5a7ec",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded niche/host-coupled companion helper for `interpreting-culture-index` outside core Grimoire skill scope."
+    },
+    "helper:interpreting-culture-index-scripts-culture_index-extract.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/scripts/culture_index/extract.py",
+      "reviewed_sha256": "7d890d69baad2622e760023e75eb291ade8414e0a0247d4d39c3a4792ebe5a4d",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded niche/host-coupled companion helper for `interpreting-culture-index` outside core Grimoire skill scope."
+    },
+    "helper:interpreting-culture-index-scripts-culture_index-models.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/scripts/culture_index/models.py",
+      "reviewed_sha256": "47d62adc0581facc29dba3f31328f57901d2ad6eab7e71cdc60fd79e2aeed4c0",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded niche/host-coupled companion helper for `interpreting-culture-index` outside core Grimoire skill scope."
+    },
+    "helper:interpreting-culture-index-scripts-culture_index-opencv_extractor.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/scripts/culture_index/opencv_extractor.py",
+      "reviewed_sha256": "0e1b692c919dce97684031e506dc49db5a1a05833acf0b26ee9a1c71305c498a",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded niche/host-coupled companion helper for `interpreting-culture-index` outside core Grimoire skill scope."
+    },
+    "helper:interpreting-culture-index-scripts-extract_pdf.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/culture-index/skills/interpreting-culture-index/scripts/extract_pdf.py",
+      "reviewed_sha256": "b3978d4d4d4aca8cb76474e9830771da676c14b99fb2b1a6a68da7f5388e8867",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded niche/host-coupled companion helper for `interpreting-culture-index` outside core Grimoire skill scope."
+    },
+    "helper:let-fate-decide-scripts-draw_cards.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/let-fate-decide/skills/let-fate-decide/scripts/draw_cards.py",
+      "reviewed_sha256": "4dff224dd219ab0ebbee8453d512c52562df306e5ffd0ec040befc47f7f1f5d9",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded niche/host-coupled companion helper for `let-fate-decide` outside core Grimoire skill scope."
+    },
+    "helper:mermaid-to-proverif-examples-simple-handshake-sample-output.pv": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/mermaid-to-proverif/examples/simple-handshake/sample-output.pv",
+      "reviewed_sha256": "a8e9ad3388a19296b472db72abc9d5807032e106b3e8a4caef0f013383466476",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `mermaid-to-proverif` retained as upstream lock reference only."
+    },
+    "helper:modern-python-templates-dependabot.yml": {
+      "kind": "helper",
+      "upstream_path": "plugins/modern-python/skills/modern-python/templates/dependabot.yml",
+      "reviewed_sha256": "a85ede8ff9cc3a2f63cb1fba24e65c36a5885ecc95722af15157dc5258f28a12",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/python-craft/SKILL.md",
+        "skills/python-craft/references/tooling-typing-and-sharp-edges.md"
+      ],
+      "rationale": "Companion helper/template for `modern-python` covered by portable workflow rules in skills/python-craft/SKILL.md, skills/python-craft/references/tooling-typing-and-sharp-edges.md."
+    },
+    "helper:modern-python-templates-pre-commit-config.yaml": {
+      "kind": "helper",
+      "upstream_path": "plugins/modern-python/skills/modern-python/templates/pre-commit-config.yaml",
+      "reviewed_sha256": "18efd067e75cba5fc71705c2f90c548a03c3cded4cd2a7f9b4a1d617e115db0d",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/python-craft/SKILL.md",
+        "skills/python-craft/references/tooling-typing-and-sharp-edges.md"
+      ],
+      "rationale": "Companion helper/template for `modern-python` covered by portable workflow rules in skills/python-craft/SKILL.md, skills/python-craft/references/tooling-typing-and-sharp-edges.md."
+    },
+    "helper:open-sourcing-scripts-check_readiness.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/open-sourcing/skills/open-sourcing/scripts/check_readiness.sh",
+      "reviewed_sha256": "19c3eab5f1f158a06ef9a9f56d2dd53e26443b79f64665a865a494baa4174ff4",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/evaluate-open-source/SKILL.md"
+      ],
+      "rationale": "Companion helper/template for `open-sourcing` covered by portable workflow rules in skills/evaluate-open-source/SKILL.md."
+    },
+    "helper:open-sourcing-scripts-detect_org.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/open-sourcing/skills/open-sourcing/scripts/detect_org.sh",
+      "reviewed_sha256": "79d4de769a6f6422be017b7978d95c274fff131d929d74ec0524f2bd971e9bcf",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/evaluate-open-source/SKILL.md"
+      ],
+      "rationale": "Companion helper/template for `open-sourcing` covered by portable workflow rules in skills/evaluate-open-source/SKILL.md."
+    },
+    "helper:post-patch-validation-scripts-post_patch_validation.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/post-patch-validation/skills/post-patch-validation/scripts/post_patch_validation.py",
+      "reviewed_sha256": "4f3e0d4c8557d8632ea998e634fc6bd18a932ecabb94ceba8c51045a795decf3",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/change-review/SKILL.md"
+      ],
+      "rationale": "Companion helper/template for `post-patch-validation` covered by portable workflow rules in skills/change-review/SKILL.md."
+    },
+    "helper:review-walkthrough-scripts-render_walkthrough.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/review-walkthrough/skills/review-walkthrough/scripts/render_walkthrough.py",
+      "reviewed_sha256": "4880c7b6da00867c1a813da727e4c6d8b10e0e3f49fa973126c02649f010cdb6",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/change-review/SKILL.md",
+        "skills/codebase-coherence-audit/SKILL.md"
+      ],
+      "rationale": "Companion helper/template for `review-walkthrough` covered by portable workflow rules in skills/change-review/SKILL.md, skills/codebase-coherence-audit/SKILL.md."
+    },
+    "helper:review-walkthrough-template.html": {
+      "kind": "helper",
+      "upstream_path": "plugins/review-walkthrough/skills/review-walkthrough/template.html",
+      "reviewed_sha256": "1f7e456ddc34ea8331c6e9879ad667919a279c180734bdbcc8815cc3deb41742",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/change-review/SKILL.md",
+        "skills/codebase-coherence-audit/SKILL.md"
+      ],
+      "rationale": "Companion helper/template for `review-walkthrough` covered by portable workflow rules in skills/change-review/SKILL.md, skills/codebase-coherence-audit/SKILL.md."
+    },
+    "helper:sarif-parsing-resources-sarif_helpers.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/static-analysis/skills/sarif-parsing/resources/sarif_helpers.py",
+      "reviewed_sha256": "06d8e63849bd2b93baf31b23a33550447eed2ac457c2687f173933039e5ad247",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+      ],
+      "rationale": "Companion helper/template for `sarif-parsing` covered by portable workflow rules in skills/verification-harness-design/SKILL.md, skills/verification-harness-design/references/mechanical-ast-lint-authoring.md."
+    },
+    "helper:second-opinion-references-codex-review-schema.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/second-opinion/skills/second-opinion/references/codex-review-schema.json",
+      "reviewed_sha256": "4f5414f169b0027082cff6727ce7fdde47349d21b135904850492e182a67157f",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/change-review/SKILL.md",
+        "skills/codebase-coherence-audit/SKILL.md"
+      ],
+      "rationale": "Companion helper/template for `second-opinion` covered by portable workflow rules in skills/change-review/SKILL.md, skills/codebase-coherence-audit/SKILL.md."
+    },
+    "helper:semgrep-scripts-merge_sarif.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/static-analysis/skills/semgrep/scripts/merge_sarif.py",
+      "reviewed_sha256": "8b6094e18a0e4d36250c72c81903edac914552df7eb2a7eebd1ac449d105f7ba",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+      ],
+      "rationale": "Companion helper/template for `semgrep` covered by portable workflow rules in skills/verification-harness-design/SKILL.md, skills/verification-harness-design/references/mechanical-ast-lint-authoring.md."
+    },
+    "helper:semgrep-scripts-run-scans.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/static-analysis/skills/semgrep/scripts/run-scans.sh",
+      "reviewed_sha256": "ac3d815dbd5cdfa0419596411058378ab659bd243c7dc87495114e773aa40347",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+      ],
+      "rationale": "Companion helper/template for `semgrep` covered by portable workflow rules in skills/verification-harness-design/SKILL.md, skills/verification-harness-design/references/mechanical-ast-lint-authoring.md."
+    },
+    "helper:slicing-code-context-scripts-build_slice_packet.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/slicing-code-context/scripts/build_slice_packet.py",
+      "reviewed_sha256": "16f29d4dc4b2623e33cde9ecccc66528a15764acf8de3c8f321a84df3fe7a204",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `slicing-code-context` retained as upstream lock reference only."
+    },
+    "helper:supply-chain-risk-auditor-scripts-collect.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/supply-chain-risk-auditor/skills/supply-chain-risk-auditor/scripts/collect.py",
+      "reviewed_sha256": "fd75cffad628980a6da521b5d3a40fb5dd16c5bb9ad63a25245e5208d08abff7",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/evaluate-open-source/SKILL.md"
+      ],
+      "rationale": "Companion helper/template for `supply-chain-risk-auditor` covered by portable workflow rules in skills/evaluate-open-source/SKILL.md."
+    },
+    "helper:supply-chain-risk-auditor-scripts-model.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/supply-chain-risk-auditor/skills/supply-chain-risk-auditor/scripts/model.py",
+      "reviewed_sha256": "78a20954b76e81216991b57453ceddbdb867035a0d6993b98cfa05a7f8d008d3",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/evaluate-open-source/SKILL.md"
+      ],
+      "rationale": "Companion helper/template for `supply-chain-risk-auditor` covered by portable workflow rules in skills/evaluate-open-source/SKILL.md."
+    },
+    "helper:supply-chain-risk-auditor-scripts-render.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/supply-chain-risk-auditor/skills/supply-chain-risk-auditor/scripts/render.py",
+      "reviewed_sha256": "9d6091645c8a8edf5c50d24bd70ff881efa30b920d93b46ea1775ee2dd328bc7",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/evaluate-open-source/SKILL.md"
+      ],
+      "rationale": "Companion helper/template for `supply-chain-risk-auditor` covered by portable workflow rules in skills/evaluate-open-source/SKILL.md."
+    },
+    "helper:supply-chain-risk-auditor-scripts-sources.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/supply-chain-risk-auditor/skills/supply-chain-risk-auditor/scripts/sources.py",
+      "reviewed_sha256": "4eb66952dca285b4790d1193b39f240e8015025ee054a215f4c696cbba2478e2",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/evaluate-open-source/SKILL.md"
+      ],
+      "rationale": "Companion helper/template for `supply-chain-risk-auditor` covered by portable workflow rules in skills/evaluate-open-source/SKILL.md."
+    },
+    "helper:taint-trace-scripts-activation.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/taint-trace/scripts/activation.py",
+      "reviewed_sha256": "fb5d869c9c0830776f5691b711f5beb5cd32b92a58c515db13dd7ba39fd58fe3",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
+    },
+    "helper:taint-trace-scripts-catalog.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/taint-trace/scripts/catalog.py",
+      "reviewed_sha256": "dcb5fa13334cd450c63baa63def0052ee6dcb908595ee164a22c0b345a13d62f",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
+    },
+    "helper:taint-trace-scripts-contracts.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/taint-trace/scripts/contracts.py",
+      "reviewed_sha256": "066434247de976d8855abebb3aa0d738c751b7ddaa37adfd364af8162e8fab43",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
+    },
+    "helper:taint-trace-scripts-finding_comparison.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/taint-trace/scripts/finding_comparison.py",
+      "reviewed_sha256": "a1ec0865af0c6e49a05679272b82e423dc7d32a9a099f8340d07358f906e14f0",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
+    },
+    "helper:taint-trace-scripts-graph_context.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/taint-trace/scripts/graph_context.py",
+      "reviewed_sha256": "684a5ca5401bc9598e76f06946b02f78c10e59b4c9f4db7328567177b06f57d4",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
+    },
+    "helper:taint-trace-scripts-joern_fixture.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/taint-trace/scripts/joern_fixture.py",
+      "reviewed_sha256": "416e71f32f81d33f4d3db6dc0fd55b4cd77ae564304e3c2d0440537463ef479a",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
+    },
+    "helper:taint-trace-scripts-manifest_validation.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/taint-trace/scripts/manifest_validation.py",
+      "reviewed_sha256": "c03094403d7e5641bcd328aa3110d0f4cf36e727d2c762899a02a3760c9cbab1",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
+    },
+    "helper:taint-trace-scripts-native.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/taint-trace/scripts/native.py",
+      "reviewed_sha256": "cb0c29e47903b4aae20ceefdb919a6c2ba99400b886b100214f5b21a1b282dfb",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
+    },
+    "helper:taint-trace-scripts-psalm_feature_probes.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/taint-trace/scripts/psalm_feature_probes.py",
+      "reviewed_sha256": "bdd9688ba00418e4493a58116ec4abac29d85a4b250de85faf62cbb3dad07839",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
+    },
+    "helper:taint-trace-scripts-psalm_features.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/taint-trace/scripts/psalm_features.py",
+      "reviewed_sha256": "91e8ebc5ca3de4852d77daab93a626f5b3c20831ca3b6dc0c24c33dcb3ee0f0a",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
+    },
+    "helper:taint-trace-scripts-psalm_version.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/taint-trace/scripts/psalm_version.py",
+      "reviewed_sha256": "00adeb7525aa6ebadacf590a6dd6b18762290185dc9a1cb8754dbca2bdd8a02d",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
+    },
+    "helper:taint-trace-scripts-runner.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/taint-trace/scripts/runner.py",
+      "reviewed_sha256": "d4cb8d60e02f69e8163d888fc284d31f020f403ad664d074e14ef718f381e74a",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
+    },
+    "helper:taint-trace-scripts-runner_artifacts.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/taint-trace/scripts/runner_artifacts.py",
+      "reviewed_sha256": "01468fe5737fdedb23815c8b19d16546ec1c9f6bcd9f3aa35b101717ff4e446c",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
+    },
+    "helper:taint-trace-scripts-runner_config.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/taint-trace/scripts/runner_config.py",
+      "reviewed_sha256": "81260bed5c745ec49bdcfe4578fcdd6914a3f47cf480c0087c7b56f6d78af280",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
+    },
+    "helper:taint-trace-scripts-runner_contracts.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/taint-trace/scripts/runner_contracts.py",
+      "reviewed_sha256": "cc583f231dfb972a872c51e2e46b0eb649ac1291e6c5ad01e120f72fedbd749e",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
+    },
+    "helper:taint-trace-scripts-runner_probe.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/taint-trace/scripts/runner_probe.py",
+      "reviewed_sha256": "68cc88c432bf633dcbd6c27289f2faa8d8a4e634f37aa571baf306e629a5eed8",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
+    },
+    "helper:taint-trace-scripts-runner_startup.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/taint-trace/scripts/runner_startup.py",
+      "reviewed_sha256": "0736c69021ee225ac8c622e2f113eaef5084e85c07eb945c259b63bd33fb77f0",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
+    },
+    "helper:taint-trace-scripts-taint_trace.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/taint-trace/scripts/taint_trace.py",
+      "reviewed_sha256": "e5a711606cd057a09cfa7684e3ec5dc46b010954389d50a053327a80dda67dc8",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
+    },
+    "helper:taint-trace-scripts-taint_trace.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/taint-trace/scripts/taint_trace.sh",
+      "reviewed_sha256": "7d51cc42fbc41b9eff4472970e068535b03604ad8e8bdb702b487d60592e2dc0",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
+    },
+    "helper:taint-trace-scripts-trace_artifacts.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/taint-trace/scripts/trace_artifacts.py",
+      "reviewed_sha256": "f451804410ab4fbc0684024ad1c9fafbfdf732b7e759cfd211bce24f8587430a",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
+    },
+    "helper:taint-trace-scripts-trace_report.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/taint-trace/scripts/trace_report.py",
+      "reviewed_sha256": "eab02a6a48b5de2d4737e305b7cf8b71e2d03e424c6ea9fc057d74cf889be525",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `taint-trace` retained as upstream lock reference only."
+    },
+    "helper:trailmark-finding-triage-scripts-evidence_packet.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/trailmark/skills/trailmark-finding-triage/scripts/evidence_packet.py",
+      "reviewed_sha256": "7dbd5cbd10bc34154468f6d9d25941c4b8d7b4612e967beb0d64b7241b3d8c70",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `trailmark-finding-triage` retained as upstream lock reference only."
+    },
+    "helper:variant-analysis-resources-codeql-cpp.ql": {
+      "kind": "helper",
+      "upstream_path": "plugins/variant-analysis/skills/variant-analysis/resources/codeql/cpp.ql",
+      "reviewed_sha256": "efd574081969d2bdd19e1756302d843fdbf936968a72de62eb24d66db43efc0c",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Companion helper/template for `variant-analysis` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md."
+    },
+    "helper:variant-analysis-resources-codeql-go.ql": {
+      "kind": "helper",
+      "upstream_path": "plugins/variant-analysis/skills/variant-analysis/resources/codeql/go.ql",
+      "reviewed_sha256": "d3fa419af29bb15bf81510c54bc1ce0cf55f5b7adbdbf79cc2c8cd922d2365fb",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Companion helper/template for `variant-analysis` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md."
+    },
+    "helper:variant-analysis-resources-codeql-java.ql": {
+      "kind": "helper",
+      "upstream_path": "plugins/variant-analysis/skills/variant-analysis/resources/codeql/java.ql",
+      "reviewed_sha256": "ee4a92a5cbde67304d17a2c5fb739fe9acf1d39ebac9406e3d3a2c1cbbbb19c1",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Companion helper/template for `variant-analysis` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md."
+    },
+    "helper:variant-analysis-resources-codeql-javascript.ql": {
+      "kind": "helper",
+      "upstream_path": "plugins/variant-analysis/skills/variant-analysis/resources/codeql/javascript.ql",
+      "reviewed_sha256": "b6ceaa3acb6ba6fa89903c14c8fd3aa7cf48316e6b2588dcacae51bb423b3526",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Companion helper/template for `variant-analysis` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md."
+    },
+    "helper:variant-analysis-resources-codeql-python.ql": {
+      "kind": "helper",
+      "upstream_path": "plugins/variant-analysis/skills/variant-analysis/resources/codeql/python.ql",
+      "reviewed_sha256": "135ec55760e1e827065e34b002c6d954b4c4293d07233a93d7ff31d9d97528a9",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Companion helper/template for `variant-analysis` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md."
+    },
+    "helper:variant-analysis-resources-semgrep-cpp.yaml": {
+      "kind": "helper",
+      "upstream_path": "plugins/variant-analysis/skills/variant-analysis/resources/semgrep/cpp.yaml",
+      "reviewed_sha256": "41f034c9a5967cc3b87bf5880243ed21f633017111489ee843dd5d002271b10a",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Companion helper/template for `variant-analysis` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md."
+    },
+    "helper:variant-analysis-resources-semgrep-go.yaml": {
+      "kind": "helper",
+      "upstream_path": "plugins/variant-analysis/skills/variant-analysis/resources/semgrep/go.yaml",
+      "reviewed_sha256": "8a8257eb8e0a7150cb7dffa2b64813691fd560de24b0f85fa6640ec2bfc6595f",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Companion helper/template for `variant-analysis` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md."
+    },
+    "helper:variant-analysis-resources-semgrep-java.yaml": {
+      "kind": "helper",
+      "upstream_path": "plugins/variant-analysis/skills/variant-analysis/resources/semgrep/java.yaml",
+      "reviewed_sha256": "5be3990b052bc9ce5e1aa203d1f3c93cb3cde7d46eba463c24c661fc6b342902",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Companion helper/template for `variant-analysis` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md."
+    },
+    "helper:variant-analysis-resources-semgrep-javascript.yaml": {
+      "kind": "helper",
+      "upstream_path": "plugins/variant-analysis/skills/variant-analysis/resources/semgrep/javascript.yaml",
+      "reviewed_sha256": "2f97e3545fcac449820c2d058bcb9cc36822e238b6249efa3a5dcb4f5f576912",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Companion helper/template for `variant-analysis` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md."
+    },
+    "helper:variant-analysis-resources-semgrep-python.yaml": {
+      "kind": "helper",
+      "upstream_path": "plugins/variant-analysis/skills/variant-analysis/resources/semgrep/python.yaml",
+      "reviewed_sha256": "c1ce15574569d45555d582707db030b226763d81b2d521d9e61d6067440948f2",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+      ],
+      "rationale": "Companion helper/template for `variant-analysis` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md."
+    },
+    "helper:yara-rule-authoring-examples-MAL_Mac_ProtonRAT_Jan25.yar": {
+      "kind": "helper",
+      "upstream_path": "plugins/yara-authoring/skills/yara-rule-authoring/examples/MAL_Mac_ProtonRAT_Jan25.yar",
+      "reviewed_sha256": "3c44693a5f48e3aaf93856f80d13a21c517aec59c8e860923271b7e986cf87ae",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `yara-rule-authoring` retained as upstream lock reference only."
+    },
+    "helper:yara-rule-authoring-examples-MAL_NPM_SupplyChain_Jan25.yar": {
+      "kind": "helper",
+      "upstream_path": "plugins/yara-authoring/skills/yara-rule-authoring/examples/MAL_NPM_SupplyChain_Jan25.yar",
+      "reviewed_sha256": "e3d96e3bb2154e337f9621fcd101ffaa1041f6541d2c2dc8fb925daa53940481",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `yara-rule-authoring` retained as upstream lock reference only."
+    },
+    "helper:yara-rule-authoring-examples-MAL_Win_Remcos_Jan25.yar": {
+      "kind": "helper",
+      "upstream_path": "plugins/yara-authoring/skills/yara-rule-authoring/examples/MAL_Win_Remcos_Jan25.yar",
+      "reviewed_sha256": "83fc5365924fd816f6f7b7951f64414c88792a555f33b9de9d12b0c3e4849cca",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `yara-rule-authoring` retained as upstream lock reference only."
+    },
+    "helper:yara-rule-authoring-examples-SUSP_CRX_SuspiciousPermissions.yar": {
+      "kind": "helper",
+      "upstream_path": "plugins/yara-authoring/skills/yara-rule-authoring/examples/SUSP_CRX_SuspiciousPermissions.yar",
+      "reviewed_sha256": "3dc69d6cc2614b19ad87fe1ad540d26c9ad02d2092641668579b189855c2f953",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `yara-rule-authoring` retained as upstream lock reference only."
+    },
+    "helper:yara-rule-authoring-examples-SUSP_JS_Obfuscation_Jan25.yar": {
+      "kind": "helper",
+      "upstream_path": "plugins/yara-authoring/skills/yara-rule-authoring/examples/SUSP_JS_Obfuscation_Jan25.yar",
+      "reviewed_sha256": "126e69eb062a71fd932299b6e0f9dce71835f3e0ae932980a87dc12618c0fc60",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `yara-rule-authoring` retained as upstream lock reference only."
+    },
+    "helper:yara-rule-authoring-scripts-atom_analyzer.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/yara-authoring/skills/yara-rule-authoring/scripts/atom_analyzer.py",
+      "reviewed_sha256": "4623b742f618ae5df9b47f79454b9506296784a6d49c39f403c30ae68ac1923c",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `yara-rule-authoring` retained as upstream lock reference only."
+    },
+    "helper:yara-rule-authoring-scripts-review.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/yara-authoring/skills/yara-rule-authoring/scripts/review.sh",
+      "reviewed_sha256": "172b842ce50c28b5c0f80953c22819bae5e667a82ac69df6273fc6771769b2c6",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `yara-rule-authoring` retained as upstream lock reference only."
+    },
+    "helper:yara-rule-authoring-scripts-yara_lint.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/yara-authoring/skills/yara-rule-authoring/scripts/yara_lint.py",
+      "reviewed_sha256": "aab811af7d690ed4a39117a2520b414a4958752fc82b7719dd951ac5a40586c3",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `yara-rule-authoring` retained as upstream lock reference only."
+    },
+    "helper:yara-rule-authoring-scripts-yara_rules.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/yara-authoring/skills/yara-rule-authoring/scripts/yara_rules.py",
+      "reviewed_sha256": "59eca803ddecc9f12ce4f7bdeef40af8568e566604c93319df8630279f84f38c",
+      "disposition": "reference_only",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Domain-specialized companion script/example for `yara-rule-authoring` retained as upstream lock reference only."
+    },
+    "helper:zeroize-audit-configs-c.yaml": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/configs/c.yaml",
+      "reviewed_sha256": "64c1bf6e6dcb0639e6d66178a741b5fd7f7c79266b91b3dbccfb9e9271e5c956",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-configs-default.yaml": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/configs/default.yaml",
+      "reviewed_sha256": "bf694a729a8b3cfa5bfe778f60ddba3a393162caf2bcf56e84ff69ed915d4d72",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-configs-rust.yaml": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/configs/rust.yaml",
+      "reviewed_sha256": "3d52fe38092491aea4f3e4745393a61dd08a129c76a34a295dee8c8c614ab1f3",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-schemas-input.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/schemas/input.json",
+      "reviewed_sha256": "0a93fd1ec9e9a4f85355bf40600fd29c76c3f98089d9b6ac76795d1aa0a02421",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-schemas-output.json": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/schemas/output.json",
+      "reviewed_sha256": "642b4f77d447167d2887d9b5d2ae41d67ac80ba35d7d0be26498adcfbdc02e53",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-analyze_asm.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/analyze_asm.sh",
+      "reviewed_sha256": "f072d58e5874b28c9b53ed26a2c7118a3cd994cb75504d56c4dc83ff5fd9de43",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-analyze_cfg.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/analyze_cfg.py",
+      "reviewed_sha256": "1a5bede45f21383c3377a5e639fa676bfe204154303b80c98cd59feaebec2c32",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-analyze_heap.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/analyze_heap.sh",
+      "reviewed_sha256": "ad7d83bd10fa9968d76922c63cbd41256fcbb93f18e3d4d6cf8e8310aa8ad5d9",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-analyze_ir_semantic.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/analyze_ir_semantic.py",
+      "reviewed_sha256": "202a002ce09f5d0e1cccbf3a7791231a61795b6e2f4dcf2d384151278a0d788a",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-diff_ir.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/diff_ir.sh",
+      "reviewed_sha256": "2fa82d280acbab6aeffad7cd11fe88dd5388c2ad9df50b4a22cc0529e1687ec7",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-diff_rust_mir.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/diff_rust_mir.sh",
+      "reviewed_sha256": "2d383e50a3ccca17f5a8e5af26f08241cd5811e330f9e5d2ce9e5a249778cbdd",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-emit_asm.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/emit_asm.sh",
+      "reviewed_sha256": "af4db5b52071eb52f1f5579438c199142453e9fb6e6dd775c31a3edd9ea5f34e",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-emit_ir.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/emit_ir.sh",
+      "reviewed_sha256": "82a3c91291ff5bc4b0ca78c3b1587aae88c1752774e0b6837c455dec5475ebf4",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-emit_rust_asm.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/emit_rust_asm.sh",
+      "reviewed_sha256": "d23f859b9f4871a625d2b1fffd8857625c5b49a1a8b5e8f4878d0e800fb05847",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-emit_rust_ir.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/emit_rust_ir.sh",
+      "reviewed_sha256": "3117475bba0a1fe350a938403597dec7a86d032a6d51494d708ae0037747dd17",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-emit_rust_mir.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/emit_rust_mir.sh",
+      "reviewed_sha256": "95e3588f4484c6a872363a44e16587a51f5ba47cb05e6047edd7c598c6aa192d",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-extract_compile_flags.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/extract_compile_flags.py",
+      "reviewed_sha256": "96bd2e753db421e0b86d9cadb37a61dc562e3dc84cde567a6018834565da658b",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-generate_poc.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/generate_poc.py",
+      "reviewed_sha256": "04b53b66cbf2799fc7082b89e49b10c1312a585eb889bdafb52b2191e40784bd",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-mcp-apply_confidence_gates.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/mcp/apply_confidence_gates.py",
+      "reviewed_sha256": "e4b9f1e2df523614ca61c0c1a89cafad05f487056cfe40aafa6fef4546d5e2f8",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-mcp-check_mcp.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/mcp/check_mcp.sh",
+      "reviewed_sha256": "68c9291036b42551f926bb2bd0adeeb11e920232f2d09d4a22712575f1a9a3ae",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-mcp-normalize_mcp_evidence.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/mcp/normalize_mcp_evidence.py",
+      "reviewed_sha256": "5c7132a27f7ca1ac88728115273a78d6b11a8f87050d8262fa1c9dd47483b7eb",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-scripts-check_llvm_patterns.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/scripts/check_llvm_patterns.py",
+      "reviewed_sha256": "0a17e661233fa48feab2b84fa08b685632bef51c8a479c0504e2de6369e73b5c",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-scripts-check_mir_patterns.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/scripts/check_mir_patterns.py",
+      "reviewed_sha256": "6591eac1ea39b5e2e4cab93fcc01a3f9db6ea421676583bb31e6677140ff6cef",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-scripts-check_rust_asm.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/scripts/check_rust_asm.py",
+      "reviewed_sha256": "3c82bdb8db9c4393949cc437ff3ade8da3a610c27ebbfb54501132f58ad6d675",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-scripts-check_rust_asm_aarch64.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/scripts/check_rust_asm_aarch64.py",
+      "reviewed_sha256": "0d63782b2b2f1a0e632451823d6001e4c8b240844a23c45c1e646602698e8db4",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-scripts-check_rust_asm_x86.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/scripts/check_rust_asm_x86.py",
+      "reviewed_sha256": "6edcdc741d1f202566c5914b5d577c879d11ba61a841ba42398e05579b919cea",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-scripts-find_dangerous_apis.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/scripts/find_dangerous_apis.py",
+      "reviewed_sha256": "5a7b873e17a64bdbe0743a0301f1abd0aba4bbe79e552eccdf7dc39e80563469",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-scripts-semantic_audit.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/scripts/semantic_audit.py",
+      "reviewed_sha256": "b84e3e885e07f88dce17da03d067c1bf7a7ade0305209bdc2e9be28ecad757d9",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-track_dataflow.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/track_dataflow.sh",
+      "reviewed_sha256": "c60641893a664589d43c837b2ea4c7999ca51dcf61896455e97df4af0a9c12d0",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
+    "helper:zeroize-audit-tools-validate_rust_toolchain.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/zeroize-audit/skills/zeroize-audit/tools/validate_rust_toolchain.sh",
+      "reviewed_sha256": "4f294646864874bb93ef0aaceecfcaa3f81743278ffe9c48540f53a70004f49f",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/defensive-code-assessment/SKILL.md",
+        "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
+        "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+      ],
+      "rationale": "Companion helper/template for `zeroize-audit` covered by portable workflow rules in skills/defensive-code-assessment/SKILL.md, skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md, skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md, skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md."
+    },
     "instruction:c-review-AGENTS": {
       "kind": "instruction",
       "upstream_path": "plugins/c-review/AGENTS.md",

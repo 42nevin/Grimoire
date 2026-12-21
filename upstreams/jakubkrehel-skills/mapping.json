@@ -661,6 +661,30 @@
       ],
       "rationale": "Cross-viewport/theme rendered verification, stress scenarios, and novel-interaction variant comparison are covered by accessible-ui-verification, gui-e2e-verification, and interface-design-craft."
     },
+    "helper:viewport-audit-measure.js": {
+      "kind": "helper",
+      "upstream_path": "skills/viewport-audit/measure.js",
+      "reviewed_sha256": "54f993de446ecc761424b8cab14699ad9f9b51f42e52a45ba778ad21cb157618",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/scripts/viewport-sweep-probe.js",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Distilled animation/lazy-image freeze settle pass, minimal-leaf horizontal-overflow detector, CSSContainerRule px/rem/em breakpoint crossing tracker, and 320..1920px Playwright sweep runner into skills/interface-design-craft/scripts/viewport-sweep-probe.js."
+    },
+    "helper:viewport-audit-sweep.mjs": {
+      "kind": "helper",
+      "upstream_path": "skills/viewport-audit/sweep.mjs",
+      "reviewed_sha256": "3208c7ae4a0deb9281d8d56fe1cd46caff442b139fa73d9d42049bdf6ea63c42",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/scripts/viewport-sweep-probe.js",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Distilled animation/lazy-image freeze settle pass, minimal-leaf horizontal-overflow detector, CSSContainerRule px/rem/em breakpoint crossing tracker, and 320..1920px Playwright sweep runner into skills/interface-design-craft/scripts/viewport-sweep-probe.js."
+    },
     "skill:afk": {
       "kind": "skill",
       "upstream_path": "skills/afk/SKILL.md",

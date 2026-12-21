@@ -905,6 +905,35 @@ DOCS_GUIDELINE_STEMS = {
     "assert",
     "qmplan",
 }
+SKILL_COMPANION_HELPER_RE = re.compile(
+    r"^(?:pstack/|\.github/|plugins/[A-Za-z0-9_.-]+/)?skills/([A-Za-z0-9_.-]+)/(.+)$"
+)
+SKILL_COMPANION_SKIP_DIRS = {
+    "test",
+    "tests",
+    "evals",
+    "fixtures",
+    "__pycache__",
+    ".calcifier",
+}
+SKILL_COMPANION_SKIP_NAMES = {
+    "package.json",
+    "package-lock.json",
+    "tsconfig.json",
+    "bun.lock",
+    "bun.lockb",
+    "pyproject.toml",
+    "uv.lock",
+    "poetry.lock",
+    "Cargo.toml",
+    "Cargo.lock",
+    "requirements-test.txt",
+    ".gitignore",
+    "LICENSE",
+    "LICENSE.txt",
+    "README",
+    "Makefile",
+}
 
 
 def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[str, UpstreamUnit]:
@@ -1248,6 +1277,28 @@ def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[
             if stem not in {"readme", "index"}:
                 slug = m_govuk_other.group(1).replace("/", "-")
                 register("guide", f"govuk-{slug}", rel, sha)
+            continue
+
+        # --- Skill companion helpers (scripts, probes, templates, schemas inside skills/*) ---
+        m_skill_comp = SKILL_COMPANION_HELPER_RE.fullmatch(rel)
+        if m_skill_comp:
+            comp_skill, comp_sub = m_skill_comp.group(1), m_skill_comp.group(2)
+            if comp_sub == "agents/openai.yaml" or comp_sub.endswith(".md"):
+                continue
+            comp_parts = comp_sub.split("/")
+            comp_fname = comp_parts[-1]
+            if any(seg in SKILL_COMPANION_SKIP_DIRS for seg in comp_parts[:-1]):
+                continue
+            if comp_fname in SKILL_COMPANION_SKIP_NAMES:
+                continue
+            if (
+                comp_fname.startswith("test_")
+                or ".test." in comp_fname
+                or ".test-helper." in comp_fname
+                or comp_fname.endswith("_test.py")
+            ):
+                continue
+            register("helper", f"{comp_skill}-{comp_sub.replace('/', '-')}", rel, sha)
             continue
 
     return units

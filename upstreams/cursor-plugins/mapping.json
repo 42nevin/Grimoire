@@ -27,6 +27,570 @@
       ],
       "rationale": "Cursor delegate subagent hardcoded to search ~/.cursor/plugins/ for poteto-mode/SKILL.md; superseded by Grimoire implementor and developer specialists."
     },
+    "helper:poteto-mode-scripts-bootstrap.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/poteto-mode/scripts/bootstrap.ts",
+      "reviewed_sha256": "ccd2ed08fd9da9d0d942e5f2491cfc74bb92d8a08fa51755e0da1ac8de287361",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded host-coupled Cursor/GitHub PR polling daemon and Bun bootstrap wrapper."
+    },
+    "helper:poteto-mode-scripts-watch-pr-cli.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/poteto-mode/scripts/watch-pr/cli.ts",
+      "reviewed_sha256": "89c08863089181a232be782c4b2ed90a1552f44aeecb0dcb7aac2c623620e680",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded host-coupled Cursor/GitHub PR polling daemon and Bun bootstrap wrapper."
+    },
+    "helper:poteto-mode-scripts-watch-pr-github.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/poteto-mode/scripts/watch-pr/github.ts",
+      "reviewed_sha256": "7ba193190d488c8ce0982c85234ebea026e9a595703e99a3c3df0fcd640ddd18",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded host-coupled Cursor/GitHub PR polling daemon and Bun bootstrap wrapper."
+    },
+    "helper:poteto-mode-scripts-watch-pr-policy.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/poteto-mode/scripts/watch-pr/policy.ts",
+      "reviewed_sha256": "2d4823aeea788acab258ec60eb52e7b9e3a23a6649850af128d6ada5c33d7778",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded host-coupled Cursor/GitHub PR polling daemon and Bun bootstrap wrapper."
+    },
+    "helper:poteto-mode-scripts-watch-pr-render.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/poteto-mode/scripts/watch-pr/render.ts",
+      "reviewed_sha256": "2b709e86628d5b8fdb61f860e60ababc342b0626c67576305442cf548283a604",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded host-coupled Cursor/GitHub PR polling daemon and Bun bootstrap wrapper."
+    },
+    "helper:poteto-mode-scripts-watch-pr-types.compile.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/poteto-mode/scripts/watch-pr/types.compile.ts",
+      "reviewed_sha256": "621af4c9a664fbf699a9737efccdc248abb416df8819c9dc5f824beae2b9b1d6",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded host-coupled Cursor/GitHub PR polling daemon and Bun bootstrap wrapper."
+    },
+    "helper:poteto-mode-scripts-watch-pr-types.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/poteto-mode/scripts/watch-pr/types.ts",
+      "reviewed_sha256": "daa66c56220bae084c18cc6d3b0a2c66c0e72206d298e40973b44ee085ce16d2",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded host-coupled Cursor/GitHub PR polling daemon and Bun bootstrap wrapper."
+    },
+    "helper:poteto-mode-scripts-watch-pr-watch-pr": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/poteto-mode/scripts/watch-pr/watch-pr",
+      "reviewed_sha256": "d955603be6cc0e8b8ffcec722f635192b2261410b1f2929abea94480e47eb5d4",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded host-coupled Cursor/GitHub PR polling daemon and Bun bootstrap wrapper."
+    },
+    "helper:poteto-mode-scripts-worktree-audit.sh": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/poteto-mode/scripts/worktree-audit.sh",
+      "reviewed_sha256": "06be04b38346ded24ce761d373726f98cd9b9737f20ec98214e88b5f08f521b8",
+      "disposition": "covered_by",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/local-verification-run/SKILL.md"
+      ],
+      "rationale": "Covered by local-verification-run safe git worktree inspection and structured verification evidence logging."
+    },
+    "helper:show-me-your-work-references-decision-log-template.tsv": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/show-me-your-work/references/decision-log-template.tsv",
+      "reviewed_sha256": "6779378006a2f5225e8c06deb84f1d913fb532041ebbb6e50d94600bfe3f4b76",
+      "disposition": "covered_by",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/local-verification-run/SKILL.md"
+      ],
+      "rationale": "Covered by local-verification-run safe git worktree inspection and structured verification evidence logging."
+    },
+    "helper:show-me-your-work-scripts-log.sh": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/show-me-your-work/scripts/log.sh",
+      "reviewed_sha256": "a65a4bc5fb7cdeadbdb7b7ff1ca4682f4d9c42420942b2977cd17b46c4ac338e",
+      "disposition": "covered_by",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/local-verification-run/SKILL.md"
+      ],
+      "rationale": "Covered by local-verification-run safe git worktree inspection and structured verification evidence logging."
+    },
+    "helper:statechart-scripts-backends-cfg.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/backends/cfg.ts",
+      "reviewed_sha256": "aea4d8766d214e7fa08f4881f1037319655e75eb56652e1b6d5d4f13a162e3e1",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-backends-mermaid.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/backends/mermaid.ts",
+      "reviewed_sha256": "ce293d34ce3928d93329bd6d1a889d5722620008dae4339add79ef226c3f9b88",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-backends-plain-text.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/backends/plain-text.ts",
+      "reviewed_sha256": "e2bedb855eb3806ec3fe7a7bfa49baa309fb4cf0da425b5fe1e0686268ce255a",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-backends-report.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/backends/report.ts",
+      "reviewed_sha256": "730b4048578ab0468e1581f16fec60b246e321161effb68e481efb373f0f2501",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-frontends-config.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/frontends/config.ts",
+      "reviewed_sha256": "5eeab1e755f20a2c83b408c6503fdc9c6b10c971d8dedad3f912bd15f9763daf",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-frontends-dot.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/frontends/dot.ts",
+      "reviewed_sha256": "cd2e681ff58c759ddeaa17c2f3d4af1f0c3e71273566be555187b5d0e7767dac",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-frontends-marks.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/frontends/marks.ts",
+      "reviewed_sha256": "eb0120e61a4004a435c7b7c46916da9dc8b2fa8696ed0d3eb64dc953fed3ab11",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-frontends-messages.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/frontends/messages.ts",
+      "reviewed_sha256": "36bfc6fb3ffa86897661efb2aa67bd95b55a4da9a3e952831f6e0668826b4b92",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-frontends-spec.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/frontends/spec.ts",
+      "reviewed_sha256": "450cdfc8d0577a96818ca3697efebbbf70b530a4ba7e3eee03cf1ba8d3f1a0fd",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-frontends-trace.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/frontends/trace.ts",
+      "reviewed_sha256": "7d083cf89b81c41556fc3fd5f07019886e0f6783c632475e7181ac4b81887367",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-frontends-value.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/frontends/value.ts",
+      "reviewed_sha256": "7c54be394b7a10f60591858a0f08fb1e8dc0941df1f38ede07fbe7719ff56da0",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-frontends-verdict.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/frontends/verdict.ts",
+      "reviewed_sha256": "0d0a9d6b6d6da5a7c48851b86d9d041f22982404dda6288795a1715138d7008b",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-frontends-view.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/frontends/view.ts",
+      "reviewed_sha256": "2c0af8939321c5aaed4b6ecac8ce6a98d0e6774d8bd15d4b02fe4f406b8c9620",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-ir.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/ir.ts",
+      "reviewed_sha256": "5602beca4e4ac08421cfa07e4da989f0e75439f1d136cc923226909e771dc7ff",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-janitor.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/janitor.ts",
+      "reviewed_sha256": "defac41e4cbfca3044c5078c544a0667f857a610c500c5ec96cb3bfaeec7120b",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-kill.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/kill.ts",
+      "reviewed_sha256": "058df69d1184029e55d7e81b4fd37a6dc8557c9208979fb7032482d5ab0db448",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-Extract.lean": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/Extract.lean",
+      "reviewed_sha256": "61facbc8670af16694ce8ebdf46d1952f2cc17ccb21fcbdda7bb913f638a973e",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-backends-lemma-chart.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/backends/lemma-chart.ts",
+      "reviewed_sha256": "c90c125007747336a47c49c5c07fdbb414fd77773d7f58f1d526fd92a05472e4",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-backends-mermaid.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/backends/mermaid.ts",
+      "reviewed_sha256": "d199fc34b2d7fe880ccccdfb19c2a27808d9cbbaf9300b5ae84034f369d70e7d",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-backends-proof-chart.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/backends/proof-chart.ts",
+      "reviewed_sha256": "e6655614a47d6319579588899daa59ebb45806721e0d04504b26e12d276de9f3",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-backends-report.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/backends/report.ts",
+      "reviewed_sha256": "794fc1df2b7321d6d8f3c3e3879f84b50c29fffbdc7018c91a611d7508fa05c2",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-frontends-facts.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/frontends/facts.ts",
+      "reviewed_sha256": "cbeff21342242e5ed0f714e5c3c930ca3dcf40513bdf89bd1b0fa9f5eb505759",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-frontends-view.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/frontends/view.ts",
+      "reviewed_sha256": "deaaf238594b757b95ecf1632411b4b61bf6a34e78421535e839a9fe718e8260",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-ir.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/ir.ts",
+      "reviewed_sha256": "98cd1b1ee803e6ff91610e630dd371330571664ae2053c64cf932b6dd84a0503",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-passes-attribute.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/passes/attribute.ts",
+      "reviewed_sha256": "dbe3315db2d3dcb32998dbed0cfeec6bc5360b55dbc3e4fee4c5f12e079176ab",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-passes-blocks.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/passes/blocks.ts",
+      "reviewed_sha256": "109a3e45ee6f27f986e55ac327a47939615c67b55f8ee4ff9ab7850b58ebfe99",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-passes-budget.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/passes/budget.ts",
+      "reviewed_sha256": "49869391e08720abb1e75e5dc8ebf1fe83ed83f80d8810d8b6628d10f27cfae9",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-passes-check.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/passes/check.ts",
+      "reviewed_sha256": "89cae883e2e5592abfff145ad1286c12953d7a5476eb68da747c7fc4d7fc0ace",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-passes-contract.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/passes/contract.ts",
+      "reviewed_sha256": "f5ff285e501409e3e7f9b2e36d6ff275e2e2bc2b9f856a9367adf684e0c27911",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-passes-fold.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/passes/fold.ts",
+      "reviewed_sha256": "02ad1e9839a7b8cd531311ff4354a63b47537682d9ab142aa010bcc4579ca907",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-passes-inline.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/passes/inline.ts",
+      "reviewed_sha256": "bbf380d3d6808c8cb728c4f42cfbd8418514903f656916d8ad7a2f01d53d6ba0",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-passes-mark.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/passes/mark.ts",
+      "reviewed_sha256": "4516f74b77b0881d1c835daa1d963d8524d270e38c00da0741479d9b0e991a45",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-passes-reduce.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/passes/reduce.ts",
+      "reviewed_sha256": "ad0c7405e9362ddc32d609fcefbc290270046bcf693f022ab9e419221de16151",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-passes-trust.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/passes/trust.ts",
+      "reviewed_sha256": "ca1796c6b94d6ab25025d0b27ea4944973ec24ad4a594fb80a20e507097d848c",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-passes-view-lemmas.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/passes/view-lemmas.ts",
+      "reviewed_sha256": "c119f8fcc76dfcf8e0fae348abd44772dd37fdbab710d86725b6eec9a49310f8",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-pipeline.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/pipeline.ts",
+      "reviewed_sha256": "d52436adf46a06c01d14e587a5ef1b2067647927415f82726fb4e6ad44791a2e",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-run.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/run.ts",
+      "reviewed_sha256": "ae42db5267daf109f64c73908bcec379908582862091a34273324303cf148257",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-lean-toolchain.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/lean/toolchain.ts",
+      "reviewed_sha256": "765eb8738cd597b8b07618d121677e96729ccfdb7b9b8e182f0caacfc9add65d",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-passes-annotate.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/passes/annotate.ts",
+      "reviewed_sha256": "dc8eeee09c3a9a0c060f32fb1d554e01bd80e5265751cdeb041ef3e19561b92a",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-passes-label.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/passes/label.ts",
+      "reviewed_sha256": "b5ef402369c5e7846be1fd39165e95cbfe715fc36eb9331a0401b26523c539c9",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-passes-lift.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/passes/lift.ts",
+      "reviewed_sha256": "8977dddc6c93bb2e3914d5b50760eb66876107ba51e2b8cf9e18611b4c40c89c",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-passes-loop-check.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/passes/loop-check.ts",
+      "reviewed_sha256": "07d459385849aa35834040bf34e279c39baba68244ec9da17c57703a6ee8e2d4",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-passes-paths.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/passes/paths.ts",
+      "reviewed_sha256": "9af1066b007ef86cb05c5e278eef09f090f1e46eb91d356e5146edbd4fee4ec7",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-passes-reach.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/passes/reach.ts",
+      "reviewed_sha256": "b52b38f926814937b733221b40bd31075a69a2fb91ecbce2164752a8684bc5d6",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-passes-region-check.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/passes/region-check.ts",
+      "reviewed_sha256": "8a6e0618740a14bb7048f6563b4324958177f4685d4d6d90364cc6245b1498b4",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-passes-regions.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/passes/regions.ts",
+      "reviewed_sha256": "d740ebfdbb5ec7b4984412a635a596b43af7a77b8bcb49a1463c8afa75299f72",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-pipeline.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/pipeline.ts",
+      "reviewed_sha256": "8aa8d9295ab6762f7f2ffae91a0aee98b1a1314747c875edba4598fdab8ed543",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-run.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/run.ts",
+      "reviewed_sha256": "fb6ec4a1835a15e6e72df28bb932b8df5a4c04c5de6f9c270fd63ff5cd148dc7",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-statechart": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/statechart",
+      "reviewed_sha256": "aeffb7077850fd4c225e3d18049ca6ed7b988cf48e88cd8463526a7feaa74d13",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-statechart.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/statechart.ts",
+      "reviewed_sha256": "52c00116bfb1a956882f00923c14c88c560a0fb6989953da746447cae25649a6",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
+    "helper:statechart-scripts-worker.ts": {
+      "kind": "helper",
+      "upstream_path": "pstack/skills/statechart/scripts/worker.ts",
+      "reviewed_sha256": "9a2ef071a41d68a93d67b4723558307d09bfbf9ff7c17591d5d797710a589f58",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded multi-file Bun/TypeScript/Lean 4 compiler toolchain; portable statechart invariant modeling is distilled in skills/proof-guided-implementation/references/formal-models-and-statecharts.md."
+    },
     "playbook:authoring-a-skill": {
       "kind": "playbook",
       "upstream_path": "pstack/skills/poteto-mode/playbooks/authoring-a-skill.md",

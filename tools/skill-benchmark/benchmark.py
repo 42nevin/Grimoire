@@ -388,13 +388,163 @@ def extract_relative_skill_links(text: str) -> list[str]:
     seen: set[str] = set()
     for pat in (
         r"`((?:references|assets|scripts)/[A-Za-z0-9_./-]+)`",
-        r"\]\(((?:references|assets|scripts)/[A-Za-z0-9_./-]+)(?:#[^)]*)?\)",
+        r"\]\(((?:\.\./)?(?:references|assets|scripts)/[A-Za-z0-9_./-]+)(?:#[^)]*)?\)",
     ):
         for target in re.findall(pat, text):
             if target not in seen:
                 seen.add(target)
                 found.append(target)
     return found
+
+
+def extract_markdown_companion_links(text: str) -> list[str]:
+    found: list[str] = []
+    seen: set[str] = set()
+    for target in re.findall(r"\]\(((?:\.\./)?(?:references|assets|scripts)/[A-Za-z0-9_./-]+)(?:#[^)]*)?\)", text):
+        if target not in seen:
+            seen.add(target)
+            found.append(target)
+    return found
+
+
+def check_companion_script_syntax(rel: str, abs_path: Path, source: str) -> list[str]:
+    suffix = abs_path.suffix.lower()
+    if suffix == ".py":
+        try:
+            compile(source, rel, "exec")
+        except SyntaxError as exc:
+            return [f"{rel}:{exc.lineno or 1}: python syntax error ({exc.msg})"]
+        return []
+    if suffix in {".js", ".mjs", ".cjs"}:
+        try:
+            proc = subprocess.run(
+                ["node", "--check", str(abs_path)],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return [f"{rel}: node syntax check failed ({exc})"]
+        if proc.returncode != 0:
+            detail = (proc.stderr or proc.stdout).strip().splitlines()
+            msg = detail[0] if detail else f"node --check exited {proc.returncode}"
+            return [f"{rel}: javascript syntax error ({msg})"]
+        return []
+    if suffix in {".sh", ".bash"}:
+        first_line = source.splitlines()[0] if source else ""
+        shell_bin = "sh" if (suffix == ".sh" and first_line.strip() in {"#!/bin/sh", "#!/usr/bin/env sh"}) else "bash"
+        try:
+            proc = subprocess.run(
+                [shell_bin, "-n", str(abs_path)],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return [f"{rel}: {shell_bin} syntax check failed ({exc})"]
+        if proc.returncode != 0:
+            detail = (proc.stderr or proc.stdout).strip().splitlines()
+            msg = detail[0] if detail else f"{shell_bin} -n exited {proc.returncode}"
+            return [f"{rel}: shell syntax error ({msg})"]
+        return []
+    return []
+
+
+def audit_skill_companion_tree(
+    repo: Path,
+    skill_name: str,
+    suite_files: list[str],
+    forbid: list[tuple[re.Pattern[str], str]],
+) -> list[str]:
+    """Verify non-Markdown companion files under skills/<skill>/{references,scripts,assets}/."""
+    errors: list[str] = []
+    skill_dir = repo / "skills" / skill_name
+    if not skill_dir.is_dir():
+        return errors
+    skill_dir_resolved = skill_dir.resolve()
+
+    md_sources: list[Path] = []
+    entry_md = skill_dir / "SKILL.md"
+    if entry_md.is_file():
+        md_sources.append(entry_md)
+    refs_dir = skill_dir / "references"
+    if refs_dir.is_dir() and not refs_dir.is_symlink():
+        md_sources.extend(sorted(p for p in refs_dir.rglob("*.md") if p.is_file() and not p.is_symlink()))
+
+    referenced_files: set[Path] = set()
+    for md_path in md_sources:
+        md_rel = md_path.relative_to(repo).as_posix()
+        md_text = md_path.read_text(encoding="utf-8")
+        # Enforce broken-link checks on explicit Markdown links inside references/*.md
+        # (SKILL.md links are already checked on entrypoint).
+        if md_path != entry_md:
+            for md_link in extract_markdown_companion_links(md_text):
+                cand = (md_path.parent / md_link).resolve() if md_link.startswith("../") else (skill_dir / md_link).resolve()
+                if not cand.is_file():
+                    errors.append(f"{md_rel}: broken reference link `{md_link}`")
+        for raw_link in extract_relative_skill_links(md_text):
+            cand = (md_path.parent / raw_link).resolve() if raw_link.startswith("../") else (skill_dir / raw_link).resolve()
+            if cand.is_relative_to(skill_dir_resolved) and cand.is_file():
+                referenced_files.add(cand)
+
+    suite_file_set = set(suite_files)
+    enforces_full_skill = bool(suite_files and suite_files[0] == f"skills/{skill_name}/SKILL.md")
+
+    for sub_name in ("references", "scripts", "assets"):
+        sub_root = skill_dir / sub_name
+        if not sub_root.exists() and not sub_root.is_symlink():
+            continue
+        if sub_root.is_symlink():
+            errors.append(f"skills/{skill_name}/{sub_name}: symlink directory forbidden")
+            continue
+        for dirpath, dirnames, filenames in os.walk(sub_root, topdown=True, followlinks=False):
+            dp = Path(dirpath)
+            kept_dirs: list[str] = []
+            for dn in sorted(dirnames):
+                if dn == "__pycache__":
+                    continue
+                sub_d = dp / dn
+                if sub_d.is_symlink():
+                    errors.append(f"{sub_d.relative_to(repo).as_posix()}: symlink directory forbidden")
+                    continue
+                kept_dirs.append(dn)
+            dirnames[:] = kept_dirs
+
+            for fn in sorted(filenames):
+                if fn == ".DS_Store" or fn.endswith(".pyc"):
+                    continue
+                fp = dp / fn
+                rel = fp.relative_to(repo).as_posix()
+                if fp.is_symlink():
+                    errors.append(f"{rel}: symlink file forbidden")
+                    continue
+                resolved_fp = fp.resolve()
+                if enforces_full_skill and resolved_fp not in referenced_files:
+                    errors.append(
+                        f"{rel}: orphan skill companion file (not referenced by SKILL.md or references/*.md)"
+                    )
+                if sub_name == "references" and fn.endswith(".md"):
+                    if enforces_full_skill and rel not in suite_file_set:
+                        errors.append(f"{rel}: reference markdown missing from suite files list")
+                    continue
+
+                try:
+                    comp_text = fp.read_text(encoding="utf-8")
+                except UnicodeDecodeError:
+                    if sub_name == "scripts":
+                        errors.append(f"{rel}: companion script must be valid UTF-8 text")
+                    continue
+
+                for line_no, line in enumerate(comp_text.splitlines(), 1):
+                    for pat, desc in forbid:
+                        m = pat.search(line)
+                        if m:
+                            errors.append(f"{rel}:{line_no}: matched {desc} ({m.group(0)!r})")
+
+                if sub_name == "scripts":
+                    errors.extend(check_companion_script_syntax(rel, fp, comp_text))
+
+    return errors
 
 
 def activated_skill_errors(repo: Path, paths: object, label: str) -> list[str]:
@@ -439,8 +589,12 @@ def capability_inventory_errors(repo: Path, suite: dict[str, Any]) -> list[str]:
             if not path.is_file():
                 continue
             for ref in extract_relative_skill_links(path.read_text(encoding="utf-8")):
-                target = path.parent / ref
-                if target.relative_to(repo).as_posix() not in files:
+                target = (path.parent / ref).resolve() if ref.startswith("../") else (repo / f"skills/{key}" / ref).resolve()
+                if not target.is_relative_to(repo.resolve()) or not target.is_file():
+                    errors.append(f"{rel}: broken reference link `{ref}`")
+                    continue
+                target_rel = target.relative_to(repo.resolve()).as_posix()
+                if ACTIVATED_SKILL_FILE.fullmatch(target_rel) and target_rel not in files:
                     errors.append(f"{rel}: missing inventory reference {ref}")
         manifest_skills.add(key)
 
@@ -593,6 +747,14 @@ def cmd_audit(args: argparse.Namespace) -> int:
     )
     cross_link_errors: list[str] = []
     seen_specialist_rels: set[str] = set()
+    seen_companion_skills: set[str] = set()
+    suite_files_by_skill: dict[str, list[str]] = {}
+    if target_kind == "skill":
+        for _cfg in suite["skills"].values():
+            _sname = _cfg.get("name", "")
+            for _f in _cfg.get("files", []):
+                if _f not in suite_files_by_skill.setdefault(_sname, []):
+                    suite_files_by_skill[_sname].append(_f)
 
     for sk, cfg in suite["skills"].items():
         skill_name = cfg["name"]
@@ -677,6 +839,12 @@ def cmd_audit(args: argparse.Namespace) -> int:
                     m = pat.search(line)
                     if m:
                         hygiene_errors.append(f"{rel}:{line_no}: matched {desc} ({m.group(0)!r})")
+
+        if target_kind == "skill" and skill_name not in seen_companion_skills:
+            seen_companion_skills.add(skill_name)
+            hygiene_errors.extend(
+                audit_skill_companion_tree(repo, skill_name, suite_files_by_skill.get(skill_name, cfg["files"]), forbid)
+            )
 
     # Print table
     has_base = baseline is not None

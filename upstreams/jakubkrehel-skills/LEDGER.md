@@ -2,8 +2,8 @@
 
 - **Upstream**: `https://github.com/jakubkrehel/skills.git` (`main` @ `2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a`, `2026-12-19T15:47:54+01:00`)
 - **Locked Snapshot**: `91` files, `358031` bytes, `tree_sha256=19b73968ded0d043...`
-- **Triaged Units**: `72` total (`skill`=17, `guide`=55)
-- **Disposition Breakdown**: `covered_by`=15, `distilled_into`=51, `excluded`=6
+- **Triaged Units**: `74` total (`skill`=17, `guide`=55, `helper`=2)
+- **Disposition Breakdown**: `covered_by`=15, `distilled_into`=53, `excluded`=6
 
 ## 1. Operational Skills (17)
 
@@ -86,3 +86,10 @@
 | `viewport-audit-no-browser` | `covered_by` | `none` | `skills/accessible-ui-verification/SKILL.md`, `skills/gui-e2e-verification/SKILL.md`, `skills/interface-design-craft/SKILL.md` | Cross-viewport/theme rendered verification, stress scenarios, and novel-interaction variant comparison are covered by accessible-ui-verification, gui-e2e-verification, and interface-design-craft. |
 | `viewport-audit-regression-test` | `covered_by` | `none` | `skills/accessible-ui-verification/SKILL.md`, `skills/gui-e2e-verification/SKILL.md`, `skills/interface-design-craft/SKILL.md` | Cross-viewport/theme rendered verification, stress scenarios, and novel-interaction variant comparison are covered by accessible-ui-verification, gui-e2e-verification, and interface-design-craft. |
 | `viewport-audit-reporting` | `covered_by` | `none` | `skills/accessible-ui-verification/SKILL.md`, `skills/gui-e2e-verification/SKILL.md`, `skills/interface-design-craft/SKILL.md` | Cross-viewport/theme rendered verification, stress scenarios, and novel-interaction variant comparison are covered by accessible-ui-verification, gui-e2e-verification, and interface-design-craft. |
+
+## 3. Build & Execution Wrapper Helpers (2)
+
+| Unit | Disposition | Priority | Grimoire Target(s) | Distillation / Exclusion Rationale |
+| --- | --- | :---: | --- | --- |
+| `viewport-audit-measure.js` | `distilled_into` | `P1` | `skills/interface-design-craft/scripts/viewport-sweep-probe.js`, `skills/interface-design-craft/SKILL.md` | Distilled animation/lazy-image freeze settle pass, minimal-leaf horizontal-overflow detector, CSSContainerRule px/rem/em breakpoint crossing tracker, and 320..1920px Playwright sweep runner into skills/interface-design-craft/scripts/viewport-sweep-probe.js. |
+| `viewport-audit-sweep.mjs` | `distilled_into` | `P1` | `skills/interface-design-craft/scripts/viewport-sweep-probe.js`, `skills/interface-design-craft/SKILL.md` | Distilled animation/lazy-image freeze settle pass, minimal-leaf horizontal-overflow detector, CSSContainerRule px/rem/em breakpoint crossing tracker, and 320..1920px Playwright sweep runner into skills/interface-design-craft/scripts/viewport-sweep-probe.js. |

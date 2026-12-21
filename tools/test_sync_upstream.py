@@ -193,6 +193,7 @@ class TestSyncUpstream(unittest.TestCase):
             "units": payload_units,
         }
         (up_dir / "mapping.json").write_text(json.dumps(mapping, indent=2) + "\n", encoding="utf-8")
+        (up_dir / "LEDGER.md").write_text(su.render_markdown_report(lock, mapping), encoding="utf-8")
 
     def test_github_tree_url_normalization_and_gacui_preset(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -861,6 +862,59 @@ class TestSyncUpstream(unittest.TestCase):
             self.assertEqual(remat_lock["pinned_sha"], sha)
             self.assertNotIn("materialized", remat_lock)
             self.assertEqual(su.verify_repo_upstreams(repo, require_present=True), [])
+
+    def test_verify_fails_closed_on_missing_or_stale_ledger_and_report_regenerates(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            remote, _ = self._init_upstream_git_repo(root)
+            repo = self._make_grimoire_repo(root)
+            run_sync_cli("sync", "--repo", str(repo), "--source-url", str(remote), "--allow-untriaged")
+            self._write_valid_mapping(repo)
+            ledger = repo / "upstreams/cursor-plugins/LEDGER.md"
+            self.assertTrue(ledger.is_file())
+            self.assertEqual(su.verify_repo_upstreams(repo, require_present=True), [])
+
+            ledger.write_text("# Stale ledger\n", encoding="utf-8")
+            stale_issues = su.verify_repo_upstreams(repo, require_present=True)
+            self.assertTrue(any("STALE_UPSTREAM_LEDGER" in e for e in stale_issues), stale_issues)
+
+            ledger.unlink()
+            missing_issues = su.verify_repo_upstreams(repo, require_present=True)
+            self.assertTrue(any("missing distillation ledger" in e for e in missing_issues), missing_issues)
+
+            rep = run_sync_cli("report", "--repo", str(repo), "--upstream", "cursor-plugins", "--output", str(ledger))
+            self.assertEqual(rep.returncode, 0, rep.stdout + rep.stderr)
+            self.assertEqual(su.verify_repo_upstreams(repo, require_present=True), [])
+
+    def test_skill_companion_helpers_discovered_and_fail_closed_until_triaged(self) -> None:
+        files = {
+            "skills/gridlines/SKILL.md": {"sha256": "1" * 64, "bytes": 10},
+            "skills/gridlines/probe.js": {"sha256": "2" * 64, "bytes": 10},
+            "skills/gridlines/audit.mjs": {"sha256": "3" * 64, "bytes": 10},
+            "skills/gridlines/agents/openai.yaml": {"sha256": "4" * 64, "bytes": 10},
+            "skills/gridlines/package.json": {"sha256": "5" * 64, "bytes": 10},
+            "skills/gridlines/test/probe.test.js": {"sha256": "6" * 64, "bytes": 10},
+            "plugins/build-ios-apps/skills/ios-memgraph-leaks/SKILL.md": {"sha256": "7" * 64, "bytes": 10},
+            "plugins/build-ios-apps/skills/ios-memgraph-leaks/scripts/capture_sim_memgraph.sh": {
+                "sha256": "8" * 64,
+                "bytes": 10,
+            },
+            "plugins/build-ios-apps/skills/ios-memgraph-leaks/scripts/test_capture.py": {
+                "sha256": "9" * 64,
+                "bytes": 10,
+            },
+        }
+        units = su.discover_trackable_units(files)
+        self.assertEqual(
+            set(units.keys()),
+            {
+                "skill:gridlines",
+                "helper:gridlines-probe.js",
+                "helper:gridlines-audit.mjs",
+                "skill:ios-memgraph-leaks",
+                "helper:ios-memgraph-leaks-scripts-capture_sim_memgraph.sh",
+            },
+        )
 
 
 if __name__ == "__main__":

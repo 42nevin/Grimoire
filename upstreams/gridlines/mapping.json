@@ -3,6 +3,30 @@
   "upstream_id": "gridlines",
   "pinned_sha": "ae393199f0adcc1e09fec3f916444b03bf721d15",
   "units": {
+    "helper:gridlines-audit.mjs": {
+      "kind": "helper",
+      "upstream_path": "skills/gridlines/audit.mjs",
+      "reviewed_sha256": "f8a6826ecec79175d858d5c93c009340bbab99303862f6297551eda3b73e141d",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/scripts/gridline-ink-probe.js",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Distilled SVG getBBox+CTM+strokeWidth ink-edge measurement, two-rail lead/box/label/trailing alignment histogram, >=2px outlier detector, and optional Playwright capture CLI into skills/interface-design-craft/scripts/gridline-ink-probe.js."
+    },
+    "helper:gridlines-probe.js": {
+      "kind": "helper",
+      "upstream_path": "skills/gridlines/probe.js",
+      "reviewed_sha256": "3a18f734124929fe0f14532b5d48f329031cc6120b8d28b01f86b43966e987a1",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/scripts/gridline-ink-probe.js",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Distilled SVG getBBox+CTM+strokeWidth ink-edge measurement, two-rail lead/box/label/trailing alignment histogram, >=2px outlier detector, and optional Playwright capture CLI into skills/interface-design-craft/scripts/gridline-ink-probe.js."
+    },
     "skill:gridlines": {
       "kind": "skill",
       "upstream_path": "skills/gridlines/SKILL.md",

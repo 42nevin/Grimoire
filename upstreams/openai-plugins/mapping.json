@@ -670,6 +670,99 @@
       ],
       "rationale": "Apple-platform-specific AppKit/SwiftUI/UIKit/App Intents/Windowing/Liquid Glass/Simulator/Signing/Notarization workflow distilled into self-contained apple-workflow (retiring external plugin router dependencies)."
     },
+    "helper:ios-ettrace-performance-scripts-analyze_flamegraph_json.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/build-ios-apps/skills/ios-ettrace-performance/scripts/analyze_flamegraph_json.py",
+      "reviewed_sha256": "99b3201bafc2ddfd7ba75d6c8d5a4c28dc3878a7edbc6e99d2c508eb49facf68",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/apple-workflow/scripts/analyze_ettrace_flamegraph.py",
+        "skills/apple-workflow/references/instruments.md"
+      ],
+      "rationale": "Distilled strict ETTrace v1.1.0 processed output_<thread>.json flamegraph validator and Mach/RunLoop idle-excluded active hotspot ranker into analyze_ettrace_flamegraph.py."
+    },
+    "helper:ios-ettrace-performance-scripts-collect_ios_dsyms.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/build-ios-apps/skills/ios-ettrace-performance/scripts/collect_ios_dsyms.sh",
+      "reviewed_sha256": "73513faf2bae123b5db626b7c624e50df2dfd29dd0cf10955c6fe4f43d13670d",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/apple-workflow/scripts/collect_app_dsyms.sh",
+        "skills/apple-workflow/references/instruments.md"
+      ],
+      "rationale": "Distilled and generalized dwarfdump --uuid binary/framework .dSYM collector for both iOS and macOS .app bundles into collect_app_dsyms.sh."
+    },
+    "helper:ios-memgraph-leaks-scripts-capture_sim_memgraph.sh": {
+      "kind": "helper",
+      "upstream_path": "plugins/build-ios-apps/skills/ios-memgraph-leaks/scripts/capture_sim_memgraph.sh",
+      "reviewed_sha256": "284e767f1fb90144fcb208140ba8806c2fd27d384e3e9b6733958de3aac48e19",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/apple-workflow/scripts/capture_sim_memgraph.sh",
+        "skills/apple-workflow/references/instruments.md"
+      ],
+      "rationale": "Distilled unique Simulator launchctl PID lookup and timestamped leaks --outputGraph capture into capture_sim_memgraph.sh."
+    },
+    "helper:ios-memgraph-leaks-scripts-summarize_memgraph_leaks.py": {
+      "kind": "helper",
+      "upstream_path": "plugins/build-ios-apps/skills/ios-memgraph-leaks/scripts/summarize_memgraph_leaks.py",
+      "reviewed_sha256": "0488f210ba3cd281f15c9e3d0597d7e9089969885ba51331e7a31ead0fb8de1e",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/apple-workflow/scripts/summarize_memgraph_leaks.py",
+        "skills/apple-workflow/references/instruments.md"
+      ],
+      "rationale": "Distilled .memgraph leaks --list parser, top type/image aggregation, and --traceTree/--groupByType retain-cycle summarizer into summarize_memgraph_leaks.py."
+    },
+    "helper:ios-simulator-browser-scripts-lib-xcode-project.mjs": {
+      "kind": "helper",
+      "upstream_path": "plugins/build-ios-apps/skills/ios-simulator-browser/scripts/lib/xcode-project.mjs",
+      "reviewed_sha256": "6afc26c8cb60b25781f190682ff7a0f2af5ac16f69653f6e95297a47eb291571",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded intrusive multi-file project.pbxproj mutator and SwiftUI hot-reload preview-app injector; apple-workflow enforces non-destructive xcodebuild/simctl/#Preview verification."
+    },
+    "helper:ios-simulator-browser-scripts-swiftui-preview-browser.mjs": {
+      "kind": "helper",
+      "upstream_path": "plugins/build-ios-apps/skills/ios-simulator-browser/scripts/swiftui-preview-browser.mjs",
+      "reviewed_sha256": "6d6a3c19e55e8d281cc51dadb42d618b0159315505f219925e49e27f057ecdc0",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded intrusive multi-file project.pbxproj mutator and SwiftUI hot-reload preview-app injector; apple-workflow enforces non-destructive xcodebuild/simctl/#Preview verification."
+    },
+    "helper:ios-simulator-browser-scripts-templates-FocusedPreviewApp.swift": {
+      "kind": "helper",
+      "upstream_path": "plugins/build-ios-apps/skills/ios-simulator-browser/scripts/templates/FocusedPreviewApp.swift",
+      "reviewed_sha256": "c9e5a4c920b7e93e87f38f1ce77a0b72fbf64ff893ad5c8bca1440b7c655d630",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded intrusive multi-file project.pbxproj mutator and SwiftUI hot-reload preview-app injector; apple-workflow enforces non-destructive xcodebuild/simctl/#Preview verification."
+    },
+    "helper:ios-simulator-browser-scripts-templates-FocusedPreviewHotReloadRuntime.swift": {
+      "kind": "helper",
+      "upstream_path": "plugins/build-ios-apps/skills/ios-simulator-browser/scripts/templates/FocusedPreviewHotReloadRuntime.swift",
+      "reviewed_sha256": "5ac44063da575ac975fc85344b6ff5c8a902959a77fac2524ef2a12c3e1647c7",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded intrusive multi-file project.pbxproj mutator and SwiftUI hot-reload preview-app injector; apple-workflow enforces non-destructive xcodebuild/simctl/#Preview verification."
+    },
+    "helper:ios-simulator-browser-scripts-templates-PreviewBrowserEntries.swift": {
+      "kind": "helper",
+      "upstream_path": "plugins/build-ios-apps/skills/ios-simulator-browser/scripts/templates/PreviewBrowserEntries.swift",
+      "reviewed_sha256": "9acc2fd1055e302778dc9642dfb7b66f62e81efcc9fe311dc886cc909a10335c",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded intrusive multi-file project.pbxproj mutator and SwiftUI hot-reload preview-app injector; apple-workflow enforces non-destructive xcodebuild/simctl/#Preview verification."
+    },
     "prompt:build-and-run-macos-app": {
       "kind": "prompt",
       "upstream_path": "plugins/build-macos-apps/commands/build-and-run-macos-app.md",

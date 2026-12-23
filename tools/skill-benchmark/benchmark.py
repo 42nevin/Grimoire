@@ -917,14 +917,14 @@ def cmd_audit(args: argparse.Namespace) -> int:
             f"{f'TOTAL ({len(metrics)} files)':<82} {tot_o_o2:>6} {tot_n_o2:>6} {fmt_pct(tot_n_o2, tot_o_o2):>7} "
             f"{tot_n_cl:>6} {tot_o_b:>7} {tot_n_b:>7} {tot_n_l:>5}"
         )
-        print(f"{'  - Always-loaded frontmatter':<82} {fm_o:>6} {fm_n:>6} {fmt_pct(fm_n, fm_o):>7}")
-        print(f"{'  - On-activation SKILL.md':<82} {sk_o:>6} {sk_n:>6} {fmt_pct(sk_n, sk_o):>7}")
+        print(f"{'  - Frontmatter (subset of SKILL.md; host-dependent)':<82} {fm_o:>6} {fm_n:>6} {fmt_pct(fm_n, fm_o):>7}")
+        print(f"{'  - Full SKILL.md (includes frontmatter)':<82} {sk_o:>6} {sk_n:>6} {fmt_pct(sk_n, sk_o):>7}")
         print(f"{'  - On-demand references/':<82} {ref_o:>6} {ref_n:>6} {fmt_pct(ref_n, ref_o):>7}")
     else:
         print("-" * 112)
         print(f"{f'TOTAL ({len(metrics)} files)':<82} {tot_n_o2:>6} {tot_n_cl:>6} {tot_n_b:>7} {tot_n_l:>5}")
-        print(f"{'  - Always-loaded frontmatter':<82} {fm_n:>6}")
-        print(f"{'  - On-activation SKILL.md':<82} {sk_n:>6}")
+        print(f"{'  - Frontmatter (subset of SKILL.md; host-dependent)':<82} {fm_n:>6}")
+        print(f"{'  - Full SKILL.md (includes frontmatter)':<82} {sk_n:>6}")
         print(f"{'  - On-demand references/':<82} {ref_n:>6}")
 
     print("\nHYGIENE_AUDIT:", "PASS (0 issues)" if not hygiene_errors else f"FAIL ({len(hygiene_errors)} issues)")

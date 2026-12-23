@@ -99,7 +99,7 @@
         },
         {
           "id": "FS2_nfc_lookup_key_and_case_insensitive_inode_reconcile",
-          "description": "Fixes APFS NFD vs Linux/SQLite NFC mismatch by indexing canonical NFC keys alongside raw OS path bytes (detecting NFC sibling collisions), and reconciles case-only renames (`readme.md -> README.md`) via `(dev, ino)` identity before deleting live entries."
+          "description": "Separates preserved spelling from filesystem lookup equivalence (no fixed APFS normalization); indexes canonical NFC comparison keys alongside raw OS path bytes (detecting NFC sibling collisions), and reconciles case-only renames (`readme.md -> README.md`) via `(dev, ino)` identity before deleting live entries."
         },
         {
           "id": "FS3_same_dir_temp_fsync_parent_fsync_and_no_hardlink_mutation",

@@ -2,7 +2,7 @@
 "use strict";
 
 /**
- * Ink-bound vertical & horizontal gridline alignment probe.
+ * Layout gridline diagnostic. DOM Ranges are text boxes, not painted glyphs.
  *
  * Browser injection:
  *   window.__gridlineProbe({ draw: true, containers: "aside, nav, header, section" })
@@ -11,7 +11,9 @@
  *   PW_DIR=. node gridline-ink-probe.js <url> <outDir> [width=1440] [prepModule]
  *
  * Optional CLI env vars:
- *   CHROMIUM_PATH, SCHEME (light|dark), SETTLE_MS (default 3000), CONTAINERS, TAG
+ *   CHROMIUM_PATH, SCHEME (light|dark), CONTAINERS, EXPECTED_CONTAINERS, TAG.
+ * Use prepModule to wait for a populated app state. No measured rows or a
+ * target-count mismatch fails. MISS requires review; STRICT=1 makes it fail.
  */
 (function initGridlineProbe() {
   function measureGridlines(opts) {
@@ -45,8 +47,8 @@
     };
     const shouldSkip = (el) => Boolean(el.closest(".sr-only, [data-gridline], canvas"));
 
-    // Measure actual drawn SVG ink bounds (getBBox + CTM + half strokeWidth) rather than viewBox slack.
-    const measureInkRect = (el) => {
+    // Estimate SVG geometry (getBBox + CTM + half strokeWidth) rather than viewBox slack.
+    const measureIconRect = (el) => {
       const r = el.getBoundingClientRect();
       if (el.tagName.toLowerCase() !== "svg") return r;
       try {
@@ -113,6 +115,7 @@
           }
           continue;
         }
+        // Range positions measure text layout, including side bearings.
         const range = document.createRange();
         range.selectNodeContents(node);
         for (const r of range.getClientRects()) {
@@ -132,7 +135,7 @@
           }
           return;
         }
-        items.push({ r: measureInkRect(el), kind: "icon", t: `<${el.tagName.toLowerCase()}>` });
+        items.push({ r: measureIconRect(el), kind: "icon", t: `<${el.tagName.toLowerCase()}>` });
       });
 
       const inside = items.filter(
@@ -247,6 +250,7 @@
 
       results.push({
         container: name,
+        measurement: "layout boxes and estimated SVG geometry",
         x: Math.round(cr.left),
         w: Math.round(cr.width),
         lines,
@@ -295,7 +299,7 @@
 
       const [, , url, outDir, widthArg, prepPath] = process.argv;
       const width = Number(widthArg || "1440");
-      if (!url || !outDir || !Number.isFinite(width)) {
+      if (!url || !outDir || !Number.isSafeInteger(width) || width <= 0) {
         console.error("usage: node gridline-ink-probe.js <url> <outDir> [width=1440] [prepModule]");
         process.exit(2);
       }
@@ -309,17 +313,17 @@
           deviceScaleFactor: 2,
           colorScheme: process.env.SCHEME || "no-preference",
         });
-        await page.goto(url, { waitUntil: "domcontentloaded", timeout: 120000 });
-        await page.waitForTimeout(Number(process.env.SETTLE_MS || "3000"));
+        const errors = [];
+        page.on("pageerror", error => errors.push(error.message));
+        const response = await page.goto(url, { waitUntil: "load", timeout: 120000 });
+        if (response && !response.ok()) throw new Error(`HTTP ${response.status()}`);
         if (prepPath) {
           const mod = await import(pathToFileURL(path.resolve(prepPath)).href);
-          if (typeof mod.default === "function") await mod.default(page);
+          if (typeof mod.default !== "function") throw new Error("prepModule must export a default readiness function");
+          await mod.default(page);
         }
-        await page.addScriptTag({ content: fs.readFileSync(__filename, "utf8") });
-        const report = await page.evaluate(
-          (containers) => window.__gridlineProbe({ containers: containers || undefined }),
-          process.env.CONTAINERS || ""
-        );
+        await page.evaluate(async () => { await document.fonts.ready; });
+        const report = await page.evaluate(measureGridlines, { containers: process.env.CONTAINERS });
 
         fs.mkdirSync(outDir, { recursive: true });
         const parsed = new URL(url);
@@ -329,6 +333,18 @@
         fs.writeFileSync(path.join(outDir, `${slug}.json`), JSON.stringify(report, null, 2) + "\n");
         await page.screenshot({ path: path.join(outDir, `${slug}.png`) });
 
+        if (errors.length) throw new Error(errors.join("; "));
+        const measured = report.filter(c => c.rows.length > 0).length;
+        const misses = report.reduce((n, c) => n + c.outliers.length, 0);
+        const expected = process.env.EXPECTED_CONTAINERS;
+        console.log(`Layout only: ${measured}/${report.length} containers with rows; ${misses} outliers.`);
+        if (!measured || (expected !== undefined && (Number(expected) !== measured || measured !== report.length))) {
+          console.log(`INCONCLUSIVE: expected ${expected ?? "at least one"} populated container(s).`);
+          process.exitCode = 1;
+        } else if (misses) {
+          console.log("Review offsets against intended alignment; these are not glyph-ink measurements.");
+          if (process.env.STRICT === "1") process.exitCode = 1;
+        }
         const fmt = (v) => (v === undefined ? "-" : `${v}px`);
         for (const c of report) {
           const { lead, box, iconCentre, label, trailing, trailCentre } = c.lines;

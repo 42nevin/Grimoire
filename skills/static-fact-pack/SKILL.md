@@ -5,9 +5,9 @@ description: "Gather a bounded verbatim fact pack, trace current architecture an
 
 # Static Fact Pack
 
-Skip heavy sweeps on small known slices. Strictly read-only checkout/Git; append new dated reports only in allowed `records/` or notes (never edit existing records).
+**Read-only checkout and Git.** Answer a known, current span directly: cite revision, location and fact, then stop. Don't infer intent.
 
-1. **Structure & placement ("how")**: pin `HEAD`/tree SHA + question (`1–3` sweeps, `<= 40` calls/slice) mapping entrypoints, state owners, data flow, and extension seams. Use `.codegraph/` first; `ast-grep outline/run/scan` (never `-U`) on AST/`> 400`-line files; `rg` on small text/config/macros; non-mutating `git merge-tree` for merge census.
-2. **Provenance & teaching ("why" & "teach")**: trace constants, thresholds, or guards via `git log -S`/`-L`, `git blame`, and PR/commit history—strictly separating **verbatim author rationale**, **labeled inferences**, and **unanswered gaps**. For subsystem teaching, synthesize live mechanics + verified provenance into a clear mental model with exact `file:symbol:line` spans.
-3. **Bounded `<= 4 KB` output**: verbatim snippets (`file:line`, `HEAD`/tree SHA, commits/PRs, `#[cfg]`/callers/guards, plus fixture entrypoints + **unexecuted** `<= 60 s` smoke cmd for `implementor`); separate absent evidence from unsearched areas. Measure UTF-8 **bytes** (`<= 4 KB` inline, else note + `<= 10`-line link; in QuickJS use `unescape(encodeURIComponent(s)).length`).
-4. **Handoff tags**: `[ROUTE GATE EXECUTION TO TEST-RUNNER]` (test runs) | `[ROUTE ROOT-CAUSE DEBUG TO SHERLOCK]` (causal debugging).
+- **Unknown path**: pin revision and scope. Map entrypoints, owners, data flow and seams using the existing code index first. Confirm exact `file:symbol:line` spans, guards, callers and fixture entrypoints. Use `ast-grep outline/run/scan` (never `-U`) for structure or large files, `rg` for text/config/macros. Distinguish absent from unsearched.
+- **Why, if asked**: check `git log -S`/`-L`, blame and PR history. Separate verbatim rationale, labeled inference and unknowns. Teach from verified mechanics; don't invent a history.
+- **Handoff**: measure UTF-8 bytes (QuickJS: `unescape(encodeURIComponent(s)).length`). Up to `4 KB` inline; for overflow retain the verbatim pack in an authorized **new dated** note or record and return a short pointer (`<= 10` lines). Never overwrite an existing note. Identify any proposed smoke as **unrun**.
+- **During actual collection**: batch discovery (`1–3` sweeps, `<= 40` calls/slice), use isolated scratch for `git merge-tree` census, keep smoke suggestions short (`<= 60 s`). Only route actual requests to run gates (`[ROUTE GATE EXECUTION TO TEST-RUNNER]`) or diagnose causes (`[ROUTE ROOT-CAUSE DEBUG TO SHERLOCK]`). Planning a check isn't an execution request.

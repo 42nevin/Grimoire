@@ -1,10 +1,6 @@
 import type { ExtensionAPI, ExtensionContext, ToolResultEvent } from "@earendil-works/pi-coding-agent";
 import type { Capture } from "./puck-pre-capture.ts";
 
-// Matches fallback specialist header ONLY inside Intent's injected <specialist_role> block
-// so PM remains guarded even if the HTML comment sentinel is accidentally dropped.
-const PM_FALLBACK_RE = /<specialist_role>[\s\S]{0,600}##\s+Product Manager\b/;
-
 // Pi built-in file/shell tools plus extension code-exec/GUI tools forbidden for Product Manager.
 const BLOCKED_TOOL_NAMES = new Set([
   "read",
@@ -295,50 +291,50 @@ const BLOCKED_WS_PATTERNS: Array<{ re: RegExp; label: string }> = [
   { re: /\b(eval|Function|Reflect)\b/, label: "dynamic code evaluation in workspace_api" },
 ];
 
-function textHasPmMarker(text: string): boolean {
-  return text.includes("<!-- intent-guard:pm-no-file-access -->") || PM_FALLBACK_RE.test(text);
+// Accept a system sentinel or a role envelope, not a mention in task prose.
+// Retire this text fallback when the host supplies role IDs across resume.
+const assignments = new Map<string, "pm" | "scout" | "verifier">([
+  ["<!-- intent-guard:pm-no-file-access -->", "pm"],
+  ["<!-- intent-guard:scout-readonly -->", "scout"],
+  ["<!-- intent-guard:test-runner-readonly -->", "verifier"],
+  ["<!-- intent-guard:verifier-readonly -->", "verifier"],
+  ["## Product Manager", "pm"], ["## Scout", "scout"],
+  ["## Test Runner", "verifier"], ["## Verifier", "verifier"],
+]);
+
+function assignment(text: string, system: boolean) {
+  const trimmed = text.trim();
+  const block = /^<specialist_role>\s*([\s\S]*?)\s*<\/specialist_role>(?=\s|$)/.exec(trimmed);
+  if (block) return assignments.get(block[1].split(/\r?\n/, 1)[0].trim());
+  if (!system || !trimmed.includes("<!-- intent-guard:")) return;
+  // System profiles can follow host instructions. PM puts its title first;
+  // the read-only profiles put the sentinel first.
+  const lines = trimmed.split(/\r?\n/).map(line => line.trim());
+  for (const [i, line] of lines.entries()) {
+    if (!line.startsWith("<!-- intent-guard:")) continue;
+    const role = assignments.get(line);
+    if (role && (i === 0 || [lines[i - 1], lines[i + 1]].some(
+      title => title?.startsWith("## ") && assignments.get(title) === role,
+    ))) return role;
+  }
 }
 
-function contentHasSentinel(content: unknown): boolean {
-  if (typeof content === "string") {
-    return textHasPmMarker(content);
+export function assignedRole(ctx: ExtensionContext, systemPrompt?: string, userPrompt?: string) {
+  const system = assignment(systemPrompt ?? ctx.getSystemPrompt?.() ?? "", true);
+  if (system) return system;
+  // On resume use the active branch, never another session or tool output.
+  for (const entry of ctx.sessionManager?.getBranch?.() ?? []) {
+    if (entry.type !== "message") continue;
+    const msg = entry.message;
+    if (msg.role !== "user" && msg.role !== "system") continue;
+    const role = assignment(userText(msg.content), msg.role === "system");
+    if (role) return role;
   }
-  if (Array.isArray(content)) {
-    for (const part of content) {
-      if (
-        part &&
-        typeof part === "object" &&
-        typeof (part as { text?: unknown }).text === "string" &&
-        textHasPmMarker((part as { text: string }).text)
-      ) {
-        return true;
-      }
-    }
-  }
-  return false;
+  return assignment(userPrompt ?? "", false) ?? null;
 }
 
-function historyHasPmMarker(entries: Branch | undefined): boolean {
-  if (Array.isArray(entries)) {
-    for (const entry of entries) {
-      if (entry && typeof entry === "object" && (entry as { type?: unknown }).type === "message") {
-        const msg = (entry as { message?: { role?: unknown; content?: unknown } }).message;
-        if (msg && (msg.role === "user" || msg.role === "system") && contentHasSentinel(msg.content)) {
-          return true;
-        }
-      }
-    }
-  }
-  return false;
-}
-export function isGuardedPmSession(
-  ctx: ExtensionContext,
-  systemPrompt?: string,
-  userPrompt?: string,
-): boolean {
-  const prompt = systemPrompt ?? ctx.getSystemPrompt?.() ?? "";
-  return textHasPmMarker(prompt) || typeof userPrompt === "string" && textHasPmMarker(userPrompt) ||
-    historyHasPmMarker(ctx.sessionManager?.getBranch?.());
+export function isGuardedPmSession(ctx: ExtensionContext, systemPrompt?: string, userPrompt?: string) {
+  return assignedRole(ctx, systemPrompt, userPrompt) === "pm";
 }
 
 export function isGoogleInteractionsModel(
@@ -361,13 +357,20 @@ function mcpId(name: string): string {
   return name.trim().toLowerCase().replaceAll("-", "_");
 }
 
+// These IDs resolve to the catalog's bounded companion reader, not
+// filesystem.read_file. The catalog validates canonical paths and ranges.
+const COMPANION_READERS = new Set([
+  "meta_skill__read_file", "mcp__meta_skill__read_file", "mcp__magpie__meta_skill__read_file",
+]);
+
 function isBlockedMcpTarget(target: unknown): boolean {
   if (typeof target !== "string") return false;
+  if (COMPANION_READERS.has(target)) return false;
   const name = mcpId(target).replace(/^mcp__/, "");
   // Match complete IDs; a different server such as filesystem_docs stays allowed.
   const qualified = /^(.+?)(?:__|[/:.])(.+)$/.exec(name);
   return qualified
-    ? BLOCKED_MCP_SERVERS.has(qualified[1]) || BLOCKED_MCP_TOOLS.has(qualified[2])
+    ? BLOCKED_MCP_SERVERS.has(qualified[1]) || BLOCKED_MCP_TOOLS.has(qualified[2].split("__").at(-1)!)
     : BLOCKED_MCP_SERVERS.has(name) || BLOCKED_MCP_TOOLS.has(name);
 }
 
@@ -379,7 +382,12 @@ function isBlockedToolName(toolName: string): boolean {
 function isBlockedMcpRequest(toolName: string, input: unknown): boolean {
   if (!MCP_TARGET_TOOLS.has(toolName) || !object(input)) return false;
   const server = typeof input.server === "string" ? mcpId(input.server).replace(/^mcp__/, "") : "";
-  return BLOCKED_MCP_SERVERS.has(server) || isBlockedMcpTarget(input.tool);
+  if (BLOCKED_MCP_SERVERS.has(server)) return true;
+  if (server === "meta_skill" && input.tool === "read_file") return false;
+  if (server && typeof input.tool === "string" && COMPANION_READERS.has(input.tool)) {
+    return server !== "meta_skill" && server !== "magpie";
+  }
+  return isBlockedMcpTarget(input.tool);
 }
 
 export function checkWorkspaceApiCode(code: string): string | null {
@@ -403,6 +411,9 @@ const SECTIONS = [
   `Drain Lock: No new dispatch; creating a successor requires a fresh zero-running snapshot. ${ROTATION_TRIGGER}`,
   `Red: Retirement coordination only; send/watch only the verified successor. ${ROTATION_TRIGGER}`,
 ];
+// Lifetime turns are a rotation heuristic, not a context estimate. Compaction
+// resets bytes only. Retire the turn proxy once occupancy alone predicts stalls
+// and handoff loss as well across resumed and compacted sessions.
 const LIMITS = [[100, 0.35, 1_800_000], [150, 0.52, 2_700_000], [210, 0.75, 4_000_000]];
 const STATE_ENTRY = "pm-rotation-state";
 const AGENT_ID = /^agent-[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;

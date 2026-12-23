@@ -289,7 +289,7 @@ class TestSpecialistsAudit(unittest.TestCase):
                 self.assertIn("Pi guard runtime probe failed", proc.stdout)
                 self.assertIn(failure, proc.stdout)
 
-    def test_plain_language_probe_checks_both_hooks_and_noops(self) -> None:
+    def test_plain_language_probe_checks_system_only_and_literal_noops(self) -> None:
         proc = probe_pi_extension(PLAIN_LANGUAGE_REWRITE.name, PLAIN_LANGUAGE_REWRITE.read_text(encoding="utf-8"))
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertEqual(json.loads(proc.stdout), [])
@@ -300,7 +300,7 @@ class TestSpecialistsAudit(unittest.TestCase):
         self.assertEqual(source.count(selector), 1)
         proc = probe_pi_extension(PLAIN_LANGUAGE_REWRITE.name, source.replace(selector, "", 1))
         self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
-        self.assertIn("input: unrelated prose", proc.stderr)
+        self.assertIn("before_agent_start: unrelated prose", proc.stderr)
 
     def test_reasoning_dedupe_probe_checks_stream_boundaries(self) -> None:
         proc = probe_pi_extension(REASONING_DEDUPE.name, REASONING_DEDUPE.read_text(encoding="utf-8"))
@@ -612,8 +612,8 @@ class TestSpecialistsAudit(unittest.TestCase):
         keys = list(legacy["scenarios"])
         self.assertEqual(list(suite["scenarios"])[:20], keys)
         self.assertEqual(list(suite["skills"]), list(suite["scenarios"]))
-        self.assertEqual(len(suite["scenarios"]), 28)
-        self.assertEqual(sum(len(s["rubric"]) for s in suite["scenarios"].values()), 104)
+        self.assertEqual(len(suite["scenarios"]), 29)
+        self.assertEqual(sum(len(s["rubric"]) for s in suite["scenarios"].values()), 107)
         self.assertEqual(sum(len(suite["scenarios"][key]["rubric"]) for key in keys), 78)
         self.assertEqual(len(suite["shorthands"]), 7)
         self.assertEqual(suite["shorthands"], legacy["shorthands"])
@@ -1009,9 +1009,13 @@ class TestPortableWorkflow(unittest.TestCase):
         self.assertIn("<ROUTED_SKILLS>", full_prompt)
         self.assertNotIn("<ROUTED_SKILLS>", shell_prompt)
         self.assertNotIn("<ROUTED_SKILLS>", reminder_prompt)
-        self.assertIn("Repo read-only architect/seat.", reminder_prompt)
-        self.assertIn("Notes/waves only; never write Spec/code.", reminder_prompt)
-        self.assertIn("Falsify built diffs against User Goals/ACs", reminder_prompt)
+        # Check the complete ordered roster, not a phrase from each original reminder.
+        reminders = [workflow.extract_role_reminder((Path(config["repo"]) / path).read_text(encoding="utf-8"))
+                     for path in profiles]
+        self.assertTrue(all(reminders))
+        self.assertEqual(len(set(reminders)), len(profiles))
+        body = reminder_prompt.split("<SPECIALIST_PROFILES>\n", 1)[1].split("\n</SPECIALIST_PROFILES>", 1)[0]
+        self.assertEqual(body, "\n\n".join(reminders))
         self.assertNotIn("=== FILE:", reminder_prompt)
 
     def test_worktree_skill_only_accepts_valid_root_level_profile(self):

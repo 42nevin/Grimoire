@@ -1,11 +1,11 @@
 ---
 name: proof-guided-implementation
-description: "Apply Tier-1 code-grounded informal correctness proofs and counterexample hunting to dynamic invariants, and escalate highest-stakes concurrency, consensus, crash-recovery, or unsafe state machines to Tier-2 formal models (TLA+/Alloy/Lean 4/Kani) with Mermaid statecharts and shortest counterexample traces."
+description: "Check dynamic invariants with code-grounded obligations and counterexamples. Escalate difficult concurrent, distributed, crash-recovery or unsafe protocols to mapped formal checks and deterministic replay."
 ---
 
 # Proof-Guided Implementation
 
-Dynamic correctness above static types: **Tier 1** code-grounded obligation proofs + counterexample hunting by default; **Tier 2** machine-checked models & statecharts only for highest-stakes protocols. Refs & companions: [references/proof-obligations-and-counterexamples.md](references/proof-obligations-and-counterexamples.md), [references/formal-models-and-statecharts.md](references/formal-models-and-statecharts.md) | `first-principles-axiomatic-design` (upstream `FR×DP` / `I -> 0`) | `xunit-test-patterns` (oracle tests) | `verification-harness-design` (M1–M6 harnesses).
+Dynamic correctness above static types: **Tier 1** code-grounded obligation proofs + counterexample hunting by default; **Tier 2** machine-checked models for protocols beyond inspection. Refs & companions: [references/proof-obligations-and-counterexamples.md](references/proof-obligations-and-counterexamples.md), [references/formal-models-and-statecharts.md](references/formal-models-and-statecharts.md) | `first-principles-axiomatic-design` (upstream `FR×DP` / `I -> 0`) | `xunit-test-patterns` (oracle tests) | `verification-harness-design` (M1–M6 harnesses).
 
 ## Scope & Epistemic Laws
 
@@ -26,8 +26,12 @@ Dynamic correctness above static types: **Tier 1** code-grounded obligation proo
    - **Gate**: PASS iff all affected `REQUIRED` obligations are `SUPPORTED + CURRENT` on the final diff with `0` open counterexamples and `0` unverified material assumptions (otherwise BLOCK merge / WIP).
    - **Anti-laundering budget**: finite repair budget (default **`3`**; tighter role/gate caps win) persisted across **interrupts, ticket renames, task splits, and handoffs** (splitting a ticket never resets retries). On exhaustion → **STOP** and escalate to `first-principles-axiomatic-design` or approved replanning.
 
-## Tier-2 Escalation: Formal Models & Statecharts
+## Tier 2: when requested or interleavings exceed inspection
 
-Use [references/formal-models-and-statecharts.md](references/formal-models-and-statecharts.md) only when requested or when distributed/concurrent/crash-recovery/`unsafe` interleavings exceed Tier-1 inspection: map TLA+/TLC, Alloy, Lean 4, or Kani **1-to-1** to code symbols/atomic steps; prove 3 non-vacuity checks (all actions fire, happy-path witness reachable, seeded bug fails red); render **Mermaid `stateDiagram-v2`** + **shortest counterexample traces** into deterministic tests; and on code changes separate **model drift** (update spec + map) from **implementation regressions** (fix code).
+Keep the gate blocked on a live witness. After a change, keep a refuted claim **`DISPROVEN / STALE`**, retain the open trace and mark **all dependent proofs stale** until rechecked. An exhausted repair allowance means stop and return to the parent for replanning, not another attempt under a new label.
 
-**Depth**: **Light** (inline review) | **Standard** (`REQUIRED`/`ADVISORY` + `Conclusion x Freshness`) | **Strict** (concurrency/crash/storage/auth: full transitive final-diff check) | **Tier-2 Formal** (solver model + statechart + 1-to-1 map).
+1. **Map** model state and actions one-to-one to actual code and atomic steps. Expose crash windows, lost volatile state and competing actors. Separate model drift (approved contract change → revise map and model) from implementation failure (keep contract).
+2. **Check** the invariant with an appropriate solver and establish non-vacuity: exercise every action, reach a successful execution, show a seeded fault fails. State bounds, assumptions and any unrun checks.
+3. **Replay** the counterexample deterministically against the implementation, including fault timing, recovery and observable postcondition. For requested statecharts or shortest traces use the [formal playbook](references/formal-models-and-statecharts.md) (TLA+/TLC, Alloy, Lean 4, Kani; Mermaid). Presentation isn't proof.
+
+**Depth**: Light (inline) | Standard (obligations and status) | Strict (transitive final-diff review) | Tier 2 (mapped model, solver and replay).

@@ -30,7 +30,7 @@ Choose the [suite](tools/skill-benchmark/suites/) that covers your change. Use t
 
 ### What the measurements mean
 
-The audit counts three separate costs: YAML frontmatter loaded on every request, `SKILL.md` loaded on activation, and `references/` read on demand. It also checks frontmatter, references, companion links and portability. A smaller prompt is useful only if agents still follow it.
+The audit reports YAML frontmatter (part of `SKILL.md`, not an extra charge), the full entry and on-demand companions. Hosts vary in what they load. Repeated paths in scenario totals are not distinct library costs. It also checks frontmatter, references, companion links and portability. A smaller prompt is useful only if agents still follow it.
 
 - **Experiment A: cold recall.** Ask models to explain a shorthand without the skill. Keep a short definition when a model misinterprets the term or answers `UNKNOWN`.
 - **Experiment B: blinded behavior.** Compare results without the skill (`no_skill`), with the Git baseline (`git_full`), with the edited skill and references (`worktree_full`), and with the edited skill alone (`worktree_skill_only`). Run both lower-capability and frontier models. A failure only in the last arm points to a rule that may need to move from a reference into `SKILL.md`.
@@ -39,7 +39,7 @@ Use [`eval_workflow.py`](tools/skill-benchmark/eval_workflow.py) for the experim
 
 ## Deploy locally
 
-Use a stable `main` checkout. Add its absolute `skills/` path to `[skill_paths].global` in the `meta_skill` (`ms`) configuration. The index reads skills directly from that checkout. Intent uses copies of the specialist definitions in `~/.intent/specialists/`.
+Use a stable `main` checkout. Add its absolute `skills/` path to `[skill_paths].global` in the `meta_skill` (`ms`) configuration. The catalog indexes that checkout; a matching path does not guarantee a fresh body. Match the exact declared name and trusted directory, then use the returned ID for loads and companion reads. Intent uses copies of the specialist definitions in `~/.intent/specialists/`.
 
 Preview changes first. Deployment can overwrite local specialist edits:
 
@@ -56,4 +56,4 @@ python3 tools/deploy_local.py deploy
 python3 tools/deploy_local.py check
 ```
 
-[`deploy_local.py`](tools/deploy_local.py) runs offline audits before syncing specialists and refreshing the `ms` index. The check reports drift and duplicate skills. Pi extension installation and Intent Bridge builds are separate opt-ins; follow their guides above.
+[`deploy_local.py`](tools/deploy_local.py) runs offline audits before syncing specialists and refreshing the `ms` index. The check reports drift and duplicate skills. After refreshing, load each changed entry by ID and verify the edited text, not just the companion manifest. Pi extension installation and Intent Bridge builds are separate opt-ins; follow their guides above.

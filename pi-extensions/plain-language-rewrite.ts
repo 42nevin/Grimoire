@@ -35,13 +35,13 @@ function rewrite(text: string): string | undefined {
 }
 
 export default function plainLanguageRewrite(pi: ExtensionAPI) {
-  pi.on("input", (event) => {
-    const text = rewrite(event.text);
-    if (text !== undefined) return { action: "transform", text };
-  });
-
-  pi.on("before_agent_start", (event) => {
-    const systemPrompt = rewrite(event.systemPrompt);
-    if (systemPrompt !== undefined) return { systemPrompt };
+  // Replacing the rendered prompt also rewrites project quotes and freezes
+  // later extensions' sections. Retire on native language precedence.
+  pi.on("before_agent_start", ({ systemPromptOptions: options }) => {
+    if (!options || options.forceSystemPrompt !== undefined) return;
+    for (const key of ["customPrompt", "appendSystemPrompt"] as const) {
+      const text = options[key];
+      if (text) options[key] = rewrite(text) ?? text;
+    }
   });
 }

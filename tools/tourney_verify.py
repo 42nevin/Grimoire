@@ -25,6 +25,15 @@ LEAK_RULES: list[tuple[str, re.Pattern[str]]] = [
 ]
 
 
+# Exempt only the matched noun in a known domain phrase, never the whole
+# line, another identity on it, or an explicit roster/--forbid match.
+DOMAIN_TERM = re.compile(
+    r"\b(?:carbon(?=\s+emissions?\b)|neon(?=\s+colou?r\s+palette\b)|"
+    r"opus(?=\s+(?:audio|codec)\b)|(?<=audio with )opus)\b", re.I,
+)
+ATTRIBUTION = re.compile(r"\b(?:by|author|model|seat|agent|vendor|generated|written|drafted|via)\b[\W_]*$", re.I)
+
+
 class UsageError(Exception):
     pass
 
@@ -129,17 +138,24 @@ def cmd_check_leaks(args: argparse.Namespace) -> int:
         sources.append(("<stdin>", sys.stdin.read()))
 
     leaks: list[dict[str, Any]] = []
+    review: list[dict[str, Any]] = []
     for name, text in sources:
         for line_no, line in enumerate(text.splitlines(), 1):
             for rule_name, rx in rules:
                 for match in rx.finditer(line):
-                    leaks.append({
+                    findings = leaks
+                    if rule_name == "model_or_vendor" and match[0].lower() in {"carbon", "neon", "opus"}:
+                        if not ATTRIBUTION.search(line[:match.start()]):
+                            if DOMAIN_TERM.match(line, match.start()):
+                                continue
+                            findings = review
+                    findings.append({
                         "file": name,
                         "line": line_no,
                         "rule": rule_name,
                         "match": match.group(0),
                     })
-    result = {"ok": not leaks, "files_checked": len(sources), "leaks": leaks}
+    result = {"ok": not (leaks or review), "files_checked": len(sources), "leaks": leaks, "review": review}
     print(json.dumps(result))
     return 0 if result["ok"] else 1
 

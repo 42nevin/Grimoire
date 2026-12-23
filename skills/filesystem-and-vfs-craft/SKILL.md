@@ -17,7 +17,7 @@ Ref: [Watcher synchronization, locks & FD lease state machines](references/watch
 
 ## 2. Path Identity, Unicode NFD/NFC & Case-Folding Traps
 
-- **NFD vs. NFC divergence**: macOS APFS/HFS+ and iOS keyboards emit/normalize decomposed **NFD** sequences (accented Latin, Hangul Jamo, Kana dakuten), while Linux VFS, Git, and SQLite compare raw UTF-8 bytes (typically **NFC**). Store a canonical **NFC lookup key** in indexes alongside the exact raw OS path (`OsString`/bytes) used for `open` syscalls, and detect same-directory NFC-equivalent sibling collisions explicitly.
+- **NFD vs. NFC**: APFS can preserve both input spellings while treating them as equivalent for lookup. Byte-sensitive volumes, databases and sync peers may distinguish them; do not infer normalization from OS or keyboard. Keep exact raw OS paths (`OsString`/bytes) for syscalls. For canonical matching use a separate NFC key and surface same-directory collisions before merging or overwriting.
 - **Case-insensitive aliasing (`foo.txt` → `FOO.txt`)**: default macOS APFS and Windows NTFS are case-preserving but case-insensitive—a case-only rename can emit `FOO.txt` created + `foo.txt` modified/aliased on the **same `(dev, ino)` / `FileId`**. Reconcile by file-ID (`stat` `(dev, ino)`) before deleting index entries for the old spelling, and stage portable case-only renames via an intermediate temp name.
 
 ## 3. Crash-Safe Atomic Replace, CoW Clones & Safe Traversal

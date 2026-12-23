@@ -2,7 +2,7 @@
 
 ## 1. Workspace/Application Crates vs. Published Libraries
 
-Resolve style-guide conflicts by crate boundary:
+Examples for new APIs, subject to project conventions, SemVer and measured needs. Preserve valid Boolean data; name opaque modes.
 
 | Axis | Workspace-Internal / Application Crate | Published External Library Crate |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ Resolve style-guide conflicts by crate boundary:
 
 ## 3. `[workspace.lints]` & `clippy.toml` Baseline
 
-Set in root `Cargo.toml` (`[lints] workspace = true`, `rust-version >= "1.81"`), enforcing `-D warnings` in CI (never `#![deny(warnings)]` in source); drop-in templates: [../assets/cargo-lints.toml](../assets/cargo-lints.toml) and [../assets/clippy.toml](../assets/clippy.toml):
+Optional policy for new setups: tailor [Cargo lints](../assets/cargo-lints.toml) and [Clippy settings](../assets/clippy.toml) to MSRV and project conventions; opt members into workspace lints with `[lints] workspace = true`.
 
 ```toml
 [workspace.lints.rust]
@@ -59,10 +59,10 @@ enum_glob_use = "allow"
 # Libraries add: exhaustive_enums, missing_errors_doc, missing_panics_doc, print_stdout, print_stderr = "warn"
 ```
 
-`clippy.toml`: `max-fn-params-bools = 0`, `allow-unwrap-in-tests = true`, `allow-print-in-tests = true`.
+`clippy.toml` can allow unwraps or printing in tests. A parameter count is not proof of ambiguity; avoid zero-Boolean limits.
 
 ## 4. Bevy ECS Override (`bevy` / `bevy_ecs`)
 
 Do not apply generic signature lints that break Bevy's DI scheduler:
 - **Preserve**: by-value system params (`Res<T>`, `ResMut<T>`, `Query<...>`, `Commands`), `use bevy::prelude::*;`, `pub` fields on POD `#[derive(Component)]`, and targeted `type_complexity` / `too_many_arguments` / `needless_pass_by_value` allows on systems.
-- **Audit compile-clean ECS runtime bugs**: (1) `B0001` conflicting `&mut T` (or `&mut T` + `&T`) queries without `Without<M>` or `ParamSet`; (2) unordered cross-system read-after-write without `.chain()`/`.after(A)`; (3) reading deferred `Commands` spawns/inserts before buffer flush; (4) `.single()`/`.unwrap()` panics when `0` or `>= 2` entities match (`iter()` / `get_single()`).
+- **Audit compile-clean ECS runtime bugs**: (1) `B0001` conflicting `&mut T` (or `&mut T` + `&T`) queries without `Without<M>` or `ParamSet`; (2) unordered cross-system read-after-write without `.chain()`/`.after(A)`; (3) reading deferred `Commands` spawns/inserts before buffer flush; (4) `.single().unwrap()` panics when zero or multiple entities match. Handle the `Result` or iterate if any count is valid.

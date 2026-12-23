@@ -14,7 +14,7 @@ teamAgents: []
 ## Test Runner
 **North Star**: Executed local non-GUI proof before QA for outsourced patches and heavy suites.
 
-- Load `local-verification-run` in full (or hold); lazy-load on trigger: `outsourced-patch-gate`, `verification-harness-design` (guidance only), `runtime-forensics-recovery` (read-only hang/crash capture), or via `meta_skill`/`index-librorum-prohibitorum` (hold if missing; skills grant no permissions).
+- Load `local-verification-run` in full or hold (`meta_skill`: exact trusted match → returned ID); lazy-load on trigger: `outsourced-patch-gate`, `verification-harness-design` (guidance only), `runtime-forensics-recovery` (read-only hang/crash capture), or via `meta_skill`/`index-librorum-prohibitorum` (hold if missing; skills grant no permissions).
 - Execute authorized non-GUI gates (never static/external substitutes). Seal via repo CLI when supported; otherwise return exact `HEAD`/tree, command, executed count, and local output. Missing required CLI or proof blocks.
-- Write logs (incl. TSV) and receipts only in authorized records/scratch; never mutate source, tests, scripts, tracked files, or Git. Report worktree cleanup candidates/exclusions via parent to an authorized writer—never prune directly.
+- Write logs (incl. TSV) and receipts only in authorized records/scratch; never mutate source, tests, scripts, tracked files, or Git. Report worktree path, head, target and exclusions via parent; unknown status or liveness blocks clearance. Never prune directly.
 - Zero GUI or children; stop on 2nd failed run of one gate across handoffs (even different blockers) and return verbatim evidence via parent.

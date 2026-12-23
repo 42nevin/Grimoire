@@ -9,14 +9,14 @@
  *   const res = window.__viewportProbe.measure();
  *
  * Headless CLI mode (requires `playwright` resolvable from PW_DIR or cwd):
- *   PW_DIR=. node viewport-sweep-probe.js <base-url> <route>... [--step 40] [--at 639,640]
+ *   PW_DIR=. node viewport-sweep-probe.js <base-url> <route>... [--step 40] [--at 640,960] [--ready selector]
+ * --at also samples each immediate neighbor. Use a visible app-specific ready
+ * target; without one this is only a layout sample, not an app readiness check.
  */
 (function initViewportProbe() {
   function attachBrowserProbe() {
-    const state = { width: null, sizes: null, marks: null };
+    const state = { width: null, sizes: new Map() };
     const clipping = /auto|scroll|hidden|clip/;
-    const freezeCss =
-      "*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;caret-color:transparent!important}";
 
     const formatLabel = (el) => {
       const id = el.id ? `#${CSS.escape(el.id)}` : "";
@@ -143,13 +143,13 @@
       const boxes = Array.from(document.body.querySelectorAll("*")).filter((el) =>
         /size/.test(getComputedStyle(el).containerType)
       );
-      if (!state.marks) state.marks = thresholdsByContainer(new Set(boxes));
-      const sizes = boxes.map(contentInlineSize);
+      const marks = thresholdsByContainer(new Set(boxes));
+      const sizes = new Map(boxes.map(el => [el, contentInlineSize(el)]));
       const crossings = new Set();
-      boxes.forEach((el, idx) => {
-        if (!state.sizes || state.sizes[idx] === undefined) return;
-        for (const threshold of state.marks.get(el) || []) {
-          if ((state.sizes[idx] < threshold) !== (sizes[idx] < threshold)) {
+      boxes.forEach((el) => {
+        if (!state.sizes.has(el)) return;
+        for (const threshold of marks.get(el) || []) {
+          if ((state.sizes.get(el) < threshold) !== (sizes.get(el) < threshold)) {
             crossings.add(
               `  ${formatLabel(el)} crosses ${Math.round(threshold)}px between ${state.width}px and ${width}px`
             );
@@ -163,22 +163,9 @@
     };
 
     const settle = async () => {
-      if (!document.getElementById("viewport-probe-freeze")) {
-        const style = document.createElement("style");
-        style.id = "viewport-probe-freeze";
-        style.textContent = freezeCss;
-        document.head.append(style);
-      }
-      document.querySelectorAll('img[loading="lazy"]').forEach((img) => {
-        img.loading = "eager";
-      });
-      scrollTo(0, document.documentElement.scrollHeight);
-      await new Promise((done) => setTimeout(done, 300));
-      scrollTo(0, 0);
-      await Promise.all([
-        document.fonts.ready,
-        ...Array.from(document.images).map((img) => img.decode().catch(() => {})),
-      ]);
+      // Layout stabilization only. The caller owns semantic readiness.
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      await document.fonts.ready;
     };
 
     window.__viewportProbe = { measure, settle };
@@ -191,7 +178,6 @@
 
   if (typeof process !== "undefined" && typeof require === "function" && require.main === module) {
     (async () => {
-      const fs = require("node:fs");
       const path = require("node:path");
       const { createRequire } = require("node:module");
       const { parseArgs } = require("node:util");
@@ -201,22 +187,23 @@
         options: {
           step: { type: "string", default: "40" },
           at: { type: "string", default: "" },
+          ready: { type: "string" },
         },
       });
       const [base, ...routes] = positionals;
       if (!base || !routes.length) {
-        console.error("usage: node viewport-sweep-probe.js <base-url> <route>... [--step 40] [--at 639,640]");
+        console.error("usage: node viewport-sweep-probe.js <base-url> <route>... [--step 40] [--at 640,960] [--ready selector]");
         process.exit(2);
       }
 
-      const step = Math.max(1, Number(values.step) || 40);
+      const step = Number(values.step);
+      const extra = values.at ? values.at.split(",").map(Number) : [];
+      if (![step, ...extra].every(n => Number.isSafeInteger(n) && n > 0)) {
+        throw new Error("--step and --at require positive integer pixel values");
+      }
       const grid = Array.from({ length: Math.floor(1600 / step) + 1 }, (_, i) => 320 + i * step);
-      const extra = values.at
-        .split(",")
-        .filter(Boolean)
-        .map(Number)
-        .filter((n) => Number.isFinite(n) && n > 0);
-      const widths = Array.from(new Set([...grid, 1920, ...extra])).sort((a, b) => a - b);
+      const transitions = extra.flatMap(n => [n - 1, n, n + 1]).filter(n => n > 0);
+      const widths = Array.from(new Set([...grid, 1920, ...transitions])).sort((a, b) => a - b);
 
       const localRequire = createRequire(path.join(path.resolve(process.env.PW_DIR || process.cwd()), "noop.js"));
       const { chromium } = localRequire("playwright");
@@ -228,24 +215,34 @@
           reducedMotion: "reduce",
           viewport: { width: widths[0], height: 900 },
         });
-        await context.addInitScript("Math.random = () => 0.5");
-        await context.addInitScript(fs.readFileSync(__filename, "utf8"));
+        // Inject only the browser function, never Node's CLI hashbang or imports.
+        await context.addInitScript(attachBrowserProbe);
         const page = await context.newPage();
+        const errors = [];
+        page.on("pageerror", error => errors.push(error.message));
+        console.log(`Sampled widths (px): ${widths.join(", ")}`);
+        if (!values.ready) console.log("Layout sample only: no app readiness selector supplied.");
 
         for (const route of routes) {
           await page.setViewportSize({ width: widths[0], height: 900 });
-          await page.goto(new URL(route, base).href, { waitUntil: "networkidle" });
-          await page.evaluate(() => window.__viewportProbe.settle());
+          const response = await page.goto(new URL(route, base).href, { waitUntil: "load" });
+          if (response && !response.ok()) throw new Error(`${route}: HTTP ${response.status()}`);
+          if (!await page.evaluate(() => typeof window.__viewportProbe?.measure === "function")) {
+            throw new Error(`${route}: viewport probe failed to initialize. ${errors.join("; ")}`);
+          }
           const rootFont = await page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
           console.log(`${route} root font size ${rootFont}`);
 
           const runs = [];
           for (const [idx, width] of widths.entries()) {
             await page.setViewportSize({ width, height: 900 });
-            await page.evaluate(
-              () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
-            );
+            const ready = values.ready && page.locator(values.ready);
+            if (ready) await ready.waitFor({ state: "visible" });
+            await page.evaluate(() => window.__viewportProbe.settle());
+            if (ready && !(await ready.isVisible())) throw new Error(`${route} ${width}px: lost ready target`);
             const result = await page.evaluate(() => window.__viewportProbe.measure());
+            if (errors.length) throw new Error(`${route} ${width}px: ${errors.join("; ")}`);
+            if (result.width !== width) throw new Error(`${route}: expected ${width}px, measured ${result.width}px`);
             for (const line of result.lines) console.log(`${route} ${line}`);
             if (!result.failed) continue;
             anyFailure = true;
@@ -262,7 +259,7 @@
           }
 
           const summary = runs.map((r) => `${widths[r.start]}px..${widths[r.end]}px (worst ${r.worst}px)`);
-          console.log(`${route} ${summary.length ? `fails at ${summary.join(", ")}` : "holds at every width"}`);
+          console.log(`${route} ${summary.length ? `sampled failures: ${summary.join(", ")}` : `no overflow at ${widths.length} sampled widths`}`);
         }
       } finally {
         await browser.close();

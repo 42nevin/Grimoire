@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import type { ContextEvent, ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { captured } from "./puck-pre-capture.ts";
 import { isGuardedPmSession } from "./pm-no-file-guard.ts";
@@ -63,20 +64,29 @@ function shape(messages: ContextEvent["messages"], restored: Map<string, Fold>) 
     }
   }
 
-  const seen = new Set<string>();
+  const latest = new Map<string, Extract<ContextEvent["messages"][number], { role: "toolResult" }>>();
   const outbound = messages.slice();
   let turns = 0;
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i];
     if (m.role === "user") turns = 2;
     if (m.role === "assistant" && m.content.some(p => p.type === "toolCall")) turns++;
-    if (m.role !== "toolResult" || m.isError) continue;
+    if (m.role !== "toolResult") continue;
     const key = snapshots.get(i);
-    if (key && seen.has(key)) {
-      outbound[i] = { ...m, content: [{ type: "text", text: "[superseded by later call]" }] };
+    if (m.isError) {
+      if (key) latest.delete(key);
       continue;
     }
-    if (key) seen.add(key);
+    if (key) {
+      const next = latest.get(key);
+      latest.set(key, m);
+      // A → B → A has two changes. Changed observations retain the normal
+      // age-based summary and search handle, not a superseded marker.
+      if (next && isDeepStrictEqual(m.content, next.content) && isDeepStrictEqual(m.details, next.details)) {
+        outbound[i] = { ...m, content: [{ type: "text", text: "[superseded by later call]" }] };
+        continue;
+      }
+    }
     if (turns < 2) continue;
     const fold = restored.get(m.toolCallId);
     const part = m.content[0];

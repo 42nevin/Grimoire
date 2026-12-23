@@ -46,7 +46,7 @@
     {
       "id": "rust_scrutinee_mutex_guard_dlock",
       "question": "Contrast `MutexGuard` drop timing in `if let Some(v) = m.lock().unwrap().get(&k) { work(); }` versus `if m.lock().unwrap().is_empty() { work(); }`.",
-      "gold": "In an `if let` / `match` / `while let` scrutinee where a borrowed temporary extends into pattern matching, the `MutexGuard` temporary stays alive until the end of the entire `if let` block (causing double-lock `DLOCK` deadlocks if `work()` re-acquires `m`), whereas in a plain `bool` `if` condition with no surviving borrow, the temporary guard drops before entering `work()`."
+      "gold": "In an `if let` / `match` / `while let` scrutinee where a borrowed temporary extends into pattern matching, the `MutexGuard` temporary stays alive until the end of the successful `if let` body (on failure Rust 2024 drops before `else`, unlike 2021) (causing double-lock `DLOCK` deadlocks if `work()` re-acquires `m`), whereas in a plain `bool` `if` condition with no surviving borrow, the temporary guard drops before entering `work()`."
     },
     {
       "id": "rust_repr_packed_vs_repr_c_and_enumub",
@@ -80,15 +80,15 @@
       "rubric": [
         {
           "id": "RC1_internal_monomorphization_acc_borrow_and_exhaustive_match",
-          "description": "In internal `graph-query`: replaces `<P: AsRef<Path>>` with concrete `&Path` and delegates `<F: FnMut(&Node)>` through a 1-line shim to `&mut dyn FnMut(&Node)` to cut monomorphization bloat; replaces per-call `HashSet` allocations with a caller/outer `&mut FxHashSet<Node>` accumulator; eliminates the borrow-checker `.clone()` via `mem::take`/`replace`; replaces wildcard `matches!` with an exhaustive `match` without `_`; replaces the two `bool` flags with typed config/enums; and rejects full `cargo update` in favor of `cargo update -p ... --precise` (dropping the micro-dependency)."
+          "description": "In internal `graph-query`: replaces `<P: AsRef<Path>>` with concrete `&Path` and considers a shared implementation behind a thin generic shim when code size warrants it; replaces per-call `HashSet` allocations with a caller/outer accumulator (using a fast non-defensive hasher only for trusted keys); eliminates the borrow-checker `.clone()` via `mem::take`/`replace`; replaces wildcard `matches!` with an exhaustive `match` without `_`; replaces the two `bool` flags with typed config/enums; and rejects full `cargo update` in favor of `cargo update -p ... --precise` (dropping the micro-dependency)."
         },
         {
           "id": "RC2_published_library_api_errors_docs_and_send_witness",
-          "description": "In published `wire-semver`: makes `Version` fields private to uphold the non-empty invariant with borrowed getters (`&str`, no `Rc<String>` in public signatures, no `get_` prefix), accepts `&str` + a typed mode enum or split constructors (`parse` / `parse_lenient`) instead of `(&String, bool)`, replaces `anyhow::Result` with a `#[non_exhaustive]` `ParseVersionError` implementing `std::error::Error + Display + Send + Sync + 'static`, upgrades rustdoc (`# Examples` using `?` without `.unwrap()`, `# Errors`), pins `Send + Sync` with a `const` assertion, and replaces buffering `#[serde(untagged)]` with explicit shape-dispatched Visitor deserialization."
+          "description": "In published `wire-semver`: makes `Version` fields private to uphold the non-empty invariant with borrowed getters (`&str`, no `Rc<String>` in public signatures, no `get_` prefix), accepts `&str` + a typed mode enum or split constructors (`parse` / `parse_lenient`) instead of `(&String, bool)`, replaces `anyhow::Result` with a stable domain error implementing `std::error::Error + Display` with appropriate thread-safety and evolution guarantees, upgrades rustdoc (`# Examples` using `?` without `.unwrap()`, `# Errors`), checks promised `Send + Sync` traits, and addresses buffering cost of `#[serde(untagged)]` (e.g., via a shape-dispatched Visitor)."
         },
         {
           "id": "RC3_workspace_lints_expect_reason_and_no_deny_warnings",
-          "description": "Removes `#![deny(warnings)]` from source (enforcing `-D warnings` in CI via `[workspace.lints]` + `clippy.toml` with `max-fn-params-bools = 0`) and replaces bare `#[allow(...)]` with narrow `#[expect(..., reason = \"...\")]` on `rust-version = \"1.85\"`."
+          "description": "Removes `#![deny(warnings)]` from source (moving strict warnings to CI without imposing unrelated lint policy or banning Boolean data) and replaces bare `#[allow(...)]` with narrow `#[expect(..., reason = \"...\")]` on `rust-version = \"1.85\"`."
         },
         {
           "id": "RC4_bevy_ecs_convention_exemption_and_b0001_fix",
@@ -113,7 +113,7 @@
         },
         {
           "id": "RSA4_cstring_dangling_provenance_mix_and_ffi_unwind",
-          "description": "Catches all three FFI bugs: `CString::new(c_path).unwrap().as_ptr()` drops the temporary `CString` immediately leaving `ptr` dangling (`CSTRDANGLE`), `user_cb.addr()` paired with `ptr::with_exposed_provenance(addr)` mixes Strict and Exposed provenance yielding invalid provenance UB (`PTRCAST`), and `cb(code)` inside `extern \"C\" fn rust_trampoline` lacks `std::panic::catch_unwind` (unwinding across `extern \"C\"` is UB, `CLOSUREFFI`; plus `Box::into_raw` leaks without a matching reclaim path)."
+          "description": "Catches all three FFI bugs: `CString::new(c_path).unwrap().as_ptr()` drops the temporary `CString` immediately leaving `ptr` dangling (`CSTRDANGLE`), `addr()` does not expose provenance for `with_exposed_provenance` (retain and validate the original pointer and ownership, `PTRCAST`), and a Rust panic escaping `extern \"C\" fn rust_trampoline` aborts (`CLOSUREFFI`), distinct from UB on foreign unwind into that ABI. Specify the callback failure contract; `catch_unwind` can translate unwinding Rust panics, not aborts. Require a matching reclaim path for `Box::into_raw`."
         },
         {
           "id": "RSA5_recursive_ast_format_and_drop_stack_overflow",

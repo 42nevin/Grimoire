@@ -1,6 +1,6 @@
 # Modern Python Tooling, Typing & Sharp Edges
 
-## 1. `pyproject.toml` (`src/` layout) & PEP 723 Templates
+## 1. Example `pyproject.toml` (`src/` layout) & PEP 723 Templates — adapt to supported versions
 
 ```toml
 [build-system]
@@ -60,7 +60,7 @@ Standalone PEP 723 script (`uv run script.py`):
 | `pickle.loads(b)` / `yaml.load(b)` | RCE via `__reduce__` or YAML object tags | `json.loads` / `yaml.safe_load` + schema validation |
 | `user_fmt.format(ctx)` | `{0.__init__.__globals__[os]...}` secret leak | `string.Template`, key allowlist, or sandboxed Jinja2 |
 | `subprocess.run(f"cmd {p}", shell=True)` | Shell metacharacter command injection | `subprocess.run(["cmd", str(p)], check=True, timeout=30)` |
-| `a, b, c = user_seq` | Exhausts unbounded iterators before `ValueError` | Check `isinstance(user_seq, Sequence) and len(user_seq) == 3` first |
+| `a, b, c = it` vs `a, *rest = it` | Wrong arity raises `ValueError` for fixed unpacking (CPython detects excess at item four); starred collects the tail | Accept valid iterators; bound collection and expensive producers separately |
 | `except:` / `except Exception: pass` | Traps `KeyboardInterrupt`/`SystemExit`; hides failed flushes/auth | Catch narrow errors; `raise ... from exc` |
 | `random.*` / `mac == expected` | Recoverable MT19937 state; prefix-timing leak | `secrets` module; `hmac.compare_digest(mac, expected)` |
 | Pure-Python secret big-int math | Variable-width `int` bit-length timing leak | Vetted native constant-time crypto (`cryptography`, `PyNaCl`) |

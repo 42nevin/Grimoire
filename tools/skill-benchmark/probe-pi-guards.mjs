@@ -8,6 +8,8 @@ const dir = process.argv[2];
 const markers = JSON.parse(readFileSync(0, "utf8"));
 const SKILL_CALLS = [
   ["meta_skill", { action: "load", skill: "index-librorum-prohibitorum" }],
+  ...["meta_skill__read_file", "mcp__meta_skill__read_file", "mcp__magpie__meta_skill__read_file"].map(
+    name => [name, { skill: "example-id", path: "references/contract.md", start_line: 1, max_lines: 8 }]),
   ["meta_skill__load", { skill: "index-librorum-prohibitorum" }],
   ["mcp__magpie__meta_skill__load", { skill: "index-librorum-prohibitorum" }],
   ["mcp__magpie__meta_skill__load", { skill: "delivery-authority" }],
@@ -22,7 +24,7 @@ const SKILL_TOOL_NAMES = [...new Set(SKILL_CALLS.map(([toolName]) => toolName))]
 const BLOCKED_MCP_TOOLS = [
   "cua_repl", "mcp__cua_repl__js", "mcp__filesystem__list_allowed_directories",
   "mcp__filesystem__read_file", "mcp__shell__execute", "mcp__terminal__status",
-  "mcp__desktop__capture", "mcp__other__read_file",
+  "mcp__desktop__capture", "mcp__other__read_file", "mcp__other__meta_skill__read_file",
 ];
 const DEFAULT_MCP_CALLS = [
   ["mcp__other__benign_tool", {}],
@@ -58,6 +60,8 @@ for (const file of readdirSync(dir).filter((file) => file.endsWith(".ts")).sort(
   extensions.push({ file, install });
 }
 
+const envelope = header => "<specialist_role>\n" + header + "\n</specialist_role>";
+
 async function mockPiSession(install, marker, fixture = {}) {
   const events = new Map();
   fixture.branch ??= [];
@@ -82,7 +86,8 @@ async function mockPiSession(install, marker, fixture = {}) {
     sessionManager: { getBranch: () => fixture.branch, getSessionId: () => fixture.sessionId ?? "s-test",
       getEntries: fixture.noEntries ? undefined : () => fixture.getEntries?.() ?? fixture.branch } };
   for (const handler of events.get("session_start") ?? []) await handler({}, ctx);
-  const prompt = { prompt: marker, messageType: "user", systemPrompt: "" };
+  const prompt = { prompt: marker.startsWith("<!-- intent-guard:") ? envelope(marker) : marker,
+    messageType: "user", systemPrompt: "" };
   if (!fixture.attachOnly) {
     for (const handler of events.get("before_agent_start") ?? []) await handler(prompt, ctx);
   }
@@ -223,6 +228,7 @@ async function probePmMcp(install) {
     ["mcp", { tool: "mcp__filesystem__list_allowed_directories" }],
     ["mcp", { tool: "cua_repl/js" }],
     ["mcp", { server: "other", tool: "read_file" }],
+    ["mcp", { server: "other", tool: "meta_skill__read_file" }],
     ...["filesystem", "shell", "cua_repl"].flatMap((server) => [
       ["read_mcp_resource", { server, uri: "fixture://record" }],
       ["list_mcp_resources", { server }],
@@ -661,11 +667,11 @@ async function probeGates(install) {
   await r.start("Session A");
   await r.run(snap, JSON.stringify({ time: nowIso() }));
   r.fixture.sessionId = "session-rotation-probe-b";
-  await r.start(PM_MARKER);
+  await r.start(envelope(PM_MARKER));
   await r.begin(create, true);
   const crossSessSnap = await r.issue(snap);
   r.fixture.sessionId = SID;
-  await r.start(PM_MARKER);
+  await r.start(envelope(PM_MARKER));
   await r.result(crossSessSnap, JSON.stringify({ time: nowIso() }));
   await r.begin(create, true);
 
@@ -1019,11 +1025,22 @@ async function probePlainLanguage(install) {
     ["already rewritten", prefix + rewritten + suffix],
   ];
   for (const [label, text, expected] of cases) {
-    assert.deepEqual(await emit("input", { text, source: "extension" }),
-      expected === undefined ? [] : [{ action: "transform", text: expected }], `input: ${label}`);
-    assert.deepEqual(await emit("before_agent_start", { systemPrompt: text, prompt: "" }),
-      expected === undefined ? [] : [{ systemPrompt: expected }], `before_agent_start: ${label}`);
+    for (const source of ["interactive", "rpc", "extension"]) {
+      assert.deepEqual(await emit("input", { text, source }), [], `input: ${label}`);
+      assert.deepEqual(await emit("input", { text: "Copy verbatim:\n" + text, source }), []);
+    }
+    for (const key of ["customPrompt", "appendSystemPrompt"]) {
+      const options = { [key]: text, sections: { example: block }, contextFiles: [{ path: "sample.md", content: block }] };
+      const want = { ...structuredClone(options), [key]: expected ?? text };
+      const event = { systemPrompt: text + "\n" + block, systemPromptOptions: options, prompt: block };
+      assert.deepEqual(await emit("before_agent_start", event), [], "no flattened prompt override");
+      assert.deepEqual(options, want, `before_agent_start: ${label} (${key})`);
+    }
   }
+  const forced = { customPrompt: block, forceSystemPrompt: block };
+  const event = { systemPrompt: block, systemPromptOptions: forced, prompt: "" };
+  assert.deepEqual(await emit("before_agent_start", event), []);
+  assert.deepEqual(forced, { customPrompt: block, forceSystemPrompt: block });
 }
 
 async function probeReasoningDedupe(install) {
@@ -1074,6 +1091,28 @@ async function probePmContext(install) {
 }
 
 async function probeRoleContext(install) {
+  for (const [guard, marker, title] of [
+    [install, "<!-- intent-guard:scout-readonly -->", "## Scout"],
+    [install, "<!-- intent-guard:test-runner-readonly -->", "## Test Runner"],
+    [install, "<!-- intent-guard:verifier-readonly -->", "## Verifier"],
+    [pmGuard, PM_MARKER, "## Product Manager"],
+  ]) {
+    const edit = p => p.call("edit", { path: "src/x" });
+    const history = text => [{ type: "message", id: "1", message: { role: "user", content: parts(text) } }];
+    const quoted = "Explain this sample:\n" + envelope(marker);
+    const ordinary = await mockPiSession(guard, "Quote: " + marker, { branch: history(quoted) });
+    await ordinary.emit("before_agent_start", { systemPrompt: "", messageType: "user", prompt: marker });
+    assert.equal(await edit(ordinary), undefined, "quoted or bare user marker is data");
+    assert.ok((await edit(await mockPiSession(guard, marker, { attachOnly: true })))?.block);
+    const profile = guard === pmGuard ? [title, marker] : [marker, title];
+    const framed = "Host instructions\n\n" + profile.join("\n");
+    assert.ok((await edit(await mockPiSession(guard, framed, { attachOnly: true })))?.block);
+    assert.equal(await edit(await mockPiSession(guard, "Example: " + marker, { attachOnly: true })), undefined);
+    for (const header of [marker, title]) {
+      const resumed = await mockPiSession(guard, "Continue", { branch: history(envelope(header)) });
+      assert.ok((await edit(resumed))?.block, "current and legacy assignments survive resume");
+    }
+  }
   const scoutFixture = { sessionId: "s-scout", branch: [] };
   const scout = await mockPiSession(install, "<!-- intent-guard:scout-readonly -->", scoutFixture);
   const runner = await mockPiSession(install, "<!-- intent-guard:test-runner-readonly -->");
@@ -1097,6 +1136,19 @@ async function probeRoleContext(install) {
   for (const [p, command] of [[scout, "npm run build"], [runner, "sleep 60"], [legacy, "rm src/a"]]) {
     assert.ok((await p.call("ctx_batch", { commands: ["git status", command] }))?.block, command);
   }
+  for (const p of [scout, runner]) {
+    for (const command of ["git merge-base --is-ancestor HEAD main", "git -C . merge-base a b", "git worktree list", "git merge-tree --trivial-merge base a b", "git merge-tree base a b", 'git -C "dir name" merge-base a b']) {
+      assert.equal(await p.call("bash", { command }), undefined, command);
+      assert.equal(await exec(p, "shell", command), undefined, command);
+    }
+    for (const command of ["git merge main", "git merge-tree --write-tree a b", "git merge-tree a b", 'git -C "dir name" merge a', "git -C . commit -m x", "git worktree remove x", "git branch -D x"]) {
+      assert.ok((await p.call("bash", { command }))?.block, command);
+      assert.ok((await exec(p, "shell", command))?.block, command);
+    }
+    assert.equal(await exec(p, "python", "items = [1,2]; items.remove(2)"), undefined);
+    assert.ok((await exec(p, "python", 'os.remove("src/x")'))?.block);
+  }
+  assert.match((await scout.call("bash", { command: "cargo test" })).reason, /TEST-RUNNER.*parent/);
   // Scout & Verifier workspace_api enforcement + regex literal immunity
   for (const code of [
     'ws.file.read("src/x")',
@@ -1193,10 +1245,26 @@ async function probeSnapshots(install) {
   for (const [name, args] of [["read", { path: "src/x" }], ["workspace_api", note],
     ...["list", "snapshot", "listSpecialists"].map(method => ["workspace_api", { code: "return await ws.agent." + method + "();" }])]) {
     const pair = [turn("a", args, name), tool("a", "first", name), turn("b", args, name), tool("b", "last", name)];
+    assert.deepEqual(await context(p, pair), pair, "a changed result is evidence");
+    const restored = [...pair, turn("c", args, name), tool("c", "first", name)];
+    assert.deepEqual(await context(p, restored), restored, "do not erase a reverted change");
+    pair[3] = tool("b", "first", name);
     const shaped = await context(p, pair);
     assert.match(shaped[1].content[0].text, /superseded by later call/);
     assert.deepEqual(shaped[3], pair[3]);
     assert.equal(pair[1].content[0].text, "first");
+  }
+  const earlier = tool("n1", "first evidence: " + "x".repeat(5000));
+  const next = tool("n2", "changed evidence: " + "y".repeat(5000));
+  await p.emit("tool_result", earlier);
+  await p.emit("tool_result", next);
+  const aged = [turn("n1", note), earlier, turn("n2", note), next, { role: "user", content: "resume" }];
+  const bounded = await context(p, aged);
+  for (const idx of [1, 3]) {
+    const visible = bounded[idx].content[0].text;
+    assert.ok(visible.length < 512 && visible.includes("ctx_search"), "age limits still bound changed indexed snapshots");
+    assert.ok(visible.startsWith("workspace_api: " + (idx === 1 ? "first" : "changed")));
+    assert.ok(aged[idx].content[0].text.length > 5000);
   }
   const other = { code: 'return await ws.note.read("other");' };
   const mixed = { code: 'await ws.note.add("spec","note"); return await ws.note.read("spec");' };

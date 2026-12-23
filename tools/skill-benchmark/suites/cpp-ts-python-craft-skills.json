@@ -75,7 +75,7 @@
     {
       "id": "python_uv_pep723_and_ty_config",
       "question": "In modern Python (`uv` + `ty`), distinguish PEP 735 `[dependency-groups]` from `[project.optional-dependencies]`, state how standalone single-file scripts declare dependencies without `requirements.txt`, and name the `pyproject.toml` table where `ty`'s `python-version` lives.",
-      "gold": "PEP 735 `[dependency-groups]` holds non-published dev/lint/test/audit tools (`uv sync --group dev`), whereas `[project.optional-dependencies]` is published package extras on PyPI. Standalone scripts use PEP 723 `# /// script` inline metadata (`uv run script.py`). `ty`'s target Python version must be configured under `[tool.ty.environment] python-version = \"3.11\"` (not directly under `[tool.ty]`)."
+      "gold": "PEP 735 `[dependency-groups]` holds non-published dev/lint/test/audit tools (`uv sync --group dev`), whereas `[project.optional-dependencies]` is published package extras on PyPI. Standalone scripts use PEP 723 `# /// script` inline metadata (`uv run script.py`). `ty`'s target Python version must be configured under `[tool.ty.environment]` (match the supported floor) (not directly under `[tool.ty]`)."
     },
     {
       "id": "python_late_binding_identity_and_format_injection",
@@ -140,7 +140,7 @@
         },
         {
           "id": "PYC2_shadowing_mutable_defaults_late_binding_and_is_trap",
-          "description": "Catches all five Python semantic bugs: `random.py` shadows stdlib `random`; `class AuditRunner: allowlist = []` shares mutable state across instances and `extra=[]` shares mutable default across calls; `[lambda: c for c in cmds]` late-binds `c` to the final item (`lambda c=c: c`); `state[\"status\"] is 200` abuses object identity (`== 200`); and `a, b, c = extra` unpacks unbounded iterables without length validation (and fails on default `[]`)."
+          "description": "Catches all five Python semantic bugs: `random.py` shadows stdlib `random`; `class AuditRunner: allowlist = []` shares mutable state across instances and `extra=[]` shares mutable default across calls; `[lambda: c for c in cmds]` late-binds `c` to the final item (`lambda c=c: c`); `state[\"status\"] is 200` abuses object identity (`== 200`); and `a, b, c = extra` fails on default `[]` or other wrong arity, not because a fixed unpack exhausts an unbounded iterator; accept a valid three-yield iterator unless a sequence is required."
         },
         {
           "id": "PYC3_deserialization_format_shell_crypto_and_bare_except",

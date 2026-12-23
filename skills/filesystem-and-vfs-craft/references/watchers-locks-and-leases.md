@@ -10,7 +10,7 @@
 | Out-of-order post-flush delivery | macOS `FSEvents` (`FSEventStreamFlushSync` + cookie) | Events from prior `git checkout` arrive *after* cookie & sync flush return | Gate `caught-up` state on a bounded quiescence window (`settle_period`, `settle_timeout`) + target `stat` |
 | Cookie found by crawl instead of notify | Linux `inotify` recursive dir crawl | Query answers early before sibling dir notifications drain | Mark sync cookie satisfied **only** on direct OS notification (except initial/full recrawl); keep cookie dir un-ignored |
 | Case-only rename (`a.md` -> `A.md`) | Case-insensitive APFS / HFS+ / NTFS | Both `a.md` and `A.md` reported; naive handler deletes live file entry | Check `lstat` `(dev, ino)` / `FileId`; update stored display casing when file-ID matches |
-| NFD vs NFC filename bytes | APFS/HFS+ vs Linux `ext4` / SQLite / Git | `café.md` (`e + U+0301`) misses `café.md` (`U+00E9`) in DB or cross-OS sync | Index by canonical NFC key + store exact OS path bytes for syscalls; flag NFC-colliding siblings |
+| NFD vs NFC filename bytes | Normalization-insensitive lookup vs byte comparisons across volumes, SQLite or Git | `café.md` (`e + U+0301`) misses `café.md` (`U+00E9`) in DB or cross-OS sync | Index by canonical NFC key + store exact OS path bytes for syscalls; flag NFC-colliding siblings |
 | Remote / virtual mounts | NFS, SMB, FUSE, Docker/VM bind mounts | Zero kernel events emitted when host/peer mutates files | Probe `statfs` (`f_type` / `MNT_LOCAL`) and fall back to bounded interval stat/manifest polling |
 
 ## 2. File-Locking Semantics Comparison

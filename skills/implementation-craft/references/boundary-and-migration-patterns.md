@@ -29,5 +29,5 @@
 | --- | --- | --- |
 | **Lock contention / UI stall** | Single-sequence ownership; perform I/O off-lock and lock only to swap state | Disk/net I/O under UI-shared mutex or holding locks across callbacks |
 | **Callback self-destruction** | Move-only `Once` callbacks; move self-destroying `Repeating` callback to stack before `Run()` | `RepeatingCallback` owning single-use resources or unproved raw `this` |
-| **Destructor dangling ptrs** | Declare owners (`unique_ptr`/`Box`) *before* `raw_ptr` borrows and `WeakPtrFactory` (last); clear C/observer ptrs atomically before free | Borrows declared above owners or off-sequence `WeakPtr` invalidation |
+| **Destructor dangling ptrs** | Invalidate observers on their owning sequence and drain before free. Ordinary C++ members destruct in reverse declaration order (owner first, `WeakPtrFactory` last); Rust struct fields drop in declaration order after any `Drop::drop` | Assuming one field order across languages or relying on order alone for in-flight callbacks |
 | **Ctor / `Stop()` / reentry** | Passive ctor; `Stop()` marks terminal → cancels waits → drains callbacks (deferred if reentrant) → closes handles; commit cursors before nested pumps & revalidate live `HEAD`/path/gen | Listeners started in base ctor, self-join deadlocks, post-callback cursor updates |

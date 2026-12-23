@@ -1,17 +1,21 @@
 # Pi workflow extensions
 
-The role guards recognize markers in Intent's injected specialist prompts and
-the matching specialist headings for older, resumed sessions.
+The role guards use a leading system sentinel (or a matching system title
+plus adjacent sentinel in either order) or the opening sentinel/legacy
+heading of Intent's `<specialist_role>` envelope, including on the active
+branch after resume. A bare user marker or a quotation is not an assignment.
+This compatibility signal is structural, not authentication. Retire it
+when native role IDs survive resume.
 
 | Extension | Sentinel | Behavior |
 | --- | --- | --- |
 | `puck-pre-capture.ts` | None | Captures large text before context-mode replaces it. Load first as described below. |
-| `puck-context-shaper.ts` | None | Restores or previews indexed results and folds stale snapshots for Puck and Gwion. Requires the capture and PM guard modules alongside it. |
+| `puck-context-shaper.ts` | None | Restores or previews indexed results and folds identical snapshots for Puck and Gwion. Requires the capture and PM guard modules alongside it. |
 | `gemini-url-preserve.ts` | None | Preserves filenames and local Intent links in assistant text on Magpie's Puck and direct Gemini Web routes. |
 | `pm-no-file-guard.ts` | `<!-- intent-guard:pm-no-file-access -->` | Guards a fixed set of PM activities: selected native file/shell/code/GUI tools, explicitly denylisted MCP targets, forbidden direct workspace calls, out-of-team dispatch, and rotation interlocks. |
 | `role-guard.ts` | `<!-- intent-guard:test-runner-readonly -->`, `<!-- intent-guard:verifier-readonly -->` (legacy) | Limits direct edits to designated records/scratch, blocks shell polling, and checks QuickJS calls for common unsupported APIs. |
 | `role-guard.ts` | `<!-- intent-guard:scout-readonly -->` | Blocks direct edits, allows writes only to designated records/scratch, and rejects recognized build/test gates and mutating Git commands. Also checks QuickJS calls. |
-| `plain-language-rewrite.ts` | None | Rewrites the English-only sentence opening Intent's exact “Plain language for the user” section on input or in the system prompt to honor the language configured in `AGENTS.md`. Other text and already-rewritten prompts pass through unchanged. |
+| `plain-language-rewrite.ts` | None | Rewrites the English-only sentence opening Intent's exact “Plain language for the user” section in Pi's structured system preamble or addendum to honor the language configured in `AGENTS.md`. Leaves user input, project context, other extensions' sections and opaque prompt overrides untouched. |
 | `openai-reasoning-dedupe.ts` | None | Optional workaround for OpenAI-compatible Chat Completions streams that repeat reasoning summaries or send reasoning after the answer starts. It leaves visible text and tool calls unchanged. |
 
 To opt in, load each desired file with Pi's `--extension <path>` option for
@@ -19,6 +23,13 @@ one session (for example, `--extension pi-extensions/role-guard.ts` from the
 repository root) or install it into your Pi agent's `extensions/` directory
 (`~/.pi/agent/extensions/` by default) and restart Pi. Do not load both a
 local copy and the repository copy in the same session.
+
+Retire the language rewrite when the host respects configured language
+precedence directly. The optional deduplicator relies on mutable parsed
+Chat Completions chunks. Pi documents this notification as read-only;
+verify visible text, tool calls and summaries on the specific host before
+opting in. Retire it when representative unmodified streams no longer
+repeat or interleave summaries, or when the hook stops affecting parsing.
 
 ## Gemini Web references
 
@@ -92,9 +103,11 @@ For a recognized context-mode cut with a source handle:
 - Results over 4 KiB through 24 KiB return inline. After two newer tool
   turns or a user wake, the outgoing prompt substitutes a summary and the
   original search footer. Larger results get a 4 KiB head and tail with that footer.
-- A newer successful direct read supersedes older reads of the same note
-  or file range. The same rule covers no-argument agent lists, snapshots
-  and specialist lists. Mixed calls and failed refreshes do not supersede reads.
+- A newer successful direct read supersedes only an identical previous
+  observation of the same note or file range. Changed results still age
+  normally; they are not labeled superseded. This also covers no-argument
+  agent lists, snapshots and specialist lists. Mixed calls and failed
+  refreshes do not supersede reads.
 - Folding never edits stored messages. Raw captures are weakly held for up
   to 64 call IDs. The last 512 restore records are session-local; missing
   metadata leaves the result unchanged. Search depends on context-mode's index.
@@ -104,7 +117,9 @@ Non-PM Puck and Gwion sessions get a batching cue. PMs can use
 missing search scope and rejects other scopes, execution, indexing and
 maintenance tools. Rotation checks read the original workspace receipt
 even on cached models. Script listing and status remain available;
-the two-call routing target is guidance, not a quota.
+the two-call routing target is guidance, not a quota. Rotation uses the
+worst of lifetime turns, reported occupancy and post-compaction byte count.
+Lifetime turns are a handoff heuristic, not current context usage.
 
 Scout and Test Runner checks cover shell and common scripting forms in
 `ctx_execute` and each `ctx_batch` command. Use literal scratch or records
@@ -131,6 +146,8 @@ such as `read_file` and `execute_command`. It also checks the
 `server` and `tool` targets on generic `mcp` and MCP resource calls;
 untargeted discovery and calls to nonlisted IDs remain available. Names are
 matched by ID, not by a substring in the name or in the tool's payload.
+Only the catalog's bounded `meta_skill__read_file` and its exact MCP and
+Magpie-qualified IDs are exempt from the `read_file` rule.
 CodeGraph is allowed for semantic repository lookup without raw file reads
 or shell commands.
 

@@ -13,11 +13,11 @@ Abstract pure payload bytes, **never** real concurrency/fault seams (volatile RA
 ## 2. Non-Vacuity, Statecharts & Shortest Counterexamples
 
 1. **3 mandatory non-vacuity checks**: *(a)* every `Next` action fires `> 0` times; *(b)* negated happy-path goal (`~CanCompleteCleanly`) yields a witness trace (then remove negation); *(c)* seeding 1 guard/fence mutation fails red.
-2. **Mermaid & shortest traces**: render quotient reachable graphs as **Mermaid `stateDiagram-v2`** (quote labels containing `()`/`:`) showing recovery edges and deadlocks/breaches; minimize failures via BFS to **shortest counterexample traces** `(Step, Actor, Action, State Delta, file:symbol)` and codify each trace as a deterministic test (`xunit-test-patterns` / `verification-harness-design`).
+2. **From witness to replay**: preserve `(Step, Actor, Action, State Delta, file:symbol)` and reproduce the fault deterministically (`xunit-test-patterns` / `verification-harness-design`). When a shortest trace is needed on a finite unweighted graph, use BFS. When a statechart is requested, render the quotient reachable graph in Mermaid `stateDiagram-v2` (quote labels containing `()`/`:`); include recovery edges and deadlocks or breaches.
 
 ## 3. Drift Maintenance on Code Evolution
 
 Diff changed symbols against the 1-to-1 mapping table first:
 - **Implementation regression** (split atomic step, reordered `fsync`, weakened guard without contract change) → keep spec invariant, extract counterexample trace, fix code.
-- **Approved contract evolution (model drift)** → update mapping table + model, re-run all 3 non-vacuity checks, and refresh Mermaid statecharts.
+- **Approved contract evolution (model drift)** → update mapping table + model, re-run all 3 non-vacuity checks, and refresh any maintained statecharts.
 - **Solver unavailable locally** → update spec + mapping table, mark machine verification **`unexecuted`**, and never claim solver pass.

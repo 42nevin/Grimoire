@@ -4,18 +4,18 @@
 
 Never `ALTER TABLE X RENAME TO old_X` before creating the replacement table: SQLite (`>= 3.25/3.26`) rewrites triggers, views, and foreign-key references pointing at `X` to `old_X`, corrupting schema links when `old_X` is dropped. Also note `PRAGMA foreign_keys=OFF/ON` is a silent **no-op** inside an active transaction:
 
-1. Verify no transaction is active; execute `PRAGMA foreign_keys=OFF;`.
+1. Verify no transaction is active, record `PRAGMA foreign_keys` and disable enforcement for the rebuild. On any failure roll back and restore enforcement outside the transaction.
 2. `BEGIN IMMEDIATE;`
-3. Snapshot dependent objects: `SELECT type, name, sql FROM sqlite_schema WHERE tbl_name = 'X' AND sql IS NOT NULL;` (plus views referencing `X`).
+3. Save indexes and triggers from `sqlite_schema` for `tbl_name = 'X'`; also find dependent views and triggers on other tables, including indirect references.
 4. `CREATE TABLE new_X (...) STRICT;` with the revised schema.
 5. `INSERT INTO new_X (col1, ...) SELECT col1, ... FROM X;`
-6. `DROP TABLE X;`
+6. Verify the copy (keys, values, counts). Drop affected views and external triggers in dependency order before `DROP TABLE X;`.
 7. `ALTER TABLE new_X RENAME TO X;`
-8. Recreate indexes, triggers, and updated views saved in Step 3.
+8. Recreate saved objects in dependency order, adjusting definitions as needed; query affected views to confirm valid results.
 9. Run `PRAGMA foreign_key_check;`—**if any row returns, `ROLLBACK` and abort**.
 10. Advance schema version (`PRAGMA user_version = <N>` or migration ledger row) inside the same transaction.
 11. `COMMIT;`
-12. `PRAGMA foreign_keys=ON;` and run `PRAGMA optimize;`.
+12. Restore and verify the required `foreign_keys` setting outside the transaction; run `PRAGMA optimize;`.
 
 For multi-version or local-first rolling upgrades, use **expand → migrate/backfill in bounded `BEGIN IMMEDIATE` batches → contract**, rejecting DB files whose format version exceeds the binary's supported ceiling rather than mutating unknown future schemas.
 
@@ -23,9 +23,9 @@ For multi-version or local-first rolling upgrades, use **expand → migrate/back
 
 - **FTS5 external content (`CREATE VIRTUAL TABLE docs_fts USING fts5(title, body, content='docs', content_rowid='id')`)**:
   - FTS5 reads raw column text from `docs`, so deleting or updating `docs` without feeding the **exact pre-update values** to FTS5 corrupts inverted lists (`SQLITE_CORRUPT_VTAB`).
-  - Wire `AFTER INSERT`, `AFTER DELETE`, and `AFTER UPDATE` triggers on `docs` using the `'delete'` command:
+  - On insert, index the new row (`rowid = new.id`). On update, remove the old entry then add the new one. On delete, remove only the old entry. Use exact pre-change values for removal:
     `INSERT INTO docs_fts(docs_fts, rowid, title, body) VALUES('delete', old.id, old.title, old.body);`
-  - Audit index parity with `INSERT INTO docs_fts(docs_fts) VALUES('integrity-check');` (and repair via `'rebuild'`).
+  - After backfill, check parity with `INSERT INTO docs_fts(docs_fts, rank) VALUES('integrity-check', 1);`. Without `1` it checks only the index. For known projection drift, repair the writer, rebuild from authoritative content (`'rebuild'`), then recheck parity and representative `MATCH` results.
 - **Dual-store / CRDT / blob seams**: never dual-write an external blob/CRDT store and SQLite without an atomic ordering contract:
   - *Log-primary (e.g., append-only CRDT/event store + SQLite index)*: durably flush the authoritative op-log first, then update SQLite rows **and** the applied frontier/offset watermark in one `BEGIN IMMEDIATE` transaction; on startup, replay ops strictly after the committed SQLite watermark idempotently.
   - *SQLite-primary + external side effects*: write a transactional **outbox** row inside the same `BEGIN IMMEDIATE` commit and drain idempotently with a stable `client_token`.

@@ -2,7 +2,7 @@
 
 Use native HTML (`<button>`, `<a href>`, `<input>`, `<select>`, `<details>`, `<dialog>`) whenever styling and behavior permit (`First Rule of ARIA`). When custom composite widgets are required, implement the **complete role, state/property, focus, and keyboard transition machine**—partial ARIA roles without matching keyboard mechanics break assistive technology worse than plain HTML.
 
-## 1. Universal Composite Focus Invariants
+## 1. Composite focus (not the modal Tab cycle)
 
 - **Single `Tab` stop per composite widget**: `Tab` and `Shift+Tab` move focus **into and out of** a composite widget (`tablist`, `menubar`, `menu`, `listbox`, `tree`, `grid`, `toolbar`, `radiogroup`) as **1 stop**. Internal item traversal uses **`Arrow` keys** (plus `Home`/`End` and character type-ahead where specified).
 - **Roving `tabindex` vs. `aria-activedescendant`**:
@@ -21,8 +21,8 @@ Use native HTML (`<button>`, `<a href>`, `<input>`, `<select>`, `<details>`, `<d
 - **Keyboard & close**: `Tab` wraps last $\to$ first; `Shift+Tab` wraps first $\to$ last; `Escape` cancels/closes (unless an explicit non-cancellable blocking operation documents why). On close, **restore focus synchronously to the invoking trigger** (if that trigger was deleted by the dialog action, move focus to its logical successor or container heading—never leave focus on `<body>`).
 
 ### 2.2 `Combobox` (Autocomplete / Filterable Select)
-- **Semantics**: `<input type="text" role="combobox">` owns DOM focus in the page `Tab` sequence (`aria-expanded="true|false"`, `aria-controls="<popup-id>"`, `aria-autocomplete="list|both|inline|none"`, `aria-activedescendant="<opt-id>"` when a popup item is highlighted). Keep the popup (`role="listbox"|"tree"|"grid"|"dialog"`) and optional chevron toggle (`tabindex="-1"`) **out of the `Tab` order**.
-- **Transitions**:
+- **Semantics**: expose `role="combobox"`, `aria-expanded`, `aria-controls` and appropriate autocomplete. Default popup type is `listbox`; set `aria-haspopup` for `tree`, `grid` or `dialog`. For option popups, keep focus on the combobox, use `aria-activedescendant` for the highlighted option and scroll it into view. Exclude popup options and optional chevron from the page Tab sequence.
+- **Dialog popup**: move DOM focus into the dialog (not `aria-activedescendant`), use dialog keyboard behavior, return focus on commit/cancel. **Editable listbox popup transitions**:
   - `Down Arrow`: opens popup if closed; moves highlight to first/next option without moving caret out of `<input>`. `Alt + Down Arrow` opens popup without changing active selection.
   - `Up Arrow`: opens popup (at last item) or moves highlight to previous option.
   - `Left/Right Arrow`, `Home/End`, printable characters: remain owned by `<input>` text editing when `input` is editable (use `Up/Down` for listbox rows).
@@ -44,7 +44,7 @@ Use native HTML (`<button>`, `<a href>`, `<input>`, `<select>`, `<details>`, `<d
 
 ### 2.5 `Listbox` (Single & Multi-Select)
 - **Semantics**: `role="listbox"` (`aria-multiselectable="true"` when multi-select) containing `role="option"`.
-- **Selection vs. focus**: in **single-select** (`aria-multiselectable` omitted/`false`), `aria-selected="true"` follows focus (`Up/Down`, `Home/End` mandatory for `> 5` options, multi-char type-ahead buffer clearing after `~500ms`). In **multi-select**, **focus is decoupled from `aria-selected`**: `Up/Down` moves focus without clearing prior selections, `Space` toggles `aria-selected` (`"true"`/`"false"`—never `aria-checked` alongside `aria-selected` simultaneously without documenting primary cue; prefer `aria-selected="true|false"` on every option so unselected items read explicitly unselected), `Shift + Up/Down` extends contiguous selection, and `Ctrl/Cmd + A` selects all.
+- **Selection vs. focus**: in **single-select** (`aria-multiselectable` omitted/`false`), selection may follow focus if cheap and predictable; otherwise navigate with `Up/Down`, `Home/End` and type-ahead and commit explicitly. Keep focus and `aria-selected` distinct until commit. In **multi-select**, **focus is decoupled from `aria-selected`**: `Up/Down` moves focus without clearing prior selections, `Space` toggles `aria-selected` (`"true"`/`"false"`—never `aria-checked` alongside `aria-selected` simultaneously without documenting primary cue; prefer `aria-selected="true|false"` on every option so unselected items read explicitly unselected), `Shift + Up/Down` extends contiguous selection, and `Ctrl/Cmd + A` selects all.
 
 ### 2.6 `Treeview`
 - **Semantics**: `role="tree"` $\to$ `role="treeitem"`. Set **`aria-expanded="true|false"` on parent branch nodes only**—**never** place `aria-expanded="false"` on leaf nodes (which falsely announces leaves as expandable folders).

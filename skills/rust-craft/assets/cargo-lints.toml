@@ -1,4 +1,4 @@
-# Drop-in Cargo lint configuration for crate Cargo.toml ([lints]) or workspace root
+# Example Cargo lint configuration for crate Cargo.toml ([lints]) or workspace root
 # Cargo.toml (replace [lints.*] with [workspace.lints.*] and add `[lints] workspace = true`
 # to each workspace member). Requires rust-version >= "1.81" for #[expect(...)].
 #
@@ -39,7 +39,7 @@ undocumented_unsafe_blocks = "warn"      # require // SAFETY: proof above every 
 multiple_unsafe_ops_per_block = "warn"   # isolate one unsafe operation per block
 
 # API shape and ownership visibility.
-fn_params_excessive_bools = "warn"       # replace bool flags with two-variant enums or split fns
+fn_params_excessive_bools = "warn"       # review ambiguous mode flags; not Boolean data
 struct_excessive_bools = "warn"          # replace boolean flag bags with state enums or bitflags
 clone_on_ref_ptr = "warn"                # write Arc::clone(&x) / Rc::clone(&x) explicitly
 redundant_clone = "warn"                 # flag clones whose source value is never used afterward

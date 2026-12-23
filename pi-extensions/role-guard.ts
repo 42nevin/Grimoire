@@ -1,65 +1,17 @@
 import os from "node:os";
 import path from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { scanWorkspaceCode } from "./pm-no-file-guard.ts";
+import { assignedRole, scanWorkspaceCode } from "./pm-no-file-guard.ts";
 
 export type GuardedRole = "verifier" | "scout" | null;
-
-// Matches fallback specialist headers ONLY inside Intent's injected <specialist_role> block
-// so already-running/resumed Verifier, Test Runner, and Scout threads are also protected before sentinel rollout.
-const VERIFIER_FALLBACK_RE = /<specialist_role>[\s\S]{0,600}##\s+(?:Verifier|Test Runner)\b/;
-const SCOUT_FALLBACK_RE = /<specialist_role>[\s\S]{0,600}##\s+Scout\b/;
-
-function detectRoleInText(text: string): GuardedRole {
-  if (text.includes("<!-- intent-guard:verifier-readonly -->")) return "verifier";
-  if (text.includes("<!-- intent-guard:test-runner-readonly -->")) return "verifier";
-  if (text.includes("<!-- intent-guard:scout-readonly -->")) return "scout";
-  if (VERIFIER_FALLBACK_RE.test(text)) return "verifier";
-  if (SCOUT_FALLBACK_RE.test(text)) return "scout";
-  return null;
-}
-
-function detectRoleInContent(content: unknown): GuardedRole {
-  if (typeof content === "string") {
-    return detectRoleInText(content);
-  }
-  if (Array.isArray(content)) {
-    for (const part of content) {
-      if (part && typeof part === "object" && typeof (part as { text?: unknown }).text === "string") {
-        const role = detectRoleInText((part as { text: string }).text);
-        if (role) return role;
-      }
-    }
-  }
-  return null;
-}
 
 export function detectGuardedRole(
   ctx: ExtensionContext,
   systemPrompt?: string,
   userPrompt?: string,
 ): GuardedRole {
-  const prompt = systemPrompt ?? ctx.getSystemPrompt?.() ?? "";
-  const sysRole = detectRoleInText(prompt);
-  if (sysRole) return sysRole;
-  if (typeof userPrompt === "string") {
-    const userRole = detectRoleInText(userPrompt);
-    if (userRole) return userRole;
-  }
-
-  const entries = ctx.sessionManager?.getBranch?.();
-  if (Array.isArray(entries)) {
-    for (const entry of entries) {
-      if (entry && typeof entry === "object" && (entry as { type?: unknown }).type === "message") {
-        const msg = (entry as { message?: { role?: unknown; content?: unknown } }).message;
-        if (msg && (msg.role === "user" || msg.role === "system")) {
-          const role = detectRoleInContent(msg.content);
-          if (role) return role;
-        }
-      }
-    }
-  }
-  return null;
+  const role = assignedRole(ctx, systemPrompt, userPrompt);
+  return role === "pm" ? null : role;
 }
 
 function normalizePosix(p: string): string {
@@ -160,16 +112,29 @@ const SCOUT_GATE_PATTERNS: Array<{ re: RegExp; label: string }> = [
     label: "verification gate script",
   },
 ];
-const MUTATIONS = [
-  {
-    re: /(?:^|[;&|\n])\s*git\s+(?:-C\s+\S+\s+)?(?:commit|checkout|switch|reset|restore|rebase|merge(?!-tree)|cherry-pick|push|pull|apply|revert|add|rm|mv|stash(?!\s+(?:list|show)\b)|clean)\b/m,
-    label: "mutating git command",
-  },
-  {
-    re: /(?:^|[;&|\n])\s*(?:ast-grep|sg)\b[^\n;&|]*(?:--update-all|--interactive|(?:\s|^)-(?:[A-Za-z]*[Ui]))(?=\s|$|[;&|])/m,
-    label: "mutating ast-grep rewrite",
-  },
-];
+const GIT_WRITES = new Set([
+  "commit", "checkout", "switch", "reset", "restore", "rebase", "merge", "cherry-pick", "push",
+  "pull", "fetch", "apply", "revert", "add", "rm", "mv", "clean",
+]);
+
+// Recognize common direct commands, not a shell sandbox. Match the whole
+// subcommand: merge-base reads history; two-argument merge-tree writes objects.
+function mutatesGit(shell: string) {
+  const git = /(?:^|[;&|\n])\s*git\s+(?:-C\s+(?:"[^"]*"|'[^']*'|\S+)\s+)?([\w-]+)(?=\s|$|[;&|])([^\n;&|]*)/gm;
+  for (const [, op, tail] of shell.matchAll(git)) {
+    if (GIT_WRITES.has(op)) return true;
+    const args = tail.trim().split(/\s+/);
+    const first = args[0];
+    if (op === "stash" && !["list", "show"].includes(first)) return true;
+    if (op === "worktree" && /^(add|remove|move|prune|lock|unlock|repair)$/.test(first)) return true;
+    if (op === "branch" && /^(?:-[dDmM]|--delete|--move)$/.test(first)) return true;
+    if (op === "merge-tree" && !["--trivial-merge", "--help", "-h"].includes(first)
+        && (first.startsWith("-") || args.length === 2)) return true;
+  }
+  return false;
+}
+
+const AST_REWRITE = /(?:^|[;&|\n])\s*(?:ast-grep|sg)\b[^\n;&|]*(?:--update-all|--interactive|(?:\s|^)-(?:[A-Za-z]*[Ui]))(?=\s|$|[;&|])/m;
 
 type ActiveRole = Exclude<GuardedRole, null>;
 const RUN_IN_BASH = "Run build/test gates via bash so headless-run wraps long suites; do not poll with sleep.";
@@ -201,7 +166,7 @@ function shellWrites(role: ActiveRole, code: string, cwd: string) {
 }
 
 function scriptWrites(role: ActiveRole, code: string, cwd: string) {
-  const writes = /\b(open(?:Sync)?|(?:writeFile|appendFile|unlink|rm|mkdir|truncate)(?:Sync)?|createWriteStream|writeTextFile|remove|rmdir|File\.write)\s*\(\s*([^,\n)]+)(?:,\s*([^,\n)]+))?/g;
+  const writes = /\b(open(?:Sync)?|(?:writeFile|appendFile|unlink|rm|mkdir|truncate)(?:Sync)?|createWriteStream|writeTextFile|(?:\b(?:os|fs|Deno|posix|nt)\.|(?<!\.))remove|rmdir|File\.write)\s*\(\s*([^,\n)]+)(?:,\s*([^,\n)]+))?/g;
   for (const [, method, arg, mode] of code.matchAll(writes)) {
     if (method.startsWith("open") && (!mode || !/['"][rwaxbt+]*[wax+][rwaxbt+]*['"]/.test(mode))) continue;
     const literal = /^(['"])(.*)\1$/.exec(arg.trim());
@@ -233,7 +198,6 @@ function checkContextCode(role: ActiveRole, code: string, shell: boolean, cwd: s
     const violation = checkBashCommandForRole(role, top) || shellWrites(role, top, cwd);
     if (violation) return violation;
     if (role === "verifier") {
-      if (MUTATIONS.some(({ re }) => re.test(top))) return "[role-guard] Mutating commands are forbidden.";
       if (SCOUT_GATE_PATTERNS.some(({ re }) => re.test(top))) return RUN_IN_BASH;
     }
   }
@@ -242,6 +206,8 @@ function checkContextCode(role: ActiveRole, code: string, shell: boolean, cwd: s
 export function checkBashCommandForRole(role: Exclude<GuardedRole, null>, command: string): string | null {
   const top = stripHeredocBodies(command);
 
+  const mutation = mutatesGit(top) ? "mutating git command" : AST_REWRITE.test(top) ? "mutating ast-grep rewrite" : null;
+  if (mutation) return `[role-guard:${role}] Read-only role; blocked ${mutation}. Return the action to the parent.`;
   if (role === "verifier") {
     if (VERIFIER_POLL_LOOP_RE.test(top) || VERIFIER_LONG_SLEEP_RE.test(top)) {
       return '[role-guard:verifier] Forbidden bash sleep polling loop (Rule 8). For >30s runs use ws.script.create(name, "cd <abs-dir> && <cmd>", "command", { cwd: ".", purpose: "oneOff" }) + ws.script.start(id) (autoMonitor.ok===true), then END TURN immediately.';
@@ -249,10 +215,9 @@ export function checkBashCommandForRole(role: Exclude<GuardedRole, null>, comman
     return null;
   }
 
-  // Scout: block build/test gate execution and mutating git commands.
-  for (const { re, label } of [...SCOUT_GATE_PATTERNS, ...MUTATIONS]) {
+  for (const { re, label } of SCOUT_GATE_PATTERNS) {
     if (re.test(top)) {
-      return `[role-guard:scout] [ROUTE GATE EXECUTION TO VERIFIER] Scout is a 100% read-only static mapper; blocked ${label}. Return static file:line evidence without running gates or mutating git state.`;
+      return `[role-guard:scout] [ROUTE GATE EXECUTION TO TEST-RUNNER] via parent; blocked ${label}. Return static file:line evidence without running gates or mutating git state.`;
     }
   }
   return null;

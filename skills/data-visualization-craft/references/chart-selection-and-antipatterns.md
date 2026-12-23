@@ -36,13 +36,11 @@
 
 ## 4. High-Density Rendering, Downsampling & Universal Library Reset
 
-- **SVG vs. Canvas vs. WebGPU mark thresholds**:
-  - `<= 1,000` marks: declarative **SVG** (crisp vector text, simple DOM `aria`/focus nodes).
-  - `1,000 – 50,000` marks: **hybrid `<canvas>` marks + HTML/SVG axes, annotations, crosshair & accessible summary overlay** (scale `<canvas>` backing buffer by `devicePixelRatio` so HiDPI strokes stay razor-sharp).
-  - `50,000 – 10,000,000+` marks: **server/worker pre-aggregation (`bin` / `hexbin` / `raster` density grid)** or **instanced WebGPU** (`gpu-rendering-craft`).
+- **Profile the bottleneck**: record mark count separately from samples, representative frame and interaction times, and the budget at the target viewport and device. Keep SVG if it fits. If DOM churn dominates, compare batched paths with `devicePixelRatio`-scaled Canvas and HTML/SVG axes, annotations and focus. Try GPU batching only for a measured need. Repeat under the same load and check keyboard access to exact original rows.
+
 - **Spike-preserving time-series downsampling (`0` naive `i % step == 0` stride)**:
-  - Uniform stride sampling (`data.filter((_, i) => i % k === 0)`) acts as an un-antialiased box sampler that **silently deletes single-sample error bursts, outage cliffs, and p99 latency spikes**—causing a zoomed-out monitoring chart to look healthy until zoomed in!
-  - **Min/Max Pixel-Bucket Envelope** (preferred for observability, telemetry, audio waveforms, and financial OHLC): partition the visible X range into $W$ pixel-width buckets ($\approx 1$ bucket per CSS pixel) and emit `(first, min, max, last)` ordered by timestamp per bucket ($\le 4W$ vertices). Guarantees **`100%` preservation of vertical extrema spikes** at every zoom level in $O(N)$ single-pass time.
+  - A uniform stride can silently delete one-sample bursts and outage cliffs.
+  - **Min/max pixel envelope**: scan visible samples in time order, per continuous segment. For each pixel column, emit unique first, minimum, maximum and last samples in temporal order (at most four per occupied segment/column). Preserve gaps. Recompute on zoom; pin other required events separately since several local peaks can occupy one column.
   - **Largest-Triangle-Three-Buckets (`LTTB`)** (preferred for smooth single-line overview curves up to `~2W` points): selects the point in each bucket maximizing effective triangle area with neighboring buckets, preserving local visual shape and peaks far better than mean-averaging or uniform stride (pair with explicit anomaly/peak markers if single-tick impulse spikes are safety-critical).
 - **Universal 10-point library default reset** (apply regardless of charting library—Observable Plot, D3, ECharts, Chart.js, Recharts, Vega-Lite, Matplotlib):
   1. Remove top and right axis spines/borders.
@@ -54,4 +52,4 @@
   7. Switch to horizontal bars whenever category labels exceed horizontal tick width (`0` `45°/90°` rotated labels).
   8. Disable gratuitous initial load animations on data dashboards (`0ms` render on filter/brush updates; `prefers-reduced-motion` respected everywhere).
   9. Lock shared domains (`sharex`/`sharey`) across all small-multiple facets.
-  10. Attach finding-oriented `aria-label` + keyboard/touch-accessible crosshair (`>= 44x44px` hit zone, `0` hover-only data lockouts) + expandable/sr-only summary `<table>`.
+  10. Attach finding-oriented `aria-label` + keyboard/touch-accessible crosshair (`>= 44x44px` hit zone, `0` hover-only data lockouts) + expandable semantic `<table>` of original observations.

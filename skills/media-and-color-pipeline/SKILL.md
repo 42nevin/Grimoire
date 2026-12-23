@@ -1,11 +1,13 @@
 ---
 name: media-and-color-pipeline
-description: "Design and audit audio/video demux/decode pipelines, rational timebases, seek/EOF codec state machines, audio-master A/V sync, SAR/DAR/rotation geometry, premultiplied linear color, OKLCH gamut mapping, and HDR/EDR rendering."
+description: "Design and audit media timebases, codec/seek state machines, A/V and external sync, display geometry, linear color, OKLCH gamut mapping and HDR/EDR rendering."
 ---
 
 # Media, A/V Sync & Color Pipeline Craft
 
 Ref: [Codec state machines, A/V clock recovery & color/HDR formulas](references/av-sync-codecs-and-color-spaces.md). Companions: `first-principles-axiomatic-design`, `proof-guided-implementation`, `implementation-craft`, `gpu-rendering-craft`, `apple-workflow`.
+
+**Scope**: for an already in-gamut static UI color, use the intended theme token and verify rendered contrast in context. Stop there: no media processing, remapping or HDR changes.
 
 ## 1. Rational Clocks & Timestamp Invariants (`0` Float Seconds)
 
@@ -16,11 +18,11 @@ Ref: [Codec state machines, A/V clock recovery & color/HDR formulas](references/
 
 - **M:N `send`/`receive` loop**: `send_packet` and `receive_frame` (or `send_frame`/`receive_packet`) are asynchronous M:N queues. On each input item, call `send_*`, then **loop `receive_*` until `AVERROR(EAGAIN)` or `AVERROR_EOF`** (1 packet may yield `0`, `1`, or `N` frames). If `send_*` itself returns `EAGAIN`, drain `receive_*` first and **re-submit the exact rejected packet/frame** without dropping it. Always `unref` packets/frames on every exit path.
 - **EOF draining**: at stream EOF, send `NULL` **once** to enter draining mode and loop `receive_*` until `AVERROR_EOF` (plus flush delayed `swresample` / filtergraph tails via `swr_convert(..., NULL, 0)` / `av_buffersink_get_frame`)—stopping when the demuxer hits EOF drops buffered B-frames and trailing audio samples!
-- **Generation-fenced seeking**: on seek, increment **`seek_generation: u64`**, seek container to preceding keyframe (minus audio `seek_preroll`), call **`avcodec_flush_buffers()`** on every active codec context, discard all queued packets/frames tagged with `< seek_generation`, and decode forward dropping pre-target output (`PTS < target_pts`) before presenting or unmuting audio.
+- **Seek is a discontinuity**: advance `seek_generation`, seek to the preceding keyframe allowing audio preroll, flush all active codecs (`avcodec_flush_buffers()`) and discard stale queues and delayed output. Tag work at submission; reject old generations even on late completion or display. Decode forward past pre-target output. **Re-anchor the new media timeline to the selected master** before resuming presentation and audio.
 
-## 3. Audio-Master Sync, PCM Layouts & Display Geometry
+## 3. Clock authority, PCM layouts and display geometry
 
-- **Audio consumption clock is master**: synchronize video and subtitles to the **hardware audio consumption clock** (`frames_written_to_ring - ring_buffered_frames - device_output_latency`), **never** the reverse. Keep real-time audio render callbacks `100%` lock-free, allocation-free, and syscall-free (SPSC ring buffer only). Pace video frames against display VSync deadlines (repeat on early, drop non-reference display frames when late past threshold); fall back to a drift-free monotonic clock when muted/audio-less, and re-anchor clocks smoothly across **HDMI/Bluetooth route changes**, sample-rate switches, playback-speed updates (pitch-preserving time-stretch + resampler delay compensation), and OS **sleep/wake**.
+- **Choose one master**: a contracted external clock governs even with audio. Otherwise use hardware audio consumption; add `(frames written - frames still queued - additional device delay in frames) / sample rate` to the ring’s base time at normal speed. Don't double-count latency. Without an active audio clock, use monotonic time. Keep audio callbacks lock-, allocation- and syscall-free (SPSC ring). Pace video to VSync (repeat early, drop late display output); re-anchor after seeks, HDMI/Bluetooth route or sample-rate changes, speed changes (pitch-preserving time stretch, resampler delay) and sleep/wake.
 - **PCM & video geometry**: handle planar (`FLTP`: `extended_data[ch]` per channel; note `data[0..7]` overflows past 8 channels!) vs. interleaved (`FLT`/`S16`) audio and explicit `AVChannelLayout` negotiation. Compute display geometry from **both** sample aspect ratio (`DAR = (coded_w_crop * sar.num) / (coded_h_crop * sar.den)`, treating `sar == 0/1` as `1/1`) **and** container display-matrix rotation/flip (`±90°/270°` transposes display aspect ratio).
 
 ## 4. Linear Premultiplied Color, `OKLCH` & HDR/EDR Headroom

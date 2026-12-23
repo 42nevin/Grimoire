@@ -1,13 +1,13 @@
 # Motion Choreography, Two-Phase Gestures & Mobile-Web Touch Polish
 
-## 1. Frequency Gate, Timing & Easing Curves
+## 1. Timing examples — adapt to the design system and observed input latency
 
-- **Frequency & input-modality gate**:
-  - **`100+/day` or ANY keyboard-initiated action** (global shortcuts, command palette open/step, arrow-key list/menu/tree/tab movement, inline focus ring jumps) $\to$ **`0ms` instant state update**. Animating keyboard navigation makes high-proficiency users feel input latency behind every keystroke.
-  - **`10–50/day` routine hover/toggle controls** $\to$ `0–140ms` subtle opacity/color/press feedback; zero spatial travel.
+- **Response first**:
+  - Keep keyboard focus, shortcuts, selection and repeated input immediate. Skip motion if it adds latency; nonblocking feedback can coexist with keyboard navigation.
+  - **Routine hover/toggle controls** $\to$ `0–140ms` subtle opacity/color/press feedback; zero spatial travel.
   - **Occasional spatial transitions** (popovers, dropdowns, drawers, modals, toast arrivals) $\to$ purposeful directional choreography encoding origin and hierarchy.
-- **Easing selection (`0` `ease-in` on UI)**:
-  - **Enter / Exit / Popover / Dropdown**: strong custom `ease-out` **`cubic-bezier(0.23, 1, 0.32, 1)`** (fast immediate response at $t = 0$ confirming input receipt, smooth asymptotic settle). **Never** use `ease-in` on user-triggered UI (sluggish initial velocity reads as lag).
+- **Easing examples**:
+  - **Enter / Exit / Popover / Dropdown**: strong custom `ease-out` **`cubic-bezier(0.23, 1, 0.32, 1)`** (fast immediate response at $t = 0$ confirming input receipt, smooth asymptotic settle). Avoid slow starts on input feedback (sluggish initial velocity reads as lag).
   - **On-screen move / layout morph**: symmetric `ease-in-out` **`cubic-bezier(0.77, 0, 0.175, 1)`**.
   - **Sheets / Drawers**: high-damping curve **`cubic-bezier(0.32, 0.72, 0, 1)`**.
   - **Continuous progress / time indicators / marquees**: **`linear`**.
@@ -15,7 +15,7 @@
   - Button press tactile feedback: `100–160ms` (`transform: scale(0.97)` on `:active` / `pointerdown`).
   - Tooltip / Popover / Context menu: `125–200ms` enter, `90–140ms` exit. **Warm handoff**: keep a `~300–400ms` warm-session timer across sibling triggers so moving across a toolbar/menubar opens subsequent tooltips/menus in **`0ms` with `0ms` delay**.
   - Select / Dropdown / Combobox popup: `150–250ms` enter, `100–160ms` exit.
-  - Modal / Sheet / Drawer: `200–360ms` (`<= 500ms` hard ceiling on large viewport sheets).
+  - Modal / Sheet / Drawer: `200–360ms` (allow more time if needed on large viewport sheets).
 
 ## 2. Origin, Scale Floor, Interruptibility & Choreography
 

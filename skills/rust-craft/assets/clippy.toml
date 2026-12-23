@@ -1,9 +1,4 @@
-# Companion clippy.toml placed at the crate or workspace root alongside Cargo.toml.
-
-# Flag any function taking a boolean parameter (pairs with fn_params_excessive_bools = "warn").
-# Replace call-site-opaque boolean flags with a two-variant enum or separate methods.
-max-fn-params-bools = 0
-
+# Optional test allowances; use only where consistent with project policy.
 # Allow .unwrap() and stdout/stderr printing inside #[test] / #[cfg(test)] code.
 allow-unwrap-in-tests = true
 allow-print-in-tests = true

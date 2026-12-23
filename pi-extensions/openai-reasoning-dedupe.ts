@@ -219,6 +219,8 @@ export function dedupeOpenAICompletionsChunk(
 	return { action };
 }
 
+// Optional compatibility shim. Retire when representative streams no longer
+// repeat or interleave summaries, or the host no longer passes mutable deltas.
 export default function openaiReasoningDedupeExtension(pi: ExtensionAPI) {
 	const tracker = createDedupeTracker();
 

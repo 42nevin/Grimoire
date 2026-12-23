@@ -440,7 +440,7 @@ else:
             tracked.write_text("export default function noop() {}\n", encoding="utf-8")
             proc = run_cli("deploy", "--dry-run", *args)
             self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
-            self.assertIn("input: exact block", proc.stdout)
+            self.assertIn("before_agent_start: exact block", proc.stdout)
             self.assertNotIn("AUDIT GATE: PASS", proc.stdout)
 
     def test_check_lists_uninstalled_reasoning_dedupe_as_optional(self) -> None:

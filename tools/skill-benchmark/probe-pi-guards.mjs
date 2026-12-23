@@ -987,6 +987,115 @@ async function probeRetireGuard(install) {
   ]) {
     await r.begin(code);
   }
+
+  // Case A: Standalone create preceded by local prompt assembly (`const msg = ...; return await ws.agent.create(...)`).
+  const prefixed = await rotation(install);
+  const prefixedCreate = 'const msg = ["STARTUP BARRIER", "Read handoff"].join("\\n");\n' +
+    'return await ws.agent.create("PM#8", msg, { specialist: "product-manager", topLevel: true });';
+  const rawCreateToon = [
+    "ok: true",
+    "id: " + NEXT,
+    "agentId: " + NEXT,
+    "name: PM#8",
+    "sponsorAgentId: " + SELF,
+    'link: "intent://local/test-space/agent/' + NEXT + '"',
+    "runsOn:",
+    "  target: local",
+  ].join("\n");
+  await prefixed.run(prefixedCreate, rawCreateToon);
+  assert.equal(prefixed.state()?.successorId, NEXT);
+  await prefixed.begin(retire);
+
+  // Case B: Batched Yellow-tier create + watch + status returning nested TOON with runsOn grandchild & sibling table.
+  const batched = await rotation(install);
+  const batchedCreate = [
+    'const msg = ["STARTUP BARRIER"].join("\\n");',
+    'const created = await ws.agent.create("PM#6", msg, { specialist: "product-manager", topLevel: true });',
+    "const watchRes = await ws.agent.watch(created.id);",
+    "const st = await ws.agent.status(created.id);",
+    "return { created, watchRes, st, topLevelPMs: [] };",
+  ].join("\n");
+  const batchedToon = [
+    "created:",
+    "  ok: true",
+    "  id: " + NEXT,
+    "  agentId: " + NEXT,
+    "  name: PM#6",
+    "  sponsorAgentId: " + SELF,
+    "  runsOn:",
+    "    target: local",
+    "watchRes:",
+    "  ok: true",
+    "  subscriptionId: 81c70e3a-acae-49d5-a095-e9792d33fd7f",
+    "  agentId: " + NEXT,
+    "st:",
+    "  id: " + NEXT,
+    "  status: active",
+    "topLevelPMs[2]{id,name,status}:",
+    "  " + SELF + ",PM#5,active",
+    "  " + NEXT + ",PM#6,idle",
+  ].join("\n");
+  await batched.run(batchedCreate, batchedToon);
+  assert.equal(batched.state()?.successorId, NEXT);
+  await batched.begin(retire);
+
+  // Paired negative controls for batched create extraction: ambiguous IDs, multiple creates, or non-create spoof must fail closed.
+  const neg = await rotation(install);
+  await neg.run(batchedCreate, "created:\n  ok: true\n  id: " + NEXT + "\nother:\n  ok: true\n  id: " + C);
+  assert.equal(neg.state(), undefined);
+  await neg.run('const a = await ws.agent.create("PM#6","b",{specialist:"product-manager",topLevel:true});' +
+    'const b = await ws.agent.create("Scout","s",{specialist:"scout"}); return { created: a, child: b };',
+    "created:\n  ok: true\n  id: " + NEXT);
+  assert.equal(neg.state(), undefined);
+  await neg.run('const st = await ws.agent.status("x"); return { created: st };', batchedToon);
+  assert.equal(neg.state(), undefined);
+
+  // Case C: Multi-PM workspace with a dormant legacy top-level PM disambiguates via sponsorAgentId === self.id.
+  const dormantPm = { ...nextRow, id: C, acpSessionId: "legacy-session", name: "Legacy PM", status: "idle", sponsorAgentId: null };
+  const sponsoredNext = { ...nextRow, sponsorAgentId: undefined, metadata: { specialist: "product-manager", sponsorAgentId: SELF } };
+  const multiPm = await rotation(install);
+  await multiPm.rows(top, [selfRow, nextRow, { ...nextRow, id: C, workspaceId: "elsewhere" }]);
+  assert.equal(multiPm.state(), undefined, "mixed-workspace list fails closed");
+  await multiPm.rows(top, [
+    { ...selfRow, createdAt: "2026-12-22T08:00:00.000Z" },
+    { ...dormantPm, createdAt: "2026-12-16T00:00:00.000Z" },
+  ]);
+  assert.equal(multiPm.state(), undefined, "older dormant PM must never qualify as successor");
+  await multiPm.rows(top, [dormantPm, selfRow, { ...nextRow, sponsorAgentId: null, metadata: { specialist: "product-manager" } }]);
+  assert.equal(multiPm.state(), undefined, "unsponsored multi-PM list stays ambiguous");
+  await multiPm.rows(top, [dormantPm, selfRow, sponsoredNext, { ...nextRow, id: A, sponsorAgentId: SELF }]);
+  assert.equal(multiPm.state(), undefined, "double-sponsored multi-PM list stays ambiguous");
+  await multiPm.rows(top, [dormantPm, selfRow, sponsoredNext]);
+  assert.equal(multiPm.state()?.successorId, NEXT);
+  await multiPm.begin(retire);
+
+  // Raw TOON ws.agent.list({ scope: "top-level" }) with dormant legacy PM and metadata.sponsorAgentId.
+  const multiToon = await rotation(install);
+  const listToon = [
+    "[3]:",
+    "  - id: " + C,
+    "    workspaceId: test-space",
+    "    acpSessionId: legacy-session",
+    "    status: idle",
+    "    metadata:",
+    "      specialist: product-manager",
+    "  - id: " + SELF,
+    "    workspaceId: test-space",
+    "    acpSessionId: " + SID,
+    "    status: active",
+    "    metadata:",
+    "      specialist: product-manager",
+    "  - id: " + NEXT,
+    "    workspaceId: test-space",
+    "    acpSessionId: successor-session",
+    "    status: idle",
+    "    metadata:",
+    "      specialist: product-manager",
+    "      sponsorAgentId: " + SELF,
+  ].join("\n");
+  await multiToon.run('return await ws.agent.list({ scope: "top-level" });', listToon);
+  assert.equal(multiToon.state()?.successorId, NEXT);
+  await multiToon.begin(retire);
 }
 
 async function probeRotation(install) {
@@ -1288,6 +1397,12 @@ async function probeCutReceipts(install) {
   assert.equal(r.state()?.successorId, NEXT);
   await r.run(retire, trace(childCause([A])) + pad, true);
   assert.equal(r.state()?.retireBusyStreak, 1);
+  const b = await rotation(install, PM_MARKER, { model: puck });
+  await b.run('const created = await ws.agent.create("Standby PM","STARTUP BARRIER",{specialist:"product-manager",topLevel:true});' +
+    'const w = await ws.agent.watch(created.id); return { created, w };',
+    "created:\n  ok: true\n  id: " + NEXT + "\n  runsOn:\n    target: local\nw:\n  ok: true\n  pad: " + JSON.stringify(pad));
+  assert.equal(b.state()?.successorId, NEXT);
+  await b.begin(retire);
   const l = await rotation(install, PM_MARKER, { model: { id: "group/hob" } });
   await l.rows(top, [selfRow, { ...nextRow, name: "Standby" + pad }]);
   assert.equal(l.state()?.successorId, NEXT);

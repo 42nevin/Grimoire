@@ -636,16 +636,34 @@ function wireText(event: WireResult) {
 const scalar = (text: string) => /^(?:"|(?:true|false|null|-?\d+(?:\.\d+)?)$)/.test(text) ? json(text) : text;
 function toonRecord(text: string): Record<string, unknown> | undefined {
   const data: Record<string, unknown> = Object.create(null);
-  const field = /^([A-Za-z][\w]*)(?::(?: (.*))?|\[\d*\][^:]*:.*)$/;
-  let current = data;
+  const field = /^([A-Za-z][\w]*)(?::(?: (.*))?|(\[\d*\][^:]*:.*))$/;
+  let current: Record<string, unknown> | null = data;
   for (const line of text.split(/\r?\n/)) {
-    const nested = line.startsWith("  ");
-    if (!nested) current = data;
-    const match = field.exec(nested ? line.slice(2) : line);
-    if (!match || match[1] in current || nested && current === data) return;
-    const [, key, raw] = match;
-    current[key] = raw === undefined ? Object.create(null) : scalar(raw);
-    if (!nested && raw === undefined) current = current[key] as Record<string, unknown>;
+    const indent = /^( *)/.exec(line)![1].length;
+    if (indent === 0) {
+      current = data;
+      const match = field.exec(line);
+      if (!match || match[1] in data) return;
+      const [, key, raw, arrayHead] = match;
+      if (arrayHead !== undefined) {
+        data[key] = null;
+        current = null; // Skip indented table/list rows under root array fields.
+      } else {
+        data[key] = raw === undefined ? Object.create(null) : scalar(raw);
+        if (raw === undefined) current = data[key] as Record<string, unknown>;
+      }
+    } else if (current === null) {
+      continue;
+    } else if (indent === 2 && current !== data) {
+      const match = field.exec(line.slice(2));
+      if (!match || match[1] in current) return;
+      const [, key, raw, arrayHead] = match;
+      current[key] = arrayHead !== undefined ? null : raw === undefined ? Object.create(null) : scalar(raw);
+    } else if (indent >= 4 && current !== data) {
+      continue; // Ignore grandchild fields (e.g. created.runsOn.target) without lifting keys.
+    } else {
+      return;
+    }
   }
   return data;
 }
@@ -691,20 +709,46 @@ function wireValue(event: WireResult, retireDiagnostic = false): unknown {
   return typeof parsed === "string" ? json(parsed) : parsed ?? (toonList(text) ?? toonRecord(text));
 }
 
+function createId(value: unknown, sessionId: string): string | undefined {
+  return object(value) && value.ok === true && validId(value.id) && value.acpSessionId !== sessionId &&
+    (value.agentId === undefined || value.agentId === value.id) &&
+    (value.specialist === undefined || value.specialist === "product-manager") &&
+    (value.topLevel === undefined || value.topLevel === true) ? value.id : undefined;
+}
+
+function createSuccessor(result: unknown, sessionId: string): string | undefined {
+  const direct = createId(result, sessionId);
+  if (direct) return direct;
+  if (!object(result)) return;
+  const ids = new Set<string>();
+  for (const value of Object.values(result)) {
+    const id = createId(value, sessionId);
+    if (id) ids.add(id);
+  }
+  return ids.size === 1 ? [...ids][0] : undefined;
+}
+
 function listSuccessor(value: unknown, sessionId: string): string | undefined {
   if (!Array.isArray(value) || !value.every((row) => object(row) && validId(row.id)) ||
       new Set(value.map((row) => row.id)).size !== value.length) return;
   const field = (row: Record<string, unknown>, key: string) => row[key] ??
     (object(row.metadata) ? row.metadata[key] : undefined);
-  if (value.some((row) => object(row.metadata) && ["specialist", "parentAgentId"].some((key) =>
+  if (value.some((row) => object(row.metadata) && ["specialist", "parentAgentId", "sponsorAgentId"].some((key) =>
     row[key] != null && row.metadata[key] != null && row[key] !== row.metadata[key]))) return;
   const topPm = (row: Record<string, unknown>) =>
     field(row, "specialist") === "product-manager" && field(row, "parentAgentId") == null &&
     typeof row.status === "string" && /^(?:active|idle|running|waiting|blocked|queued|pending|starting|suspended)$/.test(row.status);
   const self = value.filter((row) => row.acpSessionId === sessionId);
   if (self.length !== 1 || !topPm(self[0]) || typeof self[0].workspaceId !== "string" || !self[0].workspaceId) return;
+  const selfAt = instant(self[0].createdAt);
   const candidates = value.filter((row) => row.id !== self[0].id && topPm(row));
-  if (candidates.length === 1 && candidates[0].workspaceId === self[0].workspaceId) return candidates[0].id;
+  if (candidates.some((row) => row.workspaceId !== self[0].workspaceId)) return;
+  const eligible = Number.isFinite(selfAt)
+    ? candidates.filter((row) => !(instant(row.createdAt) < selfAt))
+    : candidates;
+  if (eligible.length === 1) return eligible[0].id;
+  const sponsored = eligible.filter((row) => field(row, "sponsorAgentId") === self[0].id);
+  if (sponsored.length === 1) return sponsored[0].id;
 }
 
 function busyCause(line: string): Blockers | undefined {
@@ -877,7 +921,7 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
         return reject("ws.agent.retire(reason?) only soft-retires YOUR OWN session; use ws.agent.stop(childId) to retire a child agent and free its task.");
       }
       if (!state.successorId) {
-        return reject("ws.agent.retire() requires a verified successor PM first (from PM create or ws.agent.list()). To stop a child agent, use ws.agent.stop(childId).");
+        return reject('ws.agent.retire() requires a verified successor PM first (create one or run standalone `return await ws.agent.list({ scope: "top-level" });`). To stop a child agent, use ws.agent.stop(childId).');
       }
     }
     if (tier === 2) {
@@ -908,13 +952,15 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
     }
 
     if (!toolCallId || event.parentToolCallId || !sessionId) return;
+    const agentCreates = calls.filter(({ method }) => method === "agent.create");
     if (calls.some(({ method }) => method === "agent.retire")) {
       receipts.set(toolCallId, { kind: "retire" });
     } else if (calls.length === 1 && !indirect && standaloneSnapshot(scan.executable, calls[0])) {
       receipts.set(toolCallId, { kind: "snapshot", sessionId, epoch: drainEpoch });
-    } else if (calls.length === 1 && returnsReceipt(scan.executable, calls[0])) {
-      if (calls[0].method === "agent.list") receipts.set(toolCallId, { kind: "list" });
-      else if (topPm(calls[0])) receipts.set(toolCallId, { kind: "create" });
+    } else if (!indirect && agentCreates.length === 1 && topPm(agentCreates[0])) {
+      receipts.set(toolCallId, { kind: "create" });
+    } else if (calls.length === 1 && returnsReceipt(scan.executable, calls[0]) && calls[0].method === "agent.list") {
+      receipts.set(toolCallId, { kind: "list" });
     }
   });
 
@@ -946,11 +992,7 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
     }
 
     const result = wireValue(wire);
-    const successorId = receipt.kind === "list" ? listSuccessor(result, sessionId) :
-      object(result) && result.ok === true && validId(result.id) && result.acpSessionId !== sessionId &&
-      (result.agentId === undefined || result.agentId === result.id) &&
-      (result.specialist === undefined || result.specialist === "product-manager") &&
-      (result.topLevel === undefined || result.topLevel === true) ? result.id : undefined;
+    const successorId = receipt.kind === "list" ? listSuccessor(result, sessionId) : createSuccessor(result, sessionId);
     if (successorId && successorId !== state.successorId) pi.appendEntry(STATE_ENTRY, { ...state, successorId });
   });
 }

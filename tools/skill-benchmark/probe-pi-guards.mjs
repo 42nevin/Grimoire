@@ -1434,6 +1434,53 @@ async function probeCaptureIsolation(pre, post) {
   assert.deepEqual(await last.emit("tool_result", missing), [], "no capture for this event");
 }
 
+async function probeWebRoutes(install) {
+  const fixture = { model: puck };
+  const p = await mockPiSession(install, "", fixture);
+  for (const id of ["group/puck", "group/gwion", "group/gemini-4-carbon", "group/gemini-4-neon",
+    "gemini-web/gemini-4-carbon", "gemini-web/gemini-4-neon", "magpie/group/gemini-4-carbon"]) {
+    fixture.model = { provider: "magpie", id };
+    const sections = {};
+    await p.emit("before_agent_start", { systemPromptOptions: { sections } });
+    assert.match(sections.puck_batch ?? "", /Promise\.all/, id);
+    const e = tool(id, "x".repeat(5000));
+    await p.emit("tool_result", e);
+    assert.equal(e.content[0].text.length, 5000, id);
+    const messages = [e, { role: "user", content: "next" }];
+    assert.ok((await context(p, messages))[0].content[0].text.endsWith(footer(5000)), id);
+    for (const model of [{ id: "group/hob" }, { id: "group/gemini-4-carbon", provider: "other" },
+      { id: "gemini-web/other" }, { id: "google/models/gemini-4-carbon" }, { id: "group/gemini-4-carbon-test" }]) {
+      fixture.model = model;
+      assert.deepEqual(await p.emit("context", { messages }), [], JSON.stringify(model));
+    }
+  }
+}
+
+async function probeCutFormats(pre, post) {
+  const fixture = { model: puck };
+  const first = await mockPiSession(pre, "", fixture);
+  const last = await mockPiSession(post, "", fixture);
+  const read = 'Cut, stored whole. Call ctx_search({queries:[""], source:"s3"}) (all 2 lines)';
+  const asked = 'Cut, stored whole. Call ctx_search({queries:["item"], source:"s4"}) ([""]: all 2 lines)';
+  const long = 'Cut, 5000 B. Call ctx_search({queries:[""], source:"s5"}) (in order)';
+  const raw = "x".repeat(4997) + "\ny\n";
+  for (const [name, stub, restore] of [
+    ["read", read, true], ["read", asked, true], ["bash", long, true],
+    ["workspace_api", read, false], ["read", read.replace("2 lines", "5 lines"), false],
+    ["bash", long.replace("5000 B", "4000 B"), false], ["read", read + " extra", false],
+  ]) {
+    const e = tool("format", raw, name);
+    await first.emit("tool_result", e);
+    e.content = parts("digest\n" + stub);
+    await last.emit("tool_result", e);
+    assert.equal(e.content[0].text === raw, restore, name + ": " + stub);
+    if (restore) {
+      const folded = await context(last, [e, { role: "user", content: "next" }]);
+      assert.ok(folded[0].content[0].text.endsWith(stub), "preserve exact recall footer");
+    }
+  }
+}
+
 const byName = Object.fromEntries(extensions.map(({ file, install }) => [file, install]));
 const pmGuard = byName["pm-no-file-guard.ts"];
 const roleGuard = byName["role-guard.ts"];
@@ -1445,6 +1492,8 @@ if (pmGuard && roleGuard) {
   await probeRoleContext(roleGuard);
   await probeCaptureIsolation(pre, post);
   await probeShape(pipeline);
+  await probeCutFormats(pre, post);
+  await probeWebRoutes(pipeline);
   await probeSnapshots(pipeline);
   await probeCutReceipts(pipeline);
 }

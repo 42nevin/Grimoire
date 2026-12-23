@@ -10,8 +10,8 @@ when native role IDs survive resume.
 | Extension | Sentinel | Behavior |
 | --- | --- | --- |
 | `puck-pre-capture.ts` | None | Captures large text before context-mode replaces it. Load first as described below. |
-| `puck-context-shaper.ts` | None | Restores or previews indexed results and folds identical snapshots for Puck and Gwion. Requires the capture and PM guard modules alongside it. |
-| `gemini-url-preserve.ts` | None | Preserves filenames and local Intent links in assistant text on Magpie's Puck and direct Gemini Web routes. |
+| `puck-context-shaper.ts` | None | Restores or previews indexed results and folds identical snapshots on the stateless routes below. Requires the capture and PM guard modules alongside it. |
+| `gemini-url-preserve.ts` | None | Preserves filenames and local Intent links on those Magpie groups and direct Gemini Web routes. |
 | `pm-no-file-guard.ts` | `<!-- intent-guard:pm-no-file-access -->` | Guards a fixed set of PM activities: selected native file/shell/code/GUI tools, explicitly denylisted MCP targets, forbidden direct workspace calls, out-of-team dispatch, and rotation interlocks. |
 | `role-guard.ts` | `<!-- intent-guard:test-runner-readonly -->`, `<!-- intent-guard:verifier-readonly -->` (legacy) | Limits direct edits to designated records/scratch, blocks shell polling, and checks QuickJS calls for common unsupported APIs. |
 | `role-guard.ts` | `<!-- intent-guard:scout-readonly -->` | Blocks direct edits, allows writes only to designated records/scratch, and rejects recognized build/test gates and mutating Git commands. Also checks QuickJS calls. |
@@ -36,7 +36,7 @@ repeat or interleave summaries, or when the hook stops affecting parsing.
 Try one session with `pi -e ./pi-extensions/gemini-url-preserve.ts --model magpie/group/puck`.
 The extension wraps the existing `models.json` OpenAI Completions transport in
 memory. It leaves an existing extension-owned Magpie provider alone. Pi sees
-the group ID, not the selected backend, so Puck fallbacks get the same rule.
+the group ID, not the selected backend, so group fallbacks get the same rule.
 
 The request asks the model to write `README⟦dot⟧md` and
 `⟦intent⟧local/note/spec`. These markers are reserved in assistant text.
@@ -63,7 +63,7 @@ python3 tools/deploy_local.py check --preserve-local-models --require-pi-extensi
 ```
 
 Run from the stable checkout registered in the skills index.
-In Pi 1.10, auto-discovered extensions run before packages. Leave
+In Pi 1.10 and 1.11, auto-discovered extensions run before packages. Leave
 `puck-pre-capture.ts` in normal discovery; remove its standalone
 `packages` entry. Immediately after `npm:context-mode`, select only the
 handlers that must run later. Preserve all other packages and settings:
@@ -87,22 +87,41 @@ handlers that must run later. Preserve all other packages and settings:
 
 `./` resolves to Pi's agent directory. With `autoload: false` only the
 listed paths join this package. Capture must see raw results before indexing;
-the shaper must see the indexed result afterward. Run the language rewrite
-last because replacing the rendered prompt masks later section updates.
+the shaper must see the indexed result afterward. The PM guard must replace
+the context-mode section after context-mode supplies it.
 
 Remove only `workspace_api` from `contextMode.excludeTools` so context-mode
 can index those receipts. Restart Pi. The deploy check compares installed
 files but does not validate package order or exclusions.
+For a trusted local installation, run
+`node tools/probe-pi-context-order.mjs <pi-dist/core> <agent-dir>`.
+This opt-in probe uses Pi's package resolver and runner with the installed
+npm context-mode package, a temporary session and no model calls. It tests
+the global profile, not project overrides. Retire the internal runner adapter
+when Pi provides a public offline hook replay API.
 
 ## Context and role behavior
 
-Only `group/puck` and `group/gwion` opt into prompt shaping. All other
-models, including `group/hob`, keep context-mode's result and history.
+Prompt shaping is limited to these Magpie IDs:
+
+- `group/puck`, `group/gwion`
+- `group/gemini-4-carbon`, `group/gemini-4-neon`
+- `gemini-web/gemini-4-carbon`, `gemini-web/gemini-4-neon`
+
+The list does not register, enable or reroute models. Remove an ID when
+prefix caching becomes effective. Other models, including `group/hob` and
+direct Google API models, keep context-mode's result and history.
+For billion-context, copy only the Puck model's `compress` block to matching
+IDs under the same provider URL. Keep model limits, defaults and routing intact.
+
 For a recognized context-mode cut with a source handle:
 
 - Results over 4 KiB through 24 KiB return inline. After two newer tool
   turns or a user wake, the outgoing prompt substitutes a summary and the
   original search footer. Larger results get a 4 KiB head and tail with that footer.
+  Byte counts must match the capture. Whole-file `read` pointers use line
+  counts instead. Retire the compatibility parsing when context-mode exposes
+  structured source metadata or native inline and preview controls.
 - A newer successful direct read supersedes only an identical previous
   observation of the same note or file range. Changed results still age
   normally; they are not labeled superseded. This also covers no-argument
@@ -112,7 +131,7 @@ For a recognized context-mode cut with a source handle:
   to 64 call IDs. The last 512 restore records are session-local; missing
   metadata leaves the result unchanged. Search depends on context-mode's index.
 
-Non-PM Puck and Gwion sessions get a batching cue. PMs can use
+Non-PM sessions on the listed routes get a batching cue. PMs can use
 `ctx_resume` and `ctx_search` only for their session. The guard supplies
 missing search scope and rejects other scopes, execution, indexing and
 maintenance tools. Rotation checks read the original workspace receipt

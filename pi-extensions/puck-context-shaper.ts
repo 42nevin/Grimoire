@@ -8,11 +8,29 @@ const BATCH = [
   "One tool per turn: combine shell/file probes in one ctx_execute or ctx_batch.",
   "Batch independent API calls with workspace_api Promise.all; combine lookups in ctx_search({queries:[...]}).",
 ].join("\n");
-const FOOTER = /^Cut, (\d+) B\. Call ctx_search\(\{queries:\[.*\],\s*source:\s*"(s[0-9a-z]+)"\}\)(?: \(\[""\] in order\))?$/;
+const BYTE_CUT = /^Cut, (\d+) B\. Call ctx_search\(\{queries:\[.*\],\s*source:\s*"(s[0-9a-z]+)"\}\)(?: \((?:\[""\] )?in order\))?$/;
+const READ_CUT = /^Cut, stored whole\. Call ctx_search\(\{queries:\[.*\],\s*source:\s*"(s[0-9a-z]+)"\}\) \((?:\[""\]: )?all (\d+) lines?\)$/;
 const INLINE = 24 * 1024;
 const PREVIEW = 4096;
-const stateless = (ctx: ExtensionContext) =>
-  /^(?:magpie\/)?group\/(?:puck|gwion)$/.test(ctx.model?.id ?? "");
+
+// Remove a route as soon as it gains prefix caching. Never infer this from
+// the Gemini family alone: API and Web deployments need not share a cache.
+function stateless({ model }: ExtensionContext) {
+  if (!model || (model.provider && model.provider !== "magpie")) return false;
+  return /^(?:magpie\/)?(?:group\/(?:puck|gwion|gemini-4-(?:carbon|neon))|gemini-web\/gemini-4-(?:carbon|neon))$/.test(model.id);
+}
+
+function cutSource(stub: string, tool: string, raw: { text: string; rawBytes: number }) {
+  const bytes = BYTE_CUT.exec(stub);
+  if (bytes) return Number(bytes[1]) === raw.rawBytes ? bytes[2] : undefined;
+  // Newer whole-file pointers report lines instead of bytes. A trailing
+  // newline terminates the last line; it does not add an empty one.
+  const read = tool === "read" && READ_CUT.exec(stub);
+  if (!read) return;
+  let lines = raw.text.endsWith("\n") ? 0 : 1;
+  for (let i = raw.text.indexOf("\n"); i !== -1; i = raw.text.indexOf("\n", i + 1)) lines++;
+  if (lines === Number(read[2])) return read[1];
+}
 
 function preview(raw: string, footer: string) {
   const separator = "\n[… middle omitted …]\n";
@@ -131,13 +149,14 @@ export default function puckContextShaper(pi: ExtensionAPI) {
     const part = event.content[0];
     if (!raw || part.type !== "text" || part.text === raw.text) return;
     const stubText = part.text.trimEnd().split("\n").at(-1) ?? "";
-    const match = FOOTER.exec(stubText);
-    if (!match || Number(match[1]) !== raw.rawBytes || Buffer.byteLength(stubText) > PREVIEW) return;
+    if (Buffer.byteLength(stubText) > PREVIEW) return;
+    const sourceHandle = cutSource(stubText, event.toolName, raw);
+    if (!sourceHandle) return;
 
     const text = raw.rawBytes <= INLINE ? raw.text : preview(raw.text, stubText);
     if (!text) return;
     if (raw.rawBytes <= INLINE) {
-      restored.set(event.toolCallId, { sourceHandle: match[2], stubText, rawBytes: raw.rawBytes,
+      restored.set(event.toolCallId, { sourceHandle, stubText, rawBytes: raw.rawBytes,
         toolName: event.toolName, digest: digest(raw.text) });
       if (restored.size > 512) restored.delete(restored.keys().next().value!);
     }

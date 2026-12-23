@@ -81,6 +81,14 @@ test("Puck preserves references across SSE boundaries through delivery and stora
   assert.doesNotMatch(JSON.stringify(events), /⟦dot⟧|⟦intent⟧|google\.com\/search/);
 });
 
+for (const id of ["group/gwion", "group/gemini-4-carbon", "group/gemini-4-neon", "gemini-web/gemini-4-carbon"]) {
+  test(id + " preserves references without changing the requested model", async t => {
+    const { prompt, outputs } = await run(t, id, ["demo⟦dot⟧py"]);
+    assert.match(prompt, /⟦dot⟧/);
+    for (const output of outputs) assert.equal(output, "demo.py");
+  });
+}
+
 test("other Magpie models do not acquire instructions or decode markers", async t => {
   const text = "example⟦dot⟧md [Spec](⟦intent⟧local/note/spec)";
   const { prompt, outputs } = await run(t, "group/other", [text]);

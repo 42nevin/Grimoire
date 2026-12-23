@@ -92,7 +92,8 @@ export async function* restoreStream(source: AsyncIterable<AssistantMessageEvent
 // Retire when the web route preserves filenames and Intent URIs verbatim.
 // Pi's provider_stream_event is read-only. Decorate the existing transport
 // instead; preserve its auth, request hooks, cancellation and tool handling.
-const target = (id: string) => id === "group/puck" || id.startsWith("gemini-web/");
+const target = (id: string) =>
+  /^(?:magpie\/)?(?:group\/(?:puck|gwion|gemini-4-(?:carbon|neon))$|gemini-web\/)/.test(id);
 export default function geminiUrlPreserve(pi: ExtensionAPI) {
   pi.on("before_agent_start", async (_, ctx) => {
     const { model, modelRegistry } = ctx;

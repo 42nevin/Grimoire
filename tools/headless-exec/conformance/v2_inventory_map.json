@@ -1,0 +1,1416 @@
+{
+  "schema_version": 2,
+  "map_version": "route-a-v2.1",
+  "source_inventory": "cases.json",
+  "source_cases_sha256": "b790405670282c51799e4a0f4162b8c38180a5490c58a2aaac71219a5901ec93",
+  "source_schema_digest": "08a612eb4b22ba7f2c458745796e1b0b1f1233fb754378473514b7d39c114e7b",
+  "expected_total_entries": 126,
+  "section_counts": {
+    "cases": 99,
+    "release_controls": 7,
+    "extra_suites.w1_wrapper": 12,
+    "extra_suites.cli_aliases_and_subcommands": 8
+  },
+  "disposition_counts": {
+    "preserved_v2": 31,
+    "replaced_v2": 79,
+    "retired_ratified": 16
+  },
+  "retirement_categories": [
+    "legacy_python_parity",
+    "path_receipt_protocol",
+    "fixture_fd_fault_protocol",
+    "subprocess_forensic_helper_ipc"
+  ],
+  "retirement_counts": {
+    "fixture_fd_fault_protocol": 1,
+    "path_receipt_protocol": 6,
+    "subprocess_forensic_helper_ipc": 9
+  },
+  "v2_acceptance_policy": {
+    "retired_from_v2_acceptance": [
+      "legacy_python_parity",
+      "path_receipt_protocol",
+      "fixture_fd_fault_protocol",
+      "subprocess_forensic_helper_ipc"
+    ],
+    "preserved_guards": [
+      "duplicate_json_key_rejection",
+      "exact_id_bijection",
+      "nonfinite_and_bool_int_rejection",
+      "causal_negatives",
+      "sha256_artifact_sealing"
+    ],
+    "linux_runtime_status": "UNTESTED"
+  },
+  "entries": [
+    {
+      "id": "HeadlessExecTests.test_forensics_prefers_cli_to_even_invalid_parent_environment",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard",
+        "rust_unit:cli"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "CLI forensics flags continue to override invalid parent HEADLESS_FORENSIC* env vars."
+    },
+    {
+      "id": "HeadlessExecTests.test_parent_forensic_settings_are_resolved_before_clean_env",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard",
+        "V02_env_baseline_and_clean",
+        "rust_unit:cli"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Parent HEADLESS_FORENSIC* settings still resolve before --env-mode clean strips ambient env."
+    },
+    {
+      "id": "HeadlessExecTests.test_invalid_effective_configuration_never_spawns_workload",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V20",
+        "V15b",
+        "rust_unit:cli"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Preserves fail-closed rc=2 with zero workload; extended to checked representable ASCII durations, --receipt PATH -> 2, and invalid HEADLESS_EXPECTED_PPID -> 2."
+    },
+    {
+      "id": "HeadlessExecTests.test_zero_budget_runs_the_workload_without_starting_a_probe",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard",
+        "B4_timed",
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Zero --forensic-budget disables hx-probe launch while running workload normally."
+    },
+    {
+      "id": "HeadlessExecTests.test_pty_parent_cannot_leak_controlling_tty_or_dev_tty",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V01_no_controlling_tty",
+        "rust_unit:supervisor"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Detached session (/dev/null stdin, /dev/tty -> ENXIO) verified in V01 and 1B launch tests."
+    },
+    {
+      "id": "HeadlessExecTests.test_interactive_tty_blocker_fails_fast_instead_of_hanging",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V01_no_controlling_tty"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Interactive /dev/tty or stdin prompt fails fast with ENXIO/EOF instead of stalling."
+    },
+    {
+      "id": "HeadlessExecTests.test_idle_timeout_reaps_entire_pgid_including_sigterm_ignoring_grandchild_and_writes_receipt",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V04_idle_timeout_and_reset",
+        "V15b",
+        "V20"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Path receipt replaced by --receipt-fd N <=512 B JSON+LF frame; default --kill-grace is 250 ms; TERM-resistant grandchild + receipt + probe verified in V04/V20."
+    },
+    {
+      "id": "HeadlessExecTests.test_stderr_progress_resets_idle_timeout_while_wall_timeout_enforces_ceiling",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V04_idle_timeout_and_reset",
+        "V05_wall_timeout_despite_output",
+        "V19"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Only positive workload stdout/stderr bytes advance idle; wall ceiling stays immutable."
+    },
+    {
+      "id": "HeadlessExecTests.test_success_discards_evidence_after_workload_observes_the_tree",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard",
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Completed run discards speculative hx-probe staging within S+100 ms settlement envelope (replaces v1 650 ms helper disposal budget)."
+    },
+    {
+      "id": "HeadlessExecTests.test_timeout_reports_a_locator_without_a_receipt",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard",
+        "V19"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Timeout emits stderr locator/evidence details even when --receipt-fd is omitted."
+    },
+    {
+      "id": "HeadlessExecTests.test_missing_system_temp_preserves_timeout_with_forensics_auto_and_off",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard",
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Unavailable evidence directory preserves timeout exit without delaying TERM; --fixture-fd fault injection retired in favor of Rust unit + neutral V14."
+    },
+    {
+      "id": "HeadlessExecTests.test_cli_success_waits_for_delayed_speculative_disposal",
+      "section": "cases",
+      "disposition": "retired_ratified",
+      "v2_targets": [],
+      "retirement_category": "fixture_fd_fault_protocol",
+      "assertion_delta": "Retires --fixture-fd speculative disposal barrier; v2 bounds all settlement work inside S+100 ms with non-blocking hx-probe discard (covered by V14 and rust_unit:probe)."
+    },
+    {
+      "id": "HeadlessExecTests.test_cli_stalled_speculative_unlink_preserves_completed_receipt",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V15b",
+        "V14_forensics_capture_and_discard",
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Path receipt and --fixture-fd retired; bounded S+90/S+100 ms settlement with --receipt-fd and unconfirmed-cleanup warning replaces v1 file receipt preservation."
+    },
+    {
+      "id": "HeadlessExecTests.test_cli_signal_interrupts_stalled_speculative_unlink_without_receipt",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V08_wrapper_sigterm_exit_code",
+        "V16_unconditional",
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Mid-settle signal shortens cleanup without relabeling outcome; --fixture-fd and path receipt retired."
+    },
+    {
+      "id": "HeadlessExecTests.test_invalidated_probe_reports_cleanup_failure_after_activity",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard",
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Workload output invalidates idle hx-probe generation and reports unconfirmed discard without blocking workload; --fixture-fd retired."
+    },
+    {
+      "id": "HeadlessExecTests.test_signals_and_reader_recovery_when_both_streams_are_full",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V10_slow_sink_bounded_and_fd_flags_intact",
+        "V11b",
+        "V19",
+        "rust_unit:sink"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Full-pipe priority alert, non-mutating O_NONBLOCK, and live stderr warning verified by V10/V11b/V19 and Rust sink unit tests; --fixture-fd retired."
+    },
+    {
+      "id": "HeadlessExecTests.test_real_shared_pipe_priority_dispatch_and_full_cutoff_on_both_pollers",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V11_shared_blocking_pipe_probe",
+        "V11b",
+        "rust_unit:sink"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Single current_thread Tokio reactor + shared <=512 B pipe arbiter replaces dual-poller --fixture-fd matrix; V11b proves alert within 1,024 B after prefix."
+    },
+    {
+      "id": "HeadlessExecTests.test_post_loop_outcome_sink_receipt_matrix",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V15_receipt_happy_path_and_negatives",
+        "V15b",
+        "V11b",
+        "V19",
+        "V20",
+        "rust_unit:receipt"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "96-cell path-receipt/fixture-fd matrix replaced by --receipt-fd stream_commit accounting, S+20/50/90/100 ms settlement, V15b, V19, V20, and Rust receipt/sink unit tests."
+    },
+    {
+      "id": "HeadlessExecTests.test_unlaunched_outcomes_share_bounded_priority_reporter",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V09_spawn_error_posix_codes",
+        "V15b",
+        "V16_unconditional",
+        "V20",
+        "rust_unit:supervisor"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Unlaunched outcomes (126/127/129/143/prep-fuse 5s) verified with --receipt-fd and bounded priority stderr; --fixture-fd and path receipts retired."
+    },
+    {
+      "id": "HeadlessExecTests.test_faulted_final_io_preserves_latch_and_filesystem_ownership",
+      "section": "cases",
+      "disposition": "retired_ratified",
+      "v2_targets": [],
+      "retirement_category": "path_receipt_protocol",
+      "assertion_delta": "Retires 24-cell --fixture-fd file-receipt fsync/replace/0400-mode matrix; v2 forbids path receipts (--receipt PATH -> 2) and verifies stream_commit + LeaseNameLock in V15b/V16_unconditional/rust_unit:lease."
+    },
+    {
+      "id": "HeadlessExecTests.test_cancel_after_last_receipt_check_revokes_actual_rename_on_both_pollers",
+      "section": "cases",
+      "disposition": "retired_ratified",
+      "v2_targets": [],
+      "retirement_category": "path_receipt_protocol",
+      "assertion_delta": "Retires file-receipt dup2 dir-FD renameat revocation over --fixture-fd; v2 has no file receipt rename path (covered by V15b rejection of --receipt PATH and S_ISREG)."
+    },
+    {
+      "id": "HeadlessExecTests.test_unlaunched_clean_home_failure_or_stall_is_in_both_reporters",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V02_env_baseline_and_clean",
+        "V20",
+        "rust_unit:env_prep"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Owned clean HOME removed only after confirmed stop and reported on retention; --fixture-fd retired."
+    },
+    {
+      "id": "HeadlessExecTests.test_wall_clipped_cleanup_still_gets_priority_window",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V11b",
+        "V19",
+        "V20",
+        "rust_unit:supervisor"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Unified S-relative envelope (S+20/50/90/100 ms) replaces v1 separate wall-clipped cleanup timer."
+    },
+    {
+      "id": "HeadlessExecTests.test_invalid_receipt_directory_does_not_replace_child_exit",
+      "section": "cases",
+      "disposition": "retired_ratified",
+      "v2_targets": [],
+      "retirement_category": "path_receipt_protocol",
+      "assertion_delta": "Retires --receipt <invalid-dir> path-receipt handling; v2 rejects --receipt PATH with rc=2 and rejects unsupported live --receipt-fd targets without changing workload rc in V15b."
+    },
+    {
+      "id": "HeadlessExecTests.test_stalled_lease_setup_is_pending_and_never_releases_the_workload_gate",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V16_unconditional",
+        "V20",
+        "rust_unit:lease"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Replaced by unconditional V16 lease_stall_probe (HEADLESS_TEST_LEASE_STALL_MS=1500, locked stage witnessed, TERM at 100 ms -> 143, zero workload) and pre-G caller death in V20."
+    },
+    {
+      "id": "HeadlessExecTests.test_released_gate_with_held_exec_confirmation_is_not_unlaunched",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V20",
+        "rust_unit:supervisor"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "1B gated_fork fixes t_go at successful 1-byte G write; pending exec confirmation is subject to clocks and PGID cleanup (rust_unit:supervisor + V20)."
+    },
+    {
+      "id": "HeadlessExecTests.test_selector_wall_timeout_keeps_evidence_after_stderr_progress",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V05_wall_timeout_despite_output",
+        "V14_forensics_capture_and_discard",
+        "V20"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Single current_thread Tokio reactor preserves wall timeout evidence across stderr progress; legacy selector backend split retired."
+    },
+    {
+      "id": "HeadlessExecTests.test_receipt_io_failure_preserves_timeout_and_stderr_locator",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V15b",
+        "V19",
+        "V16_unconditional"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Receipt EPIPE / full-pipe / short-socket / unsupported-FD failures never alter timeout exit or suppress stderr alerts."
+    },
+    {
+      "id": "HeadlessExecTests.test_wall_locator_survives_stderr_backpressure_then_reader_recovery",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V10_slow_sink_bounded_and_fd_flags_intact",
+        "V11b",
+        "V19"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Priority alert slot survives full pipe and delivers within 1,024 B on resumed reads in V11b and live stderr in V19."
+    },
+    {
+      "id": "HeadlessExecTests.test_caller_sigkill_triggers_wrapper_pgid_cleanup",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V07_caller_death_fate_sharing",
+        "V20"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Strict v2 audit requires V07 to prove exit_code == 129 (not None) plus pre-G and fast-completion checks in V20."
+    },
+    {
+      "id": "HeadlessExecTests.test_completed_child_drains_final_output_and_reaps_stray_pipe_holding_grandchild",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V06_pipe_holding_grandchild_reaped",
+        "V19",
+        "V20"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Completed drain bounded at S+50 ms (including S_ISREG) and ChildAnchor WNOWAIT keeps leader anchored through final PGID delivery."
+    },
+    {
+      "id": "HeadlessExecTests.test_env_modes_clean_allowlist_and_baseline_non_interactive",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V02_env_baseline_and_clean",
+        "V03_byte_exact_set_env_qa2",
+        "rust_unit:env_prep"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "11 baseline defaults, clean allowlist/isolation, and byte-exact --set-env preserved."
+    },
+    {
+      "id": "HeadlessExecTests.test_sigterm_wakes_immediately_and_reaps_pgid",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V08_wrapper_sigterm_exit_code"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Wrapper SIGTERM sends immediate TERM to workload PGID and exits 143."
+    },
+    {
+      "id": "HeadlessExecTests.test_paused_stdout_reader_does_not_block_wall_timeout_or_receipt",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V10_slow_sink_bounded_and_fd_flags_intact",
+        "V19",
+        "V15b"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Paused stdout pipe never delays wall timeout, live stderr warning, or --receipt-fd frame delivery."
+    },
+    {
+      "id": "HeadlessExecTests.test_paused_stderr_reader_does_not_block_wall_timeout_or_receipt",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V10_slow_sink_bounded_and_fd_flags_intact",
+        "V11b",
+        "V15b"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Paused stderr pipe never blocks wall timeout or --receipt-fd frame delivery; caller FD flags remain intact."
+    },
+    {
+      "id": "HeadlessExecTests.test_clean_mode_blocks_caller_path_shim_and_allows_explicit_clean_path",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V02_env_baseline_and_clean",
+        "rust_unit:env_prep"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "--env-mode clean resolves bare command strictly against --clean-path."
+    },
+    {
+      "id": "HeadlessExecTests.test_clean_mode_isolates_home_and_zshenv_startup_files",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V02_env_baseline_and_clean",
+        "rust_unit:env_prep"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "--env-mode clean creates 0700 isolated HOME/ZDOTDIR and disables shell/git startup hooks."
+    },
+    {
+      "id": "HeadlessExecTests.test_wrapper_sigkill_orphan_recovered_via_stale_lease_reap",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V12_lease_isolation_and_reap_safety"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Authentic wrapper SIGKILL leaves flock-unlocked lease reaped cleanly by --reap-stale-leases."
+    },
+    {
+      "id": "HeadlessExecTests.test_busy_newline_flood_cannot_bypass_wall_timeout",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V05_wall_timeout_despite_output",
+        "B5_flood_slow_sink_wall"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Continuous output spam never moves wall timeout deadline."
+    },
+    {
+      "id": "HeadlessExecTests.test_reap_stale_leases_handles_large_70kb_lease_without_truncation",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V12_lease_isolation_and_reap_safety",
+        "rust_unit:lease"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Bounded lease record read & validation under LeaseNameLock (rust_unit:lease); --fixture-fd retired."
+    },
+    {
+      "id": "HeadlessExecTests.test_reap_stale_leases_retains_lease_and_exits_nonzero_when_ps_census_fails",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V12_lease_isolation_and_reap_safety",
+        "rust_unit:lease"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Ambiguous/failed OS identity check retains lease and exits 1 without signaling (rust_unit:lease); --fixture-fd retired."
+    },
+    {
+      "id": "HeadlessExecTests.test_reap_stale_leases_retains_lease_without_verified_identity_and_never_signals",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V12_lease_isolation_and_reap_safety",
+        "V20",
+        "rust_unit:lease"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Verified in V12d leaderless safety + V20 stale identity change control + rust_unit:lease (fresh live non-zombie (pid,birth_us) before each TERM and KILL)."
+    },
+    {
+      "id": "HeadlessExecTests.test_reap_stale_leases_retains_lease_when_group_survives_kill",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "rust_unit:lease"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Lease unlink requires confirmed group disappearance; survivor retention tested in rust_unit:lease (--fixture-fd retired)."
+    },
+    {
+      "id": "HeadlessExecTests.test_wrapper_sigkill_at_preexec_gate_prevents_workload_and_leaves_no_orphan_or_lease",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V16_unconditional",
+        "V20",
+        "rust_unit:lease"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Pre-G cancellation/death denies grant G and starts zero workload (verified by V16_unconditional and V20 pre-G caller death)."
+    },
+    {
+      "id": "HeadlessExecTests.test_reap_stale_leases_retains_leaderless_group_without_positive_proof",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V12_lease_isolation_and_reap_safety",
+        "V20",
+        "rust_unit:lease"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Leaderless orphan retained without signaling (rc=1 on explicit reap; startup-only move into 0700 quarantine/ tested in V20 and rust_unit:lease)."
+    },
+    {
+      "id": "HeadlessExecTests.test_tz_change_preserves_boot_bound_utc_identity_and_reaps_orphan",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V12_lease_isolation_and_reap_safety",
+        "rust_unit:lease"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "v2 binds leases to boot_id + numeric monotonic/UTC birth_us invariant across TZ changes (rust_unit:lease)."
+    },
+    {
+      "id": "HeadlessExecTests.test_preexec_deadline_expiry_aborts_before_workload_starts",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "rust_unit:supervisor"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "5 s prep fuse from validated preparation aborts with rc=126 and zero workload before grant G (rust_unit:supervisor); --fixture-fd retired."
+    },
+    {
+      "id": "HeadlessExecTests.test_directory_fsync_eio_fails_closed_without_publishing_or_starting_workload",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "rust_unit:lease"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Durable lease directory sync failure denies grant G fail-closed (rust_unit:lease); --fixture-fd retired."
+    },
+    {
+      "id": "HeadlessExecTests.test_caller_inheritable_fd_is_closed_before_workload_exec",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V12_lease_isolation_and_reap_safety",
+        "V13_concurrent_spawn_stress_and_fd_leak",
+        "V20"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Unleased Darwin POSIX_SPAWN_CLOEXEC_DEFAULT + 1B gated_fork FD closure + Linux SYS_close_range verified in V12/V13/V20 (sparse high FDs)."
+    },
+    {
+      "id": "HeadlessExecTests.test_macos_clock_step_preserves_boot_session_uuid_and_reaps_same_boot_orphan",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "rust_unit:lease"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Darwin kern.bootsessionuuid + birth_us identity verified in rust_unit:lease; --fixture-fd retired."
+    },
+    {
+      "id": "HeadlessExecTests.test_fd_isolation_fallback_closes_sentinel_above_lowered_limit_or_fails_closed",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V20",
+        "rust_unit:os"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Darwin complete retried FD snapshot + Linux strict SYS_close_range (no /proc/self/fd fallback; fail-closed 126) tested in V20 sparse FDs and rust_unit:os."
+    },
+    {
+      "id": "HeadlessExecTests.test_linux_pdeathsig_disabled_when_lease_dir_configured",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "rust_unit:os",
+        "rust_unit:supervisor"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Linux runtime UNTESTED on Darwin host; compile-checked via aarch64-unknown-linux-gnu and unit-covered pending authorized native Linux GNU+musl proof."
+    },
+    {
+      "id": "ForensicProbeTests.test_normal_eof_reaps_without_signalling_zombie_and_retains_valid_tree",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard",
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "ChildAnchor WNOWAIT + single waitpid prevents signaling zombie sampler; in-process hx-probe replaces subprocess helper."
+    },
+    {
+      "id": "ForensicProbeTests.test_worker_exit_and_invalid_tail_keep_only_acknowledged_evidence",
+      "section": "cases",
+      "disposition": "retired_ratified",
+      "v2_targets": [],
+      "retirement_category": "subprocess_forensic_helper_ipc",
+      "assertion_delta": "Retires external forensic helper worker status-pipe tail parsing; v2 uses in-process hx-probe + Mutex<ProbeControl>."
+    },
+    {
+      "id": "ForensicProbeTests.test_split_status_frame_is_not_accepted_until_complete",
+      "section": "cases",
+      "disposition": "retired_ratified",
+      "v2_targets": [],
+      "retirement_category": "subprocess_forensic_helper_ipc",
+      "assertion_delta": "Retires external forensic helper split status-frame pipe parser; no helper IPC pipe in v2."
+    },
+    {
+      "id": "ForensicProbeTests.test_eof_from_live_helper_closes_lifeline_even_if_group_signal_fails",
+      "section": "cases",
+      "disposition": "retired_ratified",
+      "v2_targets": [],
+      "retirement_category": "subprocess_forensic_helper_ipc",
+      "assertion_delta": "Retires external forensic helper lifeline protocol; in-process hx-probe owns sampler ChildAnchor directly."
+    },
+    {
+      "id": "ForensicProbeTests.test_helper_lifeline_cancels_blocked_sampler_and_descendant_on_live_denial",
+      "section": "cases",
+      "disposition": "retired_ratified",
+      "v2_targets": [],
+      "retirement_category": "subprocess_forensic_helper_ipc",
+      "assertion_delta": "Retires external helper lifeline cancellation; sampler group cleanup enforced directly by hx-probe ChildAnchor (rust_unit:probe)."
+    },
+    {
+      "id": "ForensicProbeTests.test_helper_gets_only_its_own_directory_not_workload_or_lease_fds",
+      "section": "cases",
+      "disposition": "retired_ratified",
+      "v2_targets": [],
+      "retirement_category": "subprocess_forensic_helper_ipc",
+      "assertion_delta": "Retires external helper FD inheritance check; v2 spawns only /usr/bin/sample via posix_spawn CLOEXEC with zero workload/lease FDs."
+    },
+    {
+      "id": "ForensicProbeTests.test_selector_setup_failure_reaps_ungated_helper_and_closes_fds",
+      "section": "cases",
+      "disposition": "retired_ratified",
+      "v2_targets": [],
+      "retirement_category": "subprocess_forensic_helper_ipc",
+      "assertion_delta": "Retires legacy selector helper setup path; no external helper process in v2."
+    },
+    {
+      "id": "ForensicProbeTests.test_launcher_failure_is_optional_on_the_watchdog",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard",
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Probe spawn/sampler failure remains non-fatal and never alters workload timeout exit."
+    },
+    {
+      "id": "ForensicProbeTests.test_completed_disposal_wait_is_clipped_to_remaining_wall_time",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard",
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Replaced by unified S+100 ms settlement envelope and non-blocking discard in hx-probe."
+    },
+    {
+      "id": "ForensicProbeTests.test_popen_failure_discards_reserved_directory",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Sampler spawn failure cleans private .forensics-staging-* directory in hx-probe (rust_unit:probe)."
+    },
+    {
+      "id": "ForensicProbeTests.test_ready_pipe_is_not_read_past_probe_deadline",
+      "section": "cases",
+      "disposition": "retired_ratified",
+      "v2_targets": [],
+      "retirement_category": "subprocess_forensic_helper_ipc",
+      "assertion_delta": "Retires external forensic helper ready-pipe protocol; in-process hx-probe uses Mutex<ProbeControl> with zero ready pipe."
+    },
+    {
+      "id": "ForensicProbeTests.test_linux_stack_reads_at_most_one_byte_past_limit_and_does_not_elevate",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Bounded unprivileged /proc/<pid>/stack read <=256 KiB verified in rust_unit:probe (Linux runtime UNTESTED until native Linux proof)."
+    },
+    {
+      "id": "ForensicProbeTests.test_late_spawn_after_result_cannot_open_collection_gate",
+      "section": "cases",
+      "disposition": "retired_ratified",
+      "v2_targets": [],
+      "retirement_category": "subprocess_forensic_helper_ipc",
+      "assertion_delta": "Retires external helper collection-gate pipe; late hx-probe registration honors Discard state under Mutex<ProbeControl> (rust_unit:probe)."
+    },
+    {
+      "id": "ForensicProbeTests.test_cancel_during_gate_write_revokes_permission_to_collect",
+      "section": "cases",
+      "disposition": "retired_ratified",
+      "v2_targets": [],
+      "retirement_category": "subprocess_forensic_helper_ipc",
+      "assertion_delta": "Retires external helper gate-write revocation; Mutex<ProbeControl> Publish/Discard generation state replaces gate pipe (rust_unit:probe)."
+    },
+    {
+      "id": "ForensicProbeTests.test_truncated_sample_cleans_its_child_before_probe_settlement",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard",
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Clipped/truncated sampler output stops and reaps sampler group via shared ChildAnchor before settlement."
+    },
+    {
+      "id": "ForensicProbeTests.test_cancel_between_mkdir_and_open_removes_owned_run_directory",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "In-process hx-probe cleans private .forensics-staging-* on cancel (rust_unit:probe); --fixture-fd retired."
+    },
+    {
+      "id": "ForensicProbeTests.test_stalled_disposal_cannot_offer_or_keep_late_evidence",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard",
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Only matching timeout generation may publish after TERM; completion/cancellation/stale generation never advertises evidence."
+    },
+    {
+      "id": "ForensicProbeTests.test_link_recovery_checks_identity_size_and_directory_at_advertisement",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard",
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Bounded staging validation (0700 dir, 0600 files, <=256 KiB stack, <=256 members) before atomic publication in rust_unit:probe."
+    },
+    {
+      "id": "ForensicProbeTests.test_idle_probe_invalidates_on_activity_and_respects_one_launch_per_budget",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard",
+        "B4_timed",
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Lazy hx-probe arms only below min(250 ms, timeout/2), coalesces refreshes, and invalidates stale idle generation on workload bytes."
+    },
+    {
+      "id": "ForensicProbeTests.test_output_does_not_invalidate_a_wall_probe",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V05_wall_timeout_despite_output",
+        "V14_forensics_capture_and_discard",
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Wall probe generation stays valid despite continuous workload stdout/stderr output."
+    },
+    {
+      "id": "ForensicProbeTests.test_workload_term_precedes_probe_cancel_and_kill_is_after_grace",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard",
+        "V20",
+        "rust_unit:supervisor"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Immediate workload TERM with zero probe wait, then --kill-grace (default 250 ms) before KILL."
+    },
+    {
+      "id": "ForensicProbeTests.test_recycled_leader_is_rejected_before_census",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "rust_unit:probe",
+        "rust_unit:lease"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Live leader (pid, birth_us) verification before census/signal verified in Rust unit tests; --fixture-fd retired."
+    },
+    {
+      "id": "ForensicProbeTests.test_recycled_target_is_rejected_before_sampling",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Target birth-token revalidation before sampling verified in rust_unit:probe; --fixture-fd retired."
+    },
+    {
+      "id": "ForensicProbeTests.test_census_cannot_introduce_a_target_without_a_preexisting_birth_token",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Bounded forensic census requires verified birth identity (rust_unit:probe); --fixture-fd retired."
+    },
+    {
+      "id": "ForensicProbeTests.test_recycled_target_during_sample_discards_stack_without_erasing_the_tree",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Post-sample identity mismatch discards stack while retaining valid tree.json (rust_unit:probe); --fixture-fd retired."
+    },
+    {
+      "id": "ForensicProbeTests.test_recovered_stderr_gets_locator_before_workload_backlog_even_after_drops",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V11b",
+        "V19",
+        "rust_unit:sink"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Reserved priority-alert slot delivers timeout/loss alerts ahead of bulk backlog within 1,024 B in V11b and live stderr in V19."
+    },
+    {
+      "id": "ForensicProbeTests.test_priority_preempts_partial_eagain_and_accounts_for_epipe",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V11b",
+        "V19",
+        "rust_unit:sink"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Chunk-boundary priority alert preemption and EPIPE accounting verified by V11b/V19 and rust_unit:sink."
+    },
+    {
+      "id": "ForensicProbeTests.test_failed_initial_fstat_removes_only_the_reserved_empty_directory",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Verified staging cleanup removes only owned staging dir in rust_unit:probe; --fixture-fd retired."
+    },
+    {
+      "id": "ForensicProbeTests.test_denied_group_verification_releases_flock_but_retains_lease",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V12_lease_isolation_and_reap_safety",
+        "rust_unit:lease"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Unconfirmed stop or denied group verification retains lease record without unsafe unlink (rust_unit:lease)."
+    },
+    {
+      "id": "ForensicProbeTests.test_receipt_and_retired_epipe_suffix_share_one_ledger_without_changing_caller_flags",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V11b",
+        "V15b",
+        "V19",
+        "rust_unit:sink"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Single frozen accounting ledger (read = confirmed + evicted/discarded + undrained + uncertain in-flight) reported via --receipt-fd without mutating caller FD flags."
+    },
+    {
+      "id": "ForensicProbeTests.test_cancel_before_receipt_admission_never_invokes_replace",
+      "section": "cases",
+      "disposition": "retired_ratified",
+      "v2_targets": [],
+      "retirement_category": "path_receipt_protocol",
+      "assertion_delta": "Retires file-receipt atomic replace check; v2 enforces S+90 ms cutoff on --receipt-fd admission only (rust_unit:receipt)."
+    },
+    {
+      "id": "ForensicProbeTests.test_cancel_during_admitted_receipt_replace_is_bounded_and_atomic",
+      "section": "cases",
+      "disposition": "retired_ratified",
+      "v2_targets": [],
+      "retirement_category": "path_receipt_protocol",
+      "assertion_delta": "Retires file-receipt replace cancellation; v2 uses single off-reactor stream_commit attempt bounded by S+100 ms (V15b, V16_unconditional)."
+    },
+    {
+      "id": "ForensicProbeTests.test_linux_member_turnover_keeps_group_pinned_through_kill",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "rust_unit:supervisor"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "ChildAnchor WNOWAIT keeps leader pinned through final group signal without global /proc supervision census (Linux runtime UNTESTED)."
+    },
+    {
+      "id": "ForensicProbeTests.test_group_leader_is_not_reaped_until_after_last_group_signal",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V06_pipe_holding_grandchild_reaped",
+        "V20",
+        "rust_unit:supervisor"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "ChildAnchor WNOWAIT observes exit without consuming PID until final group delivery completes."
+    },
+    {
+      "id": "ForensicProbeTests.test_census_persists_only_safe_fields_and_excludes_other_groups_and_uids",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard",
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "tree.json records <=256 same-UID group members with zero argv fields."
+    },
+    {
+      "id": "ForensicProbeTests.test_evidence_caps_and_target_order_are_applied_before_publication",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard",
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "<=256 members and <=256 KiB stack cap enforced before publishing headless-forensics-* dir."
+    },
+    {
+      "id": "ForensicProbeTests.test_sampler_failure_leaves_only_the_tree_and_an_explicit_reason",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard",
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Distinguishes real frames, clipped, zero frames, and unavailable while retaining tree.json on partial capture."
+    },
+    {
+      "id": "ForensicProbeTests.test_failed_fsync_does_not_publish_a_false_tree_path_or_sample",
+      "section": "cases",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "rust_unit:probe::tests::staging_fsync_failure_blocks_publication"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Staging file/dir fsync failure in probe.rs must abort publication and leave no advertised tree_path/stack_path (verified by causal staging-fsync negative control probe::tests::staging_fsync_failure_blocks_publication)."
+    },
+    {
+      "id": "ForensicProbeTests.test_evidence_path_does_not_follow_a_symlink_to_another_directory",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard",
+        "rust_unit:probe"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Forensic base dir validation rejects symlink components (normalizing Darwin /tmp and /var aliases)."
+    },
+    {
+      "id": "HeadlessHookTests.test_composes_with_rtk_idempotently_and_bumps_idle_for_buffered_rtk",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V17_hook_rewrite_rtk_crlf_qa3",
+        "V20",
+        "rust_unit:hook"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Idempotent rtk composition inside headless-run with 900/900 buffered timeouts preserved."
+    },
+    {
+      "id": "HeadlessHookTests.test_preserves_cd_and_env_prefix_outside_headless_run",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V17_hook_rewrite_rtk_crlf_qa3",
+        "rust_unit:hook"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Leading cd && and env assignments remain outside headless-run."
+    },
+    {
+      "id": "HeadlessHookTests.test_streaming_commands_and_rtk_bypass_keep_default_idle_timeout",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V17_hook_rewrite_rtk_crlf_qa3",
+        "rust_unit:hook"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Streaming test runners and rtk bypass/proxy keep default 180/900 timeouts."
+    },
+    {
+      "id": "HeadlessHookTests.test_passthrough_for_wrapped_disabled_fast_help_and_compound_commands",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V17_hook_rewrite_rtk_crlf_qa3",
+        "B1_hook_passthrough_warm",
+        "rust_unit:hook"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Already-wrapped, HEADLESS_DISABLED=1, fast, help/version, and unsafe compound commands pass through untouched."
+    },
+    {
+      "id": "HeadlessHookTests.test_fails_open_when_headless_run_or_rtk_missing",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V17_hook_rewrite_rtk_crlf_qa3",
+        "rust_unit:hook"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Fail-open behavior when headless-run or rtk is absent preserved."
+    },
+    {
+      "id": "HeadlessHookTests.test_antigravity_adapter_contract",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V17_hook_rewrite_rtk_crlf_qa3",
+        "rust_unit:hook"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Antigravity PreToolUse JSON adapter contract preserved."
+    },
+    {
+      "id": "HeadlessHookTests.test_codex_adapter_and_rewrite_cli_contract",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V17_hook_rewrite_rtk_crlf_qa3",
+        "rust_unit:hook"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Codex PreToolUse JSON adapter and rewrite CLI exit 0/1 contract preserved."
+    },
+    {
+      "id": "HeadlessHookTests.test_auto_mode_detects_antigravity_codex_and_droid_payloads",
+      "section": "cases",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V17_hook_rewrite_rtk_crlf_qa3",
+        "rust_unit:hook"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Auto adapter detection and fail-open on malformed JSON preserved."
+    },
+    {
+      "id": "Control.release_forensics_auto_and_off_timeout",
+      "section": "release_controls",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Release binary forensics auto vs off behavior verified by V14."
+    },
+    {
+      "id": "Control.release_speculative_disposal_and_activity",
+      "section": "release_controls",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard",
+        "B4_timed",
+        "V20"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Release speculative probe lifecycle, zero probe starts on true, and clean discard verified in V14/B4_timed/V20."
+    },
+    {
+      "id": "Control.release_dual_full_pipes_and_shared_fifo",
+      "section": "release_controls",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V10_slow_sink_bounded_and_fd_flags_intact",
+        "V11_shared_blocking_pipe_probe",
+        "V11b",
+        "V19"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Full independent pipes, shared blocking pipe priority alert within 1,024 B, and non-mutating FD flags verified in V10/V11/V11b/V19."
+    },
+    {
+      "id": "Control.release_receipt_atomicity_and_mode_preservation",
+      "section": "release_controls",
+      "disposition": "retired_ratified",
+      "v2_targets": [],
+      "retirement_category": "path_receipt_protocol",
+      "assertion_delta": "Retires release control for --receipt PATH 0400 mode preservation and temp-file cleanup; replaced by V15/V15b --receipt-fd contract."
+    },
+    {
+      "id": "Control.release_unlaunched_clean_home_and_preexec_abort",
+      "section": "release_controls",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V02_env_baseline_and_clean",
+        "V09_spawn_error_posix_codes",
+        "V16_unconditional",
+        "V20"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Unlaunched clean HOME cleanup, spawn 126/127, pre-G cancellation, and lease stall verified in V02/V09/V16_unconditional/V20."
+    },
+    {
+      "id": "Control.release_stale_lease_reap_safety",
+      "section": "release_controls",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V12_lease_isolation_and_reap_safety",
+        "V20"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Corrupt, active, crashed, recycled, and leaderless lease reap safety verified in V12 and V20."
+    },
+    {
+      "id": "Control.release_probe_evidence_caps_and_teardown",
+      "section": "release_controls",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V14_forensics_capture_and_discard",
+        "V20"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "0700 dir, bounded tree.json/stack.txt caps, and sampler group teardown verified in V14/V20."
+    },
+    {
+      "id": "W1.help_no_args_and_mkdir_700",
+      "section": "extra_suites.w1_wrapper",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V18_alias_headless_run_smoke",
+        "rust_unit:profile"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Native Rust headless-run alias replaces pinned shell wrapper SHA-256 parity while keeping usage output and 0700 lease dir creation."
+    },
+    {
+      "id": "W1.help_short_and_long_flags",
+      "section": "extra_suites.w1_wrapper",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V18_alias_headless_run_smoke",
+        "rust_unit:profile"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Native headless-run -h/--help contract preserved; legacy shell wrapper SHA-256 retired."
+    },
+    {
+      "id": "W1.mkdir_failure_aborts_before_help",
+      "section": "extra_suites.w1_wrapper",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "rust_unit:profile"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Native headless-run fails closed when lease dir cannot be created (help exits before lease dir creation on v2 alias)."
+    },
+    {
+      "id": "W1.reap_flag_execs_bin_and_ignores_tail",
+      "section": "extra_suites.w1_wrapper",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V18_alias_headless_run_smoke",
+        "rust_unit:profile"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Native headless-run --reap executes stale lease reap (and supports HEADLESS_EXEC_BIN override)."
+    },
+    {
+      "id": "W1.env_defaults_unset_and_empty",
+      "section": "extra_suites.w1_wrapper",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V18_alias_headless_run_smoke",
+        "rust_unit:profile"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "HEADLESS_IDLE_TIMEOUT (180), HEADLESS_WALL_TIMEOUT (900), HEADLESS_ENV_MODE (baseline) defaults preserved in native alias."
+    },
+    {
+      "id": "W1.home_lazy_expansion",
+      "section": "extra_suites.w1_wrapper",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "rust_unit:profile"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Default $HOME/.local/state/headless-exec/leases resolution preserved when HEADLESS_LEASE_DIR is unset/empty."
+    },
+    {
+      "id": "W1.quiet_failing_reap_before_invalid_separator",
+      "section": "extra_suites.w1_wrapper",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V20",
+        "rust_unit:profile"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Startup reap warns on unresolved leases (moving verified leaderless leases to quarantine/) before argument validation."
+    },
+    {
+      "id": "W1.missing_separator_and_missing_command",
+      "section": "extra_suites.w1_wrapper",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "rust_unit:profile"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Flags before command without '--' and missing command return exit 2 in native headless-run."
+    },
+    {
+      "id": "W1.extra_flags_repeated_and_lease_dir_separation",
+      "section": "extra_suites.w1_wrapper",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V18_alias_headless_run_smoke",
+        "rust_unit:profile"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Extra flags before '--' (including validated --receipt-fd preservation across alias override) preserved in native headless-run."
+    },
+    {
+      "id": "W1.argv_boundaries_spaces_verbs_and_tail_dashes",
+      "section": "extra_suites.w1_wrapper",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "rust_unit:profile",
+        "rust_unit:cli"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Byte-exact OsString argv preservation past '--' preserved."
+    },
+    {
+      "id": "W1.missing_and_denied_bin_exec_errors",
+      "section": "extra_suites.w1_wrapper",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V09_spawn_error_posix_codes",
+        "rust_unit:profile"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "HEADLESS_EXEC_BIN override returns POSIX 126/127 on permission/not-found errors."
+    },
+    {
+      "id": "W1.real_staged_engine_run_and_reap",
+      "section": "extra_suites.w1_wrapper",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V18_alias_headless_run_smoke",
+        "deploy_local:smoke_headless_binary"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Staged relative symlinks headless-run/headless-hook -> headless-exec verified by V18 and deploy_local smoke."
+    },
+    {
+      "id": "CLI.subcommand_run_and_double_dash_escape",
+      "section": "extra_suites.cli_aliases_and_subcommands",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V01_no_controlling_tty",
+        "rust_unit:cli"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Explicit 'run' subcommand and '--' escape preserved."
+    },
+    {
+      "id": "CLI.subcommand_reap_stale_leases",
+      "section": "extra_suites.cli_aliases_and_subcommands",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V12_lease_isolation_and_reap_safety",
+        "rust_unit:cli"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Both 'reap-stale-leases' subcommand and '--reap-stale-leases' flag preserved."
+    },
+    {
+      "id": "CLI.subcommand_hook_and_alias_headless_hook",
+      "section": "extra_suites.cli_aliases_and_subcommands",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V17_hook_rewrite_rtk_crlf_qa3",
+        "rust_unit:hook"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Both 'headless-exec hook' subcommand and 'headless-hook' alias preserved."
+    },
+    {
+      "id": "CLI.pi_rewrite_inline_cmd_flag",
+      "section": "extra_suites.cli_aliases_and_subcommands",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V17_hook_rewrite_rtk_crlf_qa3",
+        "B2_hook_wrap_warm",
+        "rust_unit:hook"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Pi extension inline '--cmd=...' rewrite contract preserved."
+    },
+    {
+      "id": "CLI.rtk_exit_codes_0_3_error_and_timeout",
+      "section": "extra_suites.cli_aliases_and_subcommands",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V17_hook_rewrite_rtk_crlf_qa3",
+        "V20",
+        "rust_unit:hook"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Accepts rtk exit 0/3 with complete output by min(1.5 s, exit + 25 ms); V20 adds 25 ms held-EOF descendant cutoff check."
+    },
+    {
+      "id": "CLI.set_env_invalid_after_prep_is_argument_error_2",
+      "section": "extra_suites.cli_aliases_and_subcommands",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V03_byte_exact_set_env_qa2",
+        "rust_unit:cli"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Malformed --set-env fails closed with exit 2 before workload launch."
+    },
+    {
+      "id": "CLI.clean_path_without_clean_mode_rejected",
+      "section": "extra_suites.cli_aliases_and_subcommands",
+      "disposition": "preserved_v2",
+      "v2_targets": [
+        "V20",
+        "rust_unit:cli"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "--clean-path without --env-mode clean rejected with exit 2."
+    },
+    {
+      "id": "CLI.release_binary_rejects_fixture_fd",
+      "section": "extra_suites.cli_aliases_and_subcommands",
+      "disposition": "replaced_v2",
+      "v2_targets": [
+        "V16_unconditional",
+        "V20",
+        "deploy_local:smoke_headless_binary"
+      ],
+      "retirement_category": null,
+      "assertion_delta": "Both release and fault-inject binaries reject legacy --fixture-fd with exit 2; release binary additionally ignores HEADLESS_TEST_* env markers."
+    }
+  ]
+}

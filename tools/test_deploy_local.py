@@ -1434,5 +1434,1208 @@ if fault == "after_handshake_helper":
             self.assert_bad_policy("executable absolute intentdBin")
 
 
+class TestHeadlessExecDeploy(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.home = self.root / "home"
+        self.home.mkdir(mode=0o700)
+        self.repo = self.root / "repo"
+        self.crate = self.repo / "tools/headless-exec/rust"
+        self.bin_dir = self.root / "target-bin"
+        self.tool_bin = self.root / "tool-bin"
+        self.tool_bin.mkdir(mode=0o700)
+        self.cargo_log = self.root / "cargo-build.log"
+        self.tool_state = self.root / "tool-state.json"
+
+        self._write(self.repo, "skills/alpha/SKILL.md", "---\nname: alpha\ndescription: Alpha skill\n---\n\n# Alpha\n")
+        self._write(self.repo, "specialists/scout.md", '---\nname: "Scout"\ndescription: "Mapper"\n---\n\n## Scout\nMap code.\n')
+        self._write(self.crate, "Cargo.toml", (
+            '[package]\nname = "headless-exec"\nversion = "0.1.0"\nedition = "2024"\n\n'
+            '[[bin]]\nname = "headless-exec"\npath = "src/main.rs"\n'
+        ))
+        self._write(self.crate, "Cargo.lock", (
+            'version = 4\n\n[[package]]\nname = "headless-exec"\nversion = "0.1.0"\n'
+        ))
+        self._write(self.crate, "src/main.rs", 'fn main() { println!("v1"); }\n')
+        self._write(self.crate, "src/os/linux.rs", "// linux cfg\n")
+        self._write(self.crate, "src/os/macos.rs", "// macos cfg\n")
+
+        self.spec_target = self.root / "specialists"
+        self.spec_target.mkdir()
+        shutil.copy2(self.repo / "specialists/scout.md", self.spec_target / "scout.md")
+        self.ms_cfg = self._write(self.root, "ms.toml", f'[skill_paths]\nglobal = ["{self.repo / "skills"}"]\n')
+        self.pi_dir = self.root / "pi"
+
+        self.state = {
+            "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+            "llvm_version": "23.1.5",
+            "host": "aarch64-apple-darwin",
+            "cargo_version": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+            "cc_version": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+            "sdk_version": "27.3",
+            "sdk_build": "26C57",
+            "build_rc": 0,
+            "smoke_fault": "",
+            "build_counter": 0,
+        }
+        self._save_state()
+        self._install_fake_toolchain()
+
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        stack.enter_context(patch.object(Path, "home", return_value=self.home))
+        stack.enter_context(patch.object(deploy, "run_specialist_audit", return_value=None))
+        stack.enter_context(patch.object(deploy, "run_repo_audits", return_value=(True, [])))
+        stack.enter_context(patch.dict(os.environ, {
+            "PATH": f"{self.tool_bin}:/usr/bin:/bin",
+            "HOME": str(self.home),
+            "TMPDIR": str(self.root),
+        }, clear=True))
+
+    def _write(self, root: Path, rel: str, content: str | bytes, mode: int = 0o644) -> Path:
+        p = root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(content.encode("utf-8") if isinstance(content, str) else content)
+        p.chmod(mode)
+        return p
+
+    def _save_state(self) -> None:
+        self.tool_state.write_text(json.dumps(self.state), encoding="utf-8")
+
+    def _install_fake_toolchain(self) -> None:
+        driver = self._write(self.root, "fake_tools.py", f"""\
+import hashlib, json, os, sys
+from pathlib import Path
+
+tool = sys.argv[1]
+args = sys.argv[2:]
+state_path = Path({str(self.tool_state)!r})
+log_path = Path({str(self.cargo_log)!r})
+state = json.loads(state_path.read_text(encoding="utf-8"))
+
+if tool == "rustc":
+    assert args == ["-vV"], args
+    print(state["rustc_version"])
+    print("host: " + state["host"])
+    print("LLVM version: " + state["llvm_version"])
+    sys.exit(0)
+
+if tool == "cc":
+    assert args == ["--version"], args
+    print(state["cc_version"])
+    sys.exit(0)
+
+if tool == "xcrun":
+    if "--show-sdk-version" in args:
+        print(state["sdk_version"])
+        sys.exit(0)
+    if "--show-sdk-build-version" in args:
+        print(state["sdk_build"])
+        sys.exit(0)
+    if "--show-sdk-path" in args:
+        print("/fake/MacOSX.sdk")
+        sys.exit(0)
+    sys.exit(1)
+
+if tool == "cargo":
+    if args == ["--version"]:
+        print(state["cargo_version"])
+        sys.exit(0)
+    assert args[0] == "build", args
+    assert "--release" in args and "--locked" in args and "--offline" in args, args
+    for forbidden in ("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "RUSTC_WRAPPER", "CARGO_BUILD_RUSTFLAGS"):
+        assert forbidden not in os.environ, f"leaked {{forbidden}}"
+    target_dir = Path(args[args.index("--target-dir") + 1])
+    manifest = Path(args[args.index("--manifest-path") + 1])
+    crate_root = manifest.parent
+    h = hashlib.sha256()
+    for p in sorted(crate_root.rglob("*")):
+        if p.is_file():
+            h.update(p.relative_to(crate_root).as_posix().encode())
+            h.update(p.read_bytes())
+    h.update(state["rustc_version"].encode())
+    h.update(state["cc_version"].encode())
+    h.update(state["sdk_version"].encode())
+    digest = h.hexdigest()[:16]
+    state["build_counter"] += 1
+    state_path.write_text(json.dumps(state), encoding="utf-8")
+    with log_path.open("a", encoding="utf-8") as lf:
+        lf.write(json.dumps({{"args": args, "digest": digest, "count": state["build_counter"]}}) + "\\n")
+    if state["build_rc"] != 0:
+        sys.exit(state["build_rc"])
+    out_bin = target_dir / "release" / "headless-exec"
+    out_bin.parent.mkdir(parents=True, exist_ok=True)
+    smoke_fault = state["smoke_fault"]
+    marker_line = ("# HEADLESS_" + "TEST_LEASE_STALL_MS\\n") if smoke_fault == "fault_marker" else ""
+    base_json = json.dumps({{"schema_version": 1, "outcome": "completed", "exit_code": 0}}, separators=(",", ":"))
+    pad_prefix = '{{"schema_version":1,"outcome":"completed","exit_code":0,"pad":"'
+    pad_suffix = '"}}' + "\\n"
+    fault_payloads = {{
+        "absent": b"",
+        "exact_512": (pad_prefix + "a" * (512 - len(pad_prefix) - len(pad_suffix)) + pad_suffix).encode("utf-8"),
+        "oversized_513": (pad_prefix + "a" * (513 - len(pad_prefix) - len(pad_suffix)) + pad_suffix).encode("utf-8"),
+        "oversized_large": b"x" * 131072,
+        "truncated_no_lf": base_json.encode("utf-8"),
+        "truncated_json": b'{{"schema_version":1,"outcome":"compl',
+        "extra_trailing_line": (base_json + "\\n" + base_json + "\\n").encode("utf-8"),
+        "extra_trailing_bytes": (base_json + "\\nextra").encode("utf-8"),
+        "extra_trailing_space": (base_json + " \\n").encode("utf-8"),
+        "invalid_utf8": b'{{"schema_version":1,"outcome":"completed","exit_code":0,"x":"\\xff"}}\\n',
+        "duplicate_key": b'{{"schema_version":2,"schema_version":1,"outcome":"completed","exit_code":0}}\\n',
+        "non_finite_nan": b'{{"schema_version":1,"outcome":"completed","exit_code":0,"elapsed_ms":NaN}}\\n',
+        "non_finite_inf": b'{{"schema_version":1,"outcome":"completed","exit_code":0,"elapsed_ms":Infinity}}\\n',
+        "overflow_float": b'{{"schema_version":1,"outcome":"completed","exit_code":0,"extra":1e999}}\\n',
+        "overflow_nested_obj": b'{{"schema_version":1,"outcome":"completed","exit_code":0,"extra":{{"n":-1e999}}}}\\n',
+        "overflow_nested_list": b'{{"schema_version":1,"outcome":"completed","exit_code":0,"extra":[1,[1e999]]}}\\n',
+        "bool_schema_version": b'{{"schema_version":true,"outcome":"completed","exit_code":0}}\\n',
+        "bool_exit_code": b'{{"schema_version":1,"outcome":"completed","exit_code":false}}\\n',
+        "wrong_schema_version": b'{{"schema_version":2,"outcome":"completed","exit_code":0}}\\n',
+        "wrong_outcome": b'{{"schema_version":1,"outcome":"wall_timeout","exit_code":0}}\\n',
+        "wrong_exit_code": b'{{"schema_version":1,"outcome":"completed","exit_code":1}}\\n',
+    }}
+    forced_payload = fault_payloads.get(smoke_fault)
+    script = (
+        "#!" + {sys.executable!r} + "\\n"
+        "# build_digest=" + digest + " counter=" + str(state["build_counter"]) + "\\n"
+        + marker_line +
+        "import json, os, subprocess, sys\\n"
+        "from pathlib import Path\\n"
+        "argv0 = Path(sys.argv[0]).name\\n"
+        "args = sys.argv[1:]\\n"
+        f"fault = {{smoke_fault!r}}\\n"
+        f"forced_payload = {{forced_payload!r}}\\n"
+        "if argv0 == 'headless-hook':\\n"
+        "    if args == ['auto']:\\n"
+        "        sys.stdin.read()\\n"
+        "        sys.exit(0)\\n"
+        "    if len(args) >= 2 and args[0] == 'rewrite':\\n"
+        "        cmd = args[2] if len(args) >= 3 and args[1] == '--cmd' else ''\\n"
+        "        if 'cargo test' in cmd:\\n"
+        "            print('headless-run -- ' + cmd)\\n"
+        "            sys.exit(0)\\n"
+        "        sys.exit(1)\\n"
+        "    sys.exit(2)\\n"
+        "if argv0 == 'headless-run':\\n"
+        "    if fault == 'run_fail': sys.exit(1)\\n"
+        "    target_bin = os.environ.get('HEADLESS_EXEC_BIN') or str(Path(os.environ['HOME']) / '.local/bin/headless-exec')\\n"
+        "    lease_dir = os.environ.get('HEADLESS_LEASE_DIR') or str(Path(os.environ['HOME']) / '.local/state/headless-exec/leases')\\n"
+        "    Path(lease_dir).mkdir(mode=0o700, parents=True, exist_ok=True)\\n"
+        "    if args and args[0] == '--': args = args[1:]\\n"
+        "    sys.exit(subprocess.call([target_bin, '--', *args]))\\n"
+        "if '--fixture-fd' in args:\\n"
+        "    if fault == 'accept_fixture_fd':\\n"
+        "        sys.exit(0)\\n"
+        "    if fault == 'fault_fixture_fd':\\n"
+        "        sys.stderr.write('[headless-exec] fixture error: invalid fixture handshake JSON: EOF while parsing a value at line 1 column 0\\\\n')\\n"
+        "        sys.exit(2)\\n"
+        "    if fault == 'malformed_fixture_fd_stderr':\\n"
+        "        sys.stderr.write('[headless-exec] argument error: unrecognized arguments: --fixture-fd')\\n"
+        "        sys.exit(2)\\n"
+        "    if fault == 'fixture_fd_stdout':\\n"
+        "        sys.stdout.write('unexpected stdout\\\\n')\\n"
+        "        sys.stderr.write('[headless-exec] argument error: unrecognized arguments: --fixture-fd\\\\n')\\n"
+        "        sys.exit(2)\\n"
+        "    sys.stderr.write('[headless-exec] argument error: unrecognized arguments: --fixture-fd\\\\n')\\n"
+        "    sys.exit(2)\\n"
+        "if '--reap-stale-leases' in args:\\n"
+        "    sys.exit(1 if fault == 'reap_fail' else 0)\\n"
+        "if '--receipt' in args:\\n"
+        "    sys.stderr.write('[headless-exec] argument error: unrecognized arguments: --receipt\\\\n')\\n"
+        "    sys.exit(2)\\n"
+        "receipt_fd = None\\n"
+        "if '--receipt-fd' in args:\\n"
+        "    idx = args.index('--receipt-fd')\\n"
+        "    receipt_fd = int(args[idx + 1])\\n"
+        "    if receipt_fd < 3:\\n"
+        "        sys.exit(2)\\n"
+        "cmd = args[args.index('--') + 1:] if '--' in args else []\\n"
+        "rc = subprocess.call(cmd) if cmd else 0\\n"
+        "if receipt_fd is not None:\\n"
+        "    if forced_payload is not None:\\n"
+        "        payload = forced_payload\\n"
+        "    else:\\n"
+        "        payload = (json.dumps({{'schema_version': 1, 'outcome': 'completed', 'exit_code': rc}}, separators=(',', ':')) + '\\\\n').encode('utf-8')\\n"
+        "    if fault == 'nonzero_rc_valid_receipt':\\n"
+        "        rc = 1\\n"
+        "    try:\\n"
+        "        view = memoryview(payload)\\n"
+        "        off = 0\\n"
+        "        while off < len(view):\\n"
+        "            off += os.write(receipt_fd, view[off:])\\n"
+        "    except BrokenPipeError:\\n"
+        "        pass\\n"
+        "    os.close(receipt_fd)\\n"
+        "sys.exit(rc)\\n"
+    )
+    out_bin.write_text(script, encoding="utf-8")
+    out_bin.chmod(0o755)
+    sys.exit(0)
+sys.exit(99)
+""")
+        for name in ("cargo", "rustc", "cc", "xcrun"):
+            cmd = " ".join(map(shlex.quote, (sys.executable, "-B", str(driver), name)))
+            self._write(self.tool_bin, name, f'#!/bin/sh\nexec {cmd} "$@"\n', mode=0o755)
+
+    def _cargo_builds(self) -> list[dict]:
+        if not self.cargo_log.is_file():
+            return []
+        return [json.loads(line) for line in self.cargo_log.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+    def _cli(self, command: str, *options: str) -> tuple[int, str]:
+        args = [
+            command,
+            "--repo", str(self.repo),
+            "--specialists-dir", str(self.spec_target),
+            "--ms-config", str(self.ms_cfg),
+            "--pi-extensions-dir", str(self.pi_dir),
+            *options,
+        ]
+        with patch.object(sys, "argv", ["deploy_local.py", *args]), redirect_stdout(io.StringIO()) as out:
+            rc = deploy.main()
+        return rc, out.getvalue()
+
+    def _snapshot(self, root: Path) -> dict[str, tuple[str, int, bytes | str]]:
+        if not root.exists():
+            return {}
+        snap: dict[str, tuple[str, int, bytes | str]] = {}
+        for p in sorted(root.rglob("*")):
+            rel = p.relative_to(root).as_posix()
+            st = p.lstat()
+            mode = deploy.stat.S_IMODE(st.st_mode)
+            if deploy.stat.S_ISLNK(st.st_mode):
+                snap[rel] = ("link", mode, os.readlink(p))
+            elif deploy.stat.S_ISDIR(st.st_mode):
+                snap[rel] = ("dir", mode, b"")
+            else:
+                snap[rel] = ("file", mode, p.read_bytes())
+        return snap
+
+    def test_default_paths_never_invoke_cargo_or_rustc(self) -> None:
+        tripwire = self.root / "tool-invoked"
+        for name in ("cargo", "rustc"):
+            self._write(self.tool_bin, name, f'#!/bin/sh\ntouch {shlex.quote(str(tripwire))}\nexit 99\n', mode=0o755)
+        rc_d, out_d = self._cli("deploy", "--skip-ms-index")
+        rc_c, out_c = self._cli("check")
+        self.assertEqual(rc_d, 0, out_d)
+        self.assertEqual(rc_c, 0, out_c)
+        self.assertFalse(tripwire.exists())
+        self.assertFalse(self.bin_dir.exists())
+
+    def test_illegal_flag_combinations_and_audit_gates_enforced(self) -> None:
+        rc, out = self._cli("deploy", "--headless-bin-dir", str(self.bin_dir), "--skip-audit", "--skip-ms-index")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("remove --skip-audit", out)
+        self.assertEqual(self._cargo_builds(), [])
+        self.assertFalse(self.bin_dir.exists())
+
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc:
+            self._cli("check", "--intent-bridge-only", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(exc.exception.code, 2)
+
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as exc2:
+            self._cli("pull-specialists", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(exc2.exception.code, 2)
+
+        with patch.object(deploy, "run_repo_audits", return_value=(False, ["blocked audit"])):
+            rc2, out2 = self._cli("deploy", "--headless-bin-dir", str(self.bin_dir), "--skip-ms-index")
+        self.assertEqual(rc2, 1, out2)
+        self.assertIn("blocked audit", out2)
+        self.assertEqual(self._cargo_builds(), [])
+        self.assertFalse(self.bin_dir.exists())
+
+    def test_opt_in_root_comes_from_script_or_explicit_repo_not_cwd(self) -> None:
+        with patch.object(deploy, "__file__", str(self.root / "elsewhere.py")), \
+                patch.object(Path, "cwd", return_value=self.repo), \
+                patch.object(sys, "argv", ["deploy_local.py", "check", "--headless-bin-dir", str(self.bin_dir),
+                                           "--specialists-dir", str(self.spec_target), "--ms-config", str(self.ms_cfg)]), \
+                redirect_stdout(io.StringIO()) as out:
+            rc = deploy.main()
+        self.assertEqual(rc, 1, out.getvalue())
+        self.assertIn("headless-exec: locate this script", out.getvalue())
+
+    def test_dry_run_makes_zero_writes_and_lists_plan_and_conflicts(self) -> None:
+        before = self._snapshot(self.bin_dir)
+        rc, out = self._cli("deploy", "--dry-run", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc, 0, out)
+        self.assertIn("plan only (dry-run)", out)
+        self.assertEqual(self._snapshot(self.bin_dir), before)
+        self.assertFalse(self.bin_dir.exists())
+        self.assertEqual(self._cargo_builds(), [])
+
+        # Install, then verify dry-run reports reuse without building or writing.
+        self.assertEqual(self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+        installed_snap = self._snapshot(self.bin_dir)
+        builds_before = len(self._cargo_builds())
+        rc2, out2 = self._cli("deploy", "--dry-run", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc2, 0, out2)
+        self.assertIn("reuse verified installation", out2)
+        self.assertEqual(len(self._cargo_builds()), builds_before)
+        self.assertEqual(self._snapshot(self.bin_dir), installed_snap)
+
+        # Modify source -> dry-run plans rebuild with zero writes.
+        self._write(self.crate, "src/main.rs", 'fn main() { println!("v2"); }\n')
+        rc3, out3 = self._cli("deploy", "--dry-run", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc3, 0, out3)
+        self.assertIn("would rebuild and update", out3)
+        self.assertIn("changed src/main.rs", out3)
+        self.assertEqual(len(self._cargo_builds()), builds_before)
+        self.assertEqual(self._snapshot(self.bin_dir), installed_snap)
+
+    def test_failed_build_and_failed_smoke_leave_targets_untouched(self) -> None:
+        self.state["build_rc"] = 101
+        self._save_state()
+        rc, out = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("cargo build --release --locked --offline failed", out)
+        self.assertFalse(self.bin_dir.exists())
+
+        self.state["build_rc"] = 0
+        for fixture_fault in (
+            "accept_fixture_fd",
+            "fault_fixture_fd",
+            "malformed_fixture_fd_stderr",
+            "fixture_fd_stdout",
+        ):
+            with self.subTest(clean_fixture_fault=fixture_fault):
+                self.state["smoke_fault"] = fixture_fault
+                self._save_state()
+                rc2, out2 = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+                self.assertEqual(rc2, 1, out2)
+                self.assertIn("--fixture-fd", out2)
+                self.assertFalse(self.bin_dir.exists())
+
+        # Clean install succeeds, then failing rebuilds preserve prior managed install byte-for-byte.
+        self.state["smoke_fault"] = ""
+        self._save_state()
+        self.assertEqual(self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+        before = self._snapshot(self.bin_dir)
+        self._write(self.crate, "src/main.rs", 'fn main() { println!("broken"); }\n')
+        for update_fault in ("reap_fail", "fault_fixture_fd", "malformed_fixture_fd_stderr", "fixture_fd_stdout"):
+            with self.subTest(update_fault=update_fault):
+                self.state["smoke_fault"] = update_fault
+                self._save_state()
+                rc3, out3 = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+                self.assertEqual(rc3, 1, out3)
+                self.assertEqual(self._snapshot(self.bin_dir), before)
+
+    def test_clean_install_usage_recheck_reuse_and_preserved_neighbors(self) -> None:
+        neighbor = self._write(self.bin_dir, "custom-neighbor", "#!/bin/sh\necho keep\n", mode=0o755)
+        rc, out = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(len(self._cargo_builds()), 1)
+
+        bin_file = self.bin_dir / "headless-exec"
+        receipt_file = self.bin_dir / deploy.HEADLESS_RECEIPT_NAME
+        self.assertEqual(deploy.stat.S_IMODE(bin_file.lstat().st_mode), 0o755)
+        self.assertEqual(deploy.stat.S_IMODE(receipt_file.lstat().st_mode), 0o600)
+        self.assertEqual(os.readlink(self.bin_dir / "headless-run"), "headless-exec")
+        self.assertEqual(os.readlink(self.bin_dir / "headless-hook"), "headless-exec")
+        self.assertEqual(neighbor.read_text(encoding="utf-8"), "#!/bin/sh\necho keep\n")
+
+        receipt = json.loads(receipt_file.read_text(encoding="utf-8"))
+        self.assertEqual(set(receipt.keys()), deploy.HEADLESS_RECEIPT_KEYS)
+        self.assertEqual(receipt["schema"], 1)
+        self.assertEqual(receipt["artifact"]["mode"], 493)
+        self.assertEqual(receipt["artifact"]["sha256"], deploy.hashlib.sha256(bin_file.read_bytes()).hexdigest())
+        self.assertEqual(receipt["aliases"], {"headless-run": "headless-exec", "headless-hook": "headless-exec"})
+        self.assertIn("src/os/linux.rs", receipt["inputs"])
+        self.assertIn("src/os/macos.rs", receipt["inputs"])
+
+        # Real execution of staged binary & aliases in isolated HOME/PATH
+        run_env = {
+            "PATH": f"{self.bin_dir}:/usr/bin:/bin",
+            "HOME": str(self.home),
+            "HEADLESS_EXEC_BIN": str(bin_file),
+            "HEADLESS_LEASE_DIR": str(self.root / "leases"),
+        }
+        true_bin = deploy._absolute_true_bin()
+        self.assertEqual(subprocess.run([str(self.bin_dir / "headless-run"), "--", true_bin], env=run_env).returncode, 0)
+        hook_proc = subprocess.run(
+            [str(self.bin_dir / "headless-hook"), "rewrite", "--cmd", "cargo test"],
+            env=run_env, capture_output=True, text=True,
+        )
+        self.assertEqual(hook_proc.returncode, 0)
+        self.assertEqual(hook_proc.stdout.strip(), "headless-run -- cargo test")
+
+        # Read-only check passes with zero builds, and second deploy is a no-op reuse.
+        rc_c, out_c = self._cli("check", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc_c, 0, out_c)
+        self.assertEqual(len(self._cargo_builds()), 1)
+
+        rc_d2, out_d2 = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc_d2, 0, out_d2)
+        self.assertIn("reused", out_d2)
+        self.assertEqual(len(self._cargo_builds()), 1)
+
+    def test_added_changed_removed_inactive_cfg_and_unaccounted_inputs(self) -> None:
+        self.assertEqual(self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+
+        # Inactive cfg file change invalidates check and triggers managed rebuild.
+        inactive = "src/os/linux.rs" if sys.platform == "darwin" else "src/os/macos.rs"
+        self._write(self.crate, inactive, "// modified inactive cfg\n")
+        rc, out = self._cli("check", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc, 1, out)
+        self.assertIn(f"changed {inactive}", out)
+        self.assertEqual(len(self._cargo_builds()), 1)
+        self.assertEqual(self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+        self.assertEqual(len(self._cargo_builds()), 2)
+        self.assertEqual(self._cli("check", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+
+        # Added source file
+        added = self._write(self.crate, "src/extra.rs", "// new file\n")
+        rc2, out2 = self._cli("check", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc2, 1, out2)
+        self.assertIn("added src/extra.rs", out2)
+        self.assertEqual(self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+        self.assertEqual(self._cli("check", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+
+        # Removed source file
+        added.unlink()
+        rc3, out3 = self._cli("check", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc3, 1, out3)
+        self.assertIn("removed src/extra.rs", out3)
+        self.assertEqual(self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+        self.assertEqual(self._cli("check", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+
+        # Unaccounted build-affecting input (build.rs / top-level tests/) is rejected before build.
+        before = self._snapshot(self.bin_dir)
+        builds_before = len(self._cargo_builds())
+        build_rs = self._write(self.crate, "build.rs", "fn main() {}\n")
+        try:
+            rc4, out4 = self._cli("check", "--headless-bin-dir", str(self.bin_dir))
+            self.assertEqual(rc4, 1, out4)
+            self.assertIn("unaccounted build-affecting input", out4)
+            rc5, out5 = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+            self.assertEqual(rc5, 1, out5)
+            self.assertEqual(len(self._cargo_builds()), builds_before)
+            self.assertEqual(self._snapshot(self.bin_dir), before)
+        finally:
+            build_rs.unlink()
+
+        tests_dir = self.crate / "tests"
+        self._write(self.crate, "tests/extra.rs", "fn main() {}\n")
+        try:
+            rc6, out6 = self._cli("check", "--headless-bin-dir", str(self.bin_dir))
+            self.assertEqual(rc6, 1, out6)
+            self.assertIn("unaccounted build-affecting input", out6)
+        finally:
+            shutil.rmtree(tests_dir)
+
+    def test_lock_compiler_flags_and_ambient_env_isolation(self) -> None:
+        with patch.dict(os.environ, {"RUSTFLAGS": "-C opt-level=0", "RUSTC_WRAPPER": "/bin/false"}):
+            self.assertEqual(self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+
+        # Lock drift
+        self._write(self.crate, "Cargo.lock", 'version = 4\n\n[[package]]\nname = "headless-exec"\nversion = "0.1.1"\n')
+        rc, out = self._cli("check", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("changed Cargo.lock", out)
+        self.assertEqual(self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+
+        # Compiler drift
+        self.state["rustc_version"] = "rustc 1.101.0 (fffffffff 2026-12-01)"
+        self._save_state()
+        rc2, out2 = self._cli("check", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc2, 1, out2)
+        self.assertIn("changed toolchain.rustc", out2)
+        self.assertEqual(self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+        self.assertEqual(self._cli("check", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+
+        # Flags drift
+        with patch.object(deploy, "HEADLESS_CARGO_FLAGS", ("--release", "--locked", "--offline", "--quiet")):
+            rc3, out3 = self._cli("check", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc3, 1, out3)
+        self.assertIn("changed toolchain.flags", out3)
+
+        # Non-Darwin SDK explicitly "none"
+        linux_bin = self.root / "linux-bin"
+        with patch.object(deploy.sys, "platform", "linux"):
+            self.assertEqual(self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(linux_bin))[0], 0)
+            linux_receipt = json.loads((linux_bin / deploy.HEADLESS_RECEIPT_NAME).read_text(encoding="utf-8"))
+            self.assertEqual(linux_receipt["toolchain"]["sdk"], "none")
+            self.assertEqual(self._cli("check", "--headless-bin-dir", str(linux_bin))[0], 0)
+
+    def test_single_byte_damage_mode_and_alias_drift_fail_closed_with_neighbors_intact(self) -> None:
+        neighbor = self._write(self.bin_dir, "neighbor.txt", "untouched neighbor\n", mode=0o644)
+        self.assertEqual(self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+        bin_file = self.bin_dir / "headless-exec"
+        orig_bytes = bin_file.read_bytes()
+
+        # Mutate a single installed byte -> read-only check nonzero, deploy refuses overwrite, neighbor unchanged.
+        mutated = bytearray(orig_bytes)
+        mutated[-1] ^= 0x01
+        bin_file.write_bytes(bytes(mutated))
+        bin_file.chmod(0o755)
+        builds_before = len(self._cargo_builds())
+        rc, out = self._cli("check", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("raw SHA-256 mismatch", out)
+        self.assertEqual(neighbor.read_text(encoding="utf-8"), "untouched neighbor\n")
+        rc_d, out_d = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc_d, 1, out_d)
+        self.assertEqual(len(self._cargo_builds()), builds_before)
+        self.assertEqual(bin_file.read_bytes(), bytes(mutated))
+
+        # Restore bytes, break mode
+        bin_file.write_bytes(orig_bytes)
+        bin_file.chmod(0o644)
+        rc_m, out_m = self._cli("check", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc_m, 1, out_m)
+        self.assertIn("wrong mode", out_m)
+        bin_file.chmod(0o755)
+
+        # Replace relative alias with absolute symlink pointing to same binary -> must fail!
+        run_link = self.bin_dir / "headless-run"
+        run_link.unlink()
+        run_link.symlink_to(bin_file)
+        rc_a, out_a = self._cli("check", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc_a, 1, out_a)
+        self.assertIn("DRIFTED alias", out_a)
+        rc_ad, _ = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc_ad, 1)
+        run_link.unlink()
+        run_link.symlink_to("headless-exec")
+
+        # Receipt mode drift
+        receipt_file = self.bin_dir / deploy.HEADLESS_RECEIPT_NAME
+        receipt_file.chmod(0o644)
+        rc_r, out_r = self._cli("check", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc_r, 1, out_r)
+        self.assertIn("wrong mode", out_r)
+        self.assertEqual(neighbor.read_text(encoding="utf-8"), "untouched neighbor\n")
+
+    def test_symlink_escape_rejected(self) -> None:
+        outside = self.root / "outside"
+        outside.mkdir()
+        escaped = self.root / "escaped-bin"
+        escaped.symlink_to(outside)
+        for cmd in ("deploy", "check"):
+            rc, out = self._cli(cmd, "--headless-bin-dir", str(escaped), *(["--skip-ms-index"] if cmd == "deploy" else []))
+            self.assertEqual(rc, 1, out)
+            self.assertIn("symlink-free", out)
+        self.assertEqual(list(outside.iterdir()), [])
+
+        nested = escaped / "sub"
+        rc2, out2 = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(nested))
+        self.assertEqual(rc2, 1, out2)
+        self.assertEqual(list(outside.iterdir()), [])
+
+        # Symlink inside crate src/
+        bad_src = self.crate / "src/escape.rs"
+        bad_src.symlink_to(self.crate / "src/main.rs")
+        try:
+            rc3, out3 = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+            self.assertEqual(rc3, 1, out3)
+            self.assertIn("non-regular source entry", out3)
+        finally:
+            bad_src.unlink()
+
+    def test_unmanaged_w1_and_legacy_python_symlinks_stop_before_replacement(self) -> None:
+        legacy_py = self._write(self.root, "legacy_headless_exec.py", "#!/usr/bin/env python3\n", mode=0o755)
+        self.bin_dir.mkdir(parents=True)
+        (self.bin_dir / "headless-exec").symlink_to(legacy_py)
+        self._write(self.bin_dir, "headless-run", "#!/usr/bin/env bash\n# legacy W1 wrapper\n", mode=0o755)
+        (self.bin_dir / "headless-hook").symlink_to(legacy_py)
+        before = self._snapshot(self.bin_dir)
+
+        for cmd, extra in (("check", ()), ("deploy", ("--dry-run", "--skip-ms-index")), ("deploy", ("--skip-ms-index",))):
+            with self.subTest(cmd=cmd, extra=extra):
+                rc, out = self._cli(cmd, *extra, "--headless-bin-dir", str(self.bin_dir))
+                self.assertEqual(rc, 1, out)
+                self.assertIn("unmanaged or interrupted target", out)
+                self.assertIn("headless-run", out)
+                self.assertEqual(self._cargo_builds(), [])
+                self.assertEqual(self._snapshot(self.bin_dir), before)
+
+    def test_malformed_receipt_fails_closed(self) -> None:
+        self.assertEqual(self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+        receipt_file = self.bin_dir / deploy.HEADLESS_RECEIPT_NAME
+        valid = json.loads(receipt_file.read_text(encoding="utf-8"))
+        raw_valid = receipt_file.read_bytes()
+
+        bad_payloads = [
+            b"{bad json",
+            b'{"schema": 1, "schema": 1}',
+            b'{"schema": NaN}',
+            json.dumps({**valid, "schema": True}).encode("utf-8"),
+            json.dumps({**valid, "extra": 1}).encode("utf-8"),
+            json.dumps({**valid, "artifact": {**valid["artifact"], "mode": 0o644}}).encode("utf-8"),
+            json.dumps({**valid, "aliases": {"headless-run": "/abs/headless-exec", "headless-hook": "headless-exec"}}).encode("utf-8"),
+        ]
+        for payload in bad_payloads:
+            with self.subTest(payload=payload[:40]):
+                receipt_file.write_bytes(payload)
+                receipt_file.chmod(0o600)
+                rc_c, _ = self._cli("check", "--headless-bin-dir", str(self.bin_dir))
+                rc_d, _ = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+                self.assertEqual(rc_c, 1)
+                self.assertEqual(rc_d, 1)
+        receipt_file.write_bytes(raw_valid)
+        receipt_file.chmod(0o600)
+        self.assertEqual(self._cli("check", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+
+    def test_interrupted_publish_detected_and_ordinary_failure_rolls_back(self) -> None:
+        neighbor = self._write(self.bin_dir, "keep-me", "alive\n", mode=0o644)
+
+        def full_dir_snapshot(root: Path) -> dict[str, tuple[str, int, int, bytes | str]]:
+            snap: dict[str, tuple[str, int, int, bytes | str]] = {}
+            for p in sorted(root.iterdir(), key=lambda x: x.name):
+                st = p.lstat()
+                mode = deploy.stat.S_IMODE(st.st_mode)
+                if deploy.stat.S_ISLNK(st.st_mode):
+                    snap[p.name] = ("link", st.st_uid, mode, os.readlink(p))
+                else:
+                    snap[p.name] = ("file", st.st_uid, mode, p.read_bytes())
+            return snap
+
+        clean_before = full_dir_snapshot(self.bin_dir)
+
+        # (a) Ordinary failure mid-first-install (second alias symlink fails) -> clean rollback, neighbor kept.
+        real_symlink = os.symlink
+        calls = {"n": 0}
+
+        def fail_second_symlink(src, dst, *args, **kwargs):
+            if dst == "headless-hook" and kwargs.get("dir_fd") is not None:
+                calls["n"] += 1
+                raise OSError("simulated disk error on second alias")
+            return real_symlink(src, dst, *args, **kwargs)
+
+        with patch.object(os, "symlink", side_effect=fail_second_symlink):
+            rc, out = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc, 1, out)
+        self.assertEqual(calls["n"], 1)
+        self.assertEqual(full_dir_snapshot(self.bin_dir), clean_before)
+        self.assertEqual(sorted(p.name for p in self.bin_dir.iterdir()), ["keep-me"])
+        self.assertEqual(neighbor.read_text(encoding="utf-8"), "alive\n")
+
+        # Clean install now succeeds.
+        self.assertEqual(self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+        managed_before = full_dir_snapshot(self.bin_dir)
+        orig_bin = (self.bin_dir / "headless-exec").read_bytes()
+        orig_receipt = (self.bin_dir / deploy.HEADLESS_RECEIPT_NAME).read_bytes()
+
+        # (b) Ordinary failure mid-update (receipt rename fails after binary replaced) -> restores prior set!
+        self._write(self.crate, "src/main.rs", 'fn main() { println!("v2-fail-receipt"); }\n')
+        real_replace = os.replace
+
+        def fail_receipt_replace(src, dst, *args, **kwargs):
+            if dst == deploy.HEADLESS_RECEIPT_NAME:
+                raise OSError("simulated rename error on receipt")
+            return real_replace(src, dst, *args, **kwargs)
+
+        with patch.object(os, "replace", side_effect=fail_receipt_replace):
+            rc2, out2 = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc2, 1, out2)
+        self.assertEqual(full_dir_snapshot(self.bin_dir), managed_before)
+        self.assertEqual((self.bin_dir / "headless-exec").read_bytes(), orig_bin)
+        self.assertEqual((self.bin_dir / deploy.HEADLESS_RECEIPT_NAME).read_bytes(), orig_receipt)
+        self.assertEqual(neighbor.read_text(encoding="utf-8"), "alive\n")
+        self.assertFalse([p for p in self.bin_dir.iterdir() if p.name.startswith(deploy.HEADLESS_STAGE_PREFIX)])
+
+        # (c) Leftover crash staging file is explicitly detected as interrupted publish.
+        stage_file = self._write(self.bin_dir, f"{deploy.HEADLESS_STAGE_PREFIX}bin-crash", b"partial", mode=0o755)
+        try:
+            rc3, out3 = self._cli("check", "--headless-bin-dir", str(self.bin_dir))
+            self.assertEqual(rc3, 1, out3)
+            self.assertIn("interrupted publish staging file", out3)
+            rc4, out4 = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+            self.assertEqual(rc4, 1, out4)
+        finally:
+            stage_file.unlink()
+
+    def test_dir_sync_eio_rolls_back_clean_and_noncanonical_managed_installs(self) -> None:
+        import errno
+
+        neighbor = self._write(self.bin_dir, "keep-me", "untouched\n", mode=0o644)
+
+        def full_dir_snapshot(root: Path) -> dict[str, tuple[str, int, int, bytes | str]]:
+            snap: dict[str, tuple[str, int, int, bytes | str]] = {}
+            for p in sorted(root.iterdir(), key=lambda x: x.name):
+                st = p.lstat()
+                mode = deploy.stat.S_IMODE(st.st_mode)
+                if deploy.stat.S_ISLNK(st.st_mode):
+                    snap[p.name] = ("link", st.st_uid, mode, os.readlink(p))
+                else:
+                    snap[p.name] = ("file", st.st_uid, mode, p.read_bytes())
+            return snap
+
+        real_fsync = deploy._fsync_dir_fd
+        clean_before = full_dir_snapshot(self.bin_dir)
+
+        # Clean first install: single EIO at 2nd (pre-receipt) and 3rd (final post-receipt) dir sync.
+        for fail_call in (2, 3):
+            with self.subTest(clean_eio_at_sync=fail_call):
+                state = {"calls": 0, "hit": False}
+
+                def fail_once(dir_fd: int, target_call: int = fail_call, st: dict = state) -> None:
+                    st["calls"] += 1
+                    if st["calls"] == target_call:
+                        st["hit"] = True
+                        raise OSError(errno.EIO, f"simulated clean dir sync EIO #{target_call}")
+                    return real_fsync(dir_fd)
+
+                with patch.object(deploy, "_fsync_dir_fd", side_effect=fail_once):
+                    rc, out = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+                self.assertEqual(rc, 1, out)
+                self.assertIn(f"simulated clean dir sync EIO #{fail_call}", out)
+                self.assertNotIn("rollback incomplete", out)
+                self.assertTrue(state["hit"], f"expected to reach dir sync #{fail_call}")
+                self.assertGreater(state["calls"], fail_call, "rollback must execute durable dir sync")
+                self.assertEqual(full_dir_snapshot(self.bin_dir), clean_before)
+                self.assertFalse([p for p in self.bin_dir.iterdir() if p.name.startswith(deploy.HEADLESS_STAGE_PREFIX)])
+                with deploy.headless_target_directory(self.bin_dir, create=False) as fd:
+                    self.assertIsNotNone(fd)
+                    self.assertEqual(deploy.inspect_headless_target(fd, self.bin_dir), ("clean", None, []))
+
+        # Clean install succeeds once EIO clears.
+        self.assertEqual(self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+
+        # Rewrite valid receipt with noncanonical valid JSON formatting (unsorted keys, extra whitespace, no trailing LF).
+        receipt_path = self.bin_dir / deploy.HEADLESS_RECEIPT_NAME
+        parsed_v1 = json.loads(receipt_path.read_text(encoding="utf-8"))
+        noncanonical_obj = {
+            "toolchain": parsed_v1["toolchain"],
+            "aliases": parsed_v1["aliases"],
+            "artifact": parsed_v1["artifact"],
+            "inputs": parsed_v1["inputs"],
+            "schema": parsed_v1["schema"],
+        }
+        noncanonical_bytes = json.dumps(noncanonical_obj, sort_keys=False, separators=(" , ", " : ")).encode("utf-8")
+        self.assertNotEqual(noncanonical_bytes, (json.dumps(parsed_v1, sort_keys=True, indent=2) + "\n").encode("utf-8"))
+        receipt_path.write_bytes(noncanonical_bytes)
+        receipt_path.chmod(deploy.HEADLESS_RECEIPT_MODE)
+        self.assertEqual(self._cli("check", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+
+        managed_before = full_dir_snapshot(self.bin_dir)
+        self._write(self.crate, "src/main.rs", 'fn main() { println!("v2-eio"); }\n')
+
+        # Managed update: single EIO at 1st (post-bin) and 2nd (final post-receipt) dir sync.
+        for fail_call in (1, 2):
+            with self.subTest(update_eio_at_sync=fail_call):
+                state = {"calls": 0, "hit": False}
+                replace_dsts: list[str] = []
+                real_replace = os.replace
+
+                def fail_once_u(dir_fd: int, target_call: int = fail_call, st: dict = state) -> None:
+                    st["calls"] += 1
+                    if st["calls"] == target_call:
+                        st["hit"] = True
+                        raise OSError(errno.EIO, f"simulated update dir sync EIO #{target_call}")
+                    return real_fsync(dir_fd)
+
+                def track_replace(src, dst, *args, **kwargs):
+                    if kwargs.get("dst_dir_fd") is not None:
+                        replace_dsts.append(str(dst))
+                    return real_replace(src, dst, *args, **kwargs)
+
+                with patch.object(deploy, "_fsync_dir_fd", side_effect=fail_once_u), \
+                        patch.object(os, "replace", side_effect=track_replace):
+                    rc, out = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+                self.assertEqual(rc, 1, out)
+                self.assertIn(f"simulated update dir sync EIO #{fail_call}", out)
+                self.assertNotIn("rollback incomplete", out)
+                self.assertTrue(state["hit"], f"expected to reach update dir sync #{fail_call}")
+                if fail_call == 2:
+                    # Publish replaced bin then receipt; rollback must restore bin first and receipt LAST.
+                    self.assertEqual(
+                        replace_dsts,
+                        [
+                            deploy.HEADLESS_BIN_NAME,
+                            deploy.HEADLESS_RECEIPT_NAME,
+                            deploy.HEADLESS_BIN_NAME,
+                            deploy.HEADLESS_RECEIPT_NAME,
+                        ],
+                    )
+                self.assertEqual(full_dir_snapshot(self.bin_dir), managed_before)
+                self.assertEqual(receipt_path.read_bytes(), noncanonical_bytes)
+                self.assertEqual(neighbor.read_text(encoding="utf-8"), "untouched\n")
+                self.assertFalse([p for p in self.bin_dir.iterdir() if p.name.startswith(deploy.HEADLESS_STAGE_PREFIX)])
+                with deploy.headless_target_directory(self.bin_dir, create=False) as fd:
+                    self.assertIsNotNone(fd)
+                    st_after, saved_after, issues_after = deploy.inspect_headless_target(fd, self.bin_dir)
+                    self.assertEqual((st_after, issues_after), ("managed", []))
+                    self.assertEqual(saved_after, parsed_v1)
+                    _, raw_after = deploy.read_headless_receipt_at(fd)
+                    self.assertEqual(raw_after, noncanonical_bytes)
+
+        # Managed update succeeds cleanly once EIO clears.
+        self.assertEqual(self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+        self.assertEqual(self._cli("check", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+        self.assertEqual(neighbor.read_text(encoding="utf-8"), "untouched\n")
+
+    def test_intervening_drift_and_rollback_failure_stay_visible(self) -> None:
+        import errno
+
+        self._write(self.bin_dir, "keep-me", "alive\n", mode=0o644)
+        self.assertEqual(self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+
+        # (a) Intervening drift (external symlink placed at receipt right before final sync EIO)
+        # must NOT follow link or overwrite drifted entry, must report rollback incomplete, and stay dirty.
+        self._write(self.crate, "src/main.rs", 'fn main() { println!("v2-drift"); }\n')
+        real_fsync = deploy._fsync_dir_fd
+        outside_target = self._write(self.root, "outside-receipt.json", "DO NOT OVERWRITE\n", mode=0o600)
+        calls = {"n": 0}
+
+        def drift_then_eio(dir_fd: int) -> None:
+            calls["n"] += 1
+            if calls["n"] == 2:
+                os.unlink(deploy.HEADLESS_RECEIPT_NAME, dir_fd=dir_fd)
+                os.symlink(str(outside_target), deploy.HEADLESS_RECEIPT_NAME, dir_fd=dir_fd)
+                raise OSError(errno.EIO, "final sync EIO after intervening drift")
+            return real_fsync(dir_fd)
+
+        with patch.object(deploy, "_fsync_dir_fd", side_effect=drift_then_eio):
+            rc, out = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("rollback incomplete", out)
+        self.assertIn("intervening drift", out)
+        self.assertEqual(outside_target.read_text(encoding="utf-8"), "DO NOT OVERWRITE\n")
+        self.assertTrue((self.bin_dir / deploy.HEADLESS_RECEIPT_NAME).is_symlink())
+        with deploy.headless_target_directory(self.bin_dir, create=False) as fd:
+            self.assertIsNotNone(fd)
+            state, _, issues = deploy.inspect_headless_target(fd, self.bin_dir)
+            self.assertEqual(state, "dirty")
+            self.assertTrue(issues)
+
+        # (b) Intervening drift during clean install (external replacement of binary before final sync EIO)
+        # must NOT remove the externally replaced file and must remain visibly dirty.
+        drift_clean_dir = self.root / "drift-clean-bin"
+        drift_clean_dir.mkdir(mode=0o755)
+        calls_c = {"n": 0}
+
+        def clean_drift_then_eio(dir_fd: int) -> None:
+            calls_c["n"] += 1
+            if calls_c["n"] == 3:
+                ext_tmp = ".external-bin-tmp"
+                fd_ext = os.open(ext_tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o755, dir_fd=dir_fd)
+                try:
+                    os.write(fd_ext, b"#!/bin/sh\necho external\n")
+                finally:
+                    os.close(fd_ext)
+                os.replace(ext_tmp, deploy.HEADLESS_BIN_NAME, src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+                raise OSError(errno.EIO, "clean final sync EIO after drift")
+            return real_fsync(dir_fd)
+
+        with patch.object(deploy, "_fsync_dir_fd", side_effect=clean_drift_then_eio):
+            rc_c, out_c = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(drift_clean_dir))
+        self.assertEqual(rc_c, 1, out_c)
+        self.assertIn("rollback incomplete", out_c)
+        self.assertIn("intervening drift", out_c)
+        self.assertEqual((drift_clean_dir / deploy.HEADLESS_BIN_NAME).read_bytes(), b"#!/bin/sh\necho external\n")
+        with deploy.headless_target_directory(drift_clean_dir, create=False) as fd:
+            self.assertIsNotNone(fd)
+            state_c, _, issues_c = deploy.inspect_headless_target(fd, drift_clean_dir)
+            self.assertEqual(state_c, "dirty")
+            self.assertTrue(issues_c)
+
+        # (c) Persistent EIO during rollback dir sync on clean target must fail explicitly (no false success).
+        clean_dir = self.root / "persistent-eio-bin"
+        clean_dir.mkdir(mode=0o755)
+        calls_b = {"n": 0}
+
+        def persistent_eio(dir_fd: int) -> None:
+            calls_b["n"] += 1
+            if calls_b["n"] >= 3:
+                raise OSError(errno.EIO, "persistent EIO")
+            return real_fsync(dir_fd)
+
+        with patch.object(deploy, "_fsync_dir_fd", side_effect=persistent_eio):
+            rc_b, out_b = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(clean_dir))
+        self.assertEqual(rc_b, 1, out_b)
+        self.assertIn("rollback incomplete", out_b)
+        self.assertIn("rollback directory sync failed", out_b)
+
+    def test_check_never_writes_or_executes_untrusted_installation(self) -> None:
+        self.assertEqual(self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+        tripwire = self.root / "untrusted-executed"
+        bin_file = self.bin_dir / "headless-exec"
+        bin_file.write_text(f"#!/bin/sh\ntouch {shlex.quote(str(tripwire))}\nexit 0\n", encoding="utf-8")
+        bin_file.chmod(0o755)
+        before = self._snapshot(self.bin_dir)
+        rc, out = self._cli("check", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("raw SHA-256 mismatch", out)
+        self.assertFalse(tripwire.exists())
+        self.assertEqual(self._snapshot(self.bin_dir), before)
+
+    def test_exclusive_lock_and_concurrent_identity_change_abort_before_write(self) -> None:
+        self.bin_dir.mkdir(parents=True)
+        lock_fd = os.open(self.bin_dir, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            rc, out = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+            self.assertEqual(rc, 1, out)
+            self.assertIn("locked by another installer", out)
+            self.assertEqual(list(self.bin_dir.iterdir()), [])
+        finally:
+            os.close(lock_fd)
+
+        # Clean install succeeds once unlocked; verify pre-publish identity recheck rejects concurrent tamper.
+        self.assertEqual(self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))[0], 0)
+        saved = json.loads((self.bin_dir / deploy.HEADLESS_RECEIPT_NAME).read_text(encoding="utf-8"))
+        tampered = (self.bin_dir / "headless-exec").read_bytes() + b"\n# tampered\n"
+        (self.bin_dir / "headless-exec").write_bytes(tampered)
+        (self.bin_dir / "headless-exec").chmod(0o755)
+        dir_fd = os.open(self.bin_dir, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            with self.assertRaises(deploy.HeadlessError) as ctx:
+                deploy.publish_headless_install(dir_fd, self.bin_dir, "managed", saved, b"new-bytes", saved)
+            self.assertIn("prior managed identity changed", str(ctx.exception))
+            self.assertEqual((self.bin_dir / "headless-exec").read_bytes(), tampered)
+        finally:
+            os.close(dir_fd)
+
+    def test_smoke_receipt_fd_pipe_validation_and_fault_marker_rejection(self) -> None:
+        # Exact 512 B boundary receipt passes cleanly via private os.pipe() + --receipt-fd N.
+        self.state["smoke_fault"] = "exact_512"
+        self._save_state()
+        rc_ok, out_ok = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+        self.assertEqual(rc_ok, 0, out_ok)
+        managed_before = self._snapshot(self.bin_dir)
+
+        # Every malformed/contract-violating receipt and fault marker must fail before any destination mutation.
+        rejected_faults = (
+            ("absent", "empty/absent receipt"),
+            ("oversized_513", "exceeds 512 bytes"),
+            ("oversized_large", "exceeds 512 bytes"),
+            ("truncated_no_lf", "trailing LF"),
+            ("truncated_json", "trailing LF"),
+            ("extra_trailing_line", "single compact JSON"),
+            ("extra_trailing_bytes", "trailing LF"),
+            ("extra_trailing_space", "single compact JSON"),
+            ("invalid_utf8", "UTF-8"),
+            ("duplicate_key", "invalid receipt JSON"),
+            ("non_finite_nan", "invalid receipt JSON"),
+            ("non_finite_inf", "invalid receipt JSON"),
+            ("overflow_float", "invalid receipt JSON"),
+            ("overflow_nested_obj", "invalid receipt JSON"),
+            ("overflow_nested_list", "invalid receipt JSON"),
+            ("bool_schema_version", "failed contract check"),
+            ("bool_exit_code", "failed contract check"),
+            ("wrong_schema_version", "failed contract check"),
+            ("wrong_outcome", "failed contract check"),
+            ("wrong_exit_code", "failed contract check"),
+            ("nonzero_rc_valid_receipt", "exited 1"),
+            ("fault_marker", "HEADLESS_TEST_"),
+        )
+        clean_target = self.root / "smoke-clean-target"
+        self._write(self.crate, "src/main.rs", 'fn main() { println!("v2-smoke-matrix"); }\n')
+        for fault, expected_diag in rejected_faults:
+            with self.subTest(fault=fault):
+                self.state["smoke_fault"] = fault
+                self._save_state()
+                rc_clean, out_clean = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(clean_target))
+                self.assertEqual(rc_clean, 1, out_clean)
+                self.assertIn(expected_diag, out_clean)
+                self.assertFalse(clean_target.exists())
+
+                rc_upd, out_upd = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(self.bin_dir))
+                self.assertEqual(rc_upd, 1, out_upd)
+                self.assertIn(expected_diag, out_upd)
+                self.assertEqual(self._snapshot(self.bin_dir), managed_before)
+
+    def test_stage_post_create_metadata_eio_ownership_and_swapped_replacement(self) -> None:
+        import errno
+
+        def dir_snapshot(root: Path) -> dict[str, tuple[str, int, int, bytes | str]]:
+            snap: dict[str, tuple[str, int, int, bytes | str]] = {}
+            for p in sorted(root.iterdir(), key=lambda x: x.name):
+                st = p.lstat()
+                mode = deploy.stat.S_IMODE(st.st_mode)
+                if deploy.stat.S_ISLNK(st.st_mode):
+                    snap[p.name] = ("link", st.st_uid, mode, os.readlink(p))
+                else:
+                    snap[p.name] = ("file", st.st_uid, mode, p.read_bytes())
+            return snap
+
+        # 1. Clean install: post-create fchmod EIO on bin_stage (call 1) and receipt_stage (call 2)
+        # must cleanly unlink proven-owned staged files (via immediate fstat) without leaving residue.
+        clean_dir = self.root / "stage-clean-eio"
+        neighbor = self._write(clean_dir, "keep-me", "alive\n", mode=0o644)
+        clean_before = dir_snapshot(clean_dir)
+        real_fchmod = os.fchmod
+        for fail_idx, label in ((1, "bin_stage"), (2, "receipt_stage")):
+            with self.subTest(clean_fchmod_eio=label):
+                calls = {"n": 0, "hit": False}
+
+                def eio_fchmod(fd: int, mode: int, target: int = fail_idx, st: dict = calls) -> None:
+                    st["calls"] = st["n"] = st["n"] + 1
+                    if st["n"] == target:
+                        st["hit"] = True
+                        raise OSError(errno.EIO, f"simulated fchmod EIO on {label}")
+                    return real_fchmod(fd, mode)
+
+                with patch.object(os, "fchmod", side_effect=eio_fchmod):
+                    rc, out = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(clean_dir))
+                self.assertEqual(rc, 1, out)
+                self.assertTrue(calls["hit"])
+                self.assertNotIn("rollback incomplete", out)
+                self.assertEqual(dir_snapshot(clean_dir), clean_before)
+                self.assertEqual(neighbor.read_text(encoding="utf-8"), "alive\n")
+
+        # 2. Clean install: post-create fstat EIO (unknown identity) on bin_stage and receipt_stage
+        # must RETAIN and REPORT the unknown-identity stage rather than blind unlink; proven sibling cleaned.
+        real_open = os.open
+        real_fstat = os.fstat
+        for fail_idx, label in ((1, "bin_stage"), (2, "receipt_stage")):
+            with self.subTest(clean_fstat_eio=label):
+                fstat_dir = self.root / f"stage-fstat-{label}"
+                self._write(fstat_dir, "keep-me", "alive\n", mode=0o644)
+                stage_fds: list[tuple[int, str]] = []
+                hit = {"done": False}
+
+                def track_open(path, flags, *args, **kwargs):
+                    fd = real_open(path, flags, *args, **kwargs)
+                    if isinstance(path, str) and path.startswith(deploy.HEADLESS_STAGE_PREFIX) and (flags & os.O_EXCL):
+                        stage_fds.append((fd, path))
+                    return fd
+
+                def eio_fstat(fd: int, target: int = fail_idx) -> os.stat_result:
+                    if not hit["done"] and len(stage_fds) == target and stage_fds[-1][0] == fd:
+                        hit["done"] = True
+                        raise OSError(errno.EIO, f"simulated fstat EIO on {label}")
+                    return real_fstat(fd)
+
+                with patch.object(os, "open", side_effect=track_open), patch.object(os, "fstat", side_effect=eio_fstat):
+                    rc, out = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(fstat_dir))
+                self.assertEqual(rc, 1, out)
+                self.assertTrue(hit["done"])
+                self.assertIn("rollback incomplete", out)
+                self.assertIn("unknown identity", out)
+                retained_name = stage_fds[fail_idx - 1][1]
+                self.assertTrue((fstat_dir / retained_name).exists(), "unknown-identity stage must be retained")
+                if fail_idx == 2:
+                    bin_stage_name = stage_fds[0][1]
+                    self.assertFalse((fstat_dir / bin_stage_name).exists(), "proven sibling stage must be cleaned")
+
+        # 3. Swapped-in replacement before post-create metadata EIO on BOTH bin_stage and receipt_stage:
+        # rollback must RETAIN and REPORT the foreign replacement (never blind unlink!) while cleaning proven sibling.
+        for fail_idx, label in ((1, "bin_stage"), (2, "receipt_stage")):
+            with self.subTest(swapped_replacement=label):
+                swap_dir = self.root / f"stage-swap-{label}"
+                self._write(swap_dir, "keep-me", "alive\n", mode=0o644)
+                stage_fds = []
+                hit = {"done": False}
+
+                def track_open_swap(path, flags, *args, **kwargs):
+                    fd = real_open(path, flags, *args, **kwargs)
+                    if isinstance(path, str) and path.startswith(deploy.HEADLESS_STAGE_PREFIX) and (flags & os.O_EXCL):
+                        stage_fds.append((fd, path))
+                    return fd
+
+                def swap_then_eio_fchmod(fd: int, mode: int, target: int = fail_idx) -> None:
+                    if not hit["done"] and len(stage_fds) == target and stage_fds[-1][0] == fd:
+                        hit["done"] = True
+                        stage_name = stage_fds[-1][1]
+                        foreign_tmp = swap_dir / ".foreign-swap-tmp"
+                        foreign_tmp.write_bytes(b"FOREIGN-OWNER-DATA\n")
+                        os.replace(foreign_tmp, swap_dir / stage_name)
+                        raise OSError(errno.EIO, f"simulated post-swap fchmod EIO on {label}")
+                    return real_fchmod(fd, mode)
+
+                with patch.object(os, "open", side_effect=track_open_swap), \
+                        patch.object(os, "fchmod", side_effect=swap_then_eio_fchmod):
+                    rc, out = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(swap_dir))
+                self.assertEqual(rc, 1, out)
+                self.assertTrue(hit["done"])
+                self.assertIn("rollback incomplete", out)
+                self.assertIn("intervening drift", out)
+                swapped_path = swap_dir / stage_fds[fail_idx - 1][1]
+                self.assertTrue(swapped_path.is_file(), "swapped-in file must NOT be blindly unlinked")
+                self.assertEqual(swapped_path.read_bytes(), b"FOREIGN-OWNER-DATA\n")
+                if fail_idx == 2:
+                    self.assertFalse((swap_dir / stage_fds[0][1]).exists(), "proven sibling stage must be cleaned")
+
+        # 4. Managed-update rollback: clean recovery on primary stage EIO, and safe ownership handling
+        # (cleanup vs swapped-in retention vs unknown identity) on restore stages during rollback.
+        self.assertEqual(self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(clean_dir))[0], 0)
+        managed_before = dir_snapshot(clean_dir)
+        self._write(self.crate, "src/main.rs", 'fn main() { println!("v2-stage-managed"); }\n')
+
+        # 4a. Managed update primary fchmod EIO on both files -> prior managed install untouched, zero stray stages.
+        for fail_idx, label in ((1, "bin_stage"), (2, "receipt_stage")):
+            with self.subTest(managed_primary_fchmod_eio=label):
+                calls = {"n": 0, "hit": False}
+
+                def eio_managed_fchmod(fd: int, mode: int, target: int = fail_idx, st: dict = calls) -> None:
+                    st["n"] += 1
+                    if st["n"] == target:
+                        st["hit"] = True
+                        raise OSError(errno.EIO, f"managed primary fchmod EIO on {label}")
+                    return real_fchmod(fd, mode)
+
+                with patch.object(os, "fchmod", side_effect=eio_managed_fchmod):
+                    rc, out = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(clean_dir))
+                self.assertEqual(rc, 1, out)
+                self.assertTrue(calls["hit"])
+                self.assertNotIn("rollback incomplete", out)
+                self.assertEqual(dir_snapshot(clean_dir), managed_before)
+
+        # 4b. Managed-update rollback restore stage: fchmod EIO with no swap cleans up restore stages;
+        # fchmod EIO after swapping in a foreign file or fstat EIO (unknown identity) retains & reports (no blind unlink).
+        real_fsync = deploy._fsync_dir_fd
+        for mode_name in ("owned_cleanup", "swapped_retain", "unknown_fstat"):
+            with self.subTest(managed_rollback_restore_stage=mode_name):
+                rb_dir = self.root / f"stage-rb-{mode_name}"
+                self._write(self.crate, "src/main.rs", 'fn main() { println!("v1-rb"); }\n')
+                self.assertEqual(self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(rb_dir))[0], 0)
+                self._write(self.crate, "src/main.rs", f'fn main() {{ println!("v2-rb-{mode_name}"); }}\n')
+
+                fsync_calls = {"n": 0}
+                restore_fds: list[tuple[int, str]] = []
+                rb_hit = {"done": False}
+
+                def fail_final_sync(dir_fd: int) -> None:
+                    fsync_calls["n"] += 1
+                    if fsync_calls["n"] == 2:
+                        raise OSError(errno.EIO, "trigger managed rollback")
+                    return real_fsync(dir_fd)
+
+                def track_restore_open(path, flags, *args, **kwargs):
+                    fd = real_open(path, flags, *args, **kwargs)
+                    if isinstance(path, str) and path.startswith(f"{deploy.HEADLESS_STAGE_PREFIX}restore-") and (flags & os.O_EXCL):
+                        restore_fds.append((fd, path))
+                    return fd
+
+                def fail_restore_receipt_fchmod(fd: int, mode: int, cur_mode: str = mode_name) -> None:
+                    if cur_mode != "unknown_fstat" and not rb_hit["done"] and len(restore_fds) == 2 and restore_fds[-1][0] == fd:
+                        rb_hit["done"] = True
+                        if cur_mode == "swapped_retain":
+                            foreign_tmp = rb_dir / ".foreign-rb-swap"
+                            foreign_tmp.write_bytes(b"FOREIGN-RESTORE-SWAP\n")
+                            os.replace(foreign_tmp, rb_dir / restore_fds[-1][1])
+                        raise OSError(errno.EIO, "restore receipt fchmod EIO")
+                    return real_fchmod(fd, mode)
+
+                def fail_restore_receipt_fstat(fd: int, cur_mode: str = mode_name) -> os.stat_result:
+                    if cur_mode == "unknown_fstat" and not rb_hit["done"] and len(restore_fds) == 2 and restore_fds[-1][0] == fd:
+                        rb_hit["done"] = True
+                        raise OSError(errno.EIO, "restore receipt fstat EIO")
+                    return real_fstat(fd)
+
+                with patch.object(deploy, "_fsync_dir_fd", side_effect=fail_final_sync), \
+                        patch.object(os, "open", side_effect=track_restore_open), \
+                        patch.object(os, "fchmod", side_effect=fail_restore_receipt_fchmod), \
+                        patch.object(os, "fstat", side_effect=fail_restore_receipt_fstat):
+                    rc, out = self._cli("deploy", "--skip-ms-index", "--headless-bin-dir", str(rb_dir))
+                self.assertEqual(rc, 1, out)
+                self.assertTrue(rb_hit["done"])
+                self.assertIn("managed rollback failed", out)
+                # Proven first restore stage (restore-bin) is always cleaned up.
+                self.assertFalse((rb_dir / restore_fds[0][1]).exists())
+                restore_receipt_path = rb_dir / restore_fds[1][1]
+                if mode_name == "swapped_retain":
+                    self.assertIn("intervening drift", out)
+                    self.assertTrue(restore_receipt_path.is_file(), "swapped restore stage must be retained")
+                    self.assertEqual(restore_receipt_path.read_bytes(), b"FOREIGN-RESTORE-SWAP\n")
+                elif mode_name == "unknown_fstat":
+                    self.assertIn("unknown identity", out)
+                    self.assertTrue(restore_receipt_path.is_file(), "unknown-identity restore stage must be retained")
+                else:
+                    self.assertFalse(restore_receipt_path.exists(), "owned restore stage must be cleaned")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "manifest_profile": "route-a-v2",
+  "exec_bin": "<abs-path-to-release-headless-exec>",
+  "run_bin": "<abs-path-to-headless-run-relative-symlink>",
+  "hook_bin": "<abs-path-to-headless-hook-relative-symlink>",
+  "fault_bin": "<abs-path-to-fault-inject-headless-exec>",
+  "cargo_lock": "<abs-path-to-Cargo.lock>",
+  "src_dir": "<abs-path-to-rust-src-dir>",
+  "receipt_mode": "fd",
+  "receipt_fd_flag": "--receipt-fd",
+  "shared_pipe_arbiter": true,
+  "qa10_contract": "stream_commit"
+}

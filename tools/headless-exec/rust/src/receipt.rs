@@ -474,6 +474,47 @@ mod tests {
         )
     }
 
+    fn spawn_pipe_reader(fd: OwnedFd) -> std::thread::JoinHandle<Vec<u8>> {
+        std::thread::spawn(move || {
+            let mut got = Vec::new();
+            let mut buf = [0u8; 4096];
+            loop {
+                match os::read_raw(fd.as_raw_fd(), &mut buf) {
+                    Ok(0) | Err(_) => break,
+                    Ok(n) => got.extend_from_slice(&buf[..n]),
+                }
+            }
+            got
+        })
+    }
+
+    /// Fill a private test pipe using temporary `O_NONBLOCK` so host 512 B pipes or capped
+    /// buffers never block the setup hook, then restore blocking mode before returning.
+    fn fill_pipe_nonblocking_then_restore(fd: RawFd) -> usize {
+        assert_eq!(os::get_fd_status_flags(fd).unwrap() & libc::O_NONBLOCK, 0);
+        os::set_nonblocking_private(fd, true).unwrap();
+        let buf = [b'F'; 512];
+        let mut total = 0usize;
+        for step in [512usize, 64, 1] {
+            loop {
+                match os::write_raw(fd, &buf[..step]) {
+                    Ok(0) => break,
+                    Ok(n) => total += n,
+                    Err(e)
+                        if e.kind() == std::io::ErrorKind::WouldBlock
+                            || e.raw_os_error() == Some(libc::EAGAIN) =>
+                    {
+                        break;
+                    }
+                    Err(e) => panic!("unexpected pipe fill error: {e}"),
+                }
+            }
+        }
+        os::set_nonblocking_private(fd, false).unwrap();
+        assert_eq!(os::get_fd_status_flags(fd).unwrap() & libc::O_NONBLOCK, 0);
+        total
+    }
+
     #[test]
     fn v15b_classification_and_rejection_matrix() {
         let dir = std::env::temp_dir().join(format!("hx-v15b-cls-{}", os::random_hex(6)));
@@ -611,6 +652,7 @@ mod tests {
         let (re, we) = os::pipe_cloexec().unwrap();
         let mut sink = SinkController::with_fds(40, wo.as_raw_fd(), we.as_raw_fd());
 
+        let fifo_reader = spawn_pipe_reader(r_fifo);
         let (o_fifo, o_sock) = rt.block_on(async {
             let (mut s1, mut s2, mut s3, mut s4) = make_signals();
             let a = commit_receipt_fd(
@@ -648,14 +690,13 @@ mod tests {
             ReceiptCommitOutcome::Done(ReceiptFdOutcome::Committed)
         );
 
-        let mut fifo_got = [0u8; 1024];
-        let fn_len = os::read_raw(r_fifo.as_raw_fd(), &mut fifo_got).unwrap();
+        let fifo_got = fifo_reader.join().unwrap();
         let mut sock_got = Vec::new();
         s_r.read_to_end(&mut sock_got).unwrap();
-        assert_eq!(&fifo_got[..fn_len], expected_bytes.as_slice());
+        assert_eq!(fifo_got, expected_bytes);
         assert_eq!(sock_got, expected_bytes);
         drop(sink);
-        drop((r_fifo, ro, wo, re, we));
+        drop((ro, wo, re, we));
     }
 
     #[test]
@@ -670,6 +711,7 @@ mod tests {
             let (r_p, w_p) = os::pipe_cloexec().unwrap();
             let (ro, wo) = os::pipe_cloexec().unwrap();
             let (re, we) = os::pipe_cloexec().unwrap();
+            let err_reader = spawn_pipe_reader(re);
             let mut sink = SinkController::with_fds(40, wo.as_raw_fd(), we.as_raw_fd());
 
             let entered = Arc::new(Barrier::new(2));
@@ -730,23 +772,37 @@ mod tests {
             assert!(sink.drain_to_completion_for_test(Duration::from_secs(1)));
             drop(sink);
             drop((wo, we));
-            let mut ebuf = [0u8; 512];
-            let en = os::read_raw(re.as_raw_fd(), &mut ebuf).unwrap();
-            assert!(String::from_utf8_lossy(&ebuf[..en]).contains("cancelled unclaimed"));
-            drop((r_p, ro, re));
+            let ebuf = err_reader.join().unwrap();
+            assert!(String::from_utf8_lossy(&ebuf).contains("cancelled unclaimed"));
+            drop((r_p, ro));
         }
 
         {
             let (mut s_r, s_w) = UnixStream::pair().unwrap();
             let s_w_dup_holder = s_w.try_clone().unwrap();
+            assert_eq!(
+                os::get_fd_status_flags(s_w.as_raw_fd()).unwrap() & libc::O_NONBLOCK,
+                0
+            );
+            s_w.set_nonblocking(true).unwrap();
             let fill = [b'P'; 512];
             let mut prefix_len = 0usize;
-            while matches!(os::poll_writable(s_w.as_raw_fd(), 0), Ok(PollWrite::Ready)) {
-                match os::send_dontwait(s_w.as_raw_fd(), &fill) {
-                    Ok(n) if n > 0 => prefix_len += n,
-                    _ => break,
+            for step in [512usize, 64, 1] {
+                loop {
+                    match os::send_dontwait(s_w.as_raw_fd(), &fill[..step]) {
+                        Ok(0) => break,
+                        Ok(n) => prefix_len += n,
+                        Err(e)
+                            if e.kind() == std::io::ErrorKind::WouldBlock
+                                || e.raw_os_error() == Some(libc::EAGAIN) =>
+                        {
+                            break;
+                        }
+                        Err(e) => panic!("unexpected socket fill error: {e}"),
+                    }
                 }
             }
+            s_w.set_nonblocking(false).unwrap();
             assert!(prefix_len > 0);
             assert_eq!(
                 os::get_fd_status_flags(s_w.as_raw_fd()).unwrap() & libc::O_NONBLOCK,
@@ -757,6 +813,7 @@ mod tests {
             frame.push(b'\n');
             let (ro, wo) = os::pipe_cloexec().unwrap();
             let (re, we) = os::pipe_cloexec().unwrap();
+            let err_reader = spawn_pipe_reader(re);
             let mut sink = SinkController::with_fds(40, wo.as_raw_fd(), we.as_raw_fd());
             let target = ReceiptTarget::Ready(OwnedFd::from(s_w), FdClass::Socket);
 
@@ -801,8 +858,26 @@ mod tests {
                 os::send_dontwait(s_w_dup_holder.as_raw_fd(), b"ALIVE").unwrap(),
                 5
             );
-            drop((s_w_dup_holder, s_r, sink, ro, wo, re, we));
+            drop(sink);
+            drop((s_w_dup_holder, s_r, ro, wo, we));
+            let _ = err_reader.join().unwrap();
         }
+    }
+
+    /// Pre-fill a private test pipe to capacity and drain `leave_free` bytes so the pipe has
+    /// bounded remaining headroom (simulating a pressured 512 B or non-expanding pipe) in blocking mode.
+    fn prefill_pipe_leaving_free(r_fd: RawFd, w_fd: RawFd, leave_free: usize) -> usize {
+        let cap = fill_pipe_nonblocking_then_restore(w_fd);
+        let to_drain = leave_free.min(cap);
+        let mut drained = 0usize;
+        let mut scratch = [0u8; 4096];
+        while drained < to_drain {
+            let want = (to_drain - drained).min(scratch.len());
+            let n = os::read_raw(r_fd, &mut scratch[..want]).unwrap();
+            assert!(n > 0);
+            drained += n;
+        }
+        cap - drained
     }
 
     #[test]
@@ -814,135 +889,146 @@ mod tests {
             .unwrap();
 
         os::install_nonrestarting_sigusr1().unwrap();
-        let (r_rcpt, w_rcpt) = os::pipe_cloexec().unwrap();
-        let (r_out, w_out) = os::pipe_cloexec().unwrap();
-        let (r_err, w_err) = os::pipe_cloexec().unwrap();
-        let mut sink = SinkController::with_fds(40, w_out.as_raw_fd(), w_err.as_raw_fd());
 
-        let mut payload = vec![b'R'; 511];
-        payload.push(b'\n');
-        let base_clock = std::time::Instant::now();
-        let done = Arc::new((Mutex::new(false), Condvar::new()));
-        let witness_slot: Arc<Mutex<Option<Arc<os::WriteWitness>>>> = Arc::new(Mutex::new(None));
-        let active_tid: Arc<Mutex<Option<os::PthreadHandle>>> = Arc::new(Mutex::new(None));
-        let stop_sender = Arc::new(AtomicBool::new(false));
-
-        let (tid_s, wit_s, stop_s) = (
-            Arc::clone(&active_tid),
-            Arc::clone(&witness_slot),
-            Arc::clone(&stop_sender),
-        );
-        let sig_sender = std::thread::spawn(move || {
-            while !stop_s.load(Ordering::SeqCst) {
-                if wit_s
-                    .lock()
-                    .unwrap()
-                    .as_ref()
-                    .is_some_and(|w| w.eintr_ns.load(Ordering::SeqCst) > 0)
-                {
-                    break;
-                }
-                if let Some(tid) = *tid_s.lock().unwrap() {
-                    let _ = os::pthread_kill_sigusr1(tid);
-                }
-                std::thread::sleep(Duration::from_millis(1));
+        // Exercise both roomy and pressured (512 B remaining headroom, non-expanding 16 KiB
+        // headroom, and <PIPE_BUF headroom) pipe conditions cleanly without blocking setup.
+        for headroom in [None, Some(512usize), Some(123), Some(16_384)] {
+            let (r_p, w_p) = os::pipe_cloexec().unwrap();
+            if let Some(free) = headroom {
+                let _ = prefill_pipe_leaving_free(r_p.as_raw_fd(), w_p.as_raw_fd(), free);
             }
-        });
-
-        let (wit_h, tid_h) = (Arc::clone(&witness_slot), Arc::clone(&active_tid));
-        let hooks = ReceiptTestHooks {
-            before_fd_write: Some(Arc::new(move |dup_raw| {
-                assert_eq!(
-                    os::get_fd_status_flags(dup_raw).unwrap() & libc::O_NONBLOCK,
-                    0
-                );
-                let chunk = [b'F'; 512];
-                let mut total = 0usize;
-                while os::poll_out_strict_eintr_retry(dup_raw).unwrap() == 1 {
-                    total += os::write_raw(dup_raw, &chunk).unwrap();
-                }
-                #[cfg(target_os = "macos")]
-                if total == 16_384 {
-                    total += os::write_raw(dup_raw, &chunk).unwrap();
-                    while os::poll_out_strict_eintr_retry(dup_raw).unwrap() == 1 {
-                        total += os::write_raw(dup_raw, &chunk).unwrap();
-                    }
-                }
-                assert!(total > 0);
-                assert_eq!(os::poll_out_strict_eintr_retry(dup_raw).unwrap(), 0);
-                os::unblock_sigusr1();
-                let w = Arc::new(os::WriteWitness::new(dup_raw, base_clock));
-                os::set_test_write_witness(Some(Arc::clone(&w)));
-                *wit_h.lock().unwrap() = Some(w);
-                *tid_h.lock().unwrap() = Some(os::pthread_self_handle());
-            })),
-            fd_done: Some(Arc::clone(&done)),
-            ..Default::default()
-        };
-
-        TEST_HOOKS.with(|c| *c.borrow_mut() = hooks);
-        let target = ReceiptTarget::Ready(w_rcpt, FdClass::Fifo);
-        let t0 = std::time::Instant::now();
-        let cutoff = Instant::now() + Duration::from_millis(60);
-        let cutoff_ns = cutoff
-            .into_std()
-            .saturating_duration_since(base_clock)
-            .as_nanos() as u64;
-        let outcome = rt.block_on(async {
-            let (mut s1, mut s2, mut s3, mut s4) = make_signals();
-            commit_receipt_fd(
-                &target, &payload, false, cutoff, &mut s1, &mut s2, &mut s3, &mut s4, &mut sink,
-            )
-            .await
-        });
-        let elapsed = t0.elapsed();
-
-        *active_tid.lock().unwrap() = None;
-        stop_sender.store(true, Ordering::SeqCst);
-        sig_sender.join().unwrap();
-
-        let wit = witness_slot.lock().unwrap().clone().unwrap();
-        let attempt_ns = wit.first_attempt_ns.load(Ordering::SeqCst);
-        let eintr_ns = wit.eintr_ns.load(Ordering::SeqCst);
-        let retry_ns = wit.retry_ns.load(Ordering::SeqCst);
-        assert!(
-            attempt_ns > 0
-                && eintr_ns >= attempt_ns
-                && retry_ns >= eintr_ns
-                && retry_ns < cutoff_ns
-        );
-        assert!(!*done.0.lock().unwrap());
-        assert_eq!(
-            outcome,
-            ReceiptCommitOutcome::AbortedImmediateExit {
-                signal: None,
-                fd_outcome: ReceiptFdOutcome::WorkerAbandoned,
-            }
-        );
-        assert!(elapsed <= Duration::from_millis(100));
-
-        drop(r_rcpt);
-        {
-            let (lock, cvar) = &*done;
-            let dl = std::time::Instant::now() + Duration::from_secs(2);
-            let mut finished = lock.lock().unwrap();
-            while !*finished {
-                finished = cvar
-                    .wait_timeout(finished, dl - std::time::Instant::now())
-                    .unwrap()
-                    .0;
-            }
-        }
-        if let ReceiptTarget::Ready(w_rcpt, _) = target {
+            let filled = fill_pipe_nonblocking_then_restore(w_p.as_raw_fd());
+            assert!(filled > 0, "headroom={headroom:?}: expected non-zero fill");
+            assert_eq!(os::poll_out_strict_eintr_retry(w_p.as_raw_fd()).unwrap(), 0);
             assert_eq!(
-                os::get_fd_status_flags(w_rcpt.as_raw_fd()).unwrap() & libc::O_NONBLOCK,
+                os::get_fd_status_flags(w_p.as_raw_fd()).unwrap() & libc::O_NONBLOCK,
                 0
             );
-            drop(w_rcpt);
         }
-        assert!(sink.drain_to_completion_for_test(Duration::from_secs(1)));
-        assert!(sink.wait_worker_finished_for_test(Duration::from_secs(1)));
-        drop(sink);
-        drop((r_out, w_out, r_err, w_err));
+
+        for pressured_headroom in [None, Some(512usize)] {
+            let (r_rcpt, w_rcpt) = os::pipe_cloexec().unwrap();
+            if let Some(free_bytes) = pressured_headroom {
+                let _ =
+                    prefill_pipe_leaving_free(r_rcpt.as_raw_fd(), w_rcpt.as_raw_fd(), free_bytes);
+            }
+            let (r_out, w_out) = os::pipe_cloexec().unwrap();
+            let (r_err, w_err) = os::pipe_cloexec().unwrap();
+            let err_reader = spawn_pipe_reader(r_err);
+            let mut sink = SinkController::with_fds(40, w_out.as_raw_fd(), w_err.as_raw_fd());
+
+            let mut payload = vec![b'R'; 511];
+            payload.push(b'\n');
+            let base_clock = std::time::Instant::now();
+            let done = Arc::new((Mutex::new(false), Condvar::new()));
+            let witness_slot: Arc<Mutex<Option<Arc<os::WriteWitness>>>> =
+                Arc::new(Mutex::new(None));
+            let active_tid: Arc<Mutex<Option<os::PthreadHandle>>> = Arc::new(Mutex::new(None));
+            let stop_sender = Arc::new(AtomicBool::new(false));
+
+            let (tid_s, wit_s, stop_s) = (
+                Arc::clone(&active_tid),
+                Arc::clone(&witness_slot),
+                Arc::clone(&stop_sender),
+            );
+            let sig_sender = std::thread::spawn(move || {
+                while !stop_s.load(Ordering::SeqCst) {
+                    if wit_s
+                        .lock()
+                        .unwrap()
+                        .as_ref()
+                        .is_some_and(|w| w.eintr_ns.load(Ordering::SeqCst) > 0)
+                    {
+                        break;
+                    }
+                    if let Some(tid) = *tid_s.lock().unwrap() {
+                        let _ = os::pthread_kill_sigusr1(tid);
+                    }
+                    std::thread::sleep(Duration::from_millis(1));
+                }
+            });
+
+            let (wit_h, tid_h) = (Arc::clone(&witness_slot), Arc::clone(&active_tid));
+            let hooks = ReceiptTestHooks {
+                before_fd_write: Some(Arc::new(move |dup_raw| {
+                    let total = fill_pipe_nonblocking_then_restore(dup_raw);
+                    assert!(total > 0);
+                    assert_eq!(os::poll_out_strict_eintr_retry(dup_raw).unwrap(), 0);
+                    os::unblock_sigusr1();
+                    let w = Arc::new(os::WriteWitness::new(dup_raw, base_clock));
+                    os::set_test_write_witness(Some(Arc::clone(&w)));
+                    *wit_h.lock().unwrap() = Some(w);
+                    *tid_h.lock().unwrap() = Some(os::pthread_self_handle());
+                })),
+                fd_done: Some(Arc::clone(&done)),
+                ..Default::default()
+            };
+
+            TEST_HOOKS.with(|c| *c.borrow_mut() = hooks);
+            let target = ReceiptTarget::Ready(w_rcpt, FdClass::Fifo);
+            let t0 = std::time::Instant::now();
+            let cutoff = Instant::now() + Duration::from_millis(60);
+            let cutoff_ns = cutoff
+                .into_std()
+                .saturating_duration_since(base_clock)
+                .as_nanos() as u64;
+            let outcome = rt.block_on(async {
+                let (mut s1, mut s2, mut s3, mut s4) = make_signals();
+                commit_receipt_fd(
+                    &target, &payload, false, cutoff, &mut s1, &mut s2, &mut s3, &mut s4, &mut sink,
+                )
+                .await
+            });
+            let elapsed = t0.elapsed();
+
+            *active_tid.lock().unwrap() = None;
+            stop_sender.store(true, Ordering::SeqCst);
+            sig_sender.join().unwrap();
+
+            let wit = witness_slot.lock().unwrap().clone().unwrap();
+            let attempt_ns = wit.first_attempt_ns.load(Ordering::SeqCst);
+            let eintr_ns = wit.eintr_ns.load(Ordering::SeqCst);
+            let retry_ns = wit.retry_ns.load(Ordering::SeqCst);
+            assert!(
+                attempt_ns > 0
+                    && eintr_ns >= attempt_ns
+                    && retry_ns >= eintr_ns
+                    && retry_ns < cutoff_ns
+            );
+            assert!(!*done.0.lock().unwrap());
+            assert_eq!(
+                outcome,
+                ReceiptCommitOutcome::AbortedImmediateExit {
+                    signal: None,
+                    fd_outcome: ReceiptFdOutcome::WorkerAbandoned,
+                }
+            );
+            assert!(elapsed <= Duration::from_millis(100));
+
+            drop(r_rcpt);
+            {
+                let (lock, cvar) = &*done;
+                let dl = std::time::Instant::now() + Duration::from_secs(2);
+                let mut finished = lock.lock().unwrap();
+                while !*finished {
+                    finished = cvar
+                        .wait_timeout(finished, dl - std::time::Instant::now())
+                        .unwrap()
+                        .0;
+                }
+            }
+            if let ReceiptTarget::Ready(w_rcpt, _) = target {
+                assert_eq!(
+                    os::get_fd_status_flags(w_rcpt.as_raw_fd()).unwrap() & libc::O_NONBLOCK,
+                    0
+                );
+                drop(w_rcpt);
+            }
+            assert!(sink.drain_to_completion_for_test(Duration::from_secs(1)));
+            assert!(sink.wait_worker_finished_for_test(Duration::from_secs(1)));
+            drop(sink);
+            drop((r_out, w_out, w_err));
+            let _ = err_reader.join().unwrap();
+        }
     }
 }

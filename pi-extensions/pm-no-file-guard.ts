@@ -291,8 +291,10 @@ const BLOCKED_WS_PATTERNS: Array<{ re: RegExp; label: string }> = [
   { re: /\b(eval|Function|Reflect)\b/, label: "dynamic code evaluation in workspace_api" },
 ];
 
-// Accept a system sentinel or a role envelope, not a mention in task prose.
-// Retire this text fallback when the host supplies role IDs across resume.
+// Accept a system sentinel, a leading <specialist_role> envelope, or Intent's
+// leading <system> bootstrap envelope on the opening user turn, not quoted
+// prose or later user turns. Retire this text fallback when the host supplies
+// role IDs across resume.
 const assignments = new Map<string, "pm" | "scout" | "verifier">([
   ["<!-- intent-guard:pm-no-file-access -->", "pm"],
   ["<!-- intent-guard:scout-readonly -->", "scout"],
@@ -301,11 +303,23 @@ const assignments = new Map<string, "pm" | "scout" | "verifier">([
   ["## Product Manager", "pm"], ["## Scout", "scout"],
   ["## Test Runner", "verifier"], ["## Verifier", "verifier"],
 ]);
+const BOOTSTRAP_ROLE_RE =
+  /(?:^|\r?\n)# Your Specialist Role[ \t]*\r?\n+<specialist_role>\s*((?:(?!<\/?specialist_role>)[\s\S])*?)\s*<\/specialist_role>(?=\r?\n|$)/g;
+
+function roleFromBody(body: string) {
+  return assignments.get(body.split(/\r?\n/, 1)[0].trim());
+}
 
 function assignment(text: string, system: boolean) {
   const trimmed = text.trim();
   const block = /^<specialist_role>\s*([\s\S]*?)\s*<\/specialist_role>(?=\s|$)/.exec(trimmed);
-  if (block) return assignments.get(block[1].split(/\r?\n/, 1)[0].trim());
+  if (block) return roleFromBody(block[1]);
+  const leadSys = /^<system>[ \t]*\r?\n([\s\S]*?)\r?\n<\/system>(?=\r?\n|$)/.exec(trimmed);
+  if (leadSys) {
+    let last: RegExpExecArray | null = null;
+    for (const match of leadSys[1].matchAll(BOOTSTRAP_ROLE_RE)) last = match;
+    if (last) return roleFromBody(last[1]);
+  }
   if (!system || !trimmed.includes("<!-- intent-guard:")) return;
   // System profiles can follow host instructions. PM puts its title first;
   // the read-only profiles put the sentinel first.
@@ -323,14 +337,21 @@ export function assignedRole(ctx: ExtensionContext, systemPrompt?: string, userP
   const system = assignment(systemPrompt ?? ctx.getSystemPrompt?.() ?? "", true);
   if (system) return system;
   // On resume use the active branch, never another session or tool output.
+  // Only the opening user message can carry Intent's ACP bootstrap envelope.
+  let seenUser = false;
   for (const entry of ctx.sessionManager?.getBranch?.() ?? []) {
     if (entry.type !== "message") continue;
     const msg = entry.message;
-    if (msg.role !== "user" && msg.role !== "system") continue;
-    const role = assignment(userText(msg.content), msg.role === "system");
-    if (role) return role;
+    if (msg.role === "system") {
+      const role = assignment(userText(msg.content), true);
+      if (role) return role;
+    } else if (msg.role === "user" && !seenUser) {
+      seenUser = true;
+      const role = assignment(userText(msg.content), false);
+      if (role) return role;
+    }
   }
-  return assignment(userPrompt ?? "", false) ?? null;
+  return !seenUser ? (assignment(userPrompt ?? "", false) ?? null) : null;
 }
 
 export function isGuardedPmSession(ctx: ExtensionContext, systemPrompt?: string, userPrompt?: string) {

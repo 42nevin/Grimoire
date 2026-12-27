@@ -2,8 +2,10 @@
 
 The role guards use a leading system sentinel (or a matching system title
 plus adjacent sentinel in either order) or the opening sentinel/legacy
-heading of Intent's `<specialist_role>` envelope, including on the active
-branch after resume. A bare user marker or a quotation is not an assignment.
+heading of Intent's `<specialist_role>` envelope—either standalone or under
+`# Your Specialist Role` inside the opening user message's leading `<system>`
+bootstrap block—including on the active branch after resume. A bare user
+marker, quoted prose, or a later user message is not an assignment.
 This compatibility signal is structural, not authentication. Retire it
 when native role IDs survive resume.
 

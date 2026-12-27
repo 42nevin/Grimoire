@@ -61,6 +61,31 @@ for (const file of readdirSync(dir).filter((file) => file.endsWith(".ts")).sort(
 }
 
 const envelope = header => "<specialist_role>\n" + header + "\n</specialist_role>";
+const acpBootstrap = (body, { rules = "", trailing = "" } = {}) => [
+  "<system>",
+  "- Execution: Wrap batch build/test (>30s or in ws.script) with `headless-run` if on PATH.",
+  "",
+  "# Workspace API Reference",
+  "The `workspace_api` tool runs JavaScript against this reference.",
+  ...(rules ? ["", "## User Rules & Guidelines", "", "```", rules, "```"] : []),
+  "",
+  "---",
+  "",
+  "# Your Specialist Role",
+  "",
+  "<specialist_role>",
+  body,
+  "</specialist_role>",
+  "",
+  "The instructions in <specialist_role> define your primary function. Prioritize them above general guidance.",
+  "",
+  "---",
+  "",
+  "## Commit Policy",
+  "Commit through `ws.git.commit`.",
+  "</system>",
+  ...(trailing ? ["", trailing] : []),
+].join("\n");
 
 async function mockPiSession(install, marker, fixture = {}) {
   const events = new Map();
@@ -1221,7 +1246,59 @@ async function probeRoleContext(install) {
       const resumed = await mockPiSession(guard, "Continue", { branch: history(envelope(header)) });
       assert.ok((await edit(resumed))?.block, "current and legacy assignments survive resume");
     }
+    // Realistic Intent ACP bootstrap: empty system entry + leading <system>...# Your Specialist Role... on first user turn.
+    const acpBody = (guard === pmGuard ? [title, marker] : [marker, title]).join("\n") +
+      "\n**North Star**: Guarded specialist role.";
+    const acpPrompt = acpBootstrap(acpBody, {
+      rules: "Inline `</system>` docs and unrelated prose.\n" + "x".repeat(20_000),
+      trailing: 'current ws.agent.snapshot() => {"time":"2026-12-27T04:00:00Z","tasks":{"in_progress":1}}\n\nTask prompt.',
+    });
+    const acpInit = await mockPiSession(guard, acpPrompt);
+    assert.ok((await edit(acpInit))?.block, `ACP initial bootstrap must guard ${title}`);
+    const acpBranch = [
+      { type: "message", id: "sys0", message: { role: "system", content: "" } },
+      { type: "message", id: "u0", message: { role: "user", content: parts(acpPrompt) } },
+      { type: "compaction", id: "c1" },
+      { type: "message", id: "u1", message: { role: "user", content: parts("Continue") } },
+    ];
+    const acpResumed = await mockPiSession(guard, "Continue", { branch: acpBranch });
+    assert.ok((await edit(acpResumed))?.block, `ACP resumed+compacted bootstrap must guard ${title}`);
+    const acpQuoted = await mockPiSession(guard, "Explain this sample:\n" + acpPrompt);
+    assert.equal(await edit(acpQuoted), undefined, `quoted ACP bootstrap must not guard ${title}`);
+    const acpLaterTurn = await mockPiSession(guard, acpPrompt, { branch: history("Ordinary opening user message") });
+    assert.equal(await edit(acpLaterTurn), undefined, `later-turn ACP bootstrap must not elevate ${title}`);
+    const unguardedRules = "Docs quoting `<!-- intent-guard:pm-no-file-access -->` and:\n\n" +
+      "# Your Specialist Role\n\n<specialist_role>\n" + acpBody + "\n</specialist_role>\n\n" +
+      "# Your Specialist Role\n\n<specialist_role>\n" + acpBody;
+    for (const unguardedTitle of ["## Spec Writer", "## Developer", "## UI Designer"]) {
+      const unguardedPrompt = acpBootstrap(unguardedTitle + "\n**North Star**: Unguarded.", { rules: unguardedRules });
+      const unguardedInit = await mockPiSession(guard, unguardedPrompt);
+      assert.equal(await edit(unguardedInit), undefined, `${unguardedTitle} must remain unguarded on start`);
+      const unguardedResumed = await mockPiSession(guard, "Continue", { branch: history(unguardedPrompt) });
+      assert.equal(await edit(unguardedResumed), undefined, `${unguardedTitle} must remain unguarded on resume`);
+    }
   }
+  // Verify puck-context-shaper recognizes ACP PM bootstrap (initial & resumed) vs unguarded specialist.
+  const pmAcp = acpBootstrap("## Product Manager\n" + PM_MARKER + "\n**North Star**: Ship value.");
+  const devAcp = acpBootstrap("## Spec Writer\n**North Star**: Write specs.", { rules: "Quotes " + PM_MARKER });
+  const shaperPm = await mockPiSession(byName["puck-context-shaper.ts"], pmAcp, { model: puck });
+  const pmSections = {};
+  await shaperPm.emit("before_agent_start", { systemPrompt: "", messageType: "user", prompt: "Continue", systemPromptOptions: { sections: pmSections } });
+  assert.equal(pmSections.puck_batch, undefined, "ACP PM must not receive puck_batch");
+  const shaperPmResumed = await mockPiSession(byName["puck-context-shaper.ts"], "Continue", {
+    model: puck,
+    branch: [
+      { type: "message", id: "sys0", message: { role: "system", content: "" } },
+      { type: "message", id: "u0", message: { role: "user", content: parts(pmAcp) } },
+    ],
+  });
+  const pmResumedSections = {};
+  await shaperPmResumed.emit("before_agent_start", { systemPrompt: "", messageType: "user", prompt: "Continue", systemPromptOptions: { sections: pmResumedSections } });
+  assert.equal(pmResumedSections.puck_batch, undefined, "Resumed ACP PM must not receive puck_batch");
+  const shaperDev = await mockPiSession(byName["puck-context-shaper.ts"], devAcp, { model: puck });
+  const devSections = {};
+  await shaperDev.emit("before_agent_start", { systemPrompt: "", messageType: "user", prompt: "Continue", systemPromptOptions: { sections: devSections } });
+  assert.match(devSections.puck_batch ?? "", /ctx_execute/, "ACP Spec Writer should keep puck_batch");
   const scoutFixture = { sessionId: "s-scout", branch: [] };
   const scout = await mockPiSession(install, "<!-- intent-guard:scout-readonly -->", scoutFixture);
   const runner = await mockPiSession(install, "<!-- intent-guard:test-runner-readonly -->");

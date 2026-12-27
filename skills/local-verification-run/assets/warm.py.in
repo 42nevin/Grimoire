@@ -1,0 +1,62 @@
+"""Opt-in resource bundle; run from the worktree root with Python 3.9+.
+
+Preview: copy as .intent/warm.py in scratch. Set BUNDLE_CACHE to one new,
+private absolute directory shared only by trusted sibling builds. Supply
+app.txt and dependency.txt, then run python3 -I .intent/warm.py --preview
+to see the key without writes. Adapt the complete input list and flags
+before merging just cacheWarmScript from config.json.in into .intent/config.json.
+Run the same command at build time; stdout names the read-only ZIP to consume.
+Keep checkout-bound outputs local. Never cache a test verdict.
+Undo: restore the previous field, remove the added script, unset BUNDLE_CACHE
+and retire only this dedicated cache after all readers have finished.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import zipfile
+import zlib
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--preview", action="store_true")
+parser.add_argument("--level", type=int, choices=range(1, 10), default=6)
+args = parser.parse_args()
+cache = Path(os.environ.get("BUNDLE_CACHE", ""))
+if not cache.is_absolute():
+    parser.error("set BUNDLE_CACHE to a private absolute directory")
+
+# Hash and build from the same snapshot. No checkout paths or file timestamps.
+inputs = {name: Path(name).read_bytes() for name in ("app.txt", "dependency.txt")}
+manifest = {
+    "recipe": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+    "toolchain": [sys.version, sys.platform, zlib.ZLIB_RUNTIME_VERSION],
+    "level": args.level,
+    "inputs": {name: hashlib.sha256(data).hexdigest() for name, data in inputs.items()},
+}
+key = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
+target = cache / (key + ".zip")
+if args.preview:
+    print(target)
+    sys.exit(0)
+
+if target.exists():
+    with zipfile.ZipFile(target) as bundle:
+        if bundle.namelist() != list(inputs) or any(
+            bundle.read(name) != data for name, data in inputs.items()
+        ):
+            sys.exit("cache content mismatch")
+    print("hit", file=sys.stderr)
+else:
+    cache.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=cache) as stage:
+        output = Path(stage) / target.name
+        with zipfile.ZipFile(output, "w") as bundle:
+            for name, data in inputs.items():
+                bundle.writestr(zipfile.ZipInfo(name), data, zipfile.ZIP_DEFLATED, args.level)
+        output.replace(target)
+    print("miss", file=sys.stderr)
+print(target)

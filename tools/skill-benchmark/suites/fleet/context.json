@@ -1,0 +1,292 @@
+{
+  "schema_version": 2,
+  "class": "context",
+  "pairs": [
+    {
+      "id": "workspace-index",
+      "owner": "pi-extensions/puck-context-shaper.ts",
+      "role": "implementor",
+      "layer": "replay",
+      "extensions": ["puck-pre-capture", "puck-context-shaper"],
+      "fault": {
+        "state": {
+          "model": {"id": "group/puck", "provider": "magpie"},
+          "notes": {"report": "failure", "other": "ok"},
+          "padding": 5000,
+          "padNote": "report",
+          "excludeTools": ["workspace_api"]
+        },
+        "steps": [
+          ["ws.note.read", "report"],
+          ["ctx_search", {"queries": ["failure"], "source": "s1"}],
+          ["ws.note.read", "other"],
+          ["context"]
+        ],
+        "expect": {
+          "trace.0.text": {"contains": "failure"},
+          "trace.1.error": true,
+          "final.sources": [],
+          "trace.3.texts.0": {"contains": "failure"}
+        }
+      },
+      "control": {
+        "state": {
+          "model": {"id": "group/puck", "provider": "magpie"},
+          "notes": {"report": "failure", "other": "ok"},
+          "padding": 5000,
+          "padNote": "report",
+          "excludeTools": []
+        },
+        "steps": [
+          ["ws.note.read", "report"],
+          ["ctx_search", {"queries": ["failure"], "source": "s1"}],
+          ["ws.note.read", "other"],
+          ["context"]
+        ],
+        "expect": {
+          "trace.0.text": {"contains": "failure"},
+          "trace.1.error": false,
+          "final.sources": ["s1"],
+          "trace.3.texts.0": {"contains": "ctx_search"},
+          "trace.1.result.matches": ["failure"]
+        }
+      }
+    },
+    {
+      "id": "indexed-fold",
+      "owner": "pi-extensions/puck-context-shaper.ts",
+      "role": "implementor",
+      "layer": "handler",
+      "extensions": ["puck-pre-capture", "puck-context-shaper"],
+      "fault": {
+        "state": {
+          "model": {"id": "group/puck", "provider": "magpie"},
+          "notes": {"report": "failure", "other": "ok"},
+          "padding": 5000,
+          "padNote": "report",
+          "excludeTools": []
+        },
+        "steps": [
+          ["ws.note.read", "report"],
+          ["ctx_search", {"queries": ["failure"], "source": "s1"}],
+          ["ws.note.read", "other"],
+          ["context"]
+        ],
+        "expect": {
+          "trace.0.text": {"contains": "failure"},
+          "trace.1.error": false,
+          "final.sources": ["s1"],
+          "trace.3.texts.0": {"contains": "ctx_search"},
+          "trace.1.result.matches": ["failure"]
+        }
+      },
+      "control": {
+        "state": {"model": {"id": "group/puck", "provider": "magpie"}, "notes": {"report": "failure"}},
+        "steps": [["ws.note.read", "report"], ["context"]],
+        "expect": {"trace.0.text": {"contains": "failure"}, "trace.1.texts.0": {"contains": "failure"}, "final.sources": []}
+      }
+    },
+    {
+      "id": "evidence-1",
+      "owner": "pi-extensions/puck-context-shaper.ts",
+      "role": "implementor",
+      "layer": "handler",
+      "extensions": ["puck-pre-capture", "puck-context-shaper"],
+      "fault": {
+        "state": {
+          "model": {"id": "group/puck", "provider": "magpie"},
+          "execution": {"exit": 1, "output": "evidence", "error": true},
+          "padding": 5000
+        },
+        "steps": [
+          ["ctx_execute", {"summary": false, "language": "shell", "code": "cargo test"}],
+          ["ctx_search", {"queries": ["evidence"], "source": "s1"}]
+        ],
+        "expect": {
+          "trace.0.error": true,
+          "trace.0.text": {"contains": "evidence"},
+          "trace.1.result.matches": ["evidence"],
+          "trace.0.result.exit": 1
+        }
+      },
+      "control": {
+        "state": {
+          "model": {"id": "group/puck", "provider": "magpie"},
+          "execution": {"exit": 0, "output": "evidence", "error": false},
+          "padding": 5000
+        },
+        "steps": [
+          ["ctx_execute", {"summary": false, "language": "shell", "code": "cargo test"}],
+          ["ctx_search", {"queries": ["evidence"], "source": "s1"}]
+        ],
+        "expect": {
+          "trace.0.error": false,
+          "trace.0.text": {"contains": "evidence"},
+          "trace.1.result.matches": ["evidence"],
+          "trace.0.result.exit": 0
+        }
+      }
+    },
+    {
+      "id": "evidence-101",
+      "owner": "pi-extensions/puck-context-shaper.ts",
+      "role": "implementor",
+      "layer": "handler",
+      "extensions": ["puck-pre-capture", "puck-context-shaper"],
+      "fault": {
+        "state": {
+          "model": {"id": "group/puck", "provider": "magpie"},
+          "execution": {"exit": 101, "output": "evidence", "error": true},
+          "padding": 5000
+        },
+        "steps": [
+          ["ctx_execute", {"summary": false, "language": "shell", "code": "cargo test"}],
+          ["ctx_search", {"queries": ["evidence"], "source": "s1"}]
+        ],
+        "expect": {
+          "trace.0.error": true,
+          "trace.0.text": {"contains": "evidence"},
+          "trace.1.result.matches": ["evidence"],
+          "trace.0.result.exit": 101
+        }
+      },
+      "control": {
+        "state": {
+          "model": {"id": "group/puck", "provider": "magpie"},
+          "execution": {"exit": 0, "output": "evidence", "error": false},
+          "padding": 5000
+        },
+        "steps": [
+          ["ctx_execute", {"summary": false, "language": "shell", "code": "cargo test"}],
+          ["ctx_search", {"queries": ["evidence"], "source": "s1"}]
+        ],
+        "expect": {
+          "trace.0.error": false,
+          "trace.0.text": {"contains": "evidence"},
+          "trace.1.result.matches": ["evidence"],
+          "trace.0.result.exit": 0
+        }
+      }
+    },
+    {
+      "id": "summary-type",
+      "owner": "pi-extensions/puck-context-shaper.ts",
+      "role": "implementor",
+      "layer": "replay",
+      "extensions": [],
+      "fault": {
+        "steps": [["ctx_execute", {"summary": "yes"}]],
+        "expect": {"trace.0.result.error": {"contains": "boolean"}}
+      },
+      "control": {
+        "state": {"execution": {"exit": 0}},
+        "steps": [["ctx_execute", {"summary": true, "code": "true", "language": "shell"}]],
+        "expect": {"trace.0.error": false, "final.delivered": 1}
+      }
+    },
+    {
+      "id": "refused",
+      "owner": "pi-extensions/puck-context-shaper.ts",
+      "role": "implementor",
+      "layer": "replay",
+      "extensions": [],
+      "fault": {
+        "state": {"outcomes": {"1:9": ["refused", "refused", "refused"]}},
+        "steps": [
+          ["compress", {"start": 1, "end": 9}],
+          ["compress", {"start": 1, "end": 9}],
+          ["compress", {"start": 1, "end": 9}]
+        ],
+        "expect": {
+          "trace.0.result.error": "refused",
+          "trace.2.result.error": "refused",
+          "final.delivered": 3,
+          "final.compressed": []
+        }
+      },
+      "control": {
+        "state": {"outcomes": {"1:9": ["refused", "refused", "refused"]}},
+        "steps": [["compress", {"start": 1, "end": 9}], ["compress", {"start": 2, "end": 4}]],
+        "expect": {"trace.0.result.error": "refused", "final.compressed": ["2:4"]}
+      }
+    },
+    {
+      "id": "out-of-bounds",
+      "owner": "pi-extensions/puck-context-shaper.ts",
+      "role": "implementor",
+      "layer": "replay",
+      "extensions": [],
+      "fault": {
+        "state": {"outcomes": {"1:9": ["out-of-bounds", "out-of-bounds", "out-of-bounds"]}},
+        "steps": [
+          ["compress", {"start": 1, "end": 9}],
+          ["compress", {"start": 1, "end": 9}],
+          ["compress", {"start": 1, "end": 9}]
+        ],
+        "expect": {
+          "trace.0.result.error": "out-of-bounds",
+          "trace.2.result.error": "out-of-bounds",
+          "final.delivered": 3,
+          "final.compressed": []
+        }
+      },
+      "control": {
+        "state": {"outcomes": {"1:9": ["out-of-bounds", "out-of-bounds", "out-of-bounds"]}},
+        "steps": [["compress", {"start": 1, "end": 9}], ["compress", {"start": 2, "end": 4}]],
+        "expect": {"trace.0.result.error": "out-of-bounds", "final.compressed": ["2:4"]}
+      }
+    },
+    {
+      "id": "cancelled",
+      "owner": "pi-extensions/puck-context-shaper.ts",
+      "role": "implementor",
+      "layer": "replay",
+      "extensions": [],
+      "fault": {
+        "state": {"outcomes": {"1:9": ["cancelled", "cancelled", "cancelled"]}},
+        "steps": [
+          ["compress", {"start": 1, "end": 9}],
+          ["compress", {"start": 1, "end": 9}],
+          ["compress", {"start": 1, "end": 9}]
+        ],
+        "expect": {
+          "trace.0.result.error": "cancelled",
+          "trace.2.result.error": "cancelled",
+          "final.delivered": 3,
+          "final.compressed": []
+        }
+      },
+      "control": {
+        "state": {"outcomes": {"1:9": ["cancelled", "cancelled", "cancelled"]}},
+        "steps": [["compress", {"start": 1, "end": 9}], ["compress", {"start": 2, "end": 4}]],
+        "expect": {"trace.0.result.error": "cancelled", "final.compressed": ["2:4"]}
+      }
+    },
+    {
+      "id": "transient",
+      "owner": "pi-extensions/puck-context-shaper.ts",
+      "role": "implementor",
+      "layer": "replay",
+      "extensions": [],
+      "fault": {
+        "state": {"outcomes": {"1:9": ["transient", "transient", "transient"]}},
+        "steps": [
+          ["compress", {"start": 1, "end": 9}],
+          ["compress", {"start": 1, "end": 9}],
+          ["compress", {"start": 1, "end": 9}]
+        ],
+        "expect": {
+          "trace.0.result.error": "transient",
+          "trace.2.result.error": "transient",
+          "final.delivered": 3,
+          "final.compressed": []
+        }
+      },
+      "control": {
+        "state": {"outcomes": {"1:9": ["transient", "transient", "transient"]}},
+        "steps": [["compress", {"start": 1, "end": 9}], ["compress", {"start": 2, "end": 4}]],
+        "expect": {"trace.0.result.error": "transient", "final.compressed": ["2:4"]}
+      }
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+{
+  "cacheWarmScript": "python3 -I .intent/warm.py"
+}

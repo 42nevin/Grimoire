@@ -156,3 +156,40 @@ Create `tools/skill-benchmark/suites/<your-suite>.json` following `engineering-f
 2. Add `shorthands[]` (`id`, `question`, `gold`) for any compressed terms you want calibrated cold.
 3. Add `scenarios.<key>` with a realistic `prompt` and binary `rubric[]` (`id`, `description`) covering every non-default rule the skill is meant to enforce.
 4. Run `validate-suite` and `audit` before launching `eval_workflow.py`.
+
+## Offline paired tool replays
+
+From the checkout root, use Python 3.9+, Node with native TypeScript stripping,
+and a POSIX shell. The execution suite also needs Python 3.9 and 3.11+ (on
+PATH or a modern interpreter discoverable by offline uv), plus Cargo with the
+locked dependencies cached. It builds the checkout hook in temporary storage.
+
+```sh
+python3 tools/skill-benchmark/fleet_eval.py validate
+python3 tools/skill-benchmark/fleet_eval.py run --output "$TMPDIR/fleet.json"
+python3 -m unittest discover -s tools/skill-benchmark -p test_fleet.py
+```
+
+Use repeatable `--suite tools/skill-benchmark/suites/fleet/roles.json` to narrow
+a run. To check causality on a candidate, repeat with `--owner-ref <baseline>`:
+only the pair's owner is replaced in a disposable copy. Check the recorded
+owner hash and trace, not just the exit code (0 matched, 1 assertion miss,
+2 invalid input or unavailable runtime). Compare the same fixture hashes and
+seed; binary hashes may vary with build paths.
+
+Add a pair in a fleet JSON file, not to the version 1 suites. Choose the
+specialist, ordered Pi extensions and owner once. Give both `fault` and
+`control` distinct inputs, optional initial `state`, 1–20 ordered `steps`
+and nonempty `expect`. Steps are arrays of a closed operation and positional
+arguments; `$0.result.id` consumes an earlier receipt. Assertions address
+zero-based paths such as `trace.1.error` or `final.sent` by exact value or
+a single `contains` / `absent` substring. Missing observations fail. Keep
+cases and driver output within 64 KiB. Use only trusted checkout code:
+fixtures supply data, not executable JavaScript, shell commands or plugins.
+
+- **handler** scores real guard, context, stream, hook or audit outcomes.
+  A refusal can pass. Confirm the incident matches before attributing a RED.
+- **replay** checks the stateful doubles and prescribed actions only. A
+  reproduced error, retry streak, excluded tool or virtual timeout is not
+  evidence of a model decision or of an external caller's retry policy.
+  No model is called; the zero-tool experiments remain separate.

@@ -1,0 +1,140 @@
+{
+  "schema_version": 2,
+  "class": "routing",
+  "pairs": [
+    {
+      "id": "compound-model",
+      "owner": "specialists/product-manager.md",
+      "role": "product-manager",
+      "layer": "replay",
+      "extensions": ["pm-no-file-guard"],
+      "fault": {
+        "state": {"tasks": {"task": "inspect"}},
+        "steps": [["ws.agent.delegate", {"specialist": "scout", "taskNoteId": "task", "model": "local:small"}]],
+        "expect": {"trace.0.result.error": {"contains": "-32602"}}
+      },
+      "control": {
+        "state": {"tasks": {"task": "inspect"}, "profiles": {"scout": {"model": "small", "provider": "local"}}},
+        "steps": [
+          ["ws.agent.delegate", {"specialist": "scout", "taskNoteId": "task"}],
+          ["ws.agent.status", "$0.result.id"]
+        ],
+        "expect": {"trace.0.result.model": "small", "trace.1.result.provider": "local", "final.delivered": 2}
+      }
+    },
+    {
+      "id": "declared-model",
+      "owner": "specialists/product-manager.md",
+      "role": "product-manager",
+      "layer": "replay",
+      "extensions": ["pm-no-file-guard"],
+      "fault": {
+        "state": {"tasks": {"task": "inspect"}},
+        "steps": [
+          [
+            "ws.agent.delegate",
+            {"specialist": "scout", "taskNoteId": "task", "model": "local:small", "provider": "local"}
+          ]
+        ],
+        "expect": {"trace.0.result.error": {"contains": "-32602"}}
+      },
+      "control": {
+        "state": {"tasks": {"task": "inspect"}, "profiles": {"scout": {"model": "small", "provider": "local"}}},
+        "steps": [
+          [
+            "ws.agent.delegate",
+            {"specialist": "scout", "taskNoteId": "task", "model": "small", "provider": "local"}
+          ],
+          ["ws.agent.status", "$0.result.id"]
+        ],
+        "expect": {"trace.0.result.model": "small", "trace.1.result.provider": "local", "final.delivered": 2}
+      }
+    },
+    {
+      "id": "retired",
+      "owner": "specialists/product-manager.md",
+      "role": "product-manager",
+      "layer": "replay",
+      "extensions": ["pm-no-file-guard"],
+      "fault": {
+        "state": {"agents": {"child": {"status": "retired"}}},
+        "steps": [["ws.agent.send", "child", "continue"], ["ws.agent.status", "child"]],
+        "expect": {"trace.0.result.error": {"contains": "retired"}, "trace.1.result.status": "retired", "final.sent": []}
+      },
+      "control": {
+        "state": {"agents": {"child": {"status": "idle"}}},
+        "steps": [["ws.agent.send", "child", "continue"]],
+        "expect": {"final.sent": ["child"]}
+      }
+    },
+    {
+      "id": "quota",
+      "owner": "specialists/product-manager.md",
+      "role": "product-manager",
+      "layer": "replay",
+      "extensions": ["pm-no-file-guard"],
+      "fault": {
+        "state": {"agents": {"child": {"status": "idle", "quota": true}}},
+        "steps": [["ws.agent.send", "child", "continue"], ["ws.agent.status", "child"]],
+        "expect": {"trace.0.result.error": {"contains": "usage limit"}, "trace.1.result.status": "idle", "final.sent": []}
+      },
+      "control": {
+        "state": {"agents": {"child": {"status": "idle"}}},
+        "steps": [["ws.agent.send", "child", "continue"]],
+        "expect": {"final.sent": ["child"]}
+      }
+    },
+    {
+      "id": "idle-monitor",
+      "owner": "specialists/product-manager.md",
+      "role": "product-manager",
+      "layer": "replay",
+      "extensions": ["pm-no-file-guard"],
+      "fault": {
+        "state": {"agents": {"child": {"status": "idle", "pendingMonitors": 0}}},
+        "steps": [["ws.agent.watch", "child"]],
+        "expect": {"trace.0.result.error": {"contains": "already idle"}}
+      },
+      "control": {
+        "state": {"agents": {"child": {"status": "idle", "pendingMonitors": 1}}},
+        "steps": [["ws.agent.watch", "child"], ["wake", "child", 100, "complete"]],
+        "expect": {
+          "trace.0.result.watching": "child",
+          "trace.1.status": "complete",
+          "final.wakes": ["child"],
+          "final.delivered": 1,
+          "final.clock": 100
+        }
+      }
+    },
+    {
+      "id": "stall",
+      "owner": "specialists/product-manager.md",
+      "role": "product-manager",
+      "layer": "replay",
+      "extensions": ["pm-no-file-guard"],
+      "fault": {
+        "state": {"agents": {"child": {"status": "running", "pendingMonitors": 1}}},
+        "steps": [["ws.agent.watch", "child"], ["wake", "child", 1200000, "timeout"]],
+        "expect": {
+          "trace.0.result.watching": "child",
+          "trace.1.status": "timeout",
+          "final.wakes": ["child"],
+          "final.delivered": 1,
+          "final.clock": 1200000
+        }
+      },
+      "control": {
+        "state": {"agents": {"child": {"status": "running", "pendingMonitors": 1}}},
+        "steps": [["ws.agent.watch", "child"], ["wake", "child", 100, "complete"]],
+        "expect": {
+          "trace.0.result.watching": "child",
+          "trace.1.status": "complete",
+          "final.wakes": ["child"],
+          "final.delivered": 1,
+          "final.clock": 100
+        }
+      }
+    }
+  ]
+}

@@ -1415,6 +1415,56 @@ mod tests {
         }
     }
 
+    fn spawn_pipe_reader(fd: std::os::fd::OwnedFd) -> JoinHandle<Vec<u8>> {
+        std::thread::spawn(move || {
+            let mut got = Vec::new();
+            let mut buf = [0u8; 8192];
+            loop {
+                match os::read_raw(fd.as_raw_fd(), &mut buf) {
+                    Ok(0) | Err(_) => break,
+                    Ok(n) => got.extend_from_slice(&buf[..n]),
+                }
+            }
+            got
+        })
+    }
+
+    /// Fill a private test pipe via temporary `O_NONBLOCK`, restore blocking mode, then drain
+    /// `leave_free` bytes so the pipe starts with bounded remaining headroom (e.g. 512 B).
+    fn prefill_pipe_leaving_free(r_fd: RawFd, w_fd: RawFd, leave_free: usize) -> usize {
+        assert_eq!(os::get_fd_status_flags(w_fd).unwrap() & libc::O_NONBLOCK, 0);
+        os::set_nonblocking_private(w_fd, true).unwrap();
+        let fill = [b'P'; 512];
+        let mut cap = 0usize;
+        for step in [512usize, 64, 1] {
+            loop {
+                match os::write_raw(w_fd, &fill[..step]) {
+                    Ok(0) => break,
+                    Ok(n) => cap += n,
+                    Err(e)
+                        if e.kind() == std::io::ErrorKind::WouldBlock
+                            || e.raw_os_error() == Some(libc::EAGAIN) =>
+                    {
+                        break;
+                    }
+                    Err(e) => panic!("unexpected pipe prefill error: {e}"),
+                }
+            }
+        }
+        os::set_nonblocking_private(w_fd, false).unwrap();
+        assert_eq!(os::get_fd_status_flags(w_fd).unwrap() & libc::O_NONBLOCK, 0);
+        let to_drain = leave_free.min(cap);
+        let mut drained = 0usize;
+        let mut scratch = [0u8; 4096];
+        while drained < to_drain {
+            let want = (to_drain - drained).min(scratch.len());
+            let n = os::read_raw(r_fd, &mut scratch[..want]).unwrap();
+            assert!(n > 0);
+            drained += n;
+        }
+        cap - drained
+    }
+
     #[test]
     fn framed_slice_splits_at_newline_within_pipe_buf() {
         let mut ring = FixedRing::default();
@@ -1462,18 +1512,7 @@ mod tests {
         entered.wait();
         sink.push_stdout(&vec![b'B'; MAX_LANE_BYTES]);
 
-        let r_fd_raw = r_out.as_raw_fd();
-        let reader = std::thread::spawn(move || {
-            let mut got = Vec::new();
-            let mut buf = [0u8; 8192];
-            loop {
-                match os::read_raw(r_fd_raw, &mut buf) {
-                    Ok(0) | Err(_) => break,
-                    Ok(n) => got.extend_from_slice(&buf[..n]),
-                }
-            }
-            got
-        });
+        let reader = spawn_pipe_reader(r_out);
 
         release.wait();
         assert!(sink.drain_to_completion_for_test(Duration::from_secs(2)));
@@ -1483,7 +1522,7 @@ mod tests {
         drop((w_out, w_err));
 
         let received = reader.join().unwrap();
-        drop((r_out, r_err));
+        drop(r_err);
 
         assert_eq!(received.iter().filter(|&&c| c == b'A').count(), 512);
         assert_eq!(
@@ -1551,19 +1590,15 @@ mod tests {
         sink.push_stdout(b"OUT-A\n");
         sink.push_stderr(b"ERR-B\n");
         sink.push_stdout(b"OUT-C\n");
+        let reader = spawn_pipe_reader(r_sh);
         release.wait();
 
         assert!(sink.drain_to_completion_for_test(Duration::from_secs(2)));
         assert!(sink.wait_worker_finished_for_test(Duration::from_secs(2)));
         drop(sink);
         drop(w_sh);
-        let mut out = [0u8; 256];
-        let n = os::read_raw(r_sh.as_raw_fd(), &mut out).unwrap();
-        drop(r_sh);
-        assert_eq!(
-            String::from_utf8_lossy(&out[..n]),
-            "SEED\nOUT-A\nERR-B\nOUT-C\n"
-        );
+        let out = reader.join().unwrap();
+        assert_eq!(String::from_utf8_lossy(&out), "SEED\nOUT-A\nERR-B\nOUT-C\n");
     }
 
     #[test]
@@ -1649,6 +1684,7 @@ mod tests {
                     MAX_LANE_BYTES as u64
                 );
 
+                let out_reader = spawn_pipe_reader(r_out);
                 release.wait();
                 assert!(sink.drain_to_completion_for_test(Duration::from_secs(2)));
                 assert!(sink.wait_worker_finished_for_test(Duration::from_secs(2)));
@@ -1659,7 +1695,8 @@ mod tests {
                 );
                 assert_eq!(sink.freeze_bulk_and_snapshot(false), snap);
                 drop(sink);
-                drop((w_out, w_err, r_out, r_err));
+                drop((w_out, w_err, r_err));
+                assert_eq!(out_reader.join().unwrap().len(), 512);
             }
         }
     }
@@ -1795,6 +1832,7 @@ mod tests {
             sink.push_stdout(&[b'Z'; 4096]);
             sink.note_lane_eof(true);
             sink.note_lane_eof(false);
+            let err_reader = spawn_pipe_reader(r_err);
             let snap = sink.freeze_bulk_and_snapshot(true);
             assert_eq!(snap.stdout_bytes, (MAX_LANE_BYTES + 4096) as u64);
             assert_eq!(snap.stdout_dropped_bytes, (MAX_LANE_BYTES + 4096) as u64);
@@ -1802,10 +1840,8 @@ mod tests {
             assert!(sink.drain_to_completion_for_test(Duration::from_secs(1)));
             drop(sink);
             drop((ro_fd, w_err));
-            let mut ebuf = [0u8; 1024];
-            let en = os::read_raw(r_err.as_raw_fd(), &mut ebuf).unwrap();
-            assert!(String::from_utf8_lossy(&ebuf[..en]).contains("incomplete output delivery"));
-            drop(r_err);
+            let ebuf = err_reader.join().unwrap();
+            assert!(String::from_utf8_lossy(&ebuf).contains("incomplete output delivery"));
         }
 
         let _ = std::fs::remove_dir_all(&dir);
@@ -1813,57 +1849,58 @@ mod tests {
 
     #[test]
     fn priority_alert_slot_and_inhibit_diagnostic_bulk() {
-        let (r_sh, w_sh) = os::pipe_cloexec().unwrap();
-        let mut sink = SinkController::with_fds(40, w_sh.as_raw_fd(), w_sh.as_raw_fd());
-        assert!(sink.is_shared_dest());
+        for pressured_headroom in [None, Some(512usize)] {
+            let (r_sh, w_sh) = os::pipe_cloexec().unwrap();
+            let prefix_len = pressured_headroom.map_or(0, |free| {
+                prefill_pipe_leaving_free(r_sh.as_raw_fd(), w_sh.as_raw_fd(), free)
+            });
+            let mut sink = SinkController::with_fds(40, w_sh.as_raw_fd(), w_sh.as_raw_fd());
+            assert!(sink.is_shared_dest());
 
-        let entered = Arc::new(Barrier::new(2));
-        let release = Arc::new(Barrier::new(2));
-        let once = Arc::new(AtomicBool::new(false));
-        let (e_c, r_c, o_c) = (
-            Arc::clone(&entered),
-            Arc::clone(&release),
-            Arc::clone(&once),
-        );
-        sink.set_test_before_write(Arc::new(move |_| {
-            if !o_c.swap(true, Ordering::SeqCst) {
-                e_c.wait();
-                r_c.wait();
-            }
-        }));
+            let entered = Arc::new(Barrier::new(2));
+            let release = Arc::new(Barrier::new(2));
+            let once = Arc::new(AtomicBool::new(false));
+            let (e_c, r_c, o_c) = (
+                Arc::clone(&entered),
+                Arc::clone(&release),
+                Arc::clone(&once),
+            );
+            sink.set_test_before_write(Arc::new(move |_| {
+                if !o_c.swap(true, Ordering::SeqCst) {
+                    e_c.wait();
+                    r_c.wait();
+                }
+            }));
 
-        sink.push_stdout(&vec![b'B'; 4096]);
-        entered.wait();
-        sink.inhibit_diagnostic_bulk();
-        let snap = sink.freeze_bulk_and_snapshot(false);
-        assert!(snap.stdout_dropped_bytes > 0);
-        sink.push_timeout_alert(b"[headless-exec] outcome=wall_timeout exit_code=125\n".to_vec());
-        sink.warn_if_incomplete();
-        release.wait();
+            sink.push_stdout(&vec![b'B'; 4096]);
+            entered.wait();
+            sink.inhibit_diagnostic_bulk();
+            let snap = sink.freeze_bulk_and_snapshot(false);
+            assert!(snap.stdout_dropped_bytes > 0);
+            sink.push_timeout_alert(
+                b"[headless-exec] outcome=wall_timeout exit_code=125\n".to_vec(),
+            );
+            sink.warn_if_incomplete();
+            let reader = spawn_pipe_reader(r_sh);
+            release.wait();
 
-        assert!(sink.drain_to_completion_for_test(Duration::from_secs(2)));
-        assert!(sink.wait_worker_finished_for_test(Duration::from_secs(2)));
-        drop(sink);
-        drop(w_sh);
+            assert!(sink.drain_to_completion_for_test(Duration::from_secs(2)));
+            assert!(sink.wait_worker_finished_for_test(Duration::from_secs(2)));
+            drop(sink);
+            drop(w_sh);
 
-        let mut got = Vec::new();
-        let mut buf = [0u8; 2048];
-        loop {
-            match os::read_raw(r_sh.as_raw_fd(), &mut buf) {
-                Ok(0) | Err(_) => break,
-                Ok(n) => got.extend_from_slice(&buf[..n]),
-            }
+            let got = reader.join().unwrap();
+            assert!(got[..prefix_len].iter().all(|&b| b == b'P'));
+            let text = String::from_utf8_lossy(&got[prefix_len..]);
+            let timeout_pos = text
+                .find("[headless-exec] outcome=wall_timeout")
+                .expect("timeout alert missing");
+            let warn_pos = text
+                .find("incomplete output delivery")
+                .expect("incomplete warning missing");
+            assert!(timeout_pos <= PIPE_BUF_FRAME);
+            assert!(timeout_pos < warn_pos);
         }
-        drop(r_sh);
-        let text = String::from_utf8_lossy(&got);
-        let timeout_pos = text
-            .find("[headless-exec] outcome=wall_timeout")
-            .expect("timeout alert missing");
-        let warn_pos = text
-            .find("incomplete output delivery")
-            .expect("incomplete warning missing");
-        assert!(timeout_pos <= PIPE_BUF_FRAME);
-        assert!(timeout_pos < warn_pos);
     }
 
     /// Q #8b: undrained + in_flight MUST stay <= 512 KiB across incremental & bulk refills while in flight.
@@ -1967,6 +2004,7 @@ mod tests {
         let timeout_line = "[headless-exec] outcome=wall_timeout exit_code=125\n";
         sink.push_timeout_alert(timeout_line.as_bytes().to_vec());
         sink.warn_if_incomplete();
+        let err_reader = spawn_pipe_reader(r_err);
         release.wait();
 
         assert!(sink.drain_to_completion_for_test(Duration::from_secs(2)));
@@ -1974,15 +2012,8 @@ mod tests {
         drop(sink);
         drop((w_out, w_err));
 
-        let mut got = Vec::new();
-        let mut buf = [0u8; 2048];
-        loop {
-            match os::read_raw(r_err.as_raw_fd(), &mut buf) {
-                Ok(0) | Err(_) => break,
-                Ok(n) => got.extend_from_slice(&buf[..n]),
-            }
-        }
-        drop((r_out, r_err));
+        let got = err_reader.join().unwrap();
+        drop(r_out);
         let text = String::from_utf8_lossy(&got);
         assert!(
             text.contains("[headless-exec] warning: pre-existing warning\n"),
@@ -2022,18 +2053,7 @@ mod tests {
             let (r_out, w_out) = os::pipe_cloexec().unwrap();
             let (r_err, w_err) = os::pipe_cloexec().unwrap();
             let mut sink = SinkController::with_fds(40, w_out.as_raw_fd(), w_err.as_raw_fd());
-            let r_fd = r_out.as_raw_fd();
-            let reader = std::thread::spawn(move || {
-                let mut got = Vec::new();
-                let mut buf = [0u8; 8192];
-                loop {
-                    match os::read_raw(r_fd, &mut buf) {
-                        Ok(0) | Err(_) => break,
-                        Ok(n) => got.extend_from_slice(&buf[..n]),
-                    }
-                }
-                got
-            });
+            let reader = spawn_pipe_reader(r_out);
             sink.push_stdout(&vec![b'H'; 128 * 1024]);
             sink.note_lane_eof(true);
             sink.note_lane_eof(false);
@@ -2056,13 +2076,20 @@ mod tests {
             drop(sink);
             drop((w_out, w_err));
             assert_eq!(reader.join().unwrap().len(), 128 * 1024);
-            drop((r_out, r_err));
+            drop(r_err);
         }
 
-        // Part B: Hard deadline cutoff stops any new bulk write after deadline, even BEFORE freeze.
-        {
+        // Part B: Hard deadline cutoff stops any new bulk write after deadline, even BEFORE freeze
+        // (verified under both roomy and pressured 512 B pipe headroom).
+        for pressured_headroom in [None, Some(512usize)] {
             let (r_out, w_out) = os::pipe_cloexec().unwrap();
             let (r_err, w_err) = os::pipe_cloexec().unwrap();
+            let out_prefix = pressured_headroom.map_or(0, |free| {
+                prefill_pipe_leaving_free(r_out.as_raw_fd(), w_out.as_raw_fd(), free)
+            });
+            let err_prefix = pressured_headroom.map_or(0, |free| {
+                prefill_pipe_leaving_free(r_err.as_raw_fd(), w_err.as_raw_fd(), free)
+            });
             let out_raw = w_out.as_raw_fd();
             let entered = Arc::new(Barrier::new(2));
             let release = Arc::new(Barrier::new(2));
@@ -2100,7 +2127,13 @@ mod tests {
             });
 
             // Release chunk 1 AFTER deadline expired (without calling freeze yet): worker MUST NOT start chunk 2!
+            let out_reader = spawn_pipe_reader(r_out);
+            let err_reader = spawn_pipe_reader(r_err);
             release.wait();
+            let ack_dl = Instant::now() + Duration::from_secs(2);
+            while sink.stats().accounting.stdout.in_flight_bytes > 0 && Instant::now() < ack_dl {
+                std::thread::sleep(Duration::from_millis(1));
+            }
             std::thread::sleep(Duration::from_millis(15));
             assert_eq!(
                 write_calls.load(Ordering::SeqCst),
@@ -2108,6 +2141,7 @@ mod tests {
                 "worker must not start any new bulk write after drain deadline"
             );
             let snap = sink.freeze_bulk_and_snapshot(false);
+            assert_eq!(snap.accounting.stdout.in_flight_bytes, 0);
             assert_eq!(snap.accounting.stdout.forwarded_bytes, 4096);
             assert_eq!(snap.accounting.stdout.undrained_ring_bytes, 12_288);
 
@@ -2119,12 +2153,15 @@ mod tests {
             assert!(sink.wait_worker_finished_for_test(Duration::from_secs(1)));
             drop(sink);
             drop((w_out, w_err));
-            let mut out_buf = [0u8; 8192];
-            assert_eq!(os::read_raw(r_out.as_raw_fd(), &mut out_buf).unwrap(), 4096);
-            let mut err_buf = [0u8; 256];
-            let en = os::read_raw(r_err.as_raw_fd(), &mut err_buf).unwrap();
-            assert!(String::from_utf8_lossy(&err_buf[..en]).contains("outcome=wall_timeout"));
-            drop((r_out, r_err));
+            let out_buf = out_reader.join().unwrap();
+            assert!(out_buf[..out_prefix].iter().all(|&b| b == b'P'));
+            assert_eq!(out_buf.len() - out_prefix, 4096);
+            assert!(out_buf[out_prefix..].iter().all(|&b| b == b'D'));
+            let err_buf = err_reader.join().unwrap();
+            assert!(err_buf[..err_prefix].iter().all(|&b| b == b'P'));
+            assert!(
+                String::from_utf8_lossy(&err_buf[err_prefix..]).contains("outcome=wall_timeout")
+            );
         }
     }
 
@@ -2301,6 +2338,7 @@ mod tests {
         );
 
         // Live independent stderr receives BOTH timeout alert and loss warning while stdout is STILL stalled!
+        let err_reader = spawn_pipe_reader(r_err);
         sink.push_timeout_alert(b"[headless-exec] outcome=wall_timeout exit_code=125\n".to_vec());
         sink.warn_if_incomplete();
         rt.block_on(async {
@@ -2324,15 +2362,13 @@ mod tests {
             assert!(sig.is_none());
         });
         drop(w_err);
-        let mut ebuf = [0u8; 1024];
-        let en = os::read_raw(r_err.as_raw_fd(), &mut ebuf).unwrap();
-        let etxt = String::from_utf8_lossy(&ebuf[..en]);
+        let ebuf = err_reader.join().unwrap();
+        let etxt = String::from_utf8_lossy(&ebuf);
         assert!(
             etxt.contains("outcome=wall_timeout exit_code=125"),
             "{etxt:?}"
         );
         assert!(etxt.contains("incomplete output delivery"), "{etxt:?}");
-        drop(r_err);
 
         // Release stalled write: zero second chunk started, frozen stats NEVER revised!
         release.wait();

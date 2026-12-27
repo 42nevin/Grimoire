@@ -2245,6 +2245,7 @@ async fn supervise_async(cfg: ExecConfig, mut prep: PreparedPhase1) -> i32 {
 mod tests {
     use super::*;
     use std::ffi::OsString;
+    use std::os::fd::RawFd;
     use std::os::unix::process::CommandExt;
     use std::path::{Path, PathBuf};
     use std::sync::Arc;
@@ -2258,6 +2259,211 @@ mod tests {
         }
         fn wake_by_ref(self: &Arc<Self>) {
             self.0.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+
+    /// Non-blocking prefill helper: fills `fd` with `payload` (capped by `max_prefill`) without
+    /// ever blocking the calling thread, then restores blocking mode on `fd`.
+    fn prefill_pipe_nonblocking(fd: RawFd, payload: &[u8], max_prefill: Option<usize>) -> usize {
+        os::set_nonblocking_private(fd, true).unwrap();
+        let target = max_prefill.map_or(payload.len(), |cap| cap.min(payload.len()));
+        let mut written = 0usize;
+        while written < target {
+            match os::write_raw(fd, &payload[written..target]) {
+                Ok(0) => break,
+                Ok(n) => written += n,
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
+                Err(e) => panic!("prefill_pipe_nonblocking failed: {e}"),
+            }
+        }
+        os::set_nonblocking_private(fd, false).unwrap();
+        written
+    }
+
+    /// Bounded concurrent pipe writer: prefills non-blocking (never deadlocking on 512 B pipes),
+    /// then feeds any remaining tail on a stop-bounded worker thread using `poll_writable`.
+    struct BoundedPipeWriter {
+        prefilled: usize,
+        written: Arc<AtomicUsize>,
+        stop: Arc<AtomicBool>,
+        release_tail: Arc<(std::sync::Mutex<bool>, std::sync::Condvar)>,
+        held_fd: Option<OwnedFd>,
+        handle: Option<std::thread::JoinHandle<()>>,
+    }
+
+    impl BoundedPipeWriter {
+        fn start(
+            w_fd: OwnedFd,
+            payload: Vec<u8>,
+            max_prefill: Option<usize>,
+            hold_tail: bool,
+        ) -> Self {
+            let prefilled = prefill_pipe_nonblocking(w_fd.as_raw_fd(), &payload, max_prefill);
+            let written = Arc::new(AtomicUsize::new(prefilled));
+            let stop = Arc::new(AtomicBool::new(false));
+            let release_tail =
+                Arc::new((std::sync::Mutex::new(!hold_tail), std::sync::Condvar::new()));
+            if prefilled >= payload.len() {
+                return Self {
+                    prefilled,
+                    written,
+                    stop,
+                    release_tail,
+                    held_fd: Some(w_fd),
+                    handle: None,
+                };
+            }
+            os::set_nonblocking_private(w_fd.as_raw_fd(), true).unwrap();
+            let (written_c, stop_c, rel_c) = (
+                Arc::clone(&written),
+                Arc::clone(&stop),
+                Arc::clone(&release_tail),
+            );
+            let handle = std::thread::spawn(move || {
+                let mut off = prefilled;
+                {
+                    let mut go = rel_c.0.lock().unwrap();
+                    while !*go && !stop_c.load(Ordering::SeqCst) {
+                        let (g, _) = rel_c.1.wait_timeout(go, Duration::from_millis(5)).unwrap();
+                        go = g;
+                    }
+                }
+                while off < payload.len() && !stop_c.load(Ordering::SeqCst) {
+                    match os::poll_writable(w_fd.as_raw_fd(), 5) {
+                        Ok(os::PollWrite::Ready) => {
+                            match os::write_raw(w_fd.as_raw_fd(), &payload[off..]) {
+                                Ok(0) => break,
+                                Ok(n) => {
+                                    off += n;
+                                    written_c.store(off, Ordering::SeqCst);
+                                }
+                                Err(e) if e.kind() == io::ErrorKind::WouldBlock => {}
+                                Err(_) => break,
+                            }
+                        }
+                        Ok(os::PollWrite::Timeout) => {}
+                        Ok(os::PollWrite::Hangup) | Err(_) => break,
+                    }
+                }
+                drop(w_fd);
+            });
+            Self {
+                prefilled,
+                written,
+                stop,
+                release_tail,
+                held_fd: None,
+                handle: Some(handle),
+            }
+        }
+
+        fn prefilled(&self) -> usize {
+            self.prefilled
+        }
+
+        fn release_tail(&self) {
+            *self.release_tail.0.lock().unwrap() = true;
+            self.release_tail.1.notify_all();
+        }
+
+        fn wait_written_gt(&self, threshold: usize, timeout: Duration) -> bool {
+            let dl = std::time::Instant::now() + timeout;
+            while std::time::Instant::now() < dl {
+                if self.written.load(Ordering::SeqCst) > threshold {
+                    return true;
+                }
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            self.written.load(Ordering::SeqCst) > threshold
+        }
+
+        fn stop_and_join(&mut self) {
+            self.stop.store(true, Ordering::SeqCst);
+            self.release_tail.1.notify_all();
+            drop(self.held_fd.take());
+            if let Some(h) = self.handle.take() {
+                let _ = h.join();
+            }
+        }
+    }
+
+    impl Drop for BoundedPipeWriter {
+        fn drop(&mut self) {
+            self.stop_and_join();
+        }
+    }
+
+    /// Bounded concurrent pipe drainer: continuously drains a sink output pipe read end so
+    /// `drain_to_completion_for_test` never deadlocks on 512 B pressured host pipes.
+    struct BoundedPipeDrainer {
+        stop: Arc<AtomicBool>,
+        eof: Arc<AtomicBool>,
+        handle: Option<std::thread::JoinHandle<Vec<u8>>>,
+    }
+
+    impl BoundedPipeDrainer {
+        fn start(r_fd: OwnedFd) -> Self {
+            os::set_nonblocking_private(r_fd.as_raw_fd(), true).unwrap();
+            let stop = Arc::new(AtomicBool::new(false));
+            let eof = Arc::new(AtomicBool::new(false));
+            let (stop_c, eof_c) = (Arc::clone(&stop), Arc::clone(&eof));
+            let handle = std::thread::spawn(move || {
+                let mut acc = Vec::new();
+                let mut buf = [0u8; 4096];
+                loop {
+                    let mut saw_eof = false;
+                    loop {
+                        match os::read_raw(r_fd.as_raw_fd(), &mut buf) {
+                            Ok(0) => {
+                                saw_eof = true;
+                                break;
+                            }
+                            Ok(n) => acc.extend_from_slice(&buf[..n]),
+                            Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
+                            Err(_) => {
+                                saw_eof = true;
+                                break;
+                            }
+                        }
+                    }
+                    if saw_eof {
+                        eof_c.store(true, Ordering::SeqCst);
+                        break;
+                    }
+                    if stop_c.load(Ordering::SeqCst) {
+                        break;
+                    }
+                    let _ = os::poll_readable(r_fd.as_raw_fd(), 5);
+                }
+                drop(r_fd);
+                acc
+            });
+            Self {
+                stop,
+                eof,
+                handle: Some(handle),
+            }
+        }
+
+        fn finish(mut self) -> Vec<u8> {
+            let dl = std::time::Instant::now() + Duration::from_secs(1);
+            while !self.eof.load(Ordering::SeqCst) && std::time::Instant::now() < dl {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            self.stop.store(true, Ordering::SeqCst);
+            self.handle
+                .take()
+                .map(|h| h.join().unwrap_or_default())
+                .unwrap_or_default()
+        }
+    }
+
+    impl Drop for BoundedPipeDrainer {
+        fn drop(&mut self) {
+            self.stop.store(true, Ordering::SeqCst);
+            if let Some(h) = self.handle.take() {
+                let _ = h.join();
+            }
         }
     }
 
@@ -2664,11 +2870,14 @@ mod tests {
                 drop((w_p, ro, wo, re, we));
             }
 
-            // Active idle + cap=1 reads 16 KiB, advances idle, self-wakes, then Wall beats retained bytes!
+            // Active idle + cap=1 reads one bounded chunk (<= 16 KiB), advances idle, self-wakes,
+            // then Wall beats retained bytes — safe on both roomy and 512 B pressured host pipes!
             {
                 let (r_p, w_p) = os::pipe_cloexec().unwrap();
                 os::set_nonblocking_private(r_p.as_raw_fd(), true).unwrap();
-                os::write_all_raw(w_p.as_raw_fd(), &vec![b'Y'; 32 * 1024]).unwrap();
+                let mut writer = BoundedPipeWriter::start(w_p, vec![b'Y'; 32 * 1024], None, false);
+                let prefilled = writer.prefilled();
+                assert!(prefilled > 0, "pipe prefill must commit at least 1 byte");
                 let out_afd = Some(os::register_async_fd(r_p).unwrap());
                 out_afd
                     .as_ref()
@@ -2679,6 +2888,8 @@ mod tests {
                     .retain_ready();
                 let (ro, wo) = os::pipe_cloexec().unwrap();
                 let (re, we) = os::pipe_cloexec().unwrap();
+                let out_drainer = BoundedPipeDrainer::start(ro);
+                let err_drainer = BoundedPipeDrainer::start(re);
                 let sink = SinkController::with_fds(40, wo.as_raw_fd(), we.as_raw_fd());
                 let orig_idle = Instant::now() + Duration::from_secs(1);
                 let mut wd = make_test_wd(
@@ -2696,23 +2907,130 @@ mod tests {
                     poll_step_ignoring_sibling_sigchld(&mut wd, &mut cx, &mut sigs, 1, 1),
                     Poll::Pending
                 );
-                assert_eq!(wd.sink.stats().stdout_bytes, 16_384);
+                let first_read = wd.sink.stats().stdout_bytes as usize;
+                if prefilled >= 16_384 {
+                    assert_eq!(first_read, 16_384);
+                } else {
+                    assert!(
+                        first_read >= prefilled && first_read <= 16_384 && first_read < 32 * 1024,
+                        "pressured pipe first read out of range: first_read={first_read}, prefilled={prefilled}"
+                    );
+                }
                 assert!(wd.idle_deadline > orig_idle + Duration::from_millis(500));
                 assert!(cw.0.load(Ordering::SeqCst) >= 1);
 
+                // Ensure retained bytes are still present on the pipe before Wall fires.
+                if prefilled <= first_read {
+                    assert!(
+                        writer.wait_written_gt(first_read, Duration::from_secs(1)),
+                        "bounded writer must deliver retained tail bytes before Wall check"
+                    );
+                }
                 wd.wall_deadline = Instant::now() - Duration::from_millis(2);
                 assert_eq!(
                     poll_step_ignoring_sibling_sigchld(&mut wd, &mut cx, &mut sigs, 1, 1),
                     Poll::Ready(LoopEvent::WallTimeout)
                 );
-                assert_eq!(wd.sink.stats().stdout_bytes, 16_384);
+                assert_eq!(
+                    wd.sink.stats().stdout_bytes as usize,
+                    first_read,
+                    "due WallTimeout must beat retained bytes without reading more"
+                );
                 assert!(wd.sink.drain_to_completion_for_test(Duration::from_secs(1)));
                 assert!(
                     wd.sink
                         .wait_worker_finished_for_test(Duration::from_secs(1))
                 );
                 drop(wd);
-                drop((w_p, ro, wo, re, we));
+                drop((wo, we));
+                writer.stop_and_join();
+                assert_eq!(out_drainer.finish(), vec![b'Y'; first_read]);
+                assert!(err_drainer.finish().is_empty());
+            }
+
+            // Explicit 512 B pressured-pipe control: caps initial source prefill to 512 B and
+            // fills destination pipe to measured capacity minus 512 B (restoring blocking mode)
+            // before starting concurrent drainer, proving zero deadlock and exact retention.
+            {
+                let (r_p, w_p) = os::pipe_cloexec().unwrap();
+                os::set_nonblocking_private(r_p.as_raw_fd(), true).unwrap();
+                let mut writer =
+                    BoundedPipeWriter::start(w_p, vec![b'P'; 32 * 1024], Some(512), true);
+                assert_eq!(writer.prefilled(), 512);
+                let out_afd = Some(os::register_async_fd(r_p).unwrap());
+                out_afd
+                    .as_ref()
+                    .unwrap()
+                    .readable()
+                    .await
+                    .unwrap()
+                    .retain_ready();
+
+                // Measure destination pipe capacity via non-blocking fill, drain 512 B so only
+                // 512 B of headroom remains, restore blocking mode, then attach concurrent drainer.
+                let (ro, wo) = os::pipe_cloexec().unwrap();
+                let (re, we) = os::pipe_cloexec().unwrap();
+                let pad_probe = vec![b'Z'; 256 * 1024];
+                let dest_cap = prefill_pipe_nonblocking(wo.as_raw_fd(), &pad_probe, None);
+                assert!(dest_cap >= 512, "destination pipe capacity {dest_cap} < 512 B");
+                let mut tmp = [0u8; 512];
+                let mut drained_init = 0usize;
+                while drained_init < 512 {
+                    drained_init += os::read_raw(ro.as_raw_fd(), &mut tmp[drained_init..]).unwrap();
+                }
+                let expected_pad = dest_cap - drained_init;
+                let out_drainer = BoundedPipeDrainer::start(ro);
+                let err_drainer = BoundedPipeDrainer::start(re);
+
+                let sink = SinkController::with_fds(40, wo.as_raw_fd(), we.as_raw_fd());
+                let orig_idle = Instant::now() + Duration::from_secs(1);
+                let mut wd = make_test_wd(
+                    sink,
+                    out_afd,
+                    None,
+                    orig_idle,
+                    Instant::now() + Duration::from_secs(5),
+                );
+                let cw = Arc::new(CountingWaker(AtomicUsize::new(0)));
+                let waker = Waker::from(Arc::clone(&cw));
+                let mut cx = Context::from_waker(&waker);
+
+                assert_eq!(
+                    poll_step_ignoring_sibling_sigchld(&mut wd, &mut cx, &mut sigs, 1, 1),
+                    Poll::Pending
+                );
+                assert_eq!(wd.sink.stats().stdout_bytes, 512);
+                assert!(wd.idle_deadline > orig_idle + Duration::from_millis(500));
+                assert!(cw.0.load(Ordering::SeqCst) >= 1);
+
+                // Release tail into source pipe and confirm Wall beats the retained bytes.
+                writer.release_tail();
+                assert!(writer.wait_written_gt(512, Duration::from_secs(1)));
+                wd.stdout_afd
+                    .as_ref()
+                    .unwrap()
+                    .readable()
+                    .await
+                    .unwrap()
+                    .retain_ready();
+                wd.wall_deadline = Instant::now() - Duration::from_millis(2);
+                assert_eq!(
+                    poll_step_ignoring_sibling_sigchld(&mut wd, &mut cx, &mut sigs, 1, 1),
+                    Poll::Ready(LoopEvent::WallTimeout)
+                );
+                assert_eq!(wd.sink.stats().stdout_bytes, 512);
+                assert!(wd.sink.drain_to_completion_for_test(Duration::from_secs(1)));
+                assert!(
+                    wd.sink
+                        .wait_worker_finished_for_test(Duration::from_secs(1))
+                );
+                drop(wd);
+                drop((wo, we));
+                writer.stop_and_join();
+                let drained = out_drainer.finish();
+                assert_eq!(drained.len(), expected_pad + 512);
+                assert_eq!(&drained[expected_pad..], &[b'P'; 512]);
+                assert!(err_drainer.finish().is_empty());
             }
         });
     }
@@ -2741,6 +3059,8 @@ mod tests {
                 .retain_ready();
             let (ro, wo) = os::pipe_cloexec().unwrap();
             let (re, we) = os::pipe_cloexec().unwrap();
+            let out_drainer = BoundedPipeDrainer::start(ro);
+            let err_drainer = BoundedPipeDrainer::start(re);
             let sink = SinkController::with_fds(40, wo.as_raw_fd(), we.as_raw_fd());
             let mut wd = make_test_wd(
                 sink,
@@ -2785,7 +3105,9 @@ mod tests {
                     .wait_worker_finished_for_test(Duration::from_secs(1))
             );
             drop(wd);
-            drop((w_p, ro, wo, re, we));
+            drop((w_p, wo, we));
+            assert_eq!(out_drainer.finish(), b"heartbeat\n");
+            assert!(err_drainer.finish().is_empty());
         });
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0);
         let _ = std::fs::remove_dir_all(&dir);
@@ -2998,6 +3320,8 @@ mod tests {
 
             let (ro, wo) = os::pipe_cloexec().unwrap();
             let (re, we) = os::pipe_cloexec().unwrap();
+            let out_drainer = BoundedPipeDrainer::start(ro);
+            let err_drainer = BoundedPipeDrainer::start(re);
             let mut sink = SinkController::with_fds(40, wo.as_raw_fd(), we.as_raw_fd());
             sink.set_test_pause_stdout_credit(true);
 
@@ -3028,7 +3352,9 @@ mod tests {
                     .wait_worker_finished_for_test(Duration::from_secs(1))
             );
             drop(wd);
-            drop((w_out_p, w_err_p, ro, wo, re, we));
+            drop((w_out_p, w_err_p, wo, we));
+            assert_eq!(out_drainer.finish(), b"STDOUT_HOLD");
+            assert_eq!(err_drainer.finish(), b"STDERR_PASS");
         });
     }
 

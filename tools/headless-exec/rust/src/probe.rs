@@ -83,6 +83,8 @@ struct ProbeShared {
     #[cfg(test)]
     sample_kill_count: std::sync::atomic::AtomicUsize,
     #[cfg(test)]
+    last_sampler_status: Mutex<Option<os::WaitStatus>>,
+    #[cfg(test)]
     generations_executed: Mutex<Vec<u64>>,
 }
 
@@ -216,6 +218,8 @@ impl ActiveProbe {
             cvar: Condvar::new(),
             #[cfg(test)]
             sample_kill_count: std::sync::atomic::AtomicUsize::new(0),
+            #[cfg(test)]
+            last_sampler_status: Mutex::new(None),
             #[cfg(test)]
             generations_executed: Mutex::new(Vec::new()),
         });
@@ -813,10 +817,13 @@ fn reap_sampler_serialized(
             if (matches!(obs, Ok(Some(_))) && a.has_non_leader_members() == Some(false)) || expired
             {
                 match a.consume() {
-                    Ok(Some(_)) => {
+                    Ok(Some(_ws)) => {
                         #[cfg(test)]
-                        if let Some(h) = after_reap_before_clear {
-                            h();
+                        {
+                            *shared.last_sampler_status.lock().unwrap() = Some(_ws);
+                            if let Some(h) = after_reap_before_clear {
+                                h();
+                            }
                         }
                         break g.sampler.take().expect("sampler");
                     }
@@ -1213,7 +1220,19 @@ mod tests {
         // Positive control: uninjected fsync publishes cleanly with 0700/0600 files.
         let dir_ok = std::env::temp_dir().join(format!("hx-fsync-ok-{}", os::random_hex(6)));
         fs::create_dir_all(&dir_ok).unwrap();
-        let probe_ok = ActiveProbe::start(&dir_ok, cpid, 1).unwrap();
+        let (ok_rx, ok_tx, ok_hook) = make_gate();
+        let probe_ok = ActiveProbe::start_inner(
+            &dir_ok,
+            cpid,
+            1,
+            ProbeTestHooks {
+                at_staging_ready: Some(ok_hook),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        ok_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        let _ = ok_tx.try_send(());
         let out_ok = rt.block_on(finalize_test(
             probe_ok,
             Some(1),
@@ -1333,6 +1352,7 @@ mod tests {
             }),
             cvar: Condvar::new(),
             sample_kill_count: std::sync::atomic::AtomicUsize::new(0),
+            last_sampler_status: Mutex::new(None),
             generations_executed: Mutex::new(Vec::new()),
         };
 
@@ -1852,11 +1872,25 @@ mod tests {
             let _ = fs::remove_dir_all(&dir);
         }
 
-        // Timeout Publish control: 0700 dir, 0600 tree.json & stack.txt, basename-redacted, real frames!
+        // On-time Timeout Publish control: synchronize on `at_staging_ready` so normal sampled-frame
+        // publication is decoupled from the late-sampler cutoff path; record & assert helper exit status.
         {
             let dir = std::env::temp_dir().join(format!("hx-c6pub-{}", os::random_hex(6)));
             fs::create_dir_all(&dir).unwrap();
-            let probe = ActiveProbe::start(&dir, cpid, 1).unwrap();
+            let (ready_rx, ready_tx, ready_hook) = make_gate();
+            let probe = ActiveProbe::start_inner(
+                &dir,
+                cpid,
+                1,
+                ProbeTestHooks {
+                    at_staging_ready: Some(ready_hook),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            let sh = Arc::clone(&probe.shared);
+            ready_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+            let _ = ready_tx.try_send(());
             let out = rt.block_on(finalize_test(
                 probe,
                 Some(1),
@@ -1880,17 +1914,163 @@ mod tests {
             );
             let tree_txt = fs::read_to_string(&tree).unwrap();
             let stack_txt = fs::read_to_string(&stack).unwrap();
+            let sampler_status = *sh.last_sampler_status.lock().unwrap();
+            let kill_count = sh.sample_kill_count.load(Ordering::SeqCst);
             assert!(!stack_txt.is_empty() && stack_txt.len() <= STACK_BYTE_LIMIT);
             #[cfg(target_os = "macos")]
-            assert!(
-                has_real_stack_frames(stack_txt.as_bytes()),
-                "Darwin sample should capture real frames: {stack_txt}"
-            );
+            {
+                assert_eq!(
+                    kill_count, 0,
+                    "on-time sampler path must not trigger cutoff SIGKILL (status={sampler_status:?})"
+                );
+                assert_eq!(
+                    sampler_status,
+                    Some(os::WaitStatus::Exited(0)),
+                    "on-time Darwin sampler must exit 0 cleanly before publish"
+                );
+                assert!(
+                    has_real_stack_frames(stack_txt.as_bytes()),
+                    "on-time Darwin sample (status={sampler_status:?}, kills={kill_count}) should capture real frames: {stack_txt}"
+                );
+            }
+            #[cfg(not(target_os = "macos"))]
+            {
+                assert_eq!(kill_count, 0);
+                assert_eq!(sampler_status, None);
+            }
             let doc: Value = serde_json::from_str(&tree_txt).unwrap();
             assert!(doc["members"].as_array().unwrap().len() <= CENSUS_MEMBER_LIMIT);
             let _ = fs::remove_dir_all(&dir);
         }
 
+        let _ = os::kill_pgid(cpid, libc::SIGKILL);
+        let _ = child.wait();
+    }
+
+    /// Separate controlled late-sampler cutoff test: holds `hx-probe` during active sampling until
+    /// `finalize_cancellable`'s `phase1_dl` cutoff fires `SIGKILL`, proving helper kill/reap status
+    /// is recorded, no sampler leaks, and empty killed output never masquerades as real frames.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn controlled_late_sampler_cutoff_kills_reaps_and_records_status() {
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_io()
+            .enable_time()
+            .build()
+            .unwrap();
+
+        let mut child = std::process::Command::new("/bin/sleep")
+            .arg("30")
+            .process_group(0)
+            .spawn()
+            .unwrap();
+        let cpid = child.id() as i32;
+        let t0 = std::time::Instant::now();
+        while t0.elapsed() < Duration::from_secs(2) && os::child_pgid(cpid).ok() != Some(cpid) {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+
+        let dir = std::env::temp_dir().join(format!("hx-late-cut-{}", os::random_hex(6)));
+        fs::create_dir_all(&dir).unwrap();
+        let (hold_rx, hold_tx, hold_hook) = make_gate();
+        let probe = ActiveProbe::start_inner(
+            &dir,
+            cpid,
+            1,
+            ProbeTestHooks {
+                during_sample_capture: Some(hold_hook),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let sh = Arc::clone(&probe.shared);
+        hold_rx.recv_timeout(Duration::from_secs(2)).unwrap();
+        let sample_pid = sh
+            .ctrl
+            .lock()
+            .unwrap()
+            .sampler
+            .as_ref()
+            .map(os::ChildAnchor::pid)
+            .expect("sampler anchor must be registered");
+
+        let sh_rel = Arc::clone(&sh);
+        let releaser = std::thread::spawn(move || {
+            let dl = std::time::Instant::now() + Duration::from_secs(2);
+            while sh_rel.sample_kill_count.load(Ordering::SeqCst) == 0
+                && std::time::Instant::now() < dl
+            {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            let _ = hold_tx.try_send(());
+        });
+
+        // Short 25 ms d_probe_join forces `phase1_dl` (13 ms) cutoff SIGKILL on the active sampler.
+        let out = rt.block_on(finalize_test(
+            probe,
+            Some(1),
+            Instant::now() + Duration::from_millis(25),
+        ));
+        releaser.join().unwrap();
+
+        // Wait briefly for worker reap & staging teardown if `eff_dl` returned before worker exit.
+        let wait_dl = std::time::Instant::now() + Duration::from_secs(2);
+        while sh.last_sampler_status.lock().unwrap().is_none()
+            && std::time::Instant::now() < wait_dl
+        {
+            std::thread::sleep(Duration::from_millis(2));
+        }
+
+        let kills = sh.sample_kill_count.load(Ordering::SeqCst);
+        let status = *sh.last_sampler_status.lock().unwrap();
+        assert!(
+            kills >= 1,
+            "late sampler cutoff must deliver >= 1 SIGKILL (kills={kills}, status={status:?})"
+        );
+        assert_eq!(
+            status,
+            Some(os::WaitStatus::Signaled(libc::SIGKILL)),
+            "late sampler killed by cutoff must record WaitStatus::Signaled(SIGKILL)"
+        );
+        assert!(
+            !os::pgid_alive(sample_pid),
+            "killed sampler PGID {sample_pid} must be reaped cleanly"
+        );
+
+        match out.published {
+            Some(p) => {
+                assert_eq!(out.cleanup, ProbeCleanup::Confirmed);
+                let stack_txt = fs::read_to_string(p.join("stack.txt")).unwrap();
+                assert!(
+                    !has_real_stack_frames(stack_txt.as_bytes()),
+                    "SIGKILL-aborted empty sample must not pass as real frames: {stack_txt}"
+                );
+                assert!(
+                    stack_txt.contains("sample_status=zero_frames"),
+                    "killed 0-frame sample must record explicit zero_frames footer: {stack_txt}"
+                );
+            }
+            None => {
+                assert!(
+                    matches!(out.cleanup, ProbeCleanup::Unconfirmed(_)),
+                    "cutoff expiry without publish must truthfully report Unconfirmed: {:?}",
+                    out.cleanup
+                );
+                let clean_dl = std::time::Instant::now() + Duration::from_secs(2);
+                while fs::read_dir(&dir).unwrap().count() != 0
+                    && std::time::Instant::now() < clean_dl
+                {
+                    std::thread::sleep(Duration::from_millis(2));
+                }
+                assert_eq!(
+                    fs::read_dir(&dir).unwrap().count(),
+                    0,
+                    "worker must remove staging dir after cutoff discard"
+                );
+            }
+        }
+
+        let _ = fs::remove_dir_all(&dir);
         let _ = os::kill_pgid(cpid, libc::SIGKILL);
         let _ = child.wait();
     }

@@ -1142,11 +1142,15 @@ async function probePlainLanguage(install) {
     "for questions, blockers, updates, and handoffs";
   const block = `${heading}\n\n${english}. Assume the user has not read the conversation.`;
   const rewritten = `${heading}\n\n${plain}. Assume the user has not read the conversation.`;
+  const commaBlock = `${heading}\n\n${english}, including tool messages. Assume the user has not read the conversation.`;
+  const commaRewritten = `${heading}\n\n${plain}, including tool messages. Assume the user has not read the conversation.`;
   const prefix = `First draft: ${english}.\n\n`;
   const suffix = "\n\n## Next section\nKeep this section unchanged.";
   const cases = [
     ["exact block", prefix + block + suffix, prefix + rewritten + suffix],
+    ["comma clause", prefix + commaBlock + suffix, prefix + commaRewritten + suffix],
     ["CRLF", block.replaceAll("\n", "\r\n"), rewritten.replaceAll("\n", "\r\n")],
+    ["CRLF comma clause", commaBlock.replaceAll("\n", "\r\n"), commaRewritten.replaceAll("\n", "\r\n")],
     ["adjacent lines", `${heading}\n${english}`, `${heading}\n${plain}`],
     ["unrelated prose", `## Style notes\n\n${english}.\n`],
     ["inline code", `Code: \`${english}\``],
@@ -1175,6 +1179,64 @@ async function probePlainLanguage(install) {
   const event = { systemPrompt: block, systemPromptOptions: forced, prompt: "" };
   assert.deepEqual(await emit("before_agent_start", event), []);
   assert.deepEqual(forced, { customPrompt: block, forceSystemPrompt: block });
+
+  // Realistic Intent ACP opening user message: leading <system>...</system> with comma clause,
+  // inline `</system>` docs, fenced AGENTS.md quotation, and quoted prose after </system>.
+  const fencedQuote = "````md\n" + commaBlock + "\n````";
+  const trailingUser = "Copy verbatim:\n" + commaBlock;
+  const makeAcpPlain = (section) => [
+    "<system>",
+    "- Execution: Wrap batch build/test (>30s or in ws.script) with `headless-run` if on PATH.",
+    "",
+    "---",
+    "",
+    section,
+    "",
+    "## User Rules & Guidelines",
+    "",
+    "```",
+    "Inline `</system>` docs must not end the leading system block.",
+    "```",
+    "",
+    fencedQuote,
+    "</system>",
+    "",
+    trailingUser,
+  ].join("\n");
+  const acpPlain = makeAcpPlain(commaBlock);
+  const acpPlainRewritten = makeAcpPlain(commaRewritten);
+
+  // Initial opening turn via `input` (RPC/ACP) rewrites ONLY the real harness section inside <system>.
+  const fresh = await mockPiSession(install, "", { attachOnly: true });
+  const transformed = await fresh.emit("input", { text: acpPlain, source: "rpc" });
+  assert.deepEqual(transformed, [{ action: "transform", text: acpPlainRewritten }], "ACP opening input transforms");
+  assert.deepEqual(await fresh.emit("input", { text: acpPlainRewritten, source: "rpc" }), [], "already-rewritten ACP input is a no-op");
+  assert.deepEqual(await fresh.emit("input", { text: "Copy verbatim:\n" + acpPlain, source: "rpc" }), [], "prefixed quoted <system> is untouched");
+
+  // Later user turn (branch already has an opening user message) must NEVER be rewritten via `input`.
+  const laterBranch = [{ type: "message", id: "u0", message: { role: "user", content: parts("Hello") } }];
+  const laterTurn = await mockPiSession(install, "", { attachOnly: true, branch: laterBranch });
+  assert.deepEqual(await laterTurn.emit("input", { text: acpPlain, source: "rpc" }), [], "later-turn input must not transform");
+
+  // Resumed session via `context`: rewrites un-rewritten opening user message (array & string content)
+  // without mutating inputs or touching later user turns or ordinary opening user messages.
+  const arrayMsg = { role: "user", content: [{ type: "text", text: acpPlain }] };
+  const secondUser = { role: "user", content: [{ type: "text", text: acpPlain }] };
+  const ctxRes = await fresh.emit("context", { messages: [arrayMsg, { role: "assistant", content: [] }, secondUser] });
+  assert.equal(ctxRes.length, 1);
+  assert.equal(ctxRes[0].messages[0].content[0].text, acpPlainRewritten);
+  assert.equal(ctxRes[0].messages[2].content[0].text, acpPlain, "later user message in context stays untouched");
+  assert.equal(arrayMsg.content[0].text, acpPlain, "input message must not be mutated in place");
+  assert.deepEqual(await fresh.emit("context", { messages: ctxRes[0].messages }), [], "rewritten context is idempotent");
+
+  const stringMsg = { role: "user", content: acpPlain };
+  const strRes = await fresh.emit("context", { messages: [stringMsg] });
+  assert.equal(strRes.length, 1);
+  assert.equal(strRes[0].messages[0].content, acpPlainRewritten);
+  assert.equal(stringMsg.content, acpPlain);
+
+  const ordinaryOpening = [{ role: "user", content: [{ type: "text", text: "Hello" }] }, secondUser];
+  assert.deepEqual(await fresh.emit("context", { messages: ordinaryOpening }), [], "ordinary opening + later <system> stays untouched");
 }
 
 async function probeReasoningDedupe(install) {

@@ -29,7 +29,8 @@
 | Primary alignment datum | Alphabetic baseline + x-height/cap-height | Central em-box (`ic` / `ideographic` baseline) | Alphabetic/hanging baseline + tall ascender/diacritic box |
 | Line-height (`leading`) | `1.30–1.50` | `1.55–1.85` (dense square glyphs need inter-line air) | `1.50–1.80` (must clear vocalized Arabic `harakat` / Hebrew `niqqud`) |
 | Emphasis / hierarchy | Italic/oblique, weight (`400..700`), small-caps | Weight, color/underline offset, emphasis dots (`text-emphasis`); **avoid synthetic oblique slant on CJK** | Weight, scale, color/overline; **never positive `letter-spacing` on Arabic** |
-| Line-break & justification | Space/hyphenation breaks (`UAX #14`) | Inter-character breaks + **kinsoku** start/end bans + `chws` consecutive fullwidth punctuation trim | Space breaks (`UAX #14`); justify via word spacing or OpenType `jalt`/kashida |
+| Line-break & justification | Space/hyphenation breaks (`UAX #14`), `text-wrap: balance` (`h1..h3 <= 6` lines), `text-wrap: pretty` (prose) | Inter-character breaks + **kinsoku** (`overflow-wrap: anywhere`, **never** `line-break: anywhere` / `word-break: break-all`); `:lang(zh)` `text-align: justify` only at integer-`em` measure (`>= 15` chars); phrase `<wbr>` + `word-break: keep-all` on headings | Space breaks (`UAX #14`); justify via word spacing or OpenType `jalt`/kashida |
+| Punctuation & mixed-script spacing | Optical kerning, `tabular-nums` on live/columnar digits, `U+00A0` before units | `text-autospace: normal` (no hand-typed ASCII spaces in i18n strings; off in code/inputs), `text-spacing-trim: trim-start` (`space-first` when `2em`-indented), `chws`/`halt` | Logical `inline-start`/`inline-end` insets, `<bdi>` isolation on dynamic strings |
 
 ## 3. IME Composition (`MarkedText`) Transition Contract
 

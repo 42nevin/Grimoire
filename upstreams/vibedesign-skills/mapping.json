@@ -1,0 +1,1061 @@
+{
+  "schema_version": 1,
+  "upstream_id": "vibedesign-skills",
+  "pinned_sha": "8931b25591a6aa2dbc97bfe52de17f71c095c9b7",
+  "units": {
+    "guide:kubai-design-tips-catalog-components": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/catalog/components.md",
+      "reviewed_sha256": "1aef020915fa9d4cf6bb33f660d6ac5b9fc59b69602b18794fb1b9d40aa2664f",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Category rule index (`components`) distilled into unified component, overlay, feedback, and touch rules in interface-design-craft."
+    },
+    "guide:kubai-design-tips-catalog-effects": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/catalog/effects.md",
+      "reviewed_sha256": "7d67bfbe9216455b041cd82bd46f1812b7dfd82822e198a5334b715438935b73",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Effects category index: distilled opt-in guardrails, `await img.decode()` reveal gate, ASCII/Bayer dither, shockwave halo, card-delete shaders/geometry, holo/ring 3D poses, and bento wave shaders into materials-and-visual-effects.md and visual-effects.js."
+    },
+    "guide:kubai-design-tips-catalog-feedback": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/catalog/feedback.md",
+      "reviewed_sha256": "0a4f4ca36f96d8795d60a9a514d8f0b8178dc82bea07ef150d6dcf1baa06271f",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Category rule index (`feedback`) distilled into unified component, overlay, feedback, and touch rules in interface-design-craft."
+    },
+    "guide:kubai-design-tips-catalog-motion": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/catalog/motion.md",
+      "reviewed_sha256": "40e71d5b5b885a16ae21ebcb2a99dce60d2cbea22a62bd1e6b8b20b1506f46cf",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/motion-primitives.js",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Motion & transitions category index covering 005, 006, 011, 015, 019, 027, 030, 031, 035, and popover-origin; distilled rules and companion implementations into motion-primitives.js and visual-effects.js."
+    },
+    "guide:kubai-design-tips-catalog-type-layout": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/catalog/type-layout.md",
+      "reviewed_sha256": "faac1e4e7655d6472e1da4a6ab191f8ac93594606c1e01f75b4bd73d18026318",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/text-shaping-and-i18n-craft/SKILL.md"
+      ],
+      "rationale": "Type & layout category index covering 007, 008, 028, 029, 033, and 036; distilled into interface-design-craft and text-shaping-and-i18n-craft."
+    },
+    "guide:kubai-design-tips-notes-design-system-pass": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/notes/design-system-pass.md",
+      "reviewed_sha256": "720cbfd459f659f91312e1e4da8860d55907d52c8e55653cc53e2ad4609aaaee",
+      "disposition": "covered_by",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/surface-archetypes-and-renovation.md"
+      ],
+      "rationale": "Covered by layered token unification (`primitive -> semantic -> component`), near-duplicate consolidation, concentric `R - p` radii, and brownfield anti-slop subtraction in surface-archetypes-and-renovation.md."
+    },
+    "guide:kubai-design-tips-notes-popover-origin": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/notes/popover-origin.md",
+      "reviewed_sha256": "76b02d465984c69d5a9f813ce8006c2276ea451597d19d421169931f4a83754c",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled dynamic post-flip `transform-origin` binding (`--radix-*-content-transform-origin`, `--transform-origin`, CSS `@position-try`, and pointer coordinates for context menus)."
+    },
+    "guide:kubai-design-tips-tips-001-skeuomorphic-buttons": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/001-skeuomorphic-buttons.md",
+      "reviewed_sha256": "b341990a0253b4164b5181c9ac34acfee8077f5e05f00b1aab1d3de218f5e60c",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/surface-materials.css"
+      ],
+      "rationale": "Distilled proportional 5-layer tactile keycap button CSS (`.tactile-btn`, `--btn-u`), element-level inset inner-radius alignment, and equal 4-layer box-shadow padding (`inset 0 0 0 transparent`) into surface-materials.css."
+    },
+    "guide:kubai-design-tips-tips-002-cascade-menu": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/002-cascade-menu.md",
+      "reviewed_sha256": "9424ef4a43b07d01b5b7bfffaa1c514c68673f5f44a651311e1cbfab2b058bda",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Distilled cascading submenu 220ms/420ms/360ms delay state machine, state-driven row highlight, and penultimate-pointer safe-triangle geometry (`isInsideSafeTriangle`, `createHoverIntent`)."
+    },
+    "guide:kubai-design-tips-tips-003-ascii-dither": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/003-ascii-dither.md",
+      "reviewed_sha256": "c9ee80991d082d4249d0b8687224008feacb9d9e47a61b3285e7eda728ea97f7",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Distilled opt-in Canvas 2D 8th-92nd percentile 17-step ASCII renderer and Bayer 4x4 ordered-dither filter (`renderAsciiDither`) with DPR/resolution caps and text-contrast guardrails into visual-effects.js."
+    },
+    "guide:kubai-design-tips-tips-004-continuous-corners": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/004-continuous-corners.md",
+      "reviewed_sha256": "6a11bed3cb9e0496fb137bb4b7f0dc210443babd91b8be470b87433bac873eef",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/surface-materials.css",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Distilled concentric `R - p` >= 4px radius floor, `@supports (corner-shape: superellipse(1.25))` progressive CSS (`round` on pills), and `superellipsePath()` SVG generator."
+    },
+    "guide:kubai-design-tips-tips-005-drag-ripple": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/005-drag-ripple.md",
+      "reviewed_sha256": "d4435ed1b0f81c7e60f93a4d763f94d41cd2cc54629b318b9f8998b6702bd71c",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Distilled sortable drag-to-reorder cursor states, drop-gap indicator, distance-decayed neighbor ripple (`computeReorderRipple`: `+/- A * 0.7^n`, `24ms * n` stagger), and keyboard/reduced-motion parity."
+    },
+    "guide:kubai-design-tips-tips-006-book-cards": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/006-book-cards.md",
+      "reviewed_sha256": "93c2fc0e6a77815468f49aed8a75115aff54df411ad90207bb8d5d3a84d13aeb",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Distilled static outer-footprint 3D hover hit-testing, reverse-closing multi-leaf fan geometry (`computeBookFanLayers`: `A * 0.7^n`, `28ms * n`), spine-gap shading, and pre-blurred shadow crossfading."
+    },
+    "guide:kubai-design-tips-tips-007-type-switches": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/007-type-switches.md",
+      "reviewed_sha256": "1d537af7d0904643a0e2fe66f5f04acb1486b953dd2614d863a6af8d4a5153b2",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/text-shaping-and-i18n-craft/SKILL.md",
+        "skills/text-shaping-and-i18n-craft/references/bidi-cjk-metrics-and-ime.md",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Distilled `text-wrap: balance/pretty`, `:lang(zh|ja)` `text-autospace: normal`, `text-spacing-trim: trim-start/space-first`, integer-em CJK justification, phrase `<wbr>` + `word-break: keep-all` headings, and ban on kinsoku-breaking `line-break: anywhere`."
+    },
+    "guide:kubai-design-tips-tips-008-wiki-layout": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/008-wiki-layout.md",
+      "reviewed_sha256": "82d614d65e1dfdecb8a8fb172e57dcc8dbad5f3ff5418c7744599a3982d08ffd",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md"
+      ],
+      "rationale": "Distilled 3-layer sticky docs/wiki navigation & TOC architecture, `sessionStorage` nav scroll persistence, `/` search shortcut, 20%-viewport `aria-current=\"location\"` tracking, and split mobile bottom-sheet bar."
+    },
+    "guide:kubai-design-tips-tips-009-overlays": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/009-overlays.md",
+      "reviewed_sha256": "c07dae4162c38e085c8b2a2322337e067c0cf7652144ce4cb58bbc4ad94c1e27",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "Distilled interruption-based overlay taxonomy (tooltip, cursor-tip, popover, popconfirm, modal dialog, drawer, full page), top-layer `popover`/`<dialog>.showModal()` usage, and mounting in-dialog popovers inside `<dialog>` to clear `inert`."
+    },
+    "guide:kubai-design-tips-tips-010-liquid-glass": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/010-liquid-glass.md",
+      "reviewed_sha256": "02a3560af9e4174fdd75de749834cd85fed7c1fd3422ce40c0e07b816025dbb7",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/surface-materials.css",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Distilled adaptive `.liquid-glass` tokens, `prefers-reduced-transparency` / `forced-colors` opaque fallbacks, thick-slab R/G SVG displacement + chromatic dispersion filter (`buildLiquidGlassFilter`), and `5x3` hysteretic backdrop sampler (`sampleBackdropStats`)."
+    },
+    "guide:kubai-design-tips-tips-011-easing-curves": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/011-easing-curves.md",
+      "reviewed_sha256": "206c7e303de14fb6e3b75fef8ec6281275e4943b66196f1e84f8695acec953cd",
+      "disposition": "covered_by",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Covered and refined by usage-first motion tokens (`cubic-bezier(0.22, 1, 0.36, 1)` responsive deceleration over weak CSS `ease-out`, shorter exits, `ease-in-out` on-screen moves, velocity-seeded gesture springs, and `linear` progress)."
+    },
+    "guide:kubai-design-tips-tips-012-message-bubbles": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/012-message-bubbles.md",
+      "reviewed_sha256": "54cacb6e33bdd6c97e0dde363a81c485fc055fe20abf57c15b513f0f254097af",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/surface-materials.css"
+      ],
+      "rationale": "Distilled grouped chat bubble corner morphing (`.chat-bubble`), two-pseudo-element corner curl tail (`.chat-bubble-tail`), thread-locked `100dvh` gradient & tactile skins, and reader-scroll-aware auto-scroll pinning."
+    },
+    "guide:kubai-design-tips-tips-013-shockwave-glow": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/013-shockwave-glow.md",
+      "reviewed_sha256": "e3552a1402b962b5c8a62c2ec7613b4c42ae64157e83e5a81fadd056a45e868b",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Distilled opt-in WebGL2 exponential lens-derivative expanding shockwave halo with R/B chromatic trace split (`GLSL_SHADERS.shockwaveHaloFrag`) and idle-stopped loop runner (`mountFragmentCanvas`)."
+    },
+    "guide:kubai-design-tips-tips-014-card-delete": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/014-card-delete.md",
+      "reviewed_sha256": "8c83b2cc9827c183bb07d5fe6f953654b30fc7d48ad6eefdd7f20d3c0a4ffb9b",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Distilled opt-in single-card tactile deletion effects (`GLSL_SHADERS.cardDeleteBurnFrag`, arc-length cylinder `computeStickerPeelVertex`, rigid-chunk `stepBlockShatter`), non-blocking `transform` gap close, and undo/batch-triage guardrails."
+    },
+    "guide:kubai-design-tips-tips-015-ui-continuity": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/015-ui-continuity.md",
+      "reviewed_sha256": "37be3b36d7d7d27e1c8997d6cb24bbd6ccfab4b383ee4ba9c7280ca2984f0ddb",
+      "disposition": "covered_by",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Covered by shared-element View Transitions / distortion-guarded `flip()` & `morphClip()`, `25-35%` outgoing / `45-55%` incoming crossfade timing, mid-flight retargeting, and un-animated viewport breakpoint resizes."
+    },
+    "guide:kubai-design-tips-tips-016-toast-or-notification": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/016-toast-or-notification.md",
+      "reviewed_sha256": "70b7cc2184685f0c07b4a530ddc03303ecf24208cdad0286b09fc9e96b64b43d",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/surface-materials.css"
+      ],
+      "rationale": "Distilled user-caused Toast (status/undo/progress, hover-paused timer, persistent `role=\"status\"` node) vs external/system 3-card peek-to-spread `.notification-stack` + inbox vs persistent inline field error boundaries."
+    },
+    "guide:kubai-design-tips-tips-017-loading-states": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/017-loading-states.md",
+      "reviewed_sha256": "d0a5bb41fcbaef5b3a3760ef90f522de72857826f61eb7d7c781830874bc58fe",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Distilled wait-duration threshold ladder (`createDelayedLoader` 300ms delay / 500ms min dwell, `spinWholeTurns` whole-360deg action-icon spin, single-indicator rule, geometry-matched skeletons, countable ETA progress, and optimistic rollback)."
+    },
+    "guide:kubai-design-tips-tips-018-holo-card": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/018-holo-card.md",
+      "reviewed_sha256": "d48b2474fc29376b66f24b6004594888855b174daecef36a6a6a1c8e415e6ae3",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Distilled opt-in 3D holographic tilt/glare/flip controller (`bindHoloCard`: untransformed outer hit wrapper, decoupled tilt & glare springs, dual-sine idle sway, face-scoped `--lx`/`--ly`/`--holo-on`, and `40px` `translateZ` flip lift)."
+    },
+    "guide:kubai-design-tips-tips-019-scroll-cards": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/019-scroll-cards.md",
+      "reviewed_sha256": "75859337b588ac02250101ddcc98035bf335e73efa0da0d6bc9ab7f10b588e97",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/motion-primitives.js",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Distilled pure scroll-progress `100svh` sticky stage rules, `<560px` height unpinning (`scrollCardTransforms.shouldPin`), and `stacked`, `deck`, and `coverFlow` card progressions."
+    },
+    "guide:kubai-design-tips-tips-020-choice-controls": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/020-choice-controls.md",
+      "reviewed_sha256": "764c12c13ebfa5c5c346cdab71de09e4f37fc2bc0b6e423b0c19ec9546f4edcd",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md"
+      ],
+      "rationale": "Distilled choice-control decision matrix: immediate `Switch` vs deferred-submit `Checkbox` (banning On/Off radio pairs), value `Select` vs verb `Dropdown Menu` vs `Split Button`, `Segmented Control` vs `Tabs`, option-count ladder, and disabled-reason disclosure."
+    },
+    "guide:kubai-design-tips-tips-021-ring-cards": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/021-ring-cards.md",
+      "reviewed_sha256": "3f2b0d3eb2d1af292a34ca9dbda8defe904d417fe95aa01ce6d60f3e53a3cae4",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Distilled opt-in signed-curvature Inside/Outside 3D cylindrical ring card pose & screen-space depth-of-field calculator (`computeRingCardPose`)."
+    },
+    "guide:kubai-design-tips-tips-022-empty-states": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/022-empty-states.md",
+      "reviewed_sha256": "2f148a4f7b21b1bda37aa006130c8706e3592962e7bce33f3f83d7def10b4d34",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Distilled 5-cause x 4-container-size empty-state taxonomy and token-inheriting inline SVG mini-wireframe generator (`buildEmptyStateWireframeSvg`)."
+    },
+    "guide:kubai-design-tips-tips-023-mobile-web": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/023-mobile-web.md",
+      "reviewed_sha256": "9bf05bbf5480b0f67e840e0bbf18259eb918b13539c6e2f5c6181b731aa9bf3e",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/surface-materials.css"
+      ],
+      "rationale": "Distilled nested `(hover: hover)` above `1024px` for touch tablets, iOS Safari 26+ edge-bar tint rules (`visibility: hidden` on inactive fixed layers, `.floating-foot-bar::before` background-free bottom bar), PWA icon masks, and hysteretic bottom-bar fold."
+    },
+    "guide:kubai-design-tips-tips-024-image-loading": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/024-image-loading.md",
+      "reviewed_sha256": "bfdb9d92232feacd20fb65a36b9703dc5271d67bc24d0bde9c4648af82958187",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Distilled `await img.decode()` reveal gate, 6-pattern `20px`-pitch dot-matrix wait evaluator (`computeDotMatrixPattern`), and 5-mask glass-refracted WebGL2 image reveal shader (`GLSL_SHADERS.imageRevealFrag`)."
+    },
+    "guide:kubai-design-tips-tips-025-hover-timing": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/025-hover-timing.md",
+      "reviewed_sha256": "978503dc582a9a37117e7670735fefb794d8fd233d350c1c26705c9c35573918",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Distilled size-scaled hover-intent delays (500ms tooltip + 400ms 0ms warm-group handoff, 700ms/300ms hover-card with gap bridge, 900ms/400ms preview with `<0.1px/ms` velocity check, click-only action menus) and `createHoverIntent` helper."
+    },
+    "guide:kubai-design-tips-tips-026-overlay-avoidance": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/026-overlay-avoidance.md",
+      "reviewed_sha256": "0c57267f32cbc1ffb4123028db284293499f10e9299f3d779efd326e382ddc9f",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md"
+      ],
+      "rationale": "Distilled viewport safe-room geometry (`16px` margin minus sticky headers/bottom bars), `8px` offset + `flip -> shift -> size` height-capping with `autoUpdate`, pinned-bar dialog scrolling (`<= 100dvh - 32px`), and 24px cursor-tooltip flip hysteresis."
+    },
+    "guide:kubai-design-tips-tips-027-elastic-entrances": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/027-elastic-entrances.md",
+      "reviewed_sha256": "b00e2b6c5f2a0fb8485f4f546fe29de97c8a07508d66b3d2137ff7fa02ab83fc",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled inverse size-scaled entrance bounce (`0%` on sheets/drawers/pages/text), opacity completing at `~50%` transform time, skipping entrance motion after `>280ms` async lag, and WAAPI `composite: 'add'` preserving `translate(-50%)` centering."
+    },
+    "guide:kubai-design-tips-tips-028-layout-shift": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/028-layout-shift.md",
+      "reviewed_sha256": "6d3c4645b3c1b5f19b10659019b46b8e9649e697d32ed113b328733c776a2497",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/surface-materials.css"
+      ],
+      "rationale": "Distilled `scrollbar-gutter: stable` modal scroll-lock stability, `.tab-bold-lock` hidden-bold grid width reservation, `ch`-reserved numeric boxes, post-settle state-button width glide, and zero-shift outlines."
+    },
+    "guide:kubai-design-tips-tips-029-text-overflow": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/029-text-overflow.md",
+      "reviewed_sha256": "b511cfaaa2ca13b33d24548cb6d800a9103a4c12a170912a98c8919ce055edc0",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/text-shaping-and-i18n-craft/SKILL.md",
+        "skills/interface-design-craft/assets/surface-materials.css"
+      ],
+      "rationale": "Distilled `@container` give-way priority ladder before clipping, grapheme-safe middle-truncation on shared-prefix IDs/filenames/hashes, compact `Intl.NumberFormat`, conditional `scrollWidth > clientWidth` tooltips, and `.scroll-fade-y` dynamic `mask-image` edge fades."
+    },
+    "guide:kubai-design-tips-tips-030-streaming-text": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/030-streaming-text.md",
+      "reviewed_sha256": "9200f04a051e23b5ff347292e709bafe5bc32cdecd5e06904613fe733e7b08b3",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Distilled `rAF` adaptive backlog stream pacer (`createStreamPacer`), 5 per-unit entrance/front effects (`streamUnitStyle`: `blur-in`, `rise`, `soft-edge`, width-matched `decode`, `pixel-trail`), unclosed Markdown healing, and scroll-aware bottom pinning."
+    },
+    "guide:kubai-design-tips-tips-031-agent-loaders": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/031-agent-loaders.md",
+      "reviewed_sha256": "cc77a2d8d8d5741fc4207eb7351a4b521380ac8a2e817511c5fae620a2da0f19",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Distilled 5-state AI agent progress contract (`Thinking`, `Working`, `Waiting`, `Done`, `Error`), arc-length-resampled parametric canvas loader (`createAgentLoader` across 7 curve families + stroke-written tick/damped-shake cross), and composer `Send -> Stop`/queue states."
+    },
+    "guide:kubai-design-tips-tips-032-scrollbars": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/032-scrollbars.md",
+      "reviewed_sha256": "4fe0ac0ad19f007f141b7075c48c5b66cc438a2fe8a96d7219014a7d4a3ed69f",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/surface-materials.css",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Distilled native-scroll preservation, `.native-scroll-hide-bar` with `forced-colors` `scrollbar-width: auto` fallback, classic-bar probe (`probeClassicScrollbars`), and `[32px, 40% track]` overlay thumb sizing (`computeOverlayThumb`)."
+    },
+    "guide:kubai-design-tips-tips-033-crowded-layouts": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/033-crowded-layouts.md",
+      "reviewed_sha256": "27835b1583b0112b2d5caa97e386b0bdf5e816eef06e635ed0a95e87fd6aefdd",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md"
+      ],
+      "rationale": "Distilled 4-tier weakest-separator ladder (`2x` space -> hairline -> borderless fill -> input/object border, zero box-in-box), fixed 4-corner metadata slots, 2-3-col `@container` fact blocks, `align-items: baseline`, right-aligned `tabular-nums` columns, and `+1/6` play-icon optical centering."
+    },
+    "guide:kubai-design-tips-tips-034-bento-cards": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/034-bento-cards.md",
+      "reviewed_sha256": "d2a51c0c89e2b88be7668e85122d65323f3ab843720dbaf4755fc07baf625cde",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Distilled opt-in WebGL2 bento hover shader (`GLSL_SHADERS.bentoWaveFrag`: crease-free log-sum-exp smooth edge depth, integer-harmonic travelling waves, and Bayer pixel patches) with zero-GPU idle sleep."
+    },
+    "guide:kubai-design-tips-tips-035-number-transitions": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/035-number-transitions.md",
+      "reviewed_sha256": "24dfab4d0d5d78f049919766f545cfa4a1b74ee94a3dcfb5ade296467c7c48a8",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Distilled `Intl.NumberFormat().formatToParts()` static-affix partitioning (`splitFormattedNumber`) and 6 transition evaluators (`evaluateNumberTransition`: `odometer`, `count-up`, `slide`, `pop`, `blur-morph`, `flip`) with >2Hz/table no-motion gates."
+    },
+    "guide:kubai-design-tips-tips-036-sidebar-styles": {
+      "kind": "guide",
+      "upstream_path": "skills/kubai-design-tips/tips/036-sidebar-styles.md",
+      "reviewed_sha256": "9c686e562af2ab10875e9fc3981253f51cb3bfe82a62efc964d90e6adfed1cf3",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md"
+      ],
+      "rationale": "Distilled `Floating` / `Divided` / `Inset` sidebar z-order selection, zero-shift `2 * icon_center_x` icon-rail collapse with single persistent gliding fold button, `<560px` 2nd-pane auto-collapse & restoration, frame-1 persisted state, editor-safe shortcut check, and `<768px` mobile nav patterns."
+    },
+    "skill:kubai-agent-loaders": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-agent-loaders/SKILL.md",
+      "reviewed_sha256": "ad79b4fb0224b6a2666f0fc14051be410c63e73713faa66a19ab10fda967210a",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `agent-loaders`: Distilled 5-state AI agent progress contract (`Thinking`, `Working`, `Waiting`, `Done`, `Error`), arc-length-resampled parametric canvas loader (`createAgentLoader` across 7 curve families + stroke-written tick/damped-shake cross), and composer `Send -> Stop`/queue states."
+    },
+    "skill:kubai-ascii-dither": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-ascii-dither/SKILL.md",
+      "reviewed_sha256": "7edf686a573ab762940ba83f8baf6f7c42fd2a73ff6ae7476af5f955b2123f4b",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `ascii-dither`: Distilled opt-in Canvas 2D 8th-92nd percentile 17-step ASCII renderer and Bayer 4x4 ordered-dither filter (`renderAsciiDither`) with DPR/resolution caps and text-contrast guardrails into visual-effects.js."
+    },
+    "skill:kubai-bento-cards": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-bento-cards/SKILL.md",
+      "reviewed_sha256": "87f337fc50496a2772de43d16e6225c01193b0bd3adb5fccc0f6338926856e6b",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `bento-cards`: Distilled opt-in WebGL2 bento hover shader (`GLSL_SHADERS.bentoWaveFrag`: crease-free log-sum-exp smooth edge depth, integer-harmonic travelling waves, and Bayer pixel patches) with zero-GPU idle sleep."
+    },
+    "skill:kubai-book-cards": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-book-cards/SKILL.md",
+      "reviewed_sha256": "e69dc76fdaa48a72bbae6bed00121cee4f53e0d5b0d2f3661ace82f002a6a2bb",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `book-cards`: Distilled static outer-footprint 3D hover hit-testing, reverse-closing multi-leaf fan geometry (`computeBookFanLayers`: `A * 0.7^n`, `28ms * n`), spine-gap shading, and pre-blurred shadow crossfading."
+    },
+    "skill:kubai-card-delete": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-card-delete/SKILL.md",
+      "reviewed_sha256": "d93a988237979cbe78be7c8fff97fe84d031b01b0be6effdffdc1ebb991f8866",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `card-delete`: Distilled opt-in single-card tactile deletion effects (`GLSL_SHADERS.cardDeleteBurnFrag`, arc-length cylinder `computeStickerPeelVertex`, rigid-chunk `stepBlockShatter`), non-blocking `transform` gap close, and undo/batch-triage guardrails."
+    },
+    "skill:kubai-cascade-menu": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-cascade-menu/SKILL.md",
+      "reviewed_sha256": "e81b4b91166be61e0d38d3071615f74784b8dc29e8afb91ba1093e1bce74ebc1",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `cascade-menu`: Distilled cascading submenu 220ms/420ms/360ms delay state machine, state-driven row highlight, and penultimate-pointer safe-triangle geometry (`isInsideSafeTriangle`, `createHoverIntent`)."
+    },
+    "skill:kubai-choice-controls": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-choice-controls/SKILL.md",
+      "reviewed_sha256": "82d5565e3a72fe4ff71125fd871f42543527a905720ad16f171507bced8b160a",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md"
+      ],
+      "rationale": "Single-topic skill wrapper for `choice-controls`: Distilled choice-control decision matrix: immediate `Switch` vs deferred-submit `Checkbox` (banning On/Off radio pairs), value `Select` vs verb `Dropdown Menu` vs `Split Button`, `Segmented Control` vs `Tabs`, option-count ladder, and disabled-reason disclosure."
+    },
+    "skill:kubai-continuous-corners": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-continuous-corners/SKILL.md",
+      "reviewed_sha256": "fe0cc1b2c800d2be5cb9d0e78d8d75dcd870ca81e8d1cf4dc6560756fa20feee",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/surface-materials.css",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `continuous-corners`: Distilled concentric `R - p` >= 4px radius floor, `@supports (corner-shape: superellipse(1.25))` progressive CSS (`round` on pills), and `superellipsePath()` SVG generator."
+    },
+    "skill:kubai-crowded-layouts": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-crowded-layouts/SKILL.md",
+      "reviewed_sha256": "4c3f070ee7134d941527965685dea8dce070ae3c6f24797c7bf5815c4ac50384",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md"
+      ],
+      "rationale": "Single-topic skill wrapper for `crowded-layouts`: Distilled 4-tier weakest-separator ladder (`2x` space -> hairline -> borderless fill -> input/object border, zero box-in-box), fixed 4-corner metadata slots, 2-3-col `@container` fact blocks, `align-items: baseline`, right-aligned `tabular-nums` columns, and `+1/6` play-icon optical centering."
+    },
+    "skill:kubai-design-tips": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-design-tips/SKILL.md",
+      "reviewed_sha256": "5d4084c7c7378c9fd7e700312a1652260a7916f4006e253c6804a05d8792a531",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/surface-materials.css",
+        "skills/interface-design-craft/assets/motion-primitives.js",
+        "skills/interface-design-craft/assets/visual-effects.js",
+        "skills/text-shaping-and-i18n-craft/SKILL.md"
+      ],
+      "rationale": "Umbrella UI review, material, motion, and visual-effect catalog; all 36 topics and usable CSS/JS/GLSL assets assimilated into interface-design-craft and text-shaping-and-i18n-craft without creating competing UI skills."
+    },
+    "skill:kubai-drag-ripple": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-drag-ripple/SKILL.md",
+      "reviewed_sha256": "cd3802876d78754e053a9ea7dc6de6695f8c57ed9a9c85104374a77278fd6da2",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `drag-ripple`: Distilled sortable drag-to-reorder cursor states, drop-gap indicator, distance-decayed neighbor ripple (`computeReorderRipple`: `+/- A * 0.7^n`, `24ms * n` stagger), and keyboard/reduced-motion parity."
+    },
+    "skill:kubai-easing-curves": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-easing-curves/SKILL.md",
+      "reviewed_sha256": "5879a86396e6d6f46d33eb7a992690aaa68b1121b700b907539383ea880f1abe",
+      "disposition": "covered_by",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `easing-curves`: Covered and refined by usage-first motion tokens (`cubic-bezier(0.22, 1, 0.36, 1)` responsive deceleration over weak CSS `ease-out`, shorter exits, `ease-in-out` on-screen moves, velocity-seeded gesture springs, and `linear` progress)."
+    },
+    "skill:kubai-elastic-entrances": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-elastic-entrances/SKILL.md",
+      "reviewed_sha256": "40ad1b38b4b89bc8e7d0962a70a18fbdd686f69d2552c78435c7ad46d3db099f",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Single-topic skill wrapper for `elastic-entrances`: Distilled inverse size-scaled entrance bounce (`0%` on sheets/drawers/pages/text), opacity completing at `~50%` transform time, skipping entrance motion after `>280ms` async lag, and WAAPI `composite: 'add'` preserving `translate(-50%)` centering."
+    },
+    "skill:kubai-empty-states": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-empty-states/SKILL.md",
+      "reviewed_sha256": "a80e6ed617686f4299a9c5371ed1b72ef071d4248b2bd60c27c0734681a4bbe1",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `empty-states`: Distilled 5-cause x 4-container-size empty-state taxonomy and token-inheriting inline SVG mini-wireframe generator (`buildEmptyStateWireframeSvg`)."
+    },
+    "skill:kubai-holo-card": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-holo-card/SKILL.md",
+      "reviewed_sha256": "62047387066add2dd9151dfa31d10e79491468a0ee074e8fb7affc4acb365fb1",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `holo-card`: Distilled opt-in 3D holographic tilt/glare/flip controller (`bindHoloCard`: untransformed outer hit wrapper, decoupled tilt & glare springs, dual-sine idle sway, face-scoped `--lx`/`--ly`/`--holo-on`, and `40px` `translateZ` flip lift)."
+    },
+    "skill:kubai-hover-timing": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-hover-timing/SKILL.md",
+      "reviewed_sha256": "f0d7d50b347988bdb1dd4bd6665c2044bbd3d9a13f75dd6a0d0d4267010eef4e",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `hover-timing`: Distilled size-scaled hover-intent delays (500ms tooltip + 400ms 0ms warm-group handoff, 700ms/300ms hover-card with gap bridge, 900ms/400ms preview with `<0.1px/ms` velocity check, click-only action menus) and `createHoverIntent` helper."
+    },
+    "skill:kubai-image-loading": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-image-loading/SKILL.md",
+      "reviewed_sha256": "17613eb1be4e3522338bab298beda67dfe5ae30b37f2f85b4e4bebebcc680b8a",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `image-loading`: Distilled `await img.decode()` reveal gate, 6-pattern `20px`-pitch dot-matrix wait evaluator (`computeDotMatrixPattern`), and 5-mask glass-refracted WebGL2 image reveal shader (`GLSL_SHADERS.imageRevealFrag`)."
+    },
+    "skill:kubai-layout-shift": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-layout-shift/SKILL.md",
+      "reviewed_sha256": "9b9a8006a234993e4346c62aeff02be286bfc81bb52b994e6f25924cae246720",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/surface-materials.css"
+      ],
+      "rationale": "Single-topic skill wrapper for `layout-shift`: Distilled `scrollbar-gutter: stable` modal scroll-lock stability, `.tab-bold-lock` hidden-bold grid width reservation, `ch`-reserved numeric boxes, post-settle state-button width glide, and zero-shift outlines."
+    },
+    "skill:kubai-liquid-glass": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-liquid-glass/SKILL.md",
+      "reviewed_sha256": "3e1cfa705becb34524526e79d64173466bbfc3ec248e046cec37d29315af300d",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/surface-materials.css",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `liquid-glass`: Distilled adaptive `.liquid-glass` tokens, `prefers-reduced-transparency` / `forced-colors` opaque fallbacks, thick-slab R/G SVG displacement + chromatic dispersion filter (`buildLiquidGlassFilter`), and `5x3` hysteretic backdrop sampler (`sampleBackdropStats`)."
+    },
+    "skill:kubai-loading-states": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-loading-states/SKILL.md",
+      "reviewed_sha256": "e966570ffd6bf2d140e1858723f2c6e7e2390756003f056fef593f0ed04adb41",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `loading-states`: Distilled wait-duration threshold ladder (`createDelayedLoader` 300ms delay / 500ms min dwell, `spinWholeTurns` whole-360deg action-icon spin, single-indicator rule, geometry-matched skeletons, countable ETA progress, and optimistic rollback)."
+    },
+    "skill:kubai-message-bubbles": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-message-bubbles/SKILL.md",
+      "reviewed_sha256": "ef392cf663f80ef5a53358bbd1e3f54001400b33e40ad067d3cf9de1fd2f32a0",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/surface-materials.css"
+      ],
+      "rationale": "Single-topic skill wrapper for `message-bubbles`: Distilled grouped chat bubble corner morphing (`.chat-bubble`), two-pseudo-element corner curl tail (`.chat-bubble-tail`), thread-locked `100dvh` gradient & tactile skins, and reader-scroll-aware auto-scroll pinning."
+    },
+    "skill:kubai-mobile-web": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-mobile-web/SKILL.md",
+      "reviewed_sha256": "3d81ac3100d3418c1b63a9f09966fbaaf9260c06a81c3d99cb4cd1d75fc2f017",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/surface-materials.css"
+      ],
+      "rationale": "Single-topic skill wrapper for `mobile-web`: Distilled nested `(hover: hover)` above `1024px` for touch tablets, iOS Safari 26+ edge-bar tint rules (`visibility: hidden` on inactive fixed layers, `.floating-foot-bar::before` background-free bottom bar), PWA icon masks, and hysteretic bottom-bar fold."
+    },
+    "skill:kubai-number-transitions": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-number-transitions/SKILL.md",
+      "reviewed_sha256": "c393c836c8ad9f07805bc164744bd02fd3ea8eb2b584322d8e2e457d17c755a9",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `number-transitions`: Distilled `Intl.NumberFormat().formatToParts()` static-affix partitioning (`splitFormattedNumber`) and 6 transition evaluators (`evaluateNumberTransition`: `odometer`, `count-up`, `slide`, `pop`, `blur-morph`, `flip`) with >2Hz/table no-motion gates."
+    },
+    "skill:kubai-overlay-avoidance": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-overlay-avoidance/SKILL.md",
+      "reviewed_sha256": "743d7ddb83c3ea5741b7a94ad111a1c7900486feaae49b03c2a79c156c574622",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md"
+      ],
+      "rationale": "Single-topic skill wrapper for `overlay-avoidance`: Distilled viewport safe-room geometry (`16px` margin minus sticky headers/bottom bars), `8px` offset + `flip -> shift -> size` height-capping with `autoUpdate`, pinned-bar dialog scrolling (`<= 100dvh - 32px`), and 24px cursor-tooltip flip hysteresis."
+    },
+    "skill:kubai-overlays": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-overlays/SKILL.md",
+      "reviewed_sha256": "32cf350fff5c3e429e15ec8a3ee22d53bd9e9ca7de10c7ffce637adb14d00eed",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+      ],
+      "rationale": "Single-topic skill wrapper for `overlays`: Distilled interruption-based overlay taxonomy (tooltip, cursor-tip, popover, popconfirm, modal dialog, drawer, full page), top-layer `popover`/`<dialog>.showModal()` usage, and mounting in-dialog popovers inside `<dialog>` to clear `inert`."
+    },
+    "skill:kubai-ring-cards": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-ring-cards/SKILL.md",
+      "reviewed_sha256": "436ad47a6206822f2542cd1197933536d4191a12926165c69b2f6252e4bfac34",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `ring-cards`: Distilled opt-in signed-curvature Inside/Outside 3D cylindrical ring card pose & screen-space depth-of-field calculator (`computeRingCardPose`)."
+    },
+    "skill:kubai-scroll-cards": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-scroll-cards/SKILL.md",
+      "reviewed_sha256": "08bb0b4510cd2e1f7b18cd0b400ecd351c436339f633d42967642f19ad0e6752",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/motion-primitives.js",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `scroll-cards`: Distilled pure scroll-progress `100svh` sticky stage rules, `<560px` height unpinning (`scrollCardTransforms.shouldPin`), and `stacked`, `deck`, and `coverFlow` card progressions."
+    },
+    "skill:kubai-scrollbars": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-scrollbars/SKILL.md",
+      "reviewed_sha256": "6f271f1acac893ce17fe62823643073a62acc6f60053d8e8c696b14af3e28463",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/surface-materials.css",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `scrollbars`: Distilled native-scroll preservation, `.native-scroll-hide-bar` with `forced-colors` `scrollbar-width: auto` fallback, classic-bar probe (`probeClassicScrollbars`), and `[32px, 40% track]` overlay thumb sizing (`computeOverlayThumb`)."
+    },
+    "skill:kubai-shockwave-glow": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-shockwave-glow/SKILL.md",
+      "reviewed_sha256": "eedb853f033215a3debb22ce79a57ea4624477b99801a19f9d51139969c546c7",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/visual-effects.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `shockwave-glow`: Distilled opt-in WebGL2 exponential lens-derivative expanding shockwave halo with R/B chromatic trace split (`GLSL_SHADERS.shockwaveHaloFrag`) and idle-stopped loop runner (`mountFragmentCanvas`)."
+    },
+    "skill:kubai-sidebar-styles": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-sidebar-styles/SKILL.md",
+      "reviewed_sha256": "c20bbdd1f41dca91efa78ac5c98beba6ba6d382057a2d6602f607fde2d4d4090",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md"
+      ],
+      "rationale": "Single-topic skill wrapper for `sidebar-styles`: Distilled `Floating` / `Divided` / `Inset` sidebar z-order selection, zero-shift `2 * icon_center_x` icon-rail collapse with single persistent gliding fold button, `<560px` 2nd-pane auto-collapse & restoration, frame-1 persisted state, editor-safe shortcut check, and `<768px` mobile nav patterns."
+    },
+    "skill:kubai-skeuomorphic-buttons": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-skeuomorphic-buttons/SKILL.md",
+      "reviewed_sha256": "18cf4bd28fdb24d18ce1ef231f39ceee54922bb2adede2d82a42dc150a5fe64e",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/surface-materials.css"
+      ],
+      "rationale": "Single-topic skill wrapper for `skeuomorphic-buttons`: Distilled proportional 5-layer tactile keycap button CSS (`.tactile-btn`, `--btn-u`), element-level inset inner-radius alignment, and equal 4-layer box-shadow padding (`inset 0 0 0 transparent`) into surface-materials.css."
+    },
+    "skill:kubai-streaming-text": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-streaming-text/SKILL.md",
+      "reviewed_sha256": "be3fd33bd74026c985a85c0f957079a24b24c8ef69fb4cbc05ac6f022c6dbbd5",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `streaming-text`: Distilled `rAF` adaptive backlog stream pacer (`createStreamPacer`), 5 per-unit entrance/front effects (`streamUnitStyle`: `blur-in`, `rise`, `soft-edge`, width-matched `decode`, `pixel-trail`), unclosed Markdown healing, and scroll-aware bottom pinning."
+    },
+    "skill:kubai-text-overflow": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-text-overflow/SKILL.md",
+      "reviewed_sha256": "aeea1fc69ee1ad8c3efe098cc8d56e30c007b69a60e52ff1ea3504c280105442",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/text-shaping-and-i18n-craft/SKILL.md",
+        "skills/interface-design-craft/assets/surface-materials.css"
+      ],
+      "rationale": "Single-topic skill wrapper for `text-overflow`: Distilled `@container` give-way priority ladder before clipping, grapheme-safe middle-truncation on shared-prefix IDs/filenames/hashes, compact `Intl.NumberFormat`, conditional `scrollWidth > clientWidth` tooltips, and `.scroll-fade-y` dynamic `mask-image` edge fades."
+    },
+    "skill:kubai-toast-or-notification": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-toast-or-notification/SKILL.md",
+      "reviewed_sha256": "ac277c7b0db31acd8b1c8fdabf20cd2900e1db2c59f23ce16cc6957cb4d81c1b",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md",
+        "skills/interface-design-craft/assets/surface-materials.css"
+      ],
+      "rationale": "Single-topic skill wrapper for `toast-or-notification`: Distilled user-caused Toast (status/undo/progress, hover-paused timer, persistent `role=\"status\"` node) vs external/system 3-card peek-to-spread `.notification-stack` + inbox vs persistent inline field error boundaries."
+    },
+    "skill:kubai-type-switches": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-type-switches/SKILL.md",
+      "reviewed_sha256": "efbbc594ef2e97d315535c83654282fba4f8c4f55795ad523b559990c021efcc",
+      "disposition": "distilled_into",
+      "priority": "P0",
+      "grimoire_targets": [
+        "skills/text-shaping-and-i18n-craft/SKILL.md",
+        "skills/text-shaping-and-i18n-craft/references/bidi-cjk-metrics-and-ime.md",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Single-topic skill wrapper for `type-switches`: Distilled `text-wrap: balance/pretty`, `:lang(zh|ja)` `text-autospace: normal`, `text-spacing-trim: trim-start/space-first`, integer-em CJK justification, phrase `<wbr>` + `word-break: keep-all` headings, and ban on kinsoku-breaking `line-break: anywhere`."
+    },
+    "skill:kubai-ui-continuity": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-ui-continuity/SKILL.md",
+      "reviewed_sha256": "b4e1ab93bb1a852d6288828dbf52a5d57bef7ad5abac73e5a99a188eb2cf9ca1",
+      "disposition": "covered_by",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Single-topic skill wrapper for `ui-continuity`: Covered by shared-element View Transitions / distortion-guarded `flip()` & `morphClip()`, `25-35%` outgoing / `45-55%` incoming crossfade timing, mid-flight retargeting, and un-animated viewport breakpoint resizes."
+    },
+    "skill:kubai-wiki-layout": {
+      "kind": "skill",
+      "upstream_path": "skills/kubai-wiki-layout/SKILL.md",
+      "reviewed_sha256": "43e6fdb150a28ed03d64d69bae9935c95ca47aeade3908300e3140ef1123e640",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md"
+      ],
+      "rationale": "Single-topic skill wrapper for `wiki-layout`: Distilled 3-layer sticky docs/wiki navigation & TOC architecture, `sessionStorage` nav scroll persistence, `/` search shortcut, 20%-viewport `aria-current=\"location\"` tracking, and split mobile bottom-sheet bar."
+    }
+  }
+}

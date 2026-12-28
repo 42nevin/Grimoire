@@ -923,6 +923,7 @@ class TestSyncUpstream(unittest.TestCase):
             "scripts/measure_reference.py": {"sha256": "1" * 63 + "6", "bytes": 10},
             "assets/style-explorer.html": {"sha256": "1" * 63 + "7", "bytes": 10},
             "assets/fonts/instrument-serif/OFL.txt": {"sha256": "1" * 63 + "8", "bytes": 10},
+            "skills/gridlines/VERSION": {"sha256": "1" * 63 + "b", "bytes": 10},
             "agent/lib/scan.mjs": {"sha256": "1" * 63 + "9", "bytes": 10},
             "agent/bin/transitions-agent.mjs": {"sha256": "1" * 63 + "a", "bytes": 10},
         }

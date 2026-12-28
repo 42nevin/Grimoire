@@ -290,6 +290,9 @@ TRANSITIONS_AGENT_SPARSE_ROOTS = ("agent/lib", "agent/bin")
 TRANSITIONS_AGENT_EXCLUDE_PREFIXES = (
     "agent/lib/recipe-specs.json",
 )
+VIBEDESIGN_SKILLS_SOURCE_URL = "https://github.com/kubai087/vibedesign-skills.git"
+VIBEDESIGN_SKILLS_TRACKED_REF = "main"
+VIBEDESIGN_SKILLS_SPARSE_ROOTS = ("skills",)
 RESERVED_UPSTREAM_META_FILES = {
     "lock.json",
     "mapping.json",
@@ -747,6 +750,16 @@ UPSTREAM_PRESETS: dict[str, UpstreamPreset] = {
         sanitize_benign_format_chars=True,
         escape_bidi_controls_to_uplus=True,
     ),
+    "vibedesign-skills": UpstreamPreset(
+        upstream_id="vibedesign-skills",
+        source_url=VIBEDESIGN_SKILLS_SOURCE_URL,
+        tracked_ref=VIBEDESIGN_SKILLS_TRACKED_REF,
+        sparse_roots=VIBEDESIGN_SKILLS_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
 }
 
 
@@ -972,6 +985,7 @@ SKILL_COMPANION_SKIP_NAMES = {
     "LICENSE",
     "LICENSE.txt",
     "OFL.txt",
+    "VERSION",
     "README",
     "Makefile",
 }

@@ -8,8 +8,10 @@
       "files": [
         "skills/interface-design-craft/SKILL.md",
         "skills/interface-design-craft/references/surface-archetypes-and-renovation.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
         "skills/interface-design-craft/references/motion-and-microinteractions.md",
-        "skills/interface-design-craft/references/aria-widget-state-machines.md"
+        "skills/interface-design-craft/references/aria-widget-state-machines.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md"
       ],
       "companion_skills": [
         "accessible-ui-verification",

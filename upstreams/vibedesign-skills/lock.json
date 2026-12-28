@@ -1,0 +1,525 @@
+{
+  "schema_version": 1,
+  "upstream_id": "vibedesign-skills",
+  "source_url": "https://github.com/kubai087/vibedesign-skills.git",
+  "tracked_ref": "main",
+  "pinned_sha": "8931b25591a6aa2dbc97bfe52de17f71c095c9b7",
+  "pinned_commit_date": "2026-12-23T02:06:08+08:00",
+  "sparse_roots": [
+    "skills"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 118,
+  "total_bytes": 808471,
+  "tree_sha256": "556e50c213d399619dc35458b1ab3f8e6d2708fccfcce025e6b6bf5cc918a9b1",
+  "files": {
+    "skills/kubai-agent-loaders/SKILL.md": {
+      "bytes": 12559,
+      "sha256": "ad79b4fb0224b6a2666f0fc14051be410c63e73713faa66a19ab10fda967210a"
+    },
+    "skills/kubai-agent-loaders/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-ascii-dither/SKILL.md": {
+      "bytes": 7102,
+      "sha256": "7edf686a573ab762940ba83f8baf6f7c42fd2a73ff6ae7476af5f955b2123f4b"
+    },
+    "skills/kubai-ascii-dither/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-bento-cards/SKILL.md": {
+      "bytes": 14905,
+      "sha256": "87f337fc50496a2772de43d16e6225c01193b0bd3adb5fccc0f6338926856e6b"
+    },
+    "skills/kubai-bento-cards/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-book-cards/SKILL.md": {
+      "bytes": 10114,
+      "sha256": "e69dc76fdaa48a72bbae6bed00121cee4f53e0d5b0d2f3661ace82f002a6a2bb"
+    },
+    "skills/kubai-book-cards/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-card-delete/SKILL.md": {
+      "bytes": 22641,
+      "sha256": "d93a988237979cbe78be7c8fff97fe84d031b01b0be6effdffdc1ebb991f8866"
+    },
+    "skills/kubai-card-delete/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-cascade-menu/SKILL.md": {
+      "bytes": 6674,
+      "sha256": "e81b4b91166be61e0d38d3071615f74784b8dc29e8afb91ba1093e1bce74ebc1"
+    },
+    "skills/kubai-cascade-menu/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-choice-controls/SKILL.md": {
+      "bytes": 9607,
+      "sha256": "82d5565e3a72fe4ff71125fd871f42543527a905720ad16f171507bced8b160a"
+    },
+    "skills/kubai-choice-controls/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-continuous-corners/SKILL.md": {
+      "bytes": 1762,
+      "sha256": "fe0cc1b2c800d2be5cb9d0e78d8d75dcd870ca81e8d1cf4dc6560756fa20feee"
+    },
+    "skills/kubai-continuous-corners/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-crowded-layouts/SKILL.md": {
+      "bytes": 8835,
+      "sha256": "4c3f070ee7134d941527965685dea8dce070ae3c6f24797c7bf5815c4ac50384"
+    },
+    "skills/kubai-crowded-layouts/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-design-tips/SKILL.md": {
+      "bytes": 6353,
+      "sha256": "5d4084c7c7378c9fd7e700312a1652260a7916f4006e253c6804a05d8792a531"
+    },
+    "skills/kubai-design-tips/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-design-tips/catalog/components.md": {
+      "bytes": 7904,
+      "sha256": "1aef020915fa9d4cf6bb33f660d6ac5b9fc59b69602b18794fb1b9d40aa2664f"
+    },
+    "skills/kubai-design-tips/catalog/effects.md": {
+      "bytes": 4444,
+      "sha256": "7d67bfbe9216455b041cd82bd46f1812b7dfd82822e198a5334b715438935b73"
+    },
+    "skills/kubai-design-tips/catalog/feedback.md": {
+      "bytes": 3867,
+      "sha256": "0a4f4ca36f96d8795d60a9a514d8f0b8178dc82bea07ef150d6dcf1baa06271f"
+    },
+    "skills/kubai-design-tips/catalog/index.md": {
+      "bytes": 24972,
+      "sha256": "bafb52d5ea2a188068849c4646c5317b89618b850315010de8f0cd8fae9e00fa"
+    },
+    "skills/kubai-design-tips/catalog/motion.md": {
+      "bytes": 8959,
+      "sha256": "40e71d5b5b885a16ae21ebcb2a99dce60d2cbea22a62bd1e6b8b20b1506f46cf"
+    },
+    "skills/kubai-design-tips/catalog/type-layout.md": {
+      "bytes": 6128,
+      "sha256": "faac1e4e7655d6472e1da4a6ab191f8ac93594606c1e01f75b4bd73d18026318"
+    },
+    "skills/kubai-design-tips/notes/design-system-pass.md": {
+      "bytes": 4022,
+      "sha256": "720cbfd459f659f91312e1e4da8860d55907d52c8e55653cc53e2ad4609aaaee"
+    },
+    "skills/kubai-design-tips/notes/popover-origin.md": {
+      "bytes": 2437,
+      "sha256": "76b02d465984c69d5a9f813ce8006c2276ea451597d19d421169931f4a83754c"
+    },
+    "skills/kubai-design-tips/tips/001-skeuomorphic-buttons.md": {
+      "bytes": 3521,
+      "sha256": "b341990a0253b4164b5181c9ac34acfee8077f5e05f00b1aab1d3de218f5e60c"
+    },
+    "skills/kubai-design-tips/tips/002-cascade-menu.md": {
+      "bytes": 6253,
+      "sha256": "9424ef4a43b07d01b5b7bfffaa1c514c68673f5f44a651311e1cbfab2b058bda"
+    },
+    "skills/kubai-design-tips/tips/003-ascii-dither.md": {
+      "bytes": 6698,
+      "sha256": "c9ee80991d082d4249d0b8687224008feacb9d9e47a61b3285e7eda728ea97f7"
+    },
+    "skills/kubai-design-tips/tips/004-continuous-corners.md": {
+      "bytes": 1369,
+      "sha256": "6a11bed3cb9e0496fb137bb4b7f0dc210443babd91b8be470b87433bac873eef"
+    },
+    "skills/kubai-design-tips/tips/005-drag-ripple.md": {
+      "bytes": 1712,
+      "sha256": "d4435ed1b0f81c7e60f93a4d763f94d41cd2cc54629b318b9f8998b6702bd71c"
+    },
+    "skills/kubai-design-tips/tips/006-book-cards.md": {
+      "bytes": 9710,
+      "sha256": "93c2fc0e6a77815468f49aed8a75115aff54df411ad90207bb8d5d3a84d13aeb"
+    },
+    "skills/kubai-design-tips/tips/007-type-switches.md": {
+      "bytes": 4585,
+      "sha256": "1d537af7d0904643a0e2fe66f5f04acb1486b953dd2614d863a6af8d4a5153b2"
+    },
+    "skills/kubai-design-tips/tips/008-wiki-layout.md": {
+      "bytes": 4314,
+      "sha256": "82d614d65e1dfdecb8a8fb172e57dcc8dbad5f3ff5418c7744599a3982d08ffd"
+    },
+    "skills/kubai-design-tips/tips/009-overlays.md": {
+      "bytes": 6414,
+      "sha256": "c07dae4162c38e085c8b2a2322337e067c0cf7652144ce4cb58bbc4ad94c1e27"
+    },
+    "skills/kubai-design-tips/tips/010-liquid-glass.md": {
+      "bytes": 7203,
+      "sha256": "02a3560af9e4174fdd75de749834cd85fed7c1fd3422ce40c0e07b816025dbb7"
+    },
+    "skills/kubai-design-tips/tips/011-easing-curves.md": {
+      "bytes": 4900,
+      "sha256": "206c7e303de14fb6e3b75fef8ec6281275e4943b66196f1e84f8695acec953cd"
+    },
+    "skills/kubai-design-tips/tips/012-message-bubbles.md": {
+      "bytes": 16746,
+      "sha256": "54cacb6e33bdd6c97e0dde363a81c485fc055fe20abf57c15b513f0f254097af"
+    },
+    "skills/kubai-design-tips/tips/013-shockwave-glow.md": {
+      "bytes": 13242,
+      "sha256": "e3552a1402b962b5c8a62c2ec7613b4c42ae64157e83e5a81fadd056a45e868b"
+    },
+    "skills/kubai-design-tips/tips/014-card-delete.md": {
+      "bytes": 22102,
+      "sha256": "8c83b2cc9827c183bb07d5fe6f953654b30fc7d48ad6eefdd7f20d3c0a4ffb9b"
+    },
+    "skills/kubai-design-tips/tips/015-ui-continuity.md": {
+      "bytes": 10231,
+      "sha256": "37be3b36d7d7d27e1c8997d6cb24bbd6ccfab4b383ee4ba9c7280ca2984f0ddb"
+    },
+    "skills/kubai-design-tips/tips/016-toast-or-notification.md": {
+      "bytes": 11772,
+      "sha256": "70b7cc2184685f0c07b4a530ddc03303ecf24208cdad0286b09fc9e96b64b43d"
+    },
+    "skills/kubai-design-tips/tips/017-loading-states.md": {
+      "bytes": 12179,
+      "sha256": "d0a5bb41fcbaef5b3a3760ef90f522de72857826f61eb7d7c781830874bc58fe"
+    },
+    "skills/kubai-design-tips/tips/018-holo-card.md": {
+      "bytes": 17848,
+      "sha256": "d48b2474fc29376b66f24b6004594888855b174daecef36a6a6a1c8e415e6ae3"
+    },
+    "skills/kubai-design-tips/tips/019-scroll-cards.md": {
+      "bytes": 13124,
+      "sha256": "75859337b588ac02250101ddcc98035bf335e73efa0da0d6bc9ab7f10b588e97"
+    },
+    "skills/kubai-design-tips/tips/020-choice-controls.md": {
+      "bytes": 8733,
+      "sha256": "764c12c13ebfa5c5c346cdab71de09e4f37fc2bc0b6e423b0c19ec9546f4edcd"
+    },
+    "skills/kubai-design-tips/tips/021-ring-cards.md": {
+      "bytes": 12311,
+      "sha256": "3f2b0d3eb2d1af292a34ca9dbda8defe904d417fe95aa01ce6d60f3e53a3cae4"
+    },
+    "skills/kubai-design-tips/tips/022-empty-states.md": {
+      "bytes": 13652,
+      "sha256": "2f148a4f7b21b1bda37aa006130c8706e3592962e7bce33f3f83d7def10b4d34"
+    },
+    "skills/kubai-design-tips/tips/023-mobile-web.md": {
+      "bytes": 17210,
+      "sha256": "9bf05bbf5480b0f67e840e0bbf18259eb918b13539c6e2f5c6181b731aa9bf3e"
+    },
+    "skills/kubai-design-tips/tips/024-image-loading.md": {
+      "bytes": 15472,
+      "sha256": "bfdb9d92232feacd20fb65a36b9703dc5271d67bc24d0bde9c4648af82958187"
+    },
+    "skills/kubai-design-tips/tips/025-hover-timing.md": {
+      "bytes": 7284,
+      "sha256": "978503dc582a9a37117e7670735fefb794d8fd233d350c1c26705c9c35573918"
+    },
+    "skills/kubai-design-tips/tips/026-overlay-avoidance.md": {
+      "bytes": 3321,
+      "sha256": "0c57267f32cbc1ffb4123028db284293499f10e9299f3d779efd326e382ddc9f"
+    },
+    "skills/kubai-design-tips/tips/027-elastic-entrances.md": {
+      "bytes": 11756,
+      "sha256": "b00e2b6c5f2a0fb8485f4f546fe29de97c8a07508d66b3d2137ff7fa02ab83fc"
+    },
+    "skills/kubai-design-tips/tips/028-layout-shift.md": {
+      "bytes": 10182,
+      "sha256": "6d3c4645b3c1b5f19b10659019b46b8e9649e697d32ed113b328733c776a2497"
+    },
+    "skills/kubai-design-tips/tips/029-text-overflow.md": {
+      "bytes": 9460,
+      "sha256": "b511cfaaa2ca13b33d24548cb6d800a9103a4c12a170912a98c8919ce055edc0"
+    },
+    "skills/kubai-design-tips/tips/030-streaming-text.md": {
+      "bytes": 10332,
+      "sha256": "9200f04a051e23b5ff347292e709bafe5bc32cdecd5e06904613fe733e7b08b3"
+    },
+    "skills/kubai-design-tips/tips/031-agent-loaders.md": {
+      "bytes": 11407,
+      "sha256": "cc77a2d8d8d5741fc4207eb7351a4b521380ac8a2e817511c5fae620a2da0f19"
+    },
+    "skills/kubai-design-tips/tips/032-scrollbars.md": {
+      "bytes": 9611,
+      "sha256": "4fe0ac0ad19f007f141b7075c48c5b66cc438a2fe8a96d7219014a7d4a3ed69f"
+    },
+    "skills/kubai-design-tips/tips/033-crowded-layouts.md": {
+      "bytes": 7730,
+      "sha256": "27835b1583b0112b2d5caa97e386b0bdf5e816eef06e635ed0a95e87fd6aefdd"
+    },
+    "skills/kubai-design-tips/tips/034-bento-cards.md": {
+      "bytes": 14041,
+      "sha256": "d2a51c0c89e2b88be7668e85122d65323f3ab843720dbaf4755fc07baf625cde"
+    },
+    "skills/kubai-design-tips/tips/035-number-transitions.md": {
+      "bytes": 11238,
+      "sha256": "24dfab4d0d5d78f049919766f545cfa4a1b74ee94a3dcfb5ade296467c7c48a8"
+    },
+    "skills/kubai-design-tips/tips/036-sidebar-styles.md": {
+      "bytes": 9309,
+      "sha256": "9c686e562af2ab10875e9fc3981253f51cb3bfe82a62efc964d90e6adfed1cf3"
+    },
+    "skills/kubai-drag-ripple/SKILL.md": {
+      "bytes": 2131,
+      "sha256": "cd3802876d78754e053a9ea7dc6de6695f8c57ed9a9c85104374a77278fd6da2"
+    },
+    "skills/kubai-drag-ripple/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-easing-curves/SKILL.md": {
+      "bytes": 5286,
+      "sha256": "5879a86396e6d6f46d33eb7a992690aaa68b1121b700b907539383ea880f1abe"
+    },
+    "skills/kubai-easing-curves/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-elastic-entrances/SKILL.md": {
+      "bytes": 12616,
+      "sha256": "40ad1b38b4b89bc8e7d0962a70a18fbdd686f69d2552c78435c7ad46d3db099f"
+    },
+    "skills/kubai-elastic-entrances/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-empty-states/SKILL.md": {
+      "bytes": 14457,
+      "sha256": "a80e6ed617686f4299a9c5371ed1b72ef071d4248b2bd60c27c0734681a4bbe1"
+    },
+    "skills/kubai-empty-states/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-holo-card/SKILL.md": {
+      "bytes": 18569,
+      "sha256": "62047387066add2dd9151dfa31d10e79491468a0ee074e8fb7affc4acb365fb1"
+    },
+    "skills/kubai-holo-card/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-hover-timing/SKILL.md": {
+      "bytes": 8069,
+      "sha256": "f0d7d50b347988bdb1dd4bd6665c2044bbd3d9a13f75dd6a0d0d4267010eef4e"
+    },
+    "skills/kubai-hover-timing/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-image-loading/SKILL.md": {
+      "bytes": 16236,
+      "sha256": "17613eb1be4e3522338bab298beda67dfe5ae30b37f2f85b4e4bebebcc680b8a"
+    },
+    "skills/kubai-image-loading/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-layout-shift/SKILL.md": {
+      "bytes": 11143,
+      "sha256": "9b9a8006a234993e4346c62aeff02be286bfc81bb52b994e6f25924cae246720"
+    },
+    "skills/kubai-layout-shift/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-liquid-glass/SKILL.md": {
+      "bytes": 7607,
+      "sha256": "3e1cfa705becb34524526e79d64173466bbfc3ec248e046cec37d29315af300d"
+    },
+    "skills/kubai-liquid-glass/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-loading-states/SKILL.md": {
+      "bytes": 12829,
+      "sha256": "e966570ffd6bf2d140e1858723f2c6e7e2390756003f056fef593f0ed04adb41"
+    },
+    "skills/kubai-loading-states/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-message-bubbles/SKILL.md": {
+      "bytes": 17338,
+      "sha256": "ef392cf663f80ef5a53358bbd1e3f54001400b33e40ad067d3cf9de1fd2f32a0"
+    },
+    "skills/kubai-message-bubbles/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-mobile-web/SKILL.md": {
+      "bytes": 17591,
+      "sha256": "3d81ac3100d3418c1b63a9f09966fbaaf9260c06a81c3d99cb4cd1d75fc2f017"
+    },
+    "skills/kubai-mobile-web/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-number-transitions/SKILL.md": {
+      "bytes": 12118,
+      "sha256": "c393c836c8ad9f07805bc164744bd02fd3ea8eb2b584322d8e2e457d17c755a9"
+    },
+    "skills/kubai-number-transitions/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-overlay-avoidance/SKILL.md": {
+      "bytes": 4289,
+      "sha256": "743d7ddb83c3ea5741b7a94ad111a1c7900486feaae49b03c2a79c156c574622"
+    },
+    "skills/kubai-overlay-avoidance/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-overlays/SKILL.md": {
+      "bytes": 6809,
+      "sha256": "32cf350fff5c3e429e15ec8a3ee22d53bd9e9ca7de10c7ffce637adb14d00eed"
+    },
+    "skills/kubai-overlays/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-ring-cards/SKILL.md": {
+      "bytes": 13200,
+      "sha256": "436ad47a6206822f2542cd1197933536d4191a12926165c69b2f6252e4bfac34"
+    },
+    "skills/kubai-ring-cards/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-scroll-cards/SKILL.md": {
+      "bytes": 14095,
+      "sha256": "08bb0b4510cd2e1f7b18cd0b400ecd351c436339f633d42967642f19ad0e6752"
+    },
+    "skills/kubai-scroll-cards/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-scrollbars/SKILL.md": {
+      "bytes": 10733,
+      "sha256": "6f271f1acac893ce17fe62823643073a62acc6f60053d8e8c696b14af3e28463"
+    },
+    "skills/kubai-scrollbars/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-shockwave-glow/SKILL.md": {
+      "bytes": 13921,
+      "sha256": "eedb853f033215a3debb22ce79a57ea4624477b99801a19f9d51139969c546c7"
+    },
+    "skills/kubai-shockwave-glow/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-sidebar-styles/SKILL.md": {
+      "bytes": 10055,
+      "sha256": "c20bbdd1f41dca91efa78ac5c98beba6ba6d382057a2d6602f607fde2d4d4090"
+    },
+    "skills/kubai-sidebar-styles/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-skeuomorphic-buttons/SKILL.md": {
+      "bytes": 3918,
+      "sha256": "18cf4bd28fdb24d18ce1ef231f39ceee54922bb2adede2d82a42dc150a5fe64e"
+    },
+    "skills/kubai-skeuomorphic-buttons/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-streaming-text/SKILL.md": {
+      "bytes": 11359,
+      "sha256": "be3fd33bd74026c985a85c0f957079a24b24c8ef69fb4cbc05ac6f022c6dbbd5"
+    },
+    "skills/kubai-streaming-text/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-text-overflow/SKILL.md": {
+      "bytes": 10433,
+      "sha256": "aeea1fc69ee1ad8c3efe098cc8d56e30c007b69a60e52ff1ea3504c280105442"
+    },
+    "skills/kubai-text-overflow/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-toast-or-notification/SKILL.md": {
+      "bytes": 12413,
+      "sha256": "ac277c7b0db31acd8b1c8fdabf20cd2900e1db2c59f23ce16cc6957cb4d81c1b"
+    },
+    "skills/kubai-toast-or-notification/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-type-switches/SKILL.md": {
+      "bytes": 5009,
+      "sha256": "efbbc594ef2e97d315535c83654282fba4f8c4f55795ad523b559990c021efcc"
+    },
+    "skills/kubai-type-switches/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-ui-continuity/SKILL.md": {
+      "bytes": 10851,
+      "sha256": "b4e1ab93bb1a852d6288828dbf52a5d57bef7ad5abac73e5a99a188eb2cf9ca1"
+    },
+    "skills/kubai-ui-continuity/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    },
+    "skills/kubai-wiki-layout/SKILL.md": {
+      "bytes": 4732,
+      "sha256": "43e6fdb150a28ed03d64d69bae9935c95ca47aeade3908300e3140ef1123e640"
+    },
+    "skills/kubai-wiki-layout/VERSION": {
+      "bytes": 11,
+      "sha256": "978f043e4460003a02a6f4c2683c9aa4ce76f915cdda0cf91a6e5e01355a9900"
+    }
+  },
+  "materialized": false
+}

@@ -1,0 +1,429 @@
+/* Zero-dependency opt-in CSS surface materials, concentric corner scales, tactile buttons,
+ * adaptive liquid glass, grouped message bubbles with corner curl tails, top-layer notification
+ * stacks, and zero-CLS layout primitives. Copy only the blocks a project needs.
+ */
+
+@property --glass-tint-alpha {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.14;
+}
+
+@property --sheen-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: -60deg;
+}
+
+/* 1. Concentric 4px-Grid Corner Scale & Progressive Superellipse Curvature */
+:root {
+  --r-window: 28px;
+  --r-dialog: 24px;
+  --r-card: 16px;
+  --r-control: 10px;
+  --r-chip: 6px;
+  --r-floor: 4px;
+}
+
+/* Apply concentric inner radius: r_inner = max(4px, r_outer - inset) */
+.surface-concentric-child {
+  border-radius: max(var(--r-floor, 4px), calc(var(--parent-radius, 16px) - var(--parent-inset, 8px)));
+}
+
+@supports (corner-shape: superellipse(1.25)) {
+  :where(.continuous-corners, .continuous-corners *) {
+    corner-shape: superellipse(1.25);
+  }
+  :where(.continuous-corners .pill, .continuous-corners [data-shape="round"]) {
+    corner-shape: round;
+  }
+}
+
+/* 2. Five-Layer Tactile Neutral Keycap Buttons (Type-Proportional Unit --btn-u)
+ * Inset highlights live on the button's own box-shadow (tracks inner border radius) and pad
+ * rest/active states to identical shadow layer counts so press transitions never snap.
+ */
+.tactile-btn {
+  --btn-font: 14px;
+  --btn-u: calc(var(--btn-font) / 14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8 * var(--btn-u));
+  height: calc(40 * var(--btn-u));
+  padding-inline: calc(18 * var(--btn-u));
+  border-radius: calc(10 * var(--btn-u));
+  font-size: var(--btn-font);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+  touch-action: manipulation;
+  border: max(1px, calc(1 * var(--btn-u))) solid var(--btn-edge, rgba(15, 23, 42, 0.14));
+  background: var(--btn-face, linear-gradient(180deg, #ffffff 0%, #f4f5f7 100%));
+  color: var(--btn-ink, #1f2937);
+  box-shadow:
+    var(--btn-inset-top, inset 0 calc(1 * var(--btn-u)) 0 rgba(255, 255, 255, 0.92)),
+    var(--btn-inset-bottom, inset 0 calc(-1 * var(--btn-u)) 0 rgba(15, 23, 42, 0.06)),
+    var(--btn-shadow-contact, 0 calc(1 * var(--btn-u)) calc(2 * var(--btn-u)) rgba(15, 23, 42, 0.06)),
+    var(--btn-shadow-lift, 0 calc(4 * var(--btn-u)) calc(10 * var(--btn-u)) calc(-3 * var(--btn-u)) rgba(15, 23, 42, 0.1));
+  transition:
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tactile-btn[data-size="lg"] {
+  --btn-font: 16px;
+}
+
+.tactile-btn[data-variant="primary"] {
+  --btn-face: linear-gradient(180deg, #404859 0%, #273042 100%);
+  --btn-face-active: linear-gradient(180deg, #232b3b 0%, #384050 100%);
+  --btn-edge: #12161f;
+  --btn-ink: #ffffff;
+  --btn-inset-top: inset 0 calc(1 * var(--btn-u)) 0 rgba(255, 255, 255, 0.18);
+  --btn-inset-bottom: inset 0 calc(-1 * var(--btn-u)) 0 rgba(0, 0, 0, 0.22);
+  --btn-shadow-contact: 0 calc(1 * var(--btn-u)) calc(2 * var(--btn-u)) rgba(15, 23, 42, 0.18);
+  --btn-shadow-lift: 0 calc(4 * var(--btn-u)) calc(10 * var(--btn-u)) calc(-3 * var(--btn-u)) rgba(15, 23, 42, 0.28);
+  text-shadow: 0 calc(-1 * var(--btn-u)) 0 rgba(0, 0, 0, 0.28);
+}
+
+.tactile-btn[data-variant="secondary"] {
+  --btn-face: linear-gradient(180deg, #ffffff 0%, #f4f5f7 100%);
+  --btn-face-active: linear-gradient(180deg, #eceef2 0%, #f8f9fa 100%);
+  --btn-edge: rgba(15, 23, 42, 0.14);
+  --btn-ink: #1f2937;
+}
+
+.tactile-btn[data-variant="tertiary"] {
+  --btn-face: linear-gradient(180deg, #f3f4f6 0%, #e7e9ec 100%);
+  --btn-face-active: linear-gradient(180deg, #e1e4e8 0%, #eff1f4 100%);
+  --btn-edge: rgba(15, 23, 42, 0.1);
+  --btn-ink: #374151;
+}
+
+.tactile-btn[data-variant="ghost"] {
+  border-color: transparent;
+  background: transparent;
+  box-shadow:
+    inset 0 0 0 transparent,
+    inset 0 0 0 transparent,
+    0 0 0 transparent,
+    0 0 0 transparent;
+}
+
+.tactile-btn[data-variant="text"] {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tactile-btn:where(:not([data-variant="ghost"], [data-variant="text"], [aria-disabled="true"])):hover {
+    filter: brightness(1.03);
+    box-shadow:
+      var(--btn-inset-top, inset 0 calc(1 * var(--btn-u)) 0 rgba(255, 255, 255, 0.95)),
+      var(--btn-inset-bottom, inset 0 calc(-1 * var(--btn-u)) 0 rgba(15, 23, 42, 0.06)),
+      var(--btn-shadow-contact, 0 calc(1 * var(--btn-u)) calc(2 * var(--btn-u)) rgba(15, 23, 42, 0.08)),
+      0 calc(8 * var(--btn-u)) calc(16 * var(--btn-u)) calc(-5 * var(--btn-u)) rgba(15, 23, 42, 0.16);
+  }
+  .tactile-btn[data-variant="ghost"]:hover {
+    background: rgba(15, 23, 42, 0.05);
+  }
+}
+
+.tactile-btn:where(:not([data-variant="text"], [aria-disabled="true"])):active {
+  transform: translateY(calc(1 * var(--btn-u)));
+  background: var(--btn-face-active, linear-gradient(180deg, #eceef2 0%, #f8f9fa 100%));
+  box-shadow:
+    inset 0 calc(1 * var(--btn-u)) calc(2 * var(--btn-u)) rgba(0, 0, 0, 0.16),
+    inset 0 0 0 transparent,
+    0 calc(1 * var(--btn-u)) calc(1 * var(--btn-u)) rgba(15, 23, 42, 0.08),
+    0 calc(1 * var(--btn-u)) 0 rgba(255, 255, 255, 0.85);
+}
+
+.tactile-btn[data-variant="primary"]:active {
+  box-shadow:
+    inset 0 calc(1 * var(--btn-u)) calc(2 * var(--btn-u)) rgba(0, 0, 0, 0.4),
+    inset 0 0 0 transparent,
+    0 calc(1 * var(--btn-u)) calc(1 * var(--btn-u)) rgba(0, 0, 0, 0.24),
+    0 0 0 transparent;
+}
+
+/* 3. Adaptive Liquid Glass Material (Use strictly over textured imagery/video/maps, never flat gray) */
+.liquid-glass {
+  --glass-tint-rgb: 255 255 255;
+  --glass-tint-alpha: 0.14;
+  --glass-filter: blur(2px) saturate(180%) brightness(1.06);
+  --glass-lens: ;
+  --glass-ink: rgba(0, 0, 0, 0.86);
+  --glass-ink-muted: rgba(60, 60, 67, 0.7);
+  position: relative;
+  background: rgb(var(--glass-tint-rgb) / var(--glass-tint-alpha));
+  backdrop-filter: var(--glass-filter) var(--glass-lens);
+  -webkit-backdrop-filter: var(--glass-filter);
+  color: var(--glass-ink);
+  box-shadow:
+    inset 1.5px 1.5px 1px -1px rgba(255, 255, 255, 0.92),
+    inset -1.5px -1.5px 1px -1px rgba(255, 255, 255, 0.52),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.3),
+    0 0 0 0.5px rgba(0, 0, 0, 0.06),
+    0 6px 24px rgba(0, 0, 0, 0.08);
+  transition: --glass-tint-alpha 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.liquid-glass[data-backdrop="dark"],
+[data-theme="dark"] .liquid-glass {
+  --glass-tint-rgb: 20 20 24;
+  --glass-tint-alpha: 0.26;
+  --glass-filter: blur(2px) saturate(160%) brightness(0.8);
+  --glass-ink: rgba(255, 255, 255, 0.94);
+  --glass-ink-muted: rgba(235, 235, 245, 0.64);
+  box-shadow:
+    inset 1.5px 1.5px 1px -1px rgba(255, 255, 255, 0.32),
+    inset -1.5px -1.5px 1px -1px rgba(255, 255, 255, 0.18),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.12),
+    0 0 0 0.5px rgba(0, 0, 0, 0.36),
+    0 8px 28px rgba(0, 0, 0, 0.32);
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .liquid-glass {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--surface-elevated, Canvas);
+    color: var(--ink-primary, CanvasText);
+    border: 1px solid var(--border-control, ButtonBorder);
+  }
+}
+
+/* 4. Grouped Chat Message Bubbles, Curl Tails & Material Skins */
+.chat-bubble {
+  --bubble-r: 22px;
+  --bubble-r-join: 8px;
+  --bubble-bg: #273042;
+  position: relative;
+  max-width: min(680px, 82%);
+  padding: 12px 18px;
+  border-radius: var(--bubble-r);
+  border: 1px solid transparent;
+  background: var(--bubble-bg);
+  transition: border-radius 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.chat-bubble[data-role="user"][data-pos="first"] {
+  border-end-end-radius: var(--bubble-r-join);
+}
+.chat-bubble[data-role="user"][data-pos="middle"] {
+  border-start-end-radius: var(--bubble-r-join);
+  border-end-end-radius: var(--bubble-r-join);
+}
+.chat-bubble[data-role="user"][data-pos="last"] {
+  border-start-end-radius: var(--bubble-r-join);
+}
+.chat-bubble[data-role="assistant"][data-pos="first"] {
+  border-end-start-radius: var(--bubble-r-join);
+}
+.chat-bubble[data-role="assistant"][data-pos="middle"] {
+  border-start-start-radius: var(--bubble-r-join);
+  border-end-start-radius: var(--bubble-r-join);
+}
+.chat-bubble[data-role="assistant"][data-pos="last"] {
+  border-start-start-radius: var(--bubble-r-join);
+}
+
+/* Thread-locked gradient skin: pass --bubble-top (px) and --thread-height (px) */
+.chat-bubble[data-material="thread-gradient"][data-role="user"] {
+  background: linear-gradient(180deg, #0b7f86 0%, #0d9488 28%, #10a37f 60%, #1fbf8f 100%)
+    0 calc(-1 * var(--bubble-top, 0px)) / 100% var(--thread-height, 100dvh);
+  color: #ffffff;
+}
+
+.chat-bubble[data-material="tactile"][data-role="user"] {
+  border-color: #12161f;
+  background: linear-gradient(180deg, #485164 0%, #273042 100%);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+    0 2px 4px rgba(15, 23, 42, 0.16),
+    0 8px 18px -6px rgba(15, 23, 42, 0.3);
+}
+
+/* Two-pseudo-element solid corner curl tail on single/last bubbles over a solid ground */
+.chat-bubble-tail:where([data-pos="single"], [data-pos="last"])::before,
+.chat-bubble-tail:where([data-pos="single"], [data-pos="last"])::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  pointer-events: none;
+}
+.chat-bubble-tail[data-role="user"]:where([data-pos="single"], [data-pos="last"])::before {
+  right: -7px;
+  width: 20px;
+  height: 20px;
+  background: var(--bubble-bg);
+  border-bottom-left-radius: 18px 14px;
+  border-bottom-right-radius: 3px;
+}
+.chat-bubble-tail[data-role="user"]:where([data-pos="single"], [data-pos="last"])::after {
+  right: -14px;
+  width: 14px;
+  height: 22px;
+  background: var(--surface-ground, #ffffff);
+  border-bottom-left-radius: 20px 24px;
+}
+.chat-bubble-tail[data-role="assistant"]:where([data-pos="single"], [data-pos="last"])::before {
+  left: -7px;
+  width: 20px;
+  height: 20px;
+  background: var(--bubble-bg);
+  border-bottom-right-radius: 18px 14px;
+  border-bottom-left-radius: 3px;
+}
+.chat-bubble-tail[data-role="assistant"]:where([data-pos="single"], [data-pos="last"])::after {
+  left: -14px;
+  width: 14px;
+  height: 22px;
+  background: var(--surface-ground, #ffffff);
+  border-bottom-right-radius: 20px 24px;
+}
+
+/* 5. Zero-CLS Bold-Tab Reserve, Dynamic Scroll Edge Fades & Overlay Scrollbar Track */
+.tab-bold-lock {
+  display: inline-grid;
+  align-items: center;
+  justify-items: center;
+}
+.tab-bold-lock::after {
+  content: attr(data-label);
+  grid-area: 1 / 1;
+  font-weight: 700;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+.tab-bold-lock > span {
+  grid-area: 1 / 1;
+}
+
+/* Dynamic scroll edge masks: toggle data-more-start / data-more-end in JS */
+.scroll-fade-y[data-more-start="true"]:not([data-more-end="true"]) {
+  mask-image: linear-gradient(to bottom, transparent 0, transparent 4px, #000 40px, #000 100%);
+}
+.scroll-fade-y[data-more-end="true"]:not([data-more-start="true"]) {
+  mask-image: linear-gradient(to top, transparent 0, transparent 4px, #000 52px, #000 100%);
+}
+.scroll-fade-y[data-more-start="true"][data-more-end="true"] {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 4px,
+    #000 40px,
+    #000 calc(100% - 52px),
+    transparent calc(100% - 4px),
+    transparent 100%
+  );
+}
+
+/* Native-scrolling container with custom thin overlay thumb */
+.native-scroll-hide-bar {
+  scrollbar-width: none;
+}
+.native-scroll-hide-bar::-webkit-scrollbar {
+  display: none;
+}
+@media (forced-colors: active) {
+  .native-scroll-hide-bar {
+    scrollbar-width: auto;
+  }
+}
+
+/* iOS Safari floating bottom bar: keep host element background-free so toolbar sampling stays clean */
+.floating-foot-bar {
+  position: fixed;
+  inset-inline: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  background: none;
+}
+.floating-foot-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--foot-plate, rgba(255, 255, 255, 0.82));
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 2px 8px -2px rgba(0, 0, 0, 0.16);
+}
+
+/* 6. Three-Card Peek-to-Spread Notification Stack (Cap visible stack at 3) */
+.notification-stack {
+  --notif-gap: 10px;
+  position: fixed;
+  inset-block-end: max(16px, env(safe-area-inset-bottom, 0px));
+  inset-inline-end: max(16px, env(safe-area-inset-right, 0px));
+  width: min(360px, calc(100vw - 32px));
+  display: grid;
+  pointer-events: none;
+}
+.notification-stack > .notification-card {
+  grid-area: 1 / 1;
+  align-self: end;
+  pointer-events: auto;
+  transform-origin: 50% 100%;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.notification-stack > .notification-card[data-stack-index="0"] {
+  z-index: 3;
+  transform: translateY(0) scale(1);
+}
+.notification-stack > .notification-card[data-stack-index="1"] {
+  z-index: 2;
+  transform: translateY(-12px) scale(0.95);
+  opacity: 0.92;
+}
+.notification-stack > .notification-card[data-stack-index="2"] {
+  z-index: 1;
+  transform: translateY(-24px) scale(0.9);
+  opacity: 0.82;
+}
+.notification-stack > .notification-card:not([data-stack-index="0"], [data-stack-index="1"], [data-stack-index="2"]) {
+  opacity: 0;
+  pointer-events: none;
+}
+.notification-stack:is(:hover, :focus-within, [data-expanded="true"]) > .notification-card[data-stack-index="1"] {
+  transform: translateY(calc(-1 * (var(--card-0-h, 76px) + var(--notif-gap)))) scale(1);
+  opacity: 1;
+}
+.notification-stack:is(:hover, :focus-within, [data-expanded="true"]) > .notification-card[data-stack-index="2"] {
+  transform: translateY(calc(-1 * (var(--card-0-h, 76px) + var(--card-1-h, 76px) + 2 * var(--notif-gap)))) scale(1);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tactile-btn,
+  .chat-bubble,
+  .liquid-glass,
+  .notification-stack > .notification-card {
+    transition-duration: 120ms;
+  }
+  .tactile-btn:active {
+    transform: none;
+    scale: none;
+  }
+  .notification-stack > .notification-card[data-stack-index="1"],
+  .notification-stack > .notification-card[data-stack-index="2"] {
+    transform: none;
+  }
+}

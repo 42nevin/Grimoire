@@ -1,4 +1,5 @@
-// Zero-dependency WAAPI, FLIP/clip-morph, pointer-drag, spring, and canvas ripple primitives.
+// Zero-dependency WAAPI, FLIP/clip-morph, pointer-drag, spring, async wait/spin, number-parts,
+// streaming-text, overlay-scrollbar, and canvas ripple primitives.
 // Copy only the individual functions a project needs; do not bundle unused helpers.
 // Every helper honors prefers-reduced-motion (collapsing spatial motion to opacity-only or instant state)
 // and retargets mid-flight interruptions from the element's current computed style.
@@ -629,5 +630,624 @@ export function createWaterRipple(
       raf = 0;
       if (base) ctx.putImageData(base, 0, 0);
     },
+  };
+}
+
+/**
+ * Pure cross-product point-in-triangle check for cascading submenu diagonal safe zones.
+ * `apex` should be the penultimate pointer position; `nearTop` and `nearBottom` are the
+ * two corners of the open submenu's trigger-facing edge.
+ */
+export function isInsideSafeTriangle(point, apex, nearTop, nearBottom) {
+  const cross = (p1, p2, p3) => (p1.x - p3.x) * (p2.y - p3.y) - (p2.x - p3.x) * (p1.y - p3.y);
+  const d1 = cross(point, apex, nearTop);
+  const d2 = cross(point, nearTop, nearBottom);
+  const d3 = cross(point, nearBottom, apex);
+  const hasNeg = d1 < 0 || d2 < 0 || d3 < 0;
+  const hasPos = d1 > 0 || d2 > 0 || d3 > 0;
+  return !(hasNeg && hasPos);
+}
+
+/**
+ * Size-scaled hover-intent & warm-handoff timer controller for tooltips, hover cards,
+ * previews, and cascading submenus (with optional safe-triangle protection).
+ */
+export function createHoverIntent({
+  openDelay = 500,
+  closeDelay = 300,
+  warmWindow = 400,
+  safeDwellMax = 1200,
+  isInSafeZone = null,
+  onChange,
+} = {}) {
+  let activeId = null;
+  let warmUntil = 0;
+  let openTimer = 0;
+  let closeTimer = 0;
+  let safeTimer = 0;
+  const clearAll = () => {
+    clearTimeout(openTimer);
+    clearTimeout(closeTimer);
+    clearTimeout(safeTimer);
+    openTimer = closeTimer = safeTimer = 0;
+  };
+  const commit = (nextId) => {
+    clearAll();
+    if (activeId === nextId) return;
+    if (activeId !== null && nextId === null) warmUntil = performance.now() + warmWindow;
+    activeId = nextId;
+    onChange?.(activeId);
+  };
+  return {
+    get activeId() {
+      return activeId;
+    },
+    enterTrigger(id, pointerPoint = null) {
+      clearTimeout(closeTimer);
+      clearTimeout(openTimer);
+      clearTimeout(safeTimer);
+      if (activeId === id) return;
+      if (activeId !== null && pointerPoint && isInSafeZone?.(pointerPoint)) {
+        safeTimer = setTimeout(() => commit(id), safeDwellMax);
+        return;
+      }
+      const delay = activeId !== null || performance.now() <= warmUntil ? 0 : openDelay;
+      if (delay <= 0) commit(id);
+      else openTimer = setTimeout(() => commit(id), delay);
+    },
+    enterSurface() {
+      clearTimeout(closeTimer);
+      clearTimeout(safeTimer);
+    },
+    leaveAll() {
+      clearTimeout(openTimer);
+      clearTimeout(safeTimer);
+      if (activeId === null) return;
+      if (closeDelay <= 0) commit(null);
+      else closeTimer = setTimeout(() => commit(null), closeDelay);
+    },
+    dismissNow() {
+      warmUntil = 0;
+      commit(null);
+    },
+    destroy: clearAll,
+  };
+}
+
+/**
+ * Adaptive backlog stream pacer for jitter-free AI text rendering at <= 1 commit per animation frame.
+ * Keeps rendered output ~`lagSec` behind incoming network bursts and drains within ~`endDrainSec`.
+ */
+export function createStreamPacer({
+  charsPerSec = 110,
+  lagSec = 0.4,
+  endDrainSec = 0.28,
+  unit = "char",
+  onText,
+  onDone,
+} = {}) {
+  const seg =
+    typeof Intl !== "undefined" && Intl.Segmenter
+      ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
+      : null;
+  const toGraphemes = (str) => (seg ? Array.from(seg.segment(str), (s) => s.segment) : Array.from(str));
+  let queue = [];
+  let shown = "";
+  let rate = charsPerSec;
+  let budget = 0;
+  let ended = false;
+  let raf = 0;
+  let lastTs = 0;
+
+  const takeUnits = (maxCount) => {
+    if (unit === "phrase") {
+      const joined = queue.join("");
+      const m = joined.match(/^.*?[,.;:!?\u3002\uff0c\uff1b\uff1a\uff01\uff1f\n]+/s);
+      if (m) {
+        const consumed = toGraphemes(m[0]).length;
+        if (consumed <= Math.max(maxCount * 4, 24) || ended) {
+          queue.splice(0, consumed);
+          return m[0];
+        }
+      }
+      if (!ended) return "";
+    }
+    if (unit === "word") {
+      const joined = queue.join("");
+      const m = joined.match(/^(?:\S+\s*|[\s]+)/);
+      if (m) {
+        const tok = toGraphemes(m[0]);
+        if (tok.length <= Math.max(maxCount * 2, 12) || ended) {
+          queue.splice(0, tok.length);
+          return m[0];
+        }
+      }
+    }
+    return queue.splice(0, Math.max(1, maxCount)).join("");
+  };
+
+  const tick = (now) => {
+    const dt = lastTs ? Math.min(0.1, (now - lastTs) / 1000) : 1 / 60;
+    lastTs = now;
+    if (!queue.length) {
+      raf = 0;
+      if (ended) onDone?.(shown);
+      return;
+    }
+    if (prefersReducedMotion()) {
+      shown += queue.splice(0).join("");
+      onText?.(shown);
+      raf = 0;
+      if (ended) onDone?.(shown);
+      return;
+    }
+    const horizon = ended ? Math.max(0.05, endDrainSec) : lagSec;
+    const target = Math.max(0.4 * charsPerSec, queue.length / horizon);
+    rate += (target - rate) * Math.min(1, dt * 5);
+    budget += rate * dt;
+    const count = Math.floor(budget);
+    if (count >= 1) {
+      const chunk = takeUnits(count);
+      if (chunk) {
+        budget = Math.max(0, budget - toGraphemes(chunk).length);
+        shown += chunk;
+        onText?.(shown);
+      }
+    }
+    raf = queue.length ? requestAnimationFrame(tick) : 0;
+    if (!raf && ended) onDone?.(shown);
+  };
+
+  return {
+    push(chunk) {
+      if (!chunk) return;
+      queue.push(...toGraphemes(chunk));
+      if (!raf) {
+        lastTs = 0;
+        raf = requestAnimationFrame(tick);
+      }
+    },
+    finish() {
+      ended = true;
+      if (!queue.length && !raf) onDone?.(shown);
+      else if (!raf) raf = requestAnimationFrame(tick);
+    },
+    reset() {
+      if (raf) cancelAnimationFrame(raf);
+      queue = [];
+      shown = "";
+      rate = charsPerSec;
+      budget = 0;
+      ended = false;
+      raf = 0;
+      lastTs = 0;
+    },
+  };
+}
+
+/**
+ * Per-unit entrance style calculator for streamed AI text (`blur-in`, `rise`, `soft-edge`,
+ * width-matched `decode` stand-ins, and `pixel-trail` block thresholds).
+ */
+const NARROW_CHARS = new Set(Array.from("ijlftI1!.,;:'\"|()[]-"));
+const NARROW_STANDINS = "il1!:;|.";
+const WIDE_STANDINS = "acenorsuvxz0235689=+*";
+
+export function streamUnitStyle(
+  unitIndex,
+  totalShown,
+  ageMs,
+  { mode = "blur-in", char = "a", stepMs = 55 } = {}
+) {
+  const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+  if (prefersReducedMotion()) {
+    return { opacity: 1, blurEm: 0, translateYEm: 0, displayChar: char, accentOklch: null, accentMix: 0 };
+  }
+  const distFromHead = Math.max(0, totalShown - 1 - unitIndex);
+  if (mode === "rise") {
+    const t = clamp01(ageMs / 500);
+    const ease = 1 - (1 - t) ** 3;
+    const clearT = clamp01(t / 0.6);
+    return {
+      opacity: ease,
+      blurEm: Number((0.06 * (1 - clearT)).toFixed(4)),
+      translateYEm: Number((0.13 * (1 - ease)).toFixed(4)),
+      displayChar: char,
+      accentOklch: null,
+      accentMix: 0,
+    };
+  }
+  if (mode === "soft-edge") {
+    const span = 18;
+    const u = clamp01(1 - distFromHead / span);
+    const hue = Number((300 + 140 * (0.5 - u)).toFixed(1));
+    return {
+      opacity: Number((0.35 + 0.65 * (1 - u * 0.7)).toFixed(3)),
+      blurEm: 0,
+      translateYEm: 0,
+      displayChar: char,
+      accentOklch: u > 0 ? `oklch(0.62 0.21 ${hue})` : null,
+      accentMix: Number((u ** 1.25).toFixed(3)),
+    };
+  }
+  if (mode === "decode") {
+    const tail = 7;
+    if (distFromHead >= tail || /\s/.test(char)) {
+      return { opacity: 1, blurEm: 0, translateYEm: 0, displayChar: char, accentOklch: null, accentMix: 0 };
+    }
+    const tick = Math.floor(ageMs / stepMs);
+    const pool = NARROW_CHARS.has(char) ? NARROW_STANDINS : WIDE_STANDINS;
+    const hash = Math.abs((unitIndex * 73856093) ^ (tick * 19349663)) % pool.length;
+    return {
+      opacity: Number((0.68 + 0.32 * (1 - distFromHead / tail)).toFixed(3)),
+      blurEm: 0,
+      translateYEm: 0,
+      displayChar: pool[hash],
+      accentOklch: null,
+      accentMix: 0,
+    };
+  }
+  if (mode === "pixel-trail") {
+    const coarse = distFromHead >= 4 && distFromHead < 12;
+    const fine = distFromHead < 4;
+    return {
+      opacity: 1,
+      blurEm: 0,
+      translateYEm: 0,
+      displayChar: char,
+      pixelGridEm: coarse ? 0.19 : fine ? 0.04 : 0,
+      alphaThreshold: coarse || fine ? 105 / 255 : 0,
+      accentOklch: null,
+      accentMix: 0,
+    };
+  }
+  // Default: "blur-in" (400ms total, 0.09em blur clears in first 60%)
+  const t = clamp01(ageMs / 400);
+  const ease = 1 - (1 - t) ** 3;
+  const clearT = clamp01(t / 0.6);
+  return {
+    opacity: ease,
+    blurEm: Number((0.09 * (1 - clearT)).toFixed(4)),
+    translateYEm: 0,
+    displayChar: char,
+    accentOklch: null,
+    accentMix: 0,
+  };
+}
+
+/**
+ * Flash-free async wait gate: suppresses fast operations (< `delayMs`) and holds visible
+ * loaders for at least `minDwellMs` once shown so spinners never flicker for 1-2 frames.
+ */
+export function createDelayedLoader({ delayMs = 300, minDwellMs = 500, onChange } = {}) {
+  let visible = false;
+  let shownAt = 0;
+  let delayTimer = 0;
+  let hideTimer = 0;
+  const clearTimers = () => {
+    clearTimeout(delayTimer);
+    clearTimeout(hideTimer);
+    delayTimer = hideTimer = 0;
+  };
+  return {
+    get visible() {
+      return visible;
+    },
+    begin() {
+      clearTimeout(hideTimer);
+      hideTimer = 0;
+      if (visible || delayTimer) return;
+      delayTimer = setTimeout(() => {
+        delayTimer = 0;
+        visible = true;
+        shownAt = performance.now();
+        onChange?.(true);
+      }, delayMs);
+    },
+    end() {
+      if (delayTimer) {
+        clearTimeout(delayTimer);
+        delayTimer = 0;
+        return;
+      }
+      if (!visible || hideTimer) return;
+      const remain = Math.max(0, minDwellMs - (performance.now() - shownAt));
+      if (remain <= 0) {
+        visible = false;
+        onChange?.(false);
+      } else {
+        hideTimer = setTimeout(() => {
+          hideTimer = 0;
+          visible = false;
+          onChange?.(false);
+        }, remain);
+      }
+    },
+    destroy: clearTimers,
+  };
+}
+
+/**
+ * Spin a refresh/sync action icon smoothly and guarantee landing on an exact integer multiple
+ * of 360deg (accelerating over the first 18%, cruising at ~600 deg/s, decelerating over the last 18%).
+ */
+export async function spinWholeTurns(
+  el,
+  taskPromise,
+  { minTurnMs = 640, cruiseDegPerSec = 600 } = {}
+) {
+  if (prefersReducedMotion()) return taskPromise;
+  const start = performance.now();
+  const accelMs = minTurnMs * 0.18;
+  let angle = 0;
+  let done = false;
+  let finishFromAngle = 0;
+  let targetAngle = 360;
+  let decelStart = 0;
+  let decelDuration = minTurnMs * 0.18;
+  let last = start;
+
+  let result;
+  let error;
+  let failed = false;
+  Promise.resolve(taskPromise).then(
+    (v) => {
+      result = v;
+      done = true;
+    },
+    (err) => {
+      error = err;
+      failed = true;
+      done = true;
+    }
+  );
+
+  await new Promise((resolve) => {
+    const step = (now) => {
+      const dt = Math.min(0.064, (now - last) / 1000);
+      last = now;
+      const elapsed = now - start;
+      if (!decelStart) {
+        const ramp = Math.min(1, elapsed / Math.max(1, accelMs));
+        const speed = cruiseDegPerSec * (ramp * ramp * (3 - 2 * ramp));
+        angle += speed * dt;
+        if (done && elapsed >= minTurnMs * 0.82) {
+          finishFromAngle = angle;
+          const turns = Math.max(1, Math.ceil((angle + cruiseDegPerSec * 0.09) / 360));
+          targetAngle = turns * 360;
+          const remDeg = Math.max(36, targetAngle - finishFromAngle);
+          decelDuration = Math.max(minTurnMs * 0.18, (2 * remDeg) / cruiseDegPerSec * 1000);
+          decelStart = now;
+        }
+      } else {
+        const u = Math.min(1, (now - decelStart) / decelDuration);
+        const easeOut = 1 - (1 - u) ** 3;
+        angle = finishFromAngle + (targetAngle - finishFromAngle) * easeOut;
+        if (u >= 1) {
+          el.style.transform = "";
+          resolve();
+          return;
+        }
+      }
+      el.style.transform = `rotate(${angle.toFixed(2)}deg)`;
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+  if (failed) throw error;
+  return result;
+}
+
+/**
+ * Neighboring drag-reorder ripple displacement (`+/- A * 0.7^n` with `24ms * n` stagger)
+ * when the dragged item's ghost crosses into `dropGapIndex`.
+ */
+export function computeReorderRipple(
+  itemIndex,
+  dropGapIndex,
+  { amplitudePx = 8, decay = 0.7, stepDelayMs = 24, settleMs = 250 } = {}
+) {
+  if (prefersReducedMotion()) return { offsetPx: 0, delayMs: 0, settleMs: 0 };
+  const before = itemIndex < dropGapIndex;
+  const n = before ? dropGapIndex - 1 - itemIndex : itemIndex - dropGapIndex;
+  const dir = before ? -1 : 1;
+  return {
+    distanceSteps: n,
+    offsetPx: Number((dir * amplitudePx * decay ** n).toFixed(2)),
+    delayMs: n * stepDelayMs,
+    settleMs,
+  };
+}
+
+/**
+ * Split a locale-formatted number into static affixes (`currency`, `percentSign`, `unit`)
+ * and right-aligned animated digit columns via `Intl.NumberFormat().formatToParts()`.
+ */
+const STATIC_AFFIX_TYPES = new Set(["currency", "percentSign", "unit"]);
+
+export function splitFormattedNumber(value, locale = undefined, formatOptions = {}) {
+  const fmt = new Intl.NumberFormat(locale, formatOptions);
+  const parts = fmt.formatToParts(value);
+  let firstNum = -1;
+  let lastNum = -1;
+  parts.forEach((p, i) => {
+    if (!STATIC_AFFIX_TYPES.has(p.type) && p.type !== "literal") {
+      if (firstNum === -1) firstNum = i;
+      lastNum = i;
+    }
+  });
+  if (firstNum === -1) return { prefix: fmt.format(value), bodyParts: [], suffix: "" };
+  const prefix = parts
+    .slice(0, firstNum)
+    .map((p) => p.value)
+    .join("");
+  const suffix = parts
+    .slice(lastNum + 1)
+    .map((p) => p.value)
+    .join("");
+  const body = parts
+    .slice(firstNum, lastNum + 1)
+    .map((p) => p.value)
+    .join("");
+  return { prefix, body, suffix, parts };
+}
+
+/**
+ * Evaluate all 6 locale-aware number transition modes (`odometer`, `count-up`, `slide`, `pop`,
+ * `blur-morph`, `flip`) at normalized `progress` [0, 1].
+ */
+export function evaluateNumberTransition(
+  fromValue,
+  toValue,
+  progress,
+  { locale = undefined, formatOptions = {}, mode = "odometer" } = {}
+) {
+  const t = Math.min(1, Math.max(0, progress));
+  const rm = prefersReducedMotion();
+  const a = splitFormattedNumber(fromValue, locale, formatOptions);
+  const b = splitFormattedNumber(toValue, locale, formatOptions);
+  const dir = toValue >= fromValue ? 1 : -1;
+  if (rm) {
+    return { mode, durationMs: 0, prefix: b.prefix, suffix: b.suffix, displayBody: b.body, columns: [] };
+  }
+  if (mode === "count-up") {
+    const ease = t >= 1 ? 1 : 1 - 2 ** (-10 * t);
+    const cur = fromValue + (toValue - fromValue) * ease;
+    const mid = splitFormattedNumber(cur, locale, formatOptions);
+    return { mode, durationMs: 1200, prefix: mid.prefix, suffix: mid.suffix, displayBody: mid.body };
+  }
+  if (mode === "slide") {
+    const ease = 1 - (1 - t) ** 3;
+    return {
+      mode,
+      durationMs: 380,
+      prefix: b.prefix,
+      suffix: b.suffix,
+      outgoing: { text: a.body, yPct: -dir * 70 * ease, opacity: 1 - ease, blurPx: 2 * Math.sin(Math.PI * t) },
+      incoming: { text: b.body, yPct: dir * 70 * (1 - ease), opacity: ease, blurPx: 2 * Math.sin(Math.PI * t) },
+    };
+  }
+  if (mode === "pop") {
+    const scale =
+      t < 0.3
+        ? 1 + 0.3 * (t / 0.3)
+        : 1 + 0.3 * Math.exp(-6 * ((t - 0.3) / 0.7)) * Math.cos(9 * ((t - 0.3) / 0.7));
+    return {
+      mode,
+      durationMs: 420,
+      prefix: b.prefix,
+      suffix: b.suffix,
+      displayBody: t < 0.15 ? a.body : b.body,
+      scale: Number(scale.toFixed(4)),
+      ringScale: Number((1 + 1.1 * (1 - (1 - t) ** 2)).toFixed(3)),
+      ringOpacity: Number(((1 - t) ** 1.6 * 0.45).toFixed(3)),
+    };
+  }
+  if (mode === "blur-morph") {
+    const outT = Math.min(1, t / 0.55);
+    const inT = Math.min(1, Math.max(0, (t - 0.18) / 0.82));
+    return {
+      mode,
+      durationMs: 460,
+      prefix: b.prefix,
+      suffix: b.suffix,
+      outgoing: { text: a.body, opacity: 1 - outT, blurPx: 6 * outT, scale: 1 - 0.06 * outT },
+      incoming: { text: b.body, opacity: inT, blurPx: 6 * (1 - inT), scale: 1.06 - 0.06 * inT },
+    };
+  }
+  if (mode === "flip") {
+    const topFoldDeg = t < 0.5 ? -90 * (t / 0.5) : -90;
+    const bottomUnfoldDeg = t < 0.5 ? 90 : 90 * (1 - (t - 0.5) / 0.5);
+    return {
+      mode,
+      durationMs: 560,
+      perspectivePx: 300,
+      prefix: b.prefix,
+      suffix: b.suffix,
+      oldText: a.body,
+      newText: b.body,
+      topFlapRotateXDeg: Number(topFoldDeg.toFixed(2)),
+      bottomFlapRotateXDeg: Number(bottomUnfoldDeg.toFixed(2)),
+    };
+  }
+  // Default: "odometer" (700ms back-out c=0.66, 45ms right-to-left place stagger, 18% mask fade)
+  const durationMs = 700;
+  const staggerMs = 45;
+  const c = 0.66;
+  const backOut = (u) => 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2;
+  const aChars = Array.from(a.body);
+  const bChars = Array.from(b.body);
+  const maxLen = Math.max(aChars.length, bChars.length);
+  const columns = [];
+  let placeFromRight = 0;
+  for (let idx = maxLen - 1; idx >= 0; idx--) {
+    const chA = aChars[idx - (maxLen - aChars.length)] ?? "";
+    const chB = bChars[idx - (maxLen - bChars.length)] ?? "";
+    const isDigit = /^\d$/.test(chB);
+    const delayFrac = isDigit ? Math.min(0.45, (placeFromRight * staggerMs) / durationMs) : 0;
+    if (isDigit) placeFromRight++;
+    const localU = Math.min(1, Math.max(0, (t - delayFrac) / (1 - delayFrac || 1)));
+    const eased = chA === chB ? 1 : backOut(localU);
+    const dA = /^\d$/.test(chA) ? Number(chA) : 0;
+    const dB = isDigit ? Number(chB) : 0;
+    let steps = dB - dA;
+    if (dir > 0 && steps < 0) steps += 10;
+    if (dir < 0 && steps > 0) steps -= 10;
+    columns.unshift({
+      fromChar: chA,
+      toChar: chB,
+      isDigit,
+      wheelSteps: isDigit && chA !== chB ? Number((steps * eased).toFixed(4)) : 0,
+      opacity: chA === "" ? localU : chB === "" ? 1 - localU : 1,
+    });
+  }
+  return {
+    mode: "odometer",
+    durationMs,
+    maskCss: "linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%)",
+    prefix: b.prefix,
+    suffix: b.suffix,
+    columns,
+  };
+}
+
+/**
+ * Detect whether the OS/browser reserves classic layout-consuming scrollbars (`offsetWidth - clientWidth > 0`)
+ * and compute smooth thin-overlay scrollbar thumb geometry (`[32px, 40% track]`).
+ */
+export function probeClassicScrollbars(doc = globalThis.document) {
+  if (!doc?.body) return false;
+  const probe = doc.createElement("div");
+  probe.style.cssText =
+    "position:fixed;top:-9999px;width:60px;height:60px;overflow:scroll;visibility:hidden;pointer-events:none";
+  doc.body.appendChild(probe);
+  const classicWidth = probe.offsetWidth - probe.clientWidth;
+  probe.remove();
+  return classicWidth > 0;
+}
+
+export function computeOverlayThumb({
+  scrollTop = 0,
+  scrollHeight = 1,
+  clientHeight = 1,
+  trackLength = 100,
+  prevThumbSize = 0,
+  contentChanged = false,
+  dtSec = 1 / 60,
+} = {}) {
+  const scrollable = Math.max(0, scrollHeight - clientHeight);
+  if (scrollable <= 0.5) return { visible: false, thumbSize: 0, thumbOffset: 0 };
+  const viewShare = clientHeight / Math.max(scrollHeight, 1);
+  const targetSize = Math.min(trackLength * 0.4, Math.max(32, trackLength * viewShare));
+  const thumbSize =
+    contentChanged && prevThumbSize > 0 && !prefersReducedMotion()
+      ? prevThumbSize + (targetSize - prevThumbSize) * (1 - Math.exp(-14 * dtSec))
+      : targetSize;
+  const travel = Math.max(0, trackLength - thumbSize);
+  const ratio = Math.min(1, Math.max(0, scrollTop / scrollable));
+  return {
+    visible: true,
+    thumbSize: Number(thumbSize.toFixed(2)),
+    thumbOffset: Number((ratio * travel).toFixed(2)),
   };
 }

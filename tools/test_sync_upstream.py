@@ -920,6 +920,11 @@ class TestSyncUpstream(unittest.TestCase):
             "pstack/skills/poteto-mode/worker.md": {"sha256": "1" * 63 + "3", "bytes": 10},
             "pstack/docs/guide/01-setup.md": {"sha256": "1" * 63 + "4", "bytes": 10},
             ".github/Ubuntu/vl/cmd/vbuild": {"sha256": "1" * 63 + "5", "bytes": 10},
+            "scripts/measure_reference.py": {"sha256": "1" * 63 + "6", "bytes": 10},
+            "assets/style-explorer.html": {"sha256": "1" * 63 + "7", "bytes": 10},
+            "assets/fonts/instrument-serif/OFL.txt": {"sha256": "1" * 63 + "8", "bytes": 10},
+            "agent/lib/scan.mjs": {"sha256": "1" * 63 + "9", "bytes": 10},
+            "agent/bin/transitions-agent.mjs": {"sha256": "1" * 63 + "a", "bytes": 10},
         }
         units = su.discover_trackable_units(files)
         self.assertEqual(
@@ -939,6 +944,10 @@ class TestSyncUpstream(unittest.TestCase):
                 "guide:poteto-mode-worker",
                 "guide:pstack-guide-01-setup",
                 "helper:ubuntu-vl-cmd-vbuild",
+                "helper:root-scripts-measure_reference.py",
+                "helper:root-assets-style-explorer.html",
+                "helper:agent-lib-scan.mjs",
+                "helper:agent-bin-transitions-agent.mjs",
             },
         )
 

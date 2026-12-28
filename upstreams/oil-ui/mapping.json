@@ -1,0 +1,681 @@
+{
+  "schema_version": 1,
+  "upstream_id": "oil-ui",
+  "pinned_sha": "5c8578209764900df93fba6762cd74ba88e23cab",
+  "units": {
+    "guide:oil-motion-effect-check": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/check.md",
+      "reviewed_sha256": "1f14471badd6f8828052572fc4d8ee263dddf5a13ea75d246c09d20748026b22",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/scripts/motion_audit_probe.mjs"
+      ],
+      "rationale": "Distilled runtime motion verification criteria (CLS, compositor-only properties, frame pacing, scroll scrub responsiveness, and reduced-motion compliance) into motion_audit_probe.mjs and motion-and-microinteractions.md."
+    },
+    "guide:oil-motion-effect-coverage": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/coverage.md",
+      "reviewed_sha256": "1c81c7377341bc94a9d93b376073293bdb58d4be950851fcbee39ebf274c6677",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled interaction-state coverage matrix (mount, hover, press, focus, loading, empty/error, dismiss, reduced-motion) into motion-and-microinteractions.md."
+    },
+    "guide:oil-motion-effect-feel": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/feel.md",
+      "reviewed_sha256": "ba4fef8de7af7f8db2bfb5c3124e07f25bd12ac6cf232f512bcc176a34dd8d13",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled conflict-resolved easing physics (velocity-zero linear() spring lag vs immediate exponential ease-out departure, interruptible retargeting, and asymmetric exit timing) into motion-and-microinteractions.md."
+    },
+    "guide:oil-motion-effect-kit": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/kit.md",
+      "reviewed_sha256": "6c838808d08689a1de364e9b86b13dd4e5bef4194eb12dd32c697427257b8844",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/assets/motion-primitives.js",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled zero-dependency motion primitive API contracts (spring, stagger, FLIP, ticker, scrollProgress, inView, pointerTilt, rubberBand, createRippleCanvas) into assets/motion-primitives.js."
+    },
+    "guide:oil-motion-effect-patterns": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/patterns.md",
+      "reviewed_sha256": "b0b19dd92bc2cffd6a82bececa0e8a65fcaffb8823096039d3b91ff16bea9f79",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled pattern selection taxonomy and simultaneity caps into motion-and-microinteractions.md."
+    },
+    "guide:oil-motion-effect-patterns-ai": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/patterns-ai.md",
+      "reviewed_sha256": "3087da657e62d6929096dd01566ee1be00ad7c54f49c36e7f55db75555b570b4",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled streaming token reveal, reasoning disclosure, and shimmer thinking-state cadence rules into motion-and-microinteractions.md."
+    },
+    "guide:oil-motion-effect-patterns-ambient": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/patterns-ambient.md",
+      "reviewed_sha256": "83e16cd58e9dd294271bd5b766e84b461564dffd60b9b8d7e7974da306ab1392",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Distilled low-frequency ambient background motion budgets, offscreen pause, and pointer-ripple heightfield damping into motion-and-microinteractions.md and assets/motion-primitives.js."
+    },
+    "guide:oil-motion-effect-patterns-card": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/patterns-card.md",
+      "reviewed_sha256": "2765ab99e0c52d460a6738f3ab435c2880aad20d6ff797474d01ecaa17496861",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Distilled bounded 3D perspective card tilt, specular highlight tracking, and FLIP card expansion into motion-and-microinteractions.md and assets/motion-primitives.js."
+    },
+    "guide:oil-motion-effect-patterns-data": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/patterns-data.md",
+      "reviewed_sha256": "82589d2bf95033e1fd2469cc23897af99700a721d3d1f184c484284f97d0a938",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Distilled tabular-nums counter interpolation, digit-drum swaps, and progress bar easing into motion-and-microinteractions.md and assets/motion-primitives.js."
+    },
+    "guide:oil-motion-effect-patterns-delight": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/patterns-delight.md",
+      "reviewed_sha256": "500251f6ca5f83699d5adbbae4932396c0c01137240a6584cc62069a26710e96",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled frequency-sensitive celebration/delight restraint rules into motion-and-microinteractions.md."
+    },
+    "guide:oil-motion-effect-patterns-entrance": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/patterns-entrance.md",
+      "reviewed_sha256": "139152c0a503fc5d8d7bee4a05af5195e88169b9b6de96e35882d041b3175097",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled staggered entrance budgets (total stagger window <= 250-350ms, subtle 6-12px travel, zero exit stagger) into motion-and-microinteractions.md."
+    },
+    "guide:oil-motion-effect-patterns-feedback": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/patterns-feedback.md",
+      "reviewed_sha256": "355cc9ffb56f1f83c7fcbfa6c9d37cea0bbbd29fab55960f8a6c1d679e5986fb",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled tactile press scale (0.97-0.98), error shake decay, and state-swap confirmation timing into motion-and-microinteractions.md."
+    },
+    "guide:oil-motion-effect-patterns-form": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/patterns-form.md",
+      "reviewed_sha256": "425b22c95e0528940d95382cd1187294d1bcf64e23c0b4b7c871f8b7fbf83cf3",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled inline validation disclosure, floating label transforms, and submit-loading button width stability into motion-and-microinteractions.md."
+    },
+    "guide:oil-motion-effect-patterns-game": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/patterns-game.md",
+      "reviewed_sha256": "c0e504befdc4899a49d8909b743d92a095f5ed7ea27b4baf188c91eb7d00b53e",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded arcade/game-loop particle effects outside product and editorial interface design scope."
+    },
+    "guide:oil-motion-effect-patterns-gesture": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/patterns-gesture.md",
+      "reviewed_sha256": "f04bf3b7b5429835a47805ce5433f7483fc9ed11093151f4eb1cd03b5bfc5146",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Distilled velocity-seeded drag release, rubber-band overscroll resistance, and directional swipe-dismiss thresholds into motion-and-microinteractions.md and assets/motion-primitives.js."
+    },
+    "guide:oil-motion-effect-patterns-media": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/patterns-media.md",
+      "reviewed_sha256": "2aa1a215890e2088377246307b73a83a8431ad3dd25bb577d5011adf96fd9d1a",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled aspect-locked media zoom/lightbox FLIP transitions into motion-and-microinteractions.md."
+    },
+    "guide:oil-motion-effect-patterns-navigation": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/patterns-navigation.md",
+      "reviewed_sha256": "06b43a10fdd08bcd03172441c18217e4c098a5b138543915ae2de192040909a5",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled shared-element sliding tab/nav indicator geometry and symmetric peer-view transitions into motion-and-microinteractions.md."
+    },
+    "guide:oil-motion-effect-patterns-one-take": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/patterns-one-take.md",
+      "reviewed_sha256": "5d1f14b764c864f8aa93d28746af8fd541089db759e93ff84ad2ed935d53ab68",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/surface-archetypes-and-renovation.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled continuous scroll-linked camera/stage choreography and pinned-section budget limits into surface-archetypes-and-renovation.md and motion-and-microinteractions.md."
+    },
+    "guide:oil-motion-effect-patterns-page": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/patterns-page.md",
+      "reviewed_sha256": "9d6b5d9fa0b756efa3a56284f85a7f3df050fd4f169fb210ffa3766415e3d952",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled View Transitions API cross-document/view morphing and root-snapshot isolation rules into motion-and-microinteractions.md."
+    },
+    "guide:oil-motion-effect-patterns-scroll": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/patterns-scroll.md",
+      "reviewed_sha256": "340a36d3f9f2e52d289bdff539e5d0ca78801a98c2a4ac0fada65b97f40988d6",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Distilled Scroll-Driven Animations (animation-timeline: scroll()/view()) and rAF scrollProgress fallback into motion-and-microinteractions.md and assets/motion-primitives.js."
+    },
+    "guide:oil-motion-effect-patterns-scroll-story": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/patterns-scroll-story.md",
+      "reviewed_sha256": "e082574438631bb43087536668e8a9b2e74645a794750ce3a64fdfbf7e26f7f4",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/surface-archetypes-and-renovation.md"
+      ],
+      "rationale": "Distilled multi-beat sticky narrative chapter transitions and mobile unpinning fallbacks into surface-archetypes-and-renovation.md."
+    },
+    "guide:oil-motion-effect-patterns-text": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/patterns-text.md",
+      "reviewed_sha256": "55aaeb8fd0b758a6dc74b8f0f23a61ecaf29c3b36cc7bba9ab27c6bf6090e6fb",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled line/word mask-clip reveals, aria-label screen-reader preservation on split text, and micro-blur swap caps into motion-and-microinteractions.md."
+    },
+    "guide:oil-motion-effect-patterns-transition": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/patterns-transition.md",
+      "reviewed_sha256": "5be37ed9618b7715b096a549930c598ee4668dd7e2a71472be7e519ebadfd2f1",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled symmetric vs asymmetric open/close rules, origin-aware popover scaling, and height: 0 -> auto grid-template-rows/interpolate-size patterns into motion-and-microinteractions.md."
+    },
+    "guide:oil-motion-effect-principles": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/principles.md",
+      "reviewed_sha256": "4f724ec193f49d46ed503eba3ad4140e3c822ca1c43a65f428e34a178b00b536",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled compositor-only animation invariants, physical causality, and prefers-reduced-motion semantic-equivalence rules into motion-and-microinteractions.md."
+    },
+    "guide:oil-motion-effect-stacks": {
+      "kind": "guide",
+      "upstream_path": "skills/oil-motion-effect/references/stacks.md",
+      "reviewed_sha256": "f14ac6c8c05c4ee6aa40a300a72e506d0f06eb13f0da26c36c70ab0b565cac72",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled CSS vs WAAPI vs rAF primitive selection criteria into motion-and-microinteractions.md."
+    },
+    "guide:ref-design-direction": {
+      "kind": "guide",
+      "upstream_path": "references/design-direction.md",
+      "reviewed_sha256": "37583073a714f7d2297080c7ead673e5074f797f6c791e777c037c60e3aec8e3",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/surface-archetypes-and-renovation.md"
+      ],
+      "rationale": "Distilled 3-candidate orthogonal design-axis exploration (varying layout topology, luminance polarity, typographic register, and accent strategy simultaneously) into surface-archetypes-and-renovation.md."
+    },
+    "guide:ref-direction-persuasion": {
+      "kind": "guide",
+      "upstream_path": "references/direction-persuasion.md",
+      "reviewed_sha256": "8ad963f0cbe62f77929f793764d9d1e56362accd1b9df25e616692c74d837086",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/surface-archetypes-and-renovation.md"
+      ],
+      "rationale": "Distilled rationale and decision-axis framing for direction comparison boards into surface-archetypes-and-renovation.md."
+    },
+    "guide:ref-goal-directives": {
+      "kind": "guide",
+      "upstream_path": "references/goal-directives.md",
+      "reviewed_sha256": "7501750f63c0c1df71a19b8f7dfb1069173e3dfe1d45b983d9ae02f8c42b4810",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/surface-archetypes-and-renovation.md"
+      ],
+      "rationale": "Distilled page-goal hierarchy (primary conversion action, focal anchor, and fold budget) into surface-archetypes-and-renovation.md."
+    },
+    "guide:ref-image-ideation": {
+      "kind": "guide",
+      "upstream_path": "references/image-ideation.md",
+      "reviewed_sha256": "90e2eeec9580fd83e49a782f15c9f6c6640b4b05e2cbdecd237bd39ab2f24a4c",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/surface-archetypes-and-renovation.md"
+      ],
+      "rationale": "Distilled art-direction composition rules, silhouette contrast, and container-safe aspect cropping into surface-archetypes-and-renovation.md."
+    },
+    "guide:ref-layout-and-viewport": {
+      "kind": "guide",
+      "upstream_path": "references/layout-and-viewport.md",
+      "reviewed_sha256": "025c3ba31820b94cad33e623d12a058a97b256b2616e3f7fd499027c5b428e59",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/surface-archetypes-and-renovation.md",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Distilled viewport fold rhythm, asymmetric editorial grids, and responsive breakpoint invariants into surface-archetypes-and-renovation.md and SKILL.md."
+    },
+    "guide:ref-light-path": {
+      "kind": "guide",
+      "upstream_path": "references/light-path.md",
+      "reviewed_sha256": "09c21ee20f64d35ecd96ffb70ab6e4c94b34661f7a71ff8f9871eebe8b5b8416",
+      "disposition": "covered_by",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Already covered by single-light-source directional bevels, inner highlights, and layered ambient/key shadow physics in SKILL.md."
+    },
+    "guide:ref-media": {
+      "kind": "guide",
+      "upstream_path": "references/media.md",
+      "reviewed_sha256": "0408f03c2417fc4aa66473a139bc3d36bf46df50037ad9e1244d7d00c45adc4a",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/surface-archetypes-and-renovation.md"
+      ],
+      "rationale": "Distilled media aspect-ratio reservation, focal-point object-position anchoring, and poster fallback rules into surface-archetypes-and-renovation.md."
+    },
+    "guide:ref-motion": {
+      "kind": "guide",
+      "upstream_path": "references/motion.md",
+      "reviewed_sha256": "4c34132543afa01188d9504e55ffba7fdbfb3885d7de5f3d6ea439aacacc4d2b",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Unified page-level motion pacing with microinteraction timing and reduced-motion invariants in motion-and-microinteractions.md."
+    },
+    "guide:ref-play": {
+      "kind": "guide",
+      "upstream_path": "references/play.md",
+      "reviewed_sha256": "1785dd9eb73525631dcc516b7be45ba9676eb298742495615f6db67d1dd4baf5",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/surface-archetypes-and-renovation.md"
+      ],
+      "rationale": "Distilled tactile interactive hero/demo surface patterns and restrained delight boundaries into surface-archetypes-and-renovation.md."
+    },
+    "guide:ref-reviewer-manual": {
+      "kind": "guide",
+      "upstream_path": "references/reviewer-manual.md",
+      "reviewed_sha256": "a535e67ad30b0e3f4391924db0b320ff6b4bda813da593901c567834d94fbf99",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/surface-archetypes-and-renovation.md"
+      ],
+      "rationale": "Distilled multi-viewport visual diff audit checklist and pixel-measurement verification gates into SKILL.md and surface-archetypes-and-renovation.md."
+    },
+    "guide:ref-scroll-narrative": {
+      "kind": "guide",
+      "upstream_path": "references/scroll-narrative.md",
+      "reviewed_sha256": "f4226b81c67a5c9238d27b1bf778d869467c63711e9c0888698461ce0cc482e6",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/surface-archetypes-and-renovation.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled scroll-narrative beat pacing (anchor, proof, mechanism, action) and sticky/scrubbed progress budgets into surface-archetypes-and-renovation.md and motion-and-microinteractions.md."
+    },
+    "guide:ref-style-explorer": {
+      "kind": "guide",
+      "upstream_path": "references/style-explorer.md",
+      "reviewed_sha256": "35e5bc87eb632e8c90240aba51566eea31e192b45ea1ae2f61655efc50cd9969",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/surface-archetypes-and-renovation.md",
+        "skills/interface-design-craft/scripts/build_direction_explorer.py"
+      ],
+      "rationale": "Distilled offline HTML direction-explorer comparison workflow and optional external pack discovery into build_direction_explorer.py and surface-archetypes-and-renovation.md."
+    },
+    "guide:ref-task-explore": {
+      "kind": "guide",
+      "upstream_path": "references/task-explore.md",
+      "reviewed_sha256": "e8bb2f7a9e1c184358bf43836523e94c707bd8e525b403c709677dede5387484",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/surface-archetypes-and-renovation.md"
+      ],
+      "rationale": "Distilled greenfield exploration workflow and orthogonal candidate generation criteria into surface-archetypes-and-renovation.md."
+    },
+    "guide:ref-task-review": {
+      "kind": "guide",
+      "upstream_path": "references/task-review.md",
+      "reviewed_sha256": "ee13a974a1d05b0e8b77c731f5e88322ce1829387e36c18b05a3b56d66c5cc10",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/surface-archetypes-and-renovation.md"
+      ],
+      "rationale": "Distilled rendered-DOM + screenshot visual review loop into SKILL.md and surface-archetypes-and-renovation.md."
+    },
+    "guide:ref-tools": {
+      "kind": "guide",
+      "upstream_path": "references/tools.md",
+      "reviewed_sha256": "8447abf8883dfa6f687bb334fc2a8a11ed7989669faaf2d2ab7f30eb52865c7d",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Distilled companion tool invocation guidance for reference measurement, visual capture comparison, and direction exploration into SKILL.md."
+    },
+    "guide:ref-visual-language": {
+      "kind": "guide",
+      "upstream_path": "references/visual-language.md",
+      "reviewed_sha256": "f96d9e419fcbd61cdcef825de4173ea580edb37ae2d1766ae2f9a4e48222a60a",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/surface-archetypes-and-renovation.md",
+        "skills/interface-design-craft/SKILL.md"
+      ],
+      "rationale": "Distilled surface tonal hierarchy, typographic contrast scales, and border/hairline discipline into surface-archetypes-and-renovation.md and SKILL.md."
+    },
+    "guide:ref-visual-review": {
+      "kind": "guide",
+      "upstream_path": "references/visual-review.md",
+      "reviewed_sha256": "3594494fb0fcd89e502ef707091a21986cd52c4a312c36cf8a3c8bc5e6729e9a",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/references/surface-archetypes-and-renovation.md",
+        "skills/interface-design-craft/scripts/visual_capture_compare.mjs"
+      ],
+      "rationale": "Distilled side-by-side reference overlay and per-band RGB diff verification into visual_capture_compare.mjs and surface-archetypes-and-renovation.md."
+    },
+    "guide:ref-workdir": {
+      "kind": "guide",
+      "upstream_path": "references/workdir.md",
+      "reviewed_sha256": "8f56ed917e9784565c06e236bb783a8d7d644830daf67f27b2f3eff87ed0ca94",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded host-coupled scratch-directory layout convention tied to upstream local workspace habits rather than portable UI engineering rules."
+    },
+    "helper:oil-motion-effect-assets-motion-kit.js": {
+      "kind": "helper",
+      "upstream_path": "skills/oil-motion-effect/assets/motion-kit.js",
+      "reviewed_sha256": "7b1663795e69306f1d92cd265668f44ac05d61551430460fd0a21bc1984ea663",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Reauthored zero-dependency ESM motion primitives (analytical under/critically/overdamped spring + CSS linear() generator, FLIP, stagger, scrollProgress, inView, pointerTilt, rubberBand, counter) in assets/motion-primitives.js."
+    },
+    "helper:oil-motion-effect-assets-water.js": {
+      "kind": "helper",
+      "upstream_path": "skills/oil-motion-effect/assets/water.js",
+      "reviewed_sha256": "c51cbb376183e3890cf36334da650b4a81f4d675322e113817fe95b2a925ea75",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Distilled damped 2D wave-equation heightfield canvas ripple simulation with automatic prefers-reduced-motion and offscreen pause into createRippleCanvas() in assets/motion-primitives.js."
+    },
+    "helper:oil-motion-effect-scripts-motion_check.mjs": {
+      "kind": "helper",
+      "upstream_path": "skills/oil-motion-effect/scripts/motion_check.mjs",
+      "reviewed_sha256": "ed607f24c2b579d2b1e23b90e4e8e336e1e06ec0ea3eb8272e0204ac6714c4f4",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/scripts/motion_audit_probe.mjs"
+      ],
+      "rationale": "Reauthored zero-dependency raw-CDP headless Chrome runtime motion auditor (CLS, non-composited animations, long frames, scroll scrub, reduced-motion reduction ratio, and interactive trigger probing) in motion_audit_probe.mjs."
+    },
+    "helper:oil-motion-effect-scripts-spring.mjs": {
+      "kind": "helper",
+      "upstream_path": "skills/oil-motion-effect/scripts/spring.mjs",
+      "reviewed_sha256": "e718453db07912bed411260bb45f238ae78e79f4d18870d4472316b362edfc62",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/assets/motion-primitives.js"
+      ],
+      "rationale": "Integrated analytical spring solver and CSS linear() stop generator with duration/overshoot diagnostics directly into assets/motion-primitives.js."
+    },
+    "helper:root-assets-style-explorer.html": {
+      "kind": "helper",
+      "upstream_path": "assets/style-explorer.html",
+      "reviewed_sha256": "23c45d92c9e15524e1f2d4b85dde8b93ef77a5c10cb73fe5889e16fc38608446",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/scripts/build_direction_explorer.py"
+      ],
+      "rationale": "Rebuilt direction-explorer comparison UI as self-contained inline vanilla JS/CSS inside build_direction_explorer.py, eliminating external Alpine.js vendor bundle dependencies."
+    },
+    "helper:root-scripts-build_explorer.py": {
+      "kind": "helper",
+      "upstream_path": "scripts/build_explorer.py",
+      "reviewed_sha256": "cb4d51f46eecb61ccc632cd6c462404a300959df38681ed863ba49d635929c70",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/scripts/build_direction_explorer.py"
+      ],
+      "rationale": "Reauthored zero-dependency direction explorer generator with --enforce-orthogonal 4-axis validation and optional external UI pack directory-shape discovery in build_direction_explorer.py."
+    },
+    "helper:root-scripts-check_inline_js.py": {
+      "kind": "helper",
+      "upstream_path": "scripts/check_inline_js.py",
+      "reviewed_sha256": "108cb69ab19a9165a50c7c878fbf88bea9597f54bf43f522b309dc690f1c0afb",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded upstream internal HTML template lint script specific to its Alpine.js template build."
+    },
+    "helper:root-scripts-check_update.py": {
+      "kind": "helper",
+      "upstream_path": "scripts/check_update.py",
+      "reviewed_sha256": "8a83b2afc3542ddd8a24d93cae3bdf6f1dad64ae46256c5b31c2c1a9f7f192d2",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded upstream self-update telemetry/version-check script."
+    },
+    "helper:root-scripts-check_update.sh": {
+      "kind": "helper",
+      "upstream_path": "scripts/check_update.sh",
+      "reviewed_sha256": "eeebaf44eb29d61784690e09e0d8d306a44ca2a3025c48a42928b7ac7174d7d4",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded upstream shell wrapper for self-update checks."
+    },
+    "helper:root-scripts-chrome.mjs": {
+      "kind": "helper",
+      "upstream_path": "scripts/chrome.mjs",
+      "reviewed_sha256": "6d0b8f9d1238139d8a966e38c60a97a6dd413211a06c01bc96f32d97df6dcbfc",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/scripts/visual_capture_compare.mjs",
+        "skills/interface-design-craft/scripts/motion_audit_probe.mjs"
+      ],
+      "rationale": "Distilled zero-dependency raw WebSocket CDP headless Chrome launcher and page lifecycle transport into visual_capture_compare.mjs and motion_audit_probe.mjs."
+    },
+    "helper:root-scripts-curate-media.mjs": {
+      "kind": "helper",
+      "upstream_path": "scripts/curate-media.mjs",
+      "reviewed_sha256": "41798e30baffdb12e66b86301ec7e0a866b9b2336a5ae5f19cf27d897c63dde5",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded upstream external media-API curation helper requiring third-party stock-photo API keys."
+    },
+    "helper:root-scripts-measure_reference.py": {
+      "kind": "helper",
+      "upstream_path": "scripts/measure_reference.py",
+      "reviewed_sha256": "8d30fb74bf7d35b0fb9496cba88021a1defc613556ba8a3c17e42721448889d0",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/scripts/measure_reference.py"
+      ],
+      "rationale": "Reauthored zero-dependency pure-stdlib PNG/JPEG/WebP pixel, sRGB/OKLCH swatch, CSS-scaled bounding-box, and alpha-matte asset extractor in measure_reference.py."
+    },
+    "helper:root-scripts-oiloil-image.mjs": {
+      "kind": "helper",
+      "upstream_path": "scripts/oiloil-image.mjs",
+      "reviewed_sha256": "aa2de5e68c48255761b2a45662b604885ea03b32de257cb96acd0def4ab28734",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded proprietary upstream cloud image-generation API client requiring vendor service credentials."
+    },
+    "helper:root-scripts-prep-image.mjs": {
+      "kind": "helper",
+      "upstream_path": "scripts/prep-image.mjs",
+      "reviewed_sha256": "3e2d5787de1c2dc6039e52400a02786fcb79d830b5d1c06979b47db62732f631",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded external-CLI image conversion wrapper; pure-stdlib RGBA crop and white-to-alpha extraction are handled directly by measure_reference.py."
+    },
+    "helper:root-scripts-shoot.mjs": {
+      "kind": "helper",
+      "upstream_path": "scripts/shoot.mjs",
+      "reviewed_sha256": "c57c17c9c8ee298fe6df049307d1a22ab53ca84eff520cee26148187e395209a",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/scripts/visual_capture_compare.mjs"
+      ],
+      "rationale": "Reauthored multi-viewport headless CDP screenshot capture, full-page stitcher, and reference pixel-diff comparator in visual_capture_compare.mjs."
+    },
+    "skill:oil-motion-effect": {
+      "kind": "skill",
+      "upstream_path": "skills/oil-motion-effect/SKILL.md",
+      "reviewed_sha256": "080b1e011554632166d56396fcd2b1439f492e4342431d5ab833b53903076ac8",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled conflict-resolved motion choreography, compositor budget caps, spring vs exponential ease-out rules, and headless runtime verification into motion-and-microinteractions.md."
+    },
+    "skill:oil-ux": {
+      "kind": "skill",
+      "upstream_path": "skills/oil-ux/SKILL.md",
+      "reviewed_sha256": "d2def08f4f4010e6a567acb4da83c37d935cef281bb2aa1851ab3de85e178083",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/surface-archetypes-and-renovation.md"
+      ],
+      "rationale": "Distilled brownfield UI renovation safety invariants (preserving routing, form handlers, data attributes, i18n keys, ARIA roles, and test selectors while migrating tokens and layout) into surface-archetypes-and-renovation.md."
+    },
+    "skill:root-skill": {
+      "kind": "skill",
+      "upstream_path": "SKILL.md",
+      "reviewed_sha256": "937439f4d690dd88d56482da0d3df93f5b33716ba700ff936a7126adea73408a",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/surface-archetypes-and-renovation.md"
+      ],
+      "rationale": "Distilled surface archetype routing (marketing/editorial vs product/dashboard vs renovation/clone), orthogonal direction exploration, and visual parity workflow into interface-design-craft."
+    }
+  }
+}

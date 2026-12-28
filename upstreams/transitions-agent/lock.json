@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "upstream_id": "transitions-agent",
+  "source_url": "https://github.com/Jakubantalik/transitions.dev.git",
+  "tracked_ref": "main",
+  "pinned_sha": "cc33d357f8b58122b30d722fd08468a16ca30716",
+  "pinned_commit_date": "2026-12-27T11:01:47+01:00",
+  "sparse_roots": [
+    "agent/lib",
+    "agent/bin"
+  ],
+  "exclude_prefixes": [
+    "agent/lib/recipe-specs.json"
+  ],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 12,
+  "total_bytes": 200943,
+  "tree_sha256": "4be4ff40e06db977c764f88e296f532c39064d6ab3b29d68076d6513b677498d",
+  "files": {
+    "agent/bin/transitions-agent.mjs": {
+      "bytes": 30781,
+      "sha256": "9d944b6c42a04b76f65e24e92ec99c14a2794f34dd60914f68d3e5cb003c957b"
+    },
+    "agent/lib/catalog.mjs": {
+      "bytes": 25593,
+      "sha256": "e0cd64282ab2bb59f3cd351d4d52837c9017945b727c0cd9b9ffee701638f1cd"
+    },
+    "agent/lib/components.mjs": {
+      "bytes": 56180,
+      "sha256": "d5672e5990c18257702b6bf8207bd4c37249b2bfd11aeb6888d35334848cadea"
+    },
+    "agent/lib/css.mjs": {
+      "bytes": 14835,
+      "sha256": "b663e80556f7c0f998e71d48d814914327851e8e7acca15425f2f38b99288ac3"
+    },
+    "agent/lib/describe.mjs": {
+      "bytes": 13097,
+      "sha256": "a6cc4aff1dffa988668b778dfe8dfdaa71b776dc73cf59eb6d762a1aafdf95df"
+    },
+    "agent/lib/env.mjs": {
+      "bytes": 1432,
+      "sha256": "9c079d198b984218d0adc18266ff09aeabb2732b4a11cee30b8e17590c395e94"
+    },
+    "agent/lib/fix.mjs": {
+      "bytes": 27484,
+      "sha256": "cd033d31438d8067a4119c07381213cc2336b02220196be5eee5a122c6e00c77"
+    },
+    "agent/lib/report.mjs": {
+      "bytes": 10574,
+      "sha256": "d55e16c9e34a6eec16df0c8d7805b66f81c3e4d8de819b06fd0a84cd9a0b2dad"
+    },
+    "agent/lib/rules.mjs": {
+      "bytes": 12181,
+      "sha256": "cd7c6a049426a8added75a57f9fef7cf66de42041cf7d3b24eeabde973b1bf30"
+    },
+    "agent/lib/scan.mjs": {
+      "bytes": 3851,
+      "sha256": "91fa428a4a057cca42af18f9117fc53604b3a1b8ee00df4b3dfd4263af48bfea"
+    },
+    "agent/lib/usage.mjs": {
+      "bytes": 2586,
+      "sha256": "96acc47ea966c40c97cbbdecd7adbbe9fdb14ec362dee4e3560868fbf6da5150"
+    },
+    "agent/lib/walk.mjs": {
+      "bytes": 2349,
+      "sha256": "3544c7f5c77b10cee2cbad034212a013a320fb956772a94c067e7cf113466718"
+    }
+  },
+  "materialized": false
+}

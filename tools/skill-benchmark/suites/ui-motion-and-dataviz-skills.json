@@ -7,6 +7,7 @@
       "name": "interface-design-craft",
       "files": [
         "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/surface-archetypes-and-renovation.md",
         "skills/interface-design-craft/references/motion-and-microinteractions.md",
         "skills/interface-design-craft/references/aria-widget-state-machines.md"
       ],

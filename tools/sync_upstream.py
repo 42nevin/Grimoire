@@ -277,6 +277,19 @@ OBSERVABLE_PLOT_EXCLUDE_PREFIXES = (
     "docs/data/",
     "docs/components/",
 )
+OIL_UI_SOURCE_URL = "https://github.com/oil-oil/oil-ui.git"
+OIL_UI_TRACKED_REF = "main"
+OIL_UI_SPARSE_ROOTS = ("SKILL.md", "references", "scripts", "assets", "skills")
+OIL_UI_EXCLUDE_PREFIXES = (
+    "assets/readme/",
+    "assets/vendor/",
+)
+TRANSITIONS_AGENT_SOURCE_URL = "https://github.com/Jakubantalik/transitions.dev.git"
+TRANSITIONS_AGENT_TRACKED_REF = "main"
+TRANSITIONS_AGENT_SPARSE_ROOTS = ("agent/lib", "agent/bin")
+TRANSITIONS_AGENT_EXCLUDE_PREFIXES = (
+    "agent/lib/recipe-specs.json",
+)
 RESERVED_UPSTREAM_META_FILES = {
     "lock.json",
     "mapping.json",
@@ -714,6 +727,26 @@ UPSTREAM_PRESETS: dict[str, UpstreamPreset] = {
         sanitize_benign_format_chars=True,
         escape_bidi_controls_to_uplus=True,
     ),
+    "oil-ui": UpstreamPreset(
+        upstream_id="oil-ui",
+        source_url=OIL_UI_SOURCE_URL,
+        tracked_ref=OIL_UI_TRACKED_REF,
+        sparse_roots=OIL_UI_SPARSE_ROOTS,
+        exclude_prefixes=OIL_UI_EXCLUDE_PREFIXES,
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
+    "transitions-agent": UpstreamPreset(
+        upstream_id="transitions-agent",
+        source_url=TRANSITIONS_AGENT_SOURCE_URL,
+        tracked_ref=TRANSITIONS_AGENT_TRACKED_REF,
+        sparse_roots=TRANSITIONS_AGENT_SPARSE_ROOTS,
+        exclude_prefixes=TRANSITIONS_AGENT_EXCLUDE_PREFIXES,
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
 }
 
 
@@ -911,6 +944,8 @@ SKILL_COMPANION_HELPER_RE = re.compile(
 PLUGIN_ROOT_COMPANION_HELPER_RE = re.compile(
     r"^plugins/([A-Za-z0-9_.-]+)/((?:ct_analyzer|scripts|workflows|schemas|assets|hooks|references|prompts/clusters)/.+)$"
 )
+ROOT_COMPANION_HELPER_RE = re.compile(r"^((?:scripts|assets)/.+)$")
+AGENT_MIT_HELPER_RE = re.compile(r"^agent/((?:lib|bin)/.+)$")
 SKILL_COMPANION_SKIP_DIRS = {
     "test",
     "tests",
@@ -936,6 +971,7 @@ SKILL_COMPANION_SKIP_NAMES = {
     ".gitignore",
     "LICENSE",
     "LICENSE.txt",
+    "OFL.txt",
     "README",
     "Makefile",
 }
@@ -1377,6 +1413,23 @@ def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[
             if _is_skipped_companion_helper(plug_sub):
                 continue
             register("helper", f"{plug_name}-{plug_sub.replace('/', '-')}", rel, sha)
+            continue
+
+        # --- Root-level companion helpers & MIT agent-CLI modules ---
+        m_root_comp = ROOT_COMPANION_HELPER_RE.fullmatch(rel)
+        if m_root_comp:
+            root_sub = m_root_comp.group(1)
+            if _is_skipped_companion_helper(root_sub):
+                continue
+            register("helper", f"root-{root_sub.replace('/', '-')}", rel, sha)
+            continue
+
+        m_agent_comp = AGENT_MIT_HELPER_RE.fullmatch(rel)
+        if m_agent_comp:
+            agent_sub = m_agent_comp.group(1)
+            if _is_skipped_companion_helper(agent_sub):
+                continue
+            register("helper", f"agent-{agent_sub.replace('/', '-')}", rel, sha)
             continue
 
     return units

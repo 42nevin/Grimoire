@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "upstream_id": "transitions-agent",
+  "pinned_sha": "cc33d357f8b58122b30d722fd08468a16ca30716",
+  "units": {
+    "helper:agent-bin-transitions-agent.mjs": {
+      "kind": "helper",
+      "upstream_path": "agent/bin/transitions-agent.mjs",
+      "reviewed_sha256": "9d944b6c42a04b76f65e24e92ec99c14a2794f34dd60914f68d3e5cb003c957b",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/scripts/static_motion_scan.mjs"
+      ],
+      "rationale": "Reauthored zero-dependency static CSS/JSX/Vue/Svelte motion anti-pattern and missing-choreography CLI entry point in static_motion_scan.mjs."
+    },
+    "helper:agent-lib-catalog.mjs": {
+      "kind": "helper",
+      "upstream_path": "agent/lib/catalog.mjs",
+      "reviewed_sha256": "e0cd64282ab2bb59f3cd351d4d52837c9017945b727c0cd9b9ffee701638f1cd",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded commercial recipe-slug catalog mapper coupled to external recipe-specs.json slugs."
+    },
+    "helper:agent-lib-components.mjs": {
+      "kind": "helper",
+      "upstream_path": "agent/lib/components.mjs",
+      "reviewed_sha256": "d5672e5990c18257702b6bf8207bd4c37249b2bfd11aeb6888d35334848cadea",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/scripts/static_motion_scan.mjs"
+      ],
+      "rationale": "Distilled UI component archetype detector (modal/dialog, drawer/sheet, dropdown/popover, accordion, tabs, toast, tooltip) flagging abrupt mount/unmount conditionals without motion hooks into static_motion_scan.mjs."
+    },
+    "helper:agent-lib-css.mjs": {
+      "kind": "helper",
+      "upstream_path": "agent/lib/css.mjs",
+      "reviewed_sha256": "b663e80556f7c0f998e71d48d814914327851e8e7acca15425f2f38b99288ac3",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/scripts/static_motion_scan.mjs"
+      ],
+      "rationale": "Distilled zero-dependency CSS rule/media-query/custom-property duration & easing tokenizer and styled-JSX/Vue/Svelte style-block extractor into static_motion_scan.mjs."
+    },
+    "helper:agent-lib-describe.mjs": {
+      "kind": "helper",
+      "upstream_path": "agent/lib/describe.mjs",
+      "reviewed_sha256": "a6cc4aff1dffa988668b778dfe8dfdaa71b776dc73cf59eb6d762a1aafdf95df",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded PR-comment prose formatter specific to the upstream GitHub Action bot."
+    },
+    "helper:agent-lib-env.mjs": {
+      "kind": "helper",
+      "upstream_path": "agent/lib/env.mjs",
+      "reviewed_sha256": "9c079d198b984218d0adc18266ff09aeabb2732b4a11cee30b8e17590c395e94",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded upstream cloud worker/API environment key loader."
+    },
+    "helper:agent-lib-fix.mjs": {
+      "kind": "helper",
+      "upstream_path": "agent/lib/fix.mjs",
+      "reviewed_sha256": "cd033d31438d8067a4119c07381213cc2336b02220196be5eee5a122c6e00c77",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Excluded remote LLM autofix API client."
+    },
+    "helper:agent-lib-report.mjs": {
+      "kind": "helper",
+      "upstream_path": "agent/lib/report.mjs",
+      "reviewed_sha256": "d55e16c9e34a6eec16df0c8d7805b66f81c3e4d8de819b06fd0a84cd9a0b2dad",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/scripts/static_motion_scan.mjs"
+      ],
+      "rationale": "Distilled severity-grouped human-readable and strict JSON diagnostic reporting into static_motion_scan.mjs."
+    },
+    "helper:agent-lib-rules.mjs": {
+      "kind": "helper",
+      "upstream_path": "agent/lib/rules.mjs",
+      "reviewed_sha256": "cd7c6a049426a8added75a57f9fef7cf66de42041cf7d3b24eeabde973b1bf30",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/scripts/static_motion_scan.mjs",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md"
+      ],
+      "rationale": "Distilled static motion lint rules (transition: all, layout-triggering properties, >1s UI durations, linear UI curves, close > open duration inversion, and prefers-reduced-motion tactile :active suppression leaks) into static_motion_scan.mjs and motion-and-microinteractions.md."
+    },
+    "helper:agent-lib-scan.mjs": {
+      "kind": "helper",
+      "upstream_path": "agent/lib/scan.mjs",
+      "reviewed_sha256": "91fa428a4a057cca42af18f9117fc53604b3a1b8ee00df4b3dfd4263af48bfea",
+      "disposition": "distilled_into",
+      "priority": "P1",
+      "grimoire_targets": [
+        "skills/interface-design-craft/scripts/static_motion_scan.mjs"
+      ],
+      "rationale": "Distilled cross-file CSS custom-property token pre-collection and multi-file static motion scan pipeline into static_motion_scan.mjs."
+    },
+    "helper:agent-lib-usage.mjs": {
+      "kind": "helper",
+      "upstream_path": "agent/lib/usage.mjs",
+      "reviewed_sha256": "96acc47ea966c40c97cbbdecd7adbbe9fdb14ec362dee4e3560868fbf6da5150",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/scripts/static_motion_scan.mjs"
+      ],
+      "rationale": "Distilled motion library presence detection (Framer Motion/Motion, GSAP, React Spring, AutoAnimate, Headless UI/Radix data-state hooks) to suppress false-positive missing-motion warnings in static_motion_scan.mjs."
+    },
+    "helper:agent-lib-walk.mjs": {
+      "kind": "helper",
+      "upstream_path": "agent/lib/walk.mjs",
+      "reviewed_sha256": "3544c7f5c77b10cee2cbad034212a013a320fb956772a94c067e7cf113466718",
+      "disposition": "distilled_into",
+      "priority": "P2",
+      "grimoire_targets": [
+        "skills/interface-design-craft/scripts/static_motion_scan.mjs"
+      ],
+      "rationale": "Distilled zero-dependency recursive source-tree walker with vendor/build/test-fixture exclusions into static_motion_scan.mjs."
+    }
+  }
+}

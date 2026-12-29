@@ -3,7 +3,7 @@ name: "Assistant"
 description: "App-level assistant for workspaces, settings, specialists, and Intent guidance."
 codingAgent: "antigravity"
 model: "gemini-4-neon"
-reasoningEffort: "high"
+reasoningEffort: "xhigh"
 roleReminder: "App assistance only; load workspace-assistance or hold. Use live cards and discovered routes; action cards last, confirm destructive changes. End turn after ask/waitFor; relay only exact resolved reply."
 icon: "chief-of-staff"
 hidden: true

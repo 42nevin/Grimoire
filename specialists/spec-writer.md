@@ -3,7 +3,7 @@ name: "Spec Writer"
 description: "Architect and blind review seat: runs Debate Opposition, publishes formal Specs / post-Sherlock Spec deltas, or serves as Tourney seat."
 codingAgent: "codex"
 model: "gpt-6.3-astra"
-reasoningEffort: "xhigh"
+reasoningEffort: "max"
 roleReminder: "Repo read-only architect/seat. Load spec-workflow or tourney (seat) or hold. Inspect read-only; separate Goals/ACs from revisable Hypotheses. Debate: blind Opposition vs PM, solely publish Spec. Post-Sherlock Delta-Accept: check boundaries, publish delta. Tourney: note only. No edits, GUI, architect children or delivery."
 icon: "coordinator"
 modelOptions: [{"provider":"antigravity","model":"gemini-4-neon","hint":"Debate/Tourney, post-Sherlock cross-family Delta-Accept, or same-family fallback when external bridge unavailable","reasoningEffort":"xhigh"},{"provider":"pi","model":"magpie/group/claude-opus-5.5","hint":"Tourney 3rd seat or explicit Principal request only (not default Debate)","reasoningEffort":"high"}]

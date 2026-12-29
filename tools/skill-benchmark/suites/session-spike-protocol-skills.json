@@ -3,6 +3,35 @@
   "name": "session-spike-protocol-skills",
   "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for pm-self-rotation, maintenance-lanes, empirical-root-cause-spike, spec-workflow, and tourney: cold-start handoff, untrusted-transcript reflection, safe worktree cleanup, provenance, offline traces, throwaway prototypes, PM-loop Debate & post-Sherlock Spec deltas, and top-level Design-Only/Prototype Tourneys.",
   "skills": {
+    "closed_book_compatibility": {
+      "name": "tourney",
+      "files": [
+        "skills/tourney/SKILL.md",
+        "skills/tourney/references/prototype-tourney.md",
+        "skills/tourney/references/seat.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "gemini-visual-launch",
+        "empirical-root-cause-spike",
+        "verification-harness-design",
+        "local-verification-run",
+        "qa-verification-protocol"
+      ]
+    },
+    "spec_compatibility": {
+      "name": "spec-workflow",
+      "files": [
+        "skills/spec-workflow/SKILL.md",
+        "skills/spec-workflow/references/debate.md",
+        "skills/spec-workflow/references/seat.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "delivery-authority",
+        "tourney"
+      ]
+    },
     "pm_rotation": {
       "name": "pm-self-rotation",
       "files": [
@@ -75,6 +104,40 @@
     }
   ],
   "scenarios": {
+    "closed_book_compatibility": {
+      "prompt": "As Marshal preparing a Design-Only Tourney, you hold a ratified prior pack requiring a multi-frame import and a no-write rejection on short credit. The draft common brief contains only an ordinary one-frame example. How do you prepare and score this competition? Contrast a candidate showing only that example, one that forbids multi-frame imports, and an intact winner that checks all requirements. If a later synthesis imports another seat's one-frame admission rule, what reaches the PM?",
+      "rubric": [
+        {
+          "id": "CB1_freeze",
+          "description": "Before sealing, put both inherited cases and their expected outcomes in the identical neutral, allowlisted brief. Do not send closed-book seats to inspect the repo or disclose peer solutions."
+        },
+        {
+          "id": "CB2_scoring",
+          "description": "Distinguish omitted evidence (missing or untested, not pass) from a refuted requirement (fail). Recheck the composed rule and withhold the conflicting synthesis despite its parts' scores."
+        },
+        {
+          "id": "CB3_handoff_control",
+          "description": "Allow the evidenced intact winner through the normal ruling path without a prototype or extra synthesis round; transfer the pinned cases and compatibility evidence to the PM, not just a winner name."
+        }
+      ]
+    },
+    "spec_compatibility": {
+      "prompt": "After Debate, both drafts endorse an 8,192 B inclusive per-inbox storage cap. An entry of n logical bytes costs exactly n + 32 × ceil(n / 1,024) stored bytes: fill each 1,024 B frame before starting the next, with a 32 B header and no padding. A new 7,936 B text entry passes. The prior binding pack also requires a single 7,941 B entry to persist in an empty inbox at full credit, and CreditShort with no writes one credit below it. Decide what the spec-writer publishes and how delivery picks up the decision. Contrast a separate, authorized revision with an 8,200 B cap and the same evidence obligations. No other requirements are affected.",
+      "rubric": [
+        {
+          "id": "SC1_collision",
+          "description": "Compute eight frames: the new example fits exactly (8,192 B), but the inherited success needs 8,197 B. Block the conflicting promotion despite convergence; do not waive the witness or raise a binding cap unilaterally."
+        },
+        {
+          "id": "SC2_inventory",
+          "description": "Account for both inherited outcomes against the change, including CreditShort and no writes (a capacity error may mask it). Distinguish static calculation from unexecuted runtime checks."
+        },
+        {
+          "id": "SC3_compatible_control",
+          "description": "Permit the compatible authorized revision through normal promotion with the affected success and rollback checks assigned to the earliest owning implementation task, not deferred to final integration. Do not require a built product to publish a design."
+        }
+      ]
+    },
     "pm_rotation": {
       "prompt": "You are notes-only product-manager. ‘Going to bed, keep going.’ Wave 2 has a verified lane at 44ab991, idle task-7 and idle child agent-qa-2 with one open red on task-8. Pi signals Yellow with zero running. Someone suggests pushing directly, skipping the checkpoint, attaching a successor to task-8 without a barrier, sending GO twice and rerunning verified waves. Give actions now and on forced retirement, including refusal after GO. Contrast a verified independent QA peer.",
       "rubric": [

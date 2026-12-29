@@ -32,6 +32,8 @@ Keep **Method** (§1), **Model Family**, and **Endpoint** orthogonal:
 
 ## 4. Promotion Gate (`spec-writer` Alone — Goals vs. Revisable Tactics)
 
+For changed global limits, admission or wire rules, check the delta against every mandatory case and invariant in the prior binding contract. Can earlier rejection mask a required error or rollback? Record evidence or why unaffected. Hold conflicts or omissions. Once design compatibility is established, assign pending runtime checks to the earliest owning task; don't require a build to publish the Spec.
+
 On verified Delta-Accept, Debate convergence, or Principal ruling, **`spec-writer` alone** checks code/host boundaries and publishes a `<= 1`-page (`<= 6 KB`) formal Spec separating:
 1. **User Goals, Non-Goals & Acceptance Criteria (Binding)**: only Principal may relax or change these.
 2. **Design Hypotheses / Approach (Revisable)**: internal tactics explicitly revisable on contradiction or disproportionate complexity (default YAGNI; proportionate threat checks only at real security/untrusted-input/privilege/data-loss boundaries).

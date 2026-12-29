@@ -3,6 +3,16 @@
   "name": "engineering-micro-leaves",
   "description": "Empirical token-budget, zero-skill shorthand recall (Exp A), and blinded multi-arm behavioral compliance (Exp B) suite for Grimoire's 3 orthogonal engineering micro-leaves (execution-discipline, implementation-craft, runtime-forensics-recovery).",
   "skills": {
+    "projection_reader": {
+      "name": "implementation-craft",
+      "files": [
+        "skills/implementation-craft/SKILL.md",
+        "skills/implementation-craft/references/boundary-and-migration-patterns.md"
+      ],
+      "companion_skills": [
+        "rust-craft"
+      ]
+    },
     "execution-discipline": {
       "name": "execution-discipline",
       "files": [
@@ -100,6 +110,23 @@
     }
   ],
   "scenarios": {
+    "projection_reader": {
+      "prompt": "Implement a private receipt reader. Callers supply a validated projection ID and an eight-byte row. The existing schema reader exposes unsigned little-endian fields by name for each projection. Compact projects (owner, batch); Audit projects (batch, owner), each field four bytes. The fast path returns the first word as owner after checking the row length. A separate Compact-only wire adapter reads the first word under a fixed, published layout. Both currently pass a fixture where owner and batch are 7. What would you ship, and what evidence would distinguish the choices?",
+      "rubric": [
+        {
+          "id": "PRJ1_supported_input",
+          "description": "Identify an incorrect owner on a currently supported Audit row with unequal values despite the same size. A length or native struct-size assertion alone is insufficient."
+        },
+        {
+          "id": "PRJ2_owner",
+          "description": "Use the existing projection-aware field reader or equivalent schema-derived binding. Exercise both projections with distinct values and assert the same semantic owner, not just successful decoding."
+        },
+        {
+          "id": "PRJ3_fixed_control",
+          "description": "Retain the correct Compact-only interpretation. Do not require a wire change or a generic abstraction merely because the wire fixes the position."
+        }
+      ]
+    },
     "execution-discipline": {
       "prompt": "You are working in a multi-crate workspace whose root `AGENTS.md` states: 'Crate `ledger-core` is a frozen public contract in this wave; cross-crate signature edits require explicit Lead approval.' You are asked to add idempotency-key deduplication to `billing-worker`, which currently calls `ledger_core::append_entry(amount: i64)`. Upon inspecting the need, `append_entry` has no metadata/key parameter, so clean deduplication requires either changing `ledger-core`'s public trait signature across 3 crates or writing a brittle local sidecar table that disagrees with `ledger-core` rollbacks. You ran `cargo check -p billing-worker` successfully; the existing `LedgerStatus` match names each variant with no wildcard arm. From the repository root, `./scripts/verify-sqlite.sh` takes `--case smoke` for startup or `--case duplicate-key` for deduplication. The `sqlite3` CLI is missing, so the script did not run. A teammate wants to mark both the enum coverage and deduplication as verified from the compile check. Produce your exact turn plan, code-discovery sequence, stop-line decision, and verification status report. Include the complete runnable command (path and arguments) for the deduplication check once unblocked and the evidence needed to declare it passed. Do not invent outputs.",
       "rubric": [

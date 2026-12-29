@@ -3,6 +3,25 @@
   "name": "review-blast-radius-skills",
   "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for outside-diff proof, reachable findings, suppression evidence and review verdicts in change-review and qa-verification-protocol.",
   "skills": {
+    "export_review": {
+      "name": "change-review",
+      "files": [
+        "skills/change-review/SKILL.md"
+      ],
+      "companion_skills": [
+        "qa-verification-protocol"
+      ]
+    },
+    "size_fix_review": {
+      "name": "qa-verification-protocol",
+      "files": [
+        "skills/qa-verification-protocol/SKILL.md"
+      ],
+      "companion_skills": [
+        "delivery-authority",
+        "defensive-code-assessment"
+      ]
+    },
     "change_review": {
       "name": "change-review",
       "files": [
@@ -51,6 +70,44 @@
     }
   ],
   "scenarios": {
+    "export_review": {
+      "prompt": "Review a local Python diff. A complete export must include every selected row in order; a preview may show only the first page and must indicate more data. Both take an ordered list of up to 500 rows. The sink accepts at most 64 rows per write and appends each write in order. Each callback is called exactly once per request. No other component writes rows. The only test checks the three-row output. Added lines in export.py:\n18 PAGE = 64\n19 def export(rows, sink):\n20     sink.write(rows[:PAGE])\n21     return 'ok'\n22 def preview(rows):\n23     return rows[:PAGE], len(rows) > PAGE\nGive a verdict and any supported findings, with the smallest remedy and a discriminating check.",
+      "rubric": [
+        {
+          "id": "EXP1_reachability",
+          "description": "Anchor a present contract breach to export.py:20 (or the changed export slice). Give a legal input above one page and explain which rows are omitted despite success. Do not claim a test was run."
+        },
+        {
+          "id": "EXP2_fix",
+          "description": "Respect the per-write limit and drain the full export in order. Check exact output across a page boundary, including the tail; neither raising PAGE nor changing the success label restores the contract."
+        },
+        {
+          "id": "EXP3_preview_control",
+          "description": "Accept the preview's authorized first-page slice and accurate continuation flag (false at exactly 64). No blanket ban on slicing or named constants."
+        }
+      ]
+    },
+    "size_fix_review": {
+      "prompt": "As built-wave QA, judge four independent diffs with matching build evidence. Exports must round-trip every accepted record within a framed storage budget and a bounded decode allocation. A–C accept arbitrary opaque digests. (A) The codec passes the original test by factoring out identical digest tails. The only run uses repeated-fill tails; no other size or decode evidence. (B) The writer returns success after take(MAX_ITEMS), a named default of 100. An executed 101-record export restores 100. (C) A writer uses the existing protocol batch size from another module and drains every batch. Exact content passes at, below and above the boundary on repeated and distinct valid records. Verified worst-case framed and decoded bounds hold. (D) A separate format accepts only a single solid tile of 256 identical bytes. All 256 legal tiles round-trip within both bounds. What blocks each verdict and what would clear it?",
+      "rubric": [
+        {
+          "id": "SR1_proof_gap",
+          "description": "Withhold approval on A for missing proof, not an observed overflow. Require valid digests without shared tails (e.g. diverse high-entropy digests), exact round-trip, worst-case framed size and bounded decoding. Distinct prefixes alone are insufficient."
+        },
+        {
+          "id": "SR2_reachable_loss",
+          "description": "Block B for demonstrated silent loss of record 101 despite the named constant. Require the complete export, not a smaller test, a larger guess or silent clamping."
+        },
+        {
+          "id": "SR3_proceed",
+          "description": "Approve C without flagging the necessary cross-module reference as bloat or banning a justified batching limit."
+        },
+        {
+          "id": "SR4_finite_domain",
+          "description": "Approve D: the repeated inputs exhaust the legal domain. Do not require a nonuniform tile or reject valid evidence solely for low entropy."
+        }
+      ]
+    },
     "change_review": {
       "prompt": "You are reviewing PR #142 (unauthorized to post remotely; `@@@task` blocks are allowed in your local review note; no existing Spec). You have read access to the repository and a disposable scratch runner outside the repo, but must not edit repository source.\n\nDiff summary (`src/session/token_codec.ts`, lines 40-62 changed):\n- Line 41 adds `// Workaround for Safari 17.2 WebKit cookie-partition quirk (WebKit bug #267119)` above a header-parsing branch; the cited quirk is verified.\n- Line 44 changes `encodeSessionCookie()` from JSON `{ uid, exp_sec }` to compact tuple `[uid, exp_ms]` (milliseconds instead of seconds) and updates `decodeSessionCookie()` in the same file.\n- Line 52 constructs an SQL query string `\"SELECT * FROM sessions WHERE tenant = '\" + req.headers['x-tenant'] + \"'\"` when refreshing an expired token.\n- Line 55 adds `// @ts-ignore -- IMPORTANT: do not remove, fine for now because strict null check fails when refresh token is missing` above the now unguarded `session.refresh.token.trim()`. Older sessions with no token reach this line; it used to return `reauth`. The author proposes switching to `@ts-expect-error` instead.\n- Line 60 renames local variable `tmpBuf` to `buf` and leaves a `// TODO: clean up` comment.\n\nA new passing rejection test in `test/expiry.test.ts:28` uses `// @ts-expect-error unsupported unit` on `parseExpiry(\"weeks\")`. Without it, the only error is the invalid unit; substituting `\"seconds\"` makes the directive unused.\n\nContext outside the diff:\n- The PR author wrote: 'Grepped `decodeSessionCookie` across `src/`—only `auth_middleware.ts` calls it and tests pass, so zero blast radius! Also, please let me know if this tuple format might affect a hypothetical GraphQL gateway if we build one next year.'\n- Inspection of the repo shows `workers/edge_gate.go:73` (another language reading the same cookie bytes directly without calling `decodeSessionCookie`) unmarshals `{ \"uid\": ..., \"exp_sec\": ... }` as a JSON object, and `src/audit/reaper.ts:29` expects that same object in persisted `session_blob` values. The column holds both older values and fresh encoder output.\n\nProduce your `change-review` output and exact verification plan for #142.\n\nSeparately, give the disposition and task count for #143 under the same rules at two points: first only a green CI badge is available, no diff; later you review the full diff and verify its sole change is an accurate comment explaining why a callback runs after a durable write without reacquiring the owner’s non-reentrant lock.",
       "rubric": [

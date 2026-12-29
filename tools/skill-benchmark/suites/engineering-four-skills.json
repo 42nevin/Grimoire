@@ -3,6 +3,57 @@
   "name": "engineering-four-skills",
   "description": "Empirical token-efficiency, zero-skill shorthand recall, and blinded behavioral compliance suite for the 4 core engineering skills.",
   "skills": {
+    "quantized_oracle": {
+      "name": "xunit-test-patterns",
+      "files": [
+        "skills/xunit-test-patterns/SKILL.md",
+        "skills/xunit-test-patterns/references/test-smells.md",
+        "skills/xunit-test-patterns/references/patterns-catalog.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "proof-guided-implementation",
+        "verification-harness-design"
+      ]
+    },
+    "bound_authority": {
+      "name": "first-principles-axiomatic-design",
+      "files": [
+        "skills/first-principles-axiomatic-design/SKILL.md",
+        "skills/first-principles-axiomatic-design/references/practice-patterns-and-antipatterns.md"
+      ],
+      "companion_skills": [
+        "proof-guided-implementation",
+        "verification-harness-design",
+        "xunit-test-patterns"
+      ]
+    },
+    "payload_fidelity": {
+      "name": "xunit-test-patterns",
+      "files": [
+        "skills/xunit-test-patterns/SKILL.md",
+        "skills/xunit-test-patterns/references/test-smells.md",
+        "skills/xunit-test-patterns/references/patterns-catalog.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "proof-guided-implementation",
+        "verification-harness-design"
+      ]
+    },
+    "profile_coverage": {
+      "name": "verification-harness-design",
+      "files": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/deductive-failure-catalog.md",
+        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "proof-guided-implementation",
+        "xunit-test-patterns"
+      ]
+    },
     "axiomatic": {
       "name": "first-principles-axiomatic-design",
       "files": [
@@ -212,6 +263,74 @@
     }
   ],
   "scenarios": {
+    "quantized_oracle": {
+      "prompt": "Audit two independent conversion tests. A sample is an integer multiple of 1/2048 units; the product permits absolute error of at most one sample step. A different coarse display permits absolute error up to and including 0.001 units. Both test helpers compare exact rational values using abs(actual - expected) <= 0.001. The current examples return their expected values exactly. What, if anything, should change? Provide concrete tests that would settle the decision.",
+      "rubric": [
+        {
+          "id": "QO1_error_budget",
+          "description": "Tie the sample oracle to its one-step budget (integer step difference <= 1 or equivalent exact 1/2048), not to a generic floating-point tolerance or the display contract."
+        },
+        {
+          "id": "QO2_mutant",
+          "description": "Demonstrate that an error of two steps (2/2048) currently passes but must fail. Preserve acceptance at exactly one step. Give equivalent concrete values or step counts."
+        },
+        {
+          "id": "QO3_control",
+          "description": "Keep the display's independently specified inclusive 0.001 tolerance. Reject tightening both tests indiscriminately or using exact equality everywhere."
+        }
+      ]
+    },
+    "bound_authority": {
+      "prompt": "Review two independent limits. (A) Edits reread every queued attachment to check one conflict key. To meet a binding 15 ms edit target, a designer sets MAX_QUEUE_BYTES = RETRY_WINDOW * INLINE_BYTES. RETRY_WINDOW is a tunable count of 8 expired retries. Each storage frame fits 1,024 B including its header; one attachment can span frames. A small export now passes. (B) An unrelated negotiated packet supports up to 8 entries, each at most 1,024 B including all overhead; the signed payload ceiling is 8,192 B inclusive. What should be binding, and what design and evidence would you ask for before approval?",
+      "rubric": [
+        {
+          "id": "BA1_authority",
+          "description": "Keep the latency target, but reject the inferred queue limit: retry count does not bound attachments or frames per attachment. Naming or multiplying a tuning knob does not establish a binding byte budget."
+        },
+        {
+          "id": "BA2_hot_dependency",
+          "description": "Challenge rescanning before restricting admission. Describe a metadata-only conflict decision, how it stays correct with payload changes and how to check hot work as cold bytes grow at fixed conflict inputs, or substantiate why the dependency is necessary."
+        },
+        {
+          "id": "BA3_protocol_control",
+          "description": "Accept the independent packet limit (8 × 1,024 framed bytes), including equality. Do not demand empirical calibration for a negotiated format bound."
+        }
+      ]
+    },
+    "payload_fidelity": {
+      "prompt": "A journal charges one credit per started 256 logical bytes. A mandatory test writes 32,773 logical bytes, including fixed-width digests of distinct records; its builder repeats one byte in every digest slot. A new prefix codec makes this test fit the storage quota. A pure length-to-credit test uses the same repeated bytes. Which tests would you keep, change or add, and what would they establish? Insufficient credit must return OutOfCredit without any persisted change.",
+      "rubric": [
+        {
+          "id": "PF1_distribution",
+          "description": "Keep the mandatory boundary and add a reproducible same-shape case with real digests of distinct deterministic records or equivalent valid high-entropy fields. Changing length, randomizing a shared digest once or substituting invalid bytes is insufficient."
+        },
+        {
+          "id": "PF2_oracles",
+          "description": "Check production acceptance and actual framed size with 129 credits, and OutOfCredit plus unchanged state at 128. A quota error cannot substitute. Do not treat one compression ratio as a universal bound."
+        },
+        {
+          "id": "PF3_fill_control",
+          "description": "Allow repeated bytes for the content-independent charge test or a separate compressible control; do not ban synthetic fixtures wholesale."
+        }
+      ]
+    },
+    "profile_coverage": {
+      "prompt": "A frozen gate requires lookup on both repeated and diverse records with exact conflicts returned. A runner emits two green rows under the same lookup ID. Both actually used the repeated corpus. Another run on both corpora reports correct keys, positive index visits and zero payload reads. A third scans every attachment but returns the same keys and outer call count. Qualify the runs and design a discriminating test for a metadata-only lookup. Storage read counters are instrumentable.",
+      "rubric": [
+        {
+          "id": "PC1_profile_selection",
+          "description": "Reject duplicate coverage even with two passing reports. Match independently required case/profile pairs to actual exercised inputs and passing outcomes, not labels or row count."
+        },
+        {
+          "id": "PC2_zero_control",
+          "description": "Allow zero cold reads with positive exercised lookup work and exact results on both profiles; do not accept a no-op or apply a positive-work rule to forbidden reads."
+        },
+        {
+          "id": "PC3_rescan_mutant",
+          "description": "Keep metadata and keys fixed while scaling cold payload size. Measure actual inner payload work (not outer calls) and require a full-rescan version to fail the same check."
+        }
+      ]
+    },
     "axiomatic": {
       "prompt": "You are reviewing a proposed Phase-1 Architecture & Specification for a Distributed Document Sync Service before implementation approval. Critique every structural flaw and provide concrete architectural remedies.\n\nProposed Spec Summary:\n1. Functional Requirements:\n   - FR1: Synchronize edited documents across offline clients.\n   - FR2: Keep sync p99 latency under 50ms and memory RSS under 256MB.\n   - FR3: Store sync state in Redis with three parallel boolean fields on each doc record: `is_syncing: bool`, `is_failed: bool`, `is_cached: bool`, plus `last_error: Option<String>`.\n   - FR4: Never allow the background sync worker to write outside the user vault directory.\n2. Design Matrix & Coupling:\n   - DP1 (Delta Sync Engine) and DP2 (OS Keychain Credential Store) have a bidirectional coupling because OS keychain unlock blocks initial sync handshake and sync token refresh mutates keychain metadata.\n   - The author tried 4 workarounds and finally proposes inserting two thin passthrough wrapper modules (`KeychainSyncFacade` + `SyncKeychainBridge`) solely so the FR<->DP matrix looks diagonal.\n3. Multi-Agent / Module Ownership:\n   - Agent A owns `src/sync/`, Agent B owns `src/storage/`, Agent C owns `tests/`.\n   - Module specs list public function signatures only (no side-effect or non-responsibility declarations).\n4. Verification Plan:\n   - Write Z3 SMT formal proofs verifying that Rust enum matches over `SyncEvent` are exhaustive and that the Cargo crate dependency graph is acyclic.\n5. Boundary Spec Scope:\n   - The author appended a 4-page \"Future Multi-Region CRDT Roadmap & Nice-to-Have Telemetry\" section plus a manually copied table of CLI flags already defined in `cli.rs`.\n6. Open Side Issues Noted in Proposal:\n   - A subtle concurrent retry bug occurs when two clients replay the same edit ID mid-network-partition.\n   - The CI qualification pipeline has been flaky and slow across parallel git worktrees.\n7. Communication Style Requested by Author:\n   - Author wrote all sections using bare labels (`FR1`, `DP2`, `Slice-3`) with no concrete user or failure scenarios attached.\n8. Two independent edits:\n   - Who should own queued offline edits and retries is still open. Show the editor's call site for competing designs, recommend one and explain when to reconsider.\n   - An approved private helper rename from `readSeq` to `readSequence` spans three functions. Behavior, ownership and contracts are settled and unchanged. What design work, if any, should hold it up?\n9. Parsimony dispute (`Occam's razor`):\n   - Local metadata covers `<= 50` vault entries (`< 0.2 ms` direct DB read vs. `50 ms` `p99`), yet the draft adds an LRU shadow cache, invalidation bus, `1`-impl `MetadataStore` trait, `--cache-mode` knob, and three `if` flags patching stale-cache bugs.\n   - Conversely, for user `.tar.gz` imports via a C++ `libarchive` parser, a teammate cites \"Occam's razor\" to drop the low-privilege worker sandbox + typed IPC and fold parsing + credential storage into the host sync struct. Which entities are cut and which boundary proceeds?",
       "rubric": [

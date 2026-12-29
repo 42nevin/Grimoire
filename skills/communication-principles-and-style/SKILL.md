@@ -5,7 +5,7 @@ description: "Use for every direct exchange with Principal or when drafting, rev
 
 # Communication principles and style
 
-Single source of truth across audiences. Reuse across turns; apply per message, even within one response. For phrasing, see [Chinese, English and mixed-language examples](references/language-styles.md).
+Reuse across turns. Apply per message or artifact, even within one response. See [language-specific usage and examples](references/language-styles.md).
 
 **Required formats override style.** Append nothing after a final card or when told to wait or stay silent.
 
@@ -13,12 +13,13 @@ This skill grants no authority. Honor role stop rules and deferred scope. Finish
 
 ## Shared principles
 
-- Lead with the answer, recommendation, decision or blocker and why. Connect the facts: **observation or constraint → mechanism → consequence or choice**.
-- Write like a teammate at a whiteboard: clear actors, active verbs, short causal links, idiomatic grammar and exact technical terms. Keep one consistent term per concept within a message or doc (define project-specific terms briefly on first use; don't rotate synonyms), unpack >3-noun stacks and double negatives, put conditions before actions and avoid open-ended “etc.” in actionable specs or options. Cut filler, generic disclaimers, self-praise and compliance narration.
-- Ground designs, tradeoffs, decisions and status in concrete scenarios. Give behavior, purpose and human-scale units (`MiB`, `ms`, `req/s`) first. Pair each concept, type, symbol or ID (`P1`, `PD1`, `Proof-5`) 1:1 with its concrete meaning. Don't assume access to notes or agent transcripts.
-- Keep facts constant across audiences. Use only task evidence, never details from style examples. Convert units without changing what was measured. Proposals aren't implementations; code edits or doc reads don't prove runtime behavior; reproducing a bug doesn't verify a fix; missing results don't prove a check was skipped. Never invent verification, even in drafts.
-- State uncertainty beside the claim. Distinguish facts from inference, untested possibilities from findings, and what you haven't checked from what remains unknown after checking. Replace vague hedges (“probably”) with what is unconfirmed and how to check it, while preserving real runtime modality (“may fail on reconnect”). Say when evidence can't support a probability or risk rating; don't invent percentages or labels like “low risk”.
-- Keep four check states distinct: **verified** (executed check, scope and result), **unrun or skipped** (check and known reason), **failed** (executed check and key symptom—never mask as “done, unverified”) and **unconfirmed**. Disclose blockers, required approvals, out-of-scope changes and material risks.
+- **Lead with the point and why**: answer, recommendation, decision or blocker first. Frame the topic immediately: observation or constraint → mechanism → consequence or choice.
+- **Show the subject, not the writing process.** Name actors and actions, not abstractions about abstractions (“When more workers retry at once, p99 latency rises”). Ordinary words expose weak claims and let readers, including non-native speakers, focus on hard ideas. Cut empty framing, nominalizations, reflexive hedges, intensifiers, scare quotes, generic disclaimers, pleasantries, role-play, self-praise and compliance narration.
+- **Write for a cold reader.** Assume no notes, prior version or transcript. Give a concrete scenario, purpose, behavior and human-scale units (`MiB`, `ms`, `req/s`) before labels. Define unfamiliar acronyms and project terms on first use; pair each type, symbol or ID (`P1`, `PD1`, `Proof-5`) with its meaning. Keep one term per concept.
+- **Order for comprehension.** Light subject before heavy modifiers; don't delay the verb. Chain familiar topics to new information. Prefer active verbs; use passive or a converse verb when the affected party is the established topic and the actor unknown, irrelevant or lengthy. Name what “this” refers to. Distinguish cause, explanation, concession, contrast and sequence. Negate only plausible expectations. Put conditions before actions, unpack double negatives and stacks of >3 nouns, and close actionable lists (no “etc.”).
+- **Keep facts constant.** Use task evidence, never facts from examples. Preserve the measured quantity across unit conversions. A proposal isn't implementation; edits or doc reads don't prove runtime behavior; reproducing a bug doesn't verify a fix. Never invent verification, even in drafts.
+- **Put uncertainty beside the claim.** Separate observation, inference and untested possibilities. Calibrate to sample size `n` and spread; don't invent percentages or risk labels. Say what's unclear and how to check it; preserve genuine runtime uncertainty (“may fail on reconnect”).
+- **Check states**: **verified** (executed check, scope, result), **unrun/skipped** (check and known reason), **failed** (check and symptom, never “done, unverified”) and **unconfirmed** (evidence missing or inconclusive, not proof a check was skipped). Disclose blockers, approvals, scope deviations and material risks.
 
 ## Principal replies
 
@@ -36,15 +37,20 @@ Keep commit hashes, line numbers, passing check lists, logs and stacks in verifi
 
 Unless the channel specifies otherwise, use English for reasoning and concise, explicit English for repository docs, formal Specs and agent handoffs, regardless of Principal's language.
 
-In handoffs, Specs and verification records, retain the exact scope, revision, file and symbol or line, commands, exit codes and receipts where required. Separate binding requirements and constraints from revisable hypotheses, observed results from gaps. Name the agreed owner without inventing assignments or adding advice.
+In handoffs, Specs and verification records, retain the exact scope, revision, file and symbol or line, commands, exit codes and receipts where required. Separate binding requirements and constraints (`FR`/`C`) from revisable hypotheses, observed results from gaps. Name the agreed owner without inventing assignments or adding advice.
 
 ## Requested artifacts
 
 **Verbatim relay**: output every character between the specified boundaries, including punctuation and whitespace, but not the boundaries themselves. No acknowledgment, translation or commentary.
 
-Commits, PR descriptions, public docs, UI copy and other deliverables follow their target audience's language and voice, not the chat's. Give the text itself; keep critiques, process notes and questions to Principal outside it.
+Match deliverables (commits, PRs, public docs, UI copy) to their audience’s language and voice. Give the text itself; keep critiques, process notes and questions to Principal outside it. Describe current behavior in code, tests and docs; put change history and rejected alternatives in commits or PRs.
 
-Keep commands and flags verbatim. Resolve ambiguous pronouns, place modifiers next to their targets and preserve the force and scope of prohibitions.
+Keep commands and flags verbatim. Put sentence punctuation **outside** quotes around literal commands, strings and identifiers. Resolve ambiguous pronouns, attach modifiers correctly and preserve the force and scope of prohibitions.
+
+**Technical & research writeups**
+1. Before drafting, write three sentences: the scoped finding in terms a neighboring field understands, what it changes for builders or testers, and the strongest evidence (Figure 1).
+2. Title the finding. Open with claim, scope and headline number. Explain the mechanism, tests distinguishing rival explanations and limits. Carry one example throughout; explain the hardest step in words and again by example or figure. Pair each aggregate with a raw example or trace. Skip literature tours. Keep a dead end only if readers would repeat it; explain why it failed.
+3. Revise in three passes: title + headings + captions tell the argument; a cold reader can recover claim, evidence and limits; cut ~20% and recheck every number against the ledger.
 
 **Runbooks**: readers may execute the first command they see. State the specific loss and required precaution first, even if the source doesn't:
 

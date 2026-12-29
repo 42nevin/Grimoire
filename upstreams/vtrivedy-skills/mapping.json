@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "upstream_id": "vtrivedy-skills",
+  "pinned_sha": "0bfbf8cbc5f4f3d91c00c9a6d037879c20c8265b",
+  "units": {
+    "guide:eval-factory-environment": {
+      "kind": "guide",
+      "upstream_path": "skills/eval-factory/references/environment.md",
+      "reviewed_sha256": "65af62ef237d94a1f9360f6cc42b0863b2518a7c9d6f04c3176fa570536326c6",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/agent-eval-design/SKILL.md",
+        "skills/agent-eval-design/references/containerized-task-and-judge-contracts.md"
+      ],
+      "rationale": "Clean-room distillation only (upstream lacks LICENSE file): trace open-coding transition matrices, temporal-cut redaction, containerized non-root no-network isolation, out-of-process clean-copy grading, image leak probes, and realistic hardening vs anti-shortcut structural defenses."
+    },
+    "guide:eval-factory-harbor": {
+      "kind": "guide",
+      "upstream_path": "skills/eval-factory/references/harbor.md",
+      "reviewed_sha256": "723cc089f9308913b8c661f6c72060deb8e6c8e25d53cf4132067e456371f4f1",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/agent-eval-design/SKILL.md",
+        "skills/agent-eval-design/references/containerized-task-and-judge-contracts.md"
+      ],
+      "rationale": "Clean-room distillation of framework-agnostic measurement invariants (pass@k vs pass^k, tuning-vs-held-out separation, offline artifact regrading, infrastructure outage vs scored timeout/refusal separation, and containerized instruction/environment/tests/solution layout contract), stripping vendor-specific Harbor/Modal/Swarmory CLI flags."
+    },
+    "guide:eval-factory-judges": {
+      "kind": "guide",
+      "upstream_path": "skills/eval-factory/references/judges.md",
+      "reviewed_sha256": "48152651f82343d1c23edc8a54bc4d92a38e5d10c66bdfa6f6788d1e007af2e5",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/agent-eval-design/SKILL.md",
+        "skills/agent-eval-design/references/containerized-task-and-judge-contracts.md"
+      ],
+      "rationale": "Clean-room distillation of 1-criterion-per-call temperature=0 binary rubric judges, cross-family rubric mining with golden solution hidden, source-first faithfulness checks, and human-labeled (TPR, TNR) prevalence bias correction."
+    },
+    "guide:eval-factory-verifiers": {
+      "kind": "guide",
+      "upstream_path": "skills/eval-factory/references/verifiers.md",
+      "reviewed_sha256": "2b52e96096234a345dde026a9ce9d17c9e6ddaed61bd66905d6e857bbd0576d4",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/agent-eval-design/SKILL.md",
+        "skills/agent-eval-design/references/containerized-task-and-judge-contracts.md"
+      ],
+      "rationale": "Clean-room distillation of solver-failure (0.0) vs verifier-outage (no reward) separation, role-bound numeric extraction (banning bare substring checks), read-only DB + collateral-snapshot state checks, clean-copy nobody execution without git hooks, dealbreaker-gated fractional scoring, and bidirectional oracle/nop testing."
+    },
+    "skill:eval-factory": {
+      "kind": "skill",
+      "upstream_path": "skills/eval-factory/SKILL.md",
+      "reviewed_sha256": "1ff7fe0f771231bfa37ea8d7cbc4a954707b4d3a51e76cc0c1ac851a10f060b1",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/agent-eval-design/SKILL.md",
+        "skills/agent-eval-design/references/containerized-task-and-judge-contracts.md",
+        "skills/index-librorum-prohibitorum/SKILL.md"
+      ],
+      "rationale": "Clean-room distillation into standalone skill agent-eval-design covering decision-aligned eval bands, (model, agent harness, provider) coupling, 5-part task anatomy, isolation defaults, bidirectional verifier proof, trace calibration, and realistic hardening."
+    },
+    "skill:research-depth": {
+      "kind": "skill",
+      "upstream_path": "skills/research-depth/SKILL.md",
+      "reviewed_sha256": "fd397718bf46e2f0a53c8c63200596e3d990ae9529abd87a3ba6e40f80e61bc4",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/empirical-root-cause-spike/SKILL.md"
+      ],
+      "rationale": "Clean-room distillation of 1-sentence hypothesis focus, naming the strongest known baseline/edge, pushing one layer deeper before going wider, letting negative results falsify premises, and parking tangents."
+    },
+    "skill:research-figures": {
+      "kind": "skill",
+      "upstream_path": "skills/research-figures/SKILL.md",
+      "reviewed_sha256": "e7b2b48a19cec535f0a30951f010daea5ffa096c1cc6d274164cae1b2add8985",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/data-visualization-craft/SKILL.md",
+        "skills/data-visualization-craft/references/chart-selection-and-antipatterns.md"
+      ],
+      "rationale": "Clean-room distillation of full-sentence claim captions written before plotting, standalone Figure 1 priority, cross-figure color identity, pairing aggregate plots with raw examples/traces, minimal flow-labeled mechanism diagrams, and squint + cold standalone render verification."
+    },
+    "skill:research-writing": {
+      "kind": "skill",
+      "upstream_path": "skills/research-writing/SKILL.md",
+      "reviewed_sha256": "c44d17be966f7783696c4cbaeed9525b73dbd58f34c9060d6b6854280d80c2c5",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/communication-principles-and-style/SKILL.md",
+        "skills/communication-principles-and-style/references/language-styles.md"
+      ],
+      "rationale": "Clean-room distillation of 3-sentence pre-writing gate, finding-stated titles, single running example, explaining the hardest step twice while cutting related-work/dead-end tours, sample-size/spread claim calibration, past-vs-present tense discipline, and 3-pass outline/cold-read/20%-cut revision."
+    },
+    "skill:theory-of-mind": {
+      "kind": "skill",
+      "upstream_path": "skills/theory-of-mind/SKILL.md",
+      "reviewed_sha256": "e3553ca6f47fa6059323a2a3a63b9e2a573d3b4b7d2b4464a34b95b014f1a938",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/communication-principles-and-style/SKILL.md",
+        "skills/implementation-craft/SKILL.md"
+      ],
+      "rationale": "Clean-room distillation of next-consumer context modeling: building code, tests, and docs for current system state rather than session edit history, keeping history in commits/PRs, and cold-reading outputs to strip diff-dependent comments or tests asserting deleted code is gone."
+    }
+  }
+}

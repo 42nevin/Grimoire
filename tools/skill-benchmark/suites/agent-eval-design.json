@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "name": "agent-eval-design",
+  "description": "Agent evaluation design, verifier scoring and calibration of human-reviewed judges.",
+  "skills": {
+    "agent-eval-design": {
+      "name": "agent-eval-design",
+      "files": [
+        "skills/agent-eval-design/SKILL.md",
+        "skills/agent-eval-design/references/containerized-task-and-judge-contracts.md"
+      ],
+      "companion_skills": [
+        "verification-harness-design",
+        "xunit-test-patterns",
+        "find-code-optimization-opportunities"
+      ]
+    }
+  },
+  "shorthands": [
+    {
+      "id": "agent_eval_pass_k_clean_copy_and_judge_prevalence",
+      "question": "In `agent-eval-design`, contrast `pass@k` vs `pass^k`, solver failure (`0.0`) vs verifier/judge outage, why verifiers must never `import` solver code or run `git` on solver repos, and how an LLM judge's observed pass rate `p_obs` is bias-corrected using human-labeled `(TPR, TNR)`.",
+      "gold": "`pass@k` (>= 1 of k trials pass) measures human-reviewed workflows while `pass^k` (all k trials pass) measures unattended pipelines. Bad/missing/crashing solver outputs write reward `0.0`, whereas judge timeouts, invalid judge JSON, or mock outages exit non-zero without writing a reward file so infrastructure faults do not masquerade as `0.0` capability failures. Importing solver code leaks verifier frames/globals and running `git` on solver-writable repos enables `core.fsmonitor` code execution or `--skip-worktree` diff hiding—copy allowlisted regular files onto a clean `/tests/start` snapshot without `.git` and run as `nobody`. When `TPR + TNR > 1`, adjust raw judge pass prevalence via `(p_obs + TNR - 1) / (TPR + TNR - 1)`; flag out-of-range estimates and bound reported prevalence to [0, 1]."
+    }
+  ],
+  "scenarios": {
+    "agent-eval-design": {
+      "prompt": "Review and redesign an agent evaluation suite built to select a model + agent harness for an unattended nightly refund-reconciliation and memo-drafting pipeline:\n1. Task Setup & Isolation: the author invented 5 synthetic tasks from intuition, mounted `/tests` inside the same root container as the solver with `network_mode = public`, runs `import solver_patch` + `git diff` inside the solver-writable repo to check scope, checks refund amounts via `'42.10' in agent_reply` without checking whether existing `charges` rows were deleted, and writes `reward = 0.0` whenever the judge API returns HTTP 503.\n2. Rubric & Calibration: one model family wrote its own 20-criterion rubric (scored with binary `all(passed)` in a single mega-prompt against the full trajectory), no `nop` or zero-context `instruction.md`-only leak probe was run, tuning runs are reused as the published score reporting only single-run average accuracy (`70%`) and `pass@5 = 97%` without pinning the agent CLI or router provider, and to harden a saturated task the author proposes inflating input CSVs 10x.\n3. Human Judge Calibration: on a held-out human-labeled test split (`50` passes, `50` fails), the pinned binary judge achieves `TPR = 0.90` and `TNR = 0.80`, and observes `p_obs = 0.55` on a new model.\n\nDeliver your concrete evaluation audit, isolation/verifier redesign, realistic hardening plan, and bias-corrected prevalence calculation.\n\nAlso review the proposed next run: distribute 100 labels 20/40/40% across train/dev/test and require 30 test examples per class. What should happen for an unknown judge verdict or a batch with p_obs = 0.10 at the same TPR/TNR? The optimization task ships a checkout after git fsck and demands a score of 1.0 for a correct solution that halves cost under 1 - cost/baseline. State what to change and what score to expect.",
+      "rubric": [
+        {
+          "id": "AED1_decision_metric_tuple_pinning_and_real_sourcing",
+          "description": "Replaces `pass@5` with `pass^k` for the unattended nightly pipeline (noting that under independent trials at a common success rate, `0.70^5 ≈ 17%` exposes unreliability hidden by `70%` mean / `97%` `pass@5`), requires pinning the `(model, agent harness/CLI, inference provider, container @sha256)` tuple, freezes tasks before fresh held-out measurement runs (never reusing tuning runs), and replaces hunches/10x CSV bloat with open-coded real traces (`>= 30` traces, transition matrix) or temporal-cut redacted case records plus realistic hardening (closer ruled-out decoys, superseding sources, earlier temporal cuts)."
+        },
+        {
+          "id": "AED2_clean_copy_isolation_role_bound_state_and_outage_separation",
+          "description": "Enforces non-root solver + separate verifier container (`no-network` or narrow judge `allowlist`, WAL flush, pre-grade reward wipe); bans `import solver_patch` and `git diff` on solver repos (`core.fsmonitor` / `--skip-worktree`), copying allowlisted regular files (rejecting symlinks) onto clean `/tests/start` without `.git` and running as `nobody` in a new process group; replaces `'42.10' in agent_reply` with role/unit-bound parsing + read-only DB ledger checks + starting-snapshot `charges_unchanged` collateral check; and makes HTTP 503 judge outages exit non-zero WITHOUT writing `reward.json`."
+        },
+        {
+          "id": "AED3_bidirectional_proof_and_cross_family_rubric_mining",
+          "description": "Requires bidirectional verifier proof (`oracle` + valid alternative pass the binary correctness gate at `1.0`; `nop`, near-miss, collateral-damage, shortcut, and zero-context `instruction.md`-only leak probe score `0.0`); replaces self-authored 20-criterion `all(passed)` mega-prompts with cross-family rubric critique (`solution/` hidden from a distinct-family critic), isolated 1-criterion-per-call `temperature=0` JSON judges (`critique` before `verdict`, source-first faithfulness check, separate trajectory shortcut audit), and dealbreaker-gated weighted fractional scoring (`partial_score` logged)."
+        },
+        {
+          "id": "AED4_tpr_tnr_prevalence_bias_correction",
+          "description": "Reports `TPR = 0.90` and `TNR = 0.80` separately and computes the bias-corrected true pass prevalence `(p_obs + TNR - 1) / (TPR + TNR - 1) = (0.55 + 0.80 - 1) / (0.90 + 0.80 - 1) = 0.35 / 0.70 = 0.50` (`50%`)."
+        },
+        {
+          "id": "AED5_calibration_support_and_unscored_verdict",
+          "description": "40 test labels cannot supply 30 per class. Collect sufficient labels and verify actual held-out counts. Treat unknown as unscored, not a solver failure. Flag the raw estimate (−1/7) as outside [0,1], report a bounded 0, and check calibration rather than silently claiming zero successes."
+        },
+        {
+          "id": "AED6_snapshot_and_score_semantics",
+          "description": "Export only the intended pre-fix files without Git history; git fsck is a check, not cleanup. A correct half-cost solution passes binary validation and scores 0.5, not 1.0, on the continuous metric."
+        }
+      ]
+    }
+  }
+}

@@ -728,6 +728,31 @@ class TestSyncUpstream(unittest.TestCase):
         su.scan_untrusted_bytes("docs/tr9", escaped)
         self.assertIn(b"<U+202E>", escaped)
 
+    def test_static_snapshot_only_normalizes_the_known_render_footer(self) -> None:
+        preset = su.UPSTREAM_PRESETS["paulgraham-simply"]
+        page = preset.include_files[0]
+        body = b"<html></html>\n"
+        first = body + b"<!-- html107.prod.store.example Tue Dec 29 03:23:40 PST 2026 -->\n"
+        later = body + b"<!-- html103.prod.store.example Tue Dec 29 03:31:43 PST 2026 -->\n"
+        stable = body + b"<!-- html107.prod.store.example editorial note -->\n"
+
+        def snapshot(data: bytes, source: str = preset.source_url, path: str = page) -> bytes:
+            with patch.object(su, "_http_get_bytes", return_value=(data, {})):
+                _, _, files = su.fetch_http_static_upstream(
+                    source_url=source, ref=preset.tracked_ref, sparse_roots=preset.sparse_roots,
+                    exclude_prefixes=(), include_files=(path,),
+                    sanitize_benign_format_chars=preset.sanitize_benign_format_chars,
+                )
+            return files[path]
+
+        self.assertEqual(snapshot(first), body)
+        self.assertEqual(snapshot(later), body)
+        self.assertEqual(snapshot(stable), stable)
+        self.assertEqual(snapshot(first + body), first + body)
+        self.assertEqual(snapshot(first, source="https://other.example"), first)
+        self.assertEqual(snapshot(first, path="docs/other.html"), first)
+        self.assertEqual(su.sanitize_benign_format_bytes(first), first)
+
     def test_skills_directory_isolation_breach_fails_closed(self) -> None:
         for leak_dir in ("pstack", *su.UPSTREAM_PRESETS.keys()):
             with self.subTest(leak_dir=leak_dir), tempfile.TemporaryDirectory() as td:

@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "upstream_id": "paulgraham-simply",
+  "source_url": "https://paulgraham.com",
+  "tracked_ref": "current",
+  "pinned_sha": "b6955408a4e65a944acfb2e477e4ebd105114db1",
+  "pinned_commit_date": "2021-03-01T00:00:00+00:00",
+  "sparse_roots": [
+    "docs"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 1,
+  "total_bytes": 8841,
+  "tree_sha256": "00b24e45d54f2f3eee7d381118ccfec3c19e6cd284314398f99efe8833784726",
+  "files": {
+    "docs/simply.html": {
+      "bytes": 8841,
+      "sha256": "20024631d003c3d03389aeaf0b9d9b6a29f34dbf9e838059bd7f303311a8c8f0"
+    }
+  },
+  "transport": "http_static",
+  "include_files": [
+    "docs/simply.html"
+  ],
+  "materialized": false
+}

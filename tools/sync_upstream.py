@@ -302,6 +302,18 @@ LUCAS_SKILLS_SPARSE_ROOTS = ("skills/lplan",)
 MATTPOCOCK_SKILLS_SOURCE_URL = "https://github.com/mattpocock/skills.git"
 MATTPOCOCK_SKILLS_TRACKED_REF = "main"
 MATTPOCOCK_SKILLS_SPARSE_ROOTS = ("skills/productivity/writing-for-agents",)
+PAULGRAHAM_SIMPLY_SOURCE_URL = "https://paulgraham.com"
+PAULGRAHAM_SIMPLY_TRACKED_REF = "current"
+PAULGRAHAM_SIMPLY_SPARSE_ROOTS = ("docs",)
+PAULGRAHAM_SIMPLY_INCLUDE_FILES = ("docs/simply.html",)
+# Ignore the rotating host and render time, not editorial comments.
+PAULGRAHAM_RENDER_FOOTER = re.compile(
+    rb"\n?<!--[ \t]*html\d+\.prod\.store\.[\w.-]+[ \t]+"
+    rb"[A-Z][a-z]{2} [A-Z][a-z]{2} +\d{1,2} \d{2}:\d{2}:\d{2} [A-Z]+ \d{4}[ \t]*-->\s*\Z"
+)
+VTRIVEDY_SKILLS_SOURCE_URL = "https://github.com/vtrivedy/skills.git"
+VTRIVEDY_SKILLS_TRACKED_REF = "main"
+VTRIVEDY_SKILLS_SPARSE_ROOTS = ("skills",)
 RESERVED_UPSTREAM_META_FILES = {
     "lock.json",
     "mapping.json",
@@ -794,6 +806,27 @@ UPSTREAM_PRESETS: dict[str, UpstreamPreset] = {
         source_url=MATTPOCOCK_SKILLS_SOURCE_URL,
         tracked_ref=MATTPOCOCK_SKILLS_TRACKED_REF,
         sparse_roots=MATTPOCOCK_SKILLS_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
+    "paulgraham-simply": UpstreamPreset(
+        upstream_id="paulgraham-simply",
+        source_url=PAULGRAHAM_SIMPLY_SOURCE_URL,
+        tracked_ref=PAULGRAHAM_SIMPLY_TRACKED_REF,
+        sparse_roots=PAULGRAHAM_SIMPLY_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        transport="http_static",
+        include_files=PAULGRAHAM_SIMPLY_INCLUDE_FILES,
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
+    "vtrivedy-skills": UpstreamPreset(
+        upstream_id="vtrivedy-skills",
+        source_url=VTRIVEDY_SKILLS_SOURCE_URL,
+        tracked_ref=VTRIVEDY_SKILLS_TRACKED_REF,
+        sparse_roots=VTRIVEDY_SKILLS_SPARSE_ROOTS,
         exclude_prefixes=(),
         exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
         sanitize_benign_format_chars=True,
@@ -1736,6 +1769,8 @@ def fetch_http_static_upstream(
                 raise
         if sanitize_benign_format_chars or escape_bidi_controls_to_uplus:
             raw = sanitize_benign_format_bytes(raw, escape_bidi_controls=escape_bidi_controls_to_uplus)
+        if base_url == PAULGRAHAM_SIMPLY_SOURCE_URL and rel in PAULGRAHAM_SIMPLY_INCLUDE_FILES:
+            raw = PAULGRAHAM_RENDER_FOOTER.sub(b"\n", raw)
         scan_untrusted_bytes(rel, raw)
         extracted[rel] = raw
 

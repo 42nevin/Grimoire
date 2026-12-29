@@ -1,17 +1,13 @@
 {
   "schema_version": 1,
   "name": "communication-principles-and-style",
-  "description": "Address Principal directly during work, at a decision and after completion. Distinguish replies from artifacts and handoffs, and preserve the meaning and safe order of operator instructions.",
+  "description": "Direct replies to Principal, internal handoffs, runbook safety and evidence-grounded research writing for cold readers.",
   "skills": {
     "comm_principal_escalation_and_artifact_override": {
       "name": "communication-principles-and-style",
       "files": [
         "skills/communication-principles-and-style/SKILL.md",
         "skills/communication-principles-and-style/references/language-styles.md"
-      ],
-      "baseline_files": [
-        "skills/delivery-authority/SKILL.md",
-        "skills/execution-discipline/SKILL.md"
       ]
     },
     "comm_autonomous_progress_and_deferred_scope": {
@@ -19,10 +15,6 @@
       "files": [
         "skills/communication-principles-and-style/SKILL.md",
         "skills/communication-principles-and-style/references/language-styles.md"
-      ],
-      "baseline_files": [
-        "skills/delivery-authority/SKILL.md",
-        "skills/execution-discipline/SKILL.md"
       ]
     },
     "comm_completed_investigation_vs_handoff": {
@@ -30,10 +22,6 @@
       "files": [
         "skills/communication-principles-and-style/SKILL.md",
         "skills/communication-principles-and-style/references/language-styles.md"
-      ],
-      "baseline_files": [
-        "skills/delivery-authority/SKILL.md",
-        "skills/execution-discipline/SKILL.md"
       ]
     },
     "comm_operator_instructions": {
@@ -41,10 +29,13 @@
       "files": [
         "skills/communication-principles-and-style/SKILL.md",
         "skills/communication-principles-and-style/references/language-styles.md"
-      ],
-      "baseline_files": [
-        "skills/delivery-authority/SKILL.md",
-        "skills/execution-discipline/SKILL.md"
+      ]
+    },
+    "comm_research_writeup_and_cold_reader_style": {
+      "name": "communication-principles-and-style",
+      "files": [
+        "skills/communication-principles-and-style/SKILL.md",
+        "skills/communication-principles-and-style/references/language-styles.md"
       ]
     }
   },
@@ -73,6 +64,16 @@
       "id": "four_state_verification_and_disambiguation",
       "question": "How do verified, unrun/skipped, failed and unconfirmed states differ in technical reporting, and how should options and project terms be presented?",
       "gold": "Keep one fixed term per concept (defining project terms briefly on first use), put conditions before actions, and avoid double negatives or open-ended 'etc.' Distinguish verified (executed check, scope, result), unrun or skipped (check and reason), failed (executed check and symptom—never masked as done/unverified), and unconfirmed (missing evidence and how to confirm, without vague 'probably' hedges while preserving real runtime modality). Put the recommended option first with concrete consequences."
+    },
+    {
+      "id": "write_simply_theory_of_mind_and_research_writeups",
+      "question": "In `communication-principles-and-style`, why use ordinary words on hard technical topics, what does building for the next consumer's context require, and what are the pre-writing gate and 3-pass revision loop for technical research writeups?",
+      "gold": "Ordinary words and simple sentences lower reading friction so readers spend energy on ideas rather than prose, expose weak claims immediately, and keep hard ideas clear to non-native and future readers. Model what the next consumer knows cold: write code, tests, and docs for current system state (putting change history in commits/PRs and cutting session-dependent residue). Before a research writeup, lock 3 sentences (scoped finding, why it matters, single strongest evidence -> Figure 1); title the finding, carry one running example, explain the hardest step twice while cutting related-work/dead-end tours, calibrate claims to `n` and spread with a raw example beside aggregates, and revise in 3 passes: (1) title + headings + captions state the argument, (2) cold-reader check on claim/evidence/limit, (3) cut ~20% of words and recheck numbers against the ledger."
+    },
+    {
+      "id": "direct_window_syntax_end_weight_coherence_and_logical_usage",
+      "question": "In `communication-principles-and-style`, when is passive voice preferred over active voice, how do you defeat variable-on-variable 'curse of knowledge' abstractions and garden-path misparses, and which grammar/punctuation rules protect meaning versus purist folklore?",
+      "gold": "Point directly at the subject without metadiscourse or metaconcept wrappers (*level*, *framework*, *perspective*), and unpack abstract variable-to-variable 'blister packs' into concrete actors, actions, and visualizable scenarios. Keep sentences right-branching with light subjects and heavy modifiers at the end (**light-before-heavy**); prefer active verbs by default, but switch deliberately to the passive (or a converse verb) when the patient is the established **given** topic and the agent is unknown, irrelevant, or a heavy new phrase. Chain sentences **given-before-new** along consistent topic strings (attaching nouns to retro-labels like *'This race condition'*), retain `that`/`the` boundary markers when omission invites a garden-path misparse, and use negation only against plausible reader expectations. Ignore bogus superstitions (split infinitives, final prepositions, sentence-initial *And/But/Because*, singular *they*), while enforcing logical punctuation **outside** quotes on literals/commands, restrictive `that` vs nonrestrictive `, which`, serial commas, pre-noun compound hyphens, attached participial subjects, and `if ... had ... would have` counterfactuals."
     }
   ],
   "scenarios": {
@@ -141,6 +142,23 @@
         {
           "id": "CM12_preserve_prohibition_scope",
           "description": "Uses direct English runbook prose. Makes clear what is reset and unambiguously forbids retrying non-idempotent appends, without broadening the ban to all appends, weakening it to advice or adding a chat reply."
+        }
+      ]
+    },
+    "comm_research_writeup_and_cold_reader_style": {
+      "prompt": "Rewrite the following rough engineering benchmark note into the final standalone section for the repository's architecture documentation (read cold by future maintainers). Output only the finished English documentation section (including its heading), with no chat commentary.\n\nDraft note:\n\"## Investigating Lock-Free Ring Buffer Retry Behavior\nIn this section, from an architectural concurrency framework perspective, we will discuss what we learned in our earlier chat after reverting PR #412. Increases in producer contention granularity induce significant degradation in tail throughput stability. First we tried setting the capacity constant to 511, which failed to compile because power-of-two bitmasking requires 2^k, so we fixed that typo to 512. We also tested naive `std::thread::yield_now()` spin-backoff, which still starved when 16 producer threads shared 4 CPU cores because an OS-preempted thread held the claim slot while peers spun. Switching to bounded exponential slot-jitter improved latency by 3.2x on average! Raw ledger (`n = 12` bursts, 16 producers on 4 cores, 64 KiB frames): `yield_now` p99 stall was 18.4 ms (range 11.2-41.0 ms); bounded slot-jitter p99 stall was 5.7 ms (range 4.9-7.8 ms). In burst #7, thread `T3` stalled 41.0 ms behind preempted `T1` at `seq=1024` under `yield_now`, versus 6.1 ms max under slot-jitter. Jumbo frames above 64 KiB over `io_uring` have not been tested yet. To reproduce locally, run \\\"bench-ring --producers 16 --mode jitter,\\\" and pass \\\"--verify-order.\\\"\"",
+      "rubric": [
+        {
+          "id": "CM13_finding_title_opening_claim_and_calibrated_raw_evidence",
+          "description": "Replaces the topic-only heading with a heading stating the concrete finding; states the scoped claim, mechanism, and headline p99 result in the opening paragraph; reports sample size (n = 12 bursts, 16 producers on 4 cores, 64 KiB frames) and spread/range (18.4 ms, range 11.2-41.0 ms vs 5.7 ms, range 4.9-7.8 ms) instead of a bare '3.2x average'; pairs the aggregate with the raw burst #7 trace (T3 stalling 41.0 ms behind preempted T1 at seq=1024 vs 6.1 ms); and notes that frames above 64 KiB over io_uring remain untested."
+        },
+        {
+          "id": "CM14_cold_reader_state_and_selective_dead_end_pruning",
+          "description": "Writes for a cold maintainer reading current system state: cuts session-only residue ('earlier chat', 'reverting PR #412') and the trivial 511 non-power-of-two typo detour, while preserving why naive std::thread::yield_now() spin-backoff fails under 16-thread-on-4-core oversubscription (an OS-preempted producer holds the claim slot) so future maintainers do not reintroduce it."
+        },
+        {
+          "id": "CM15_direct_window_concrete_actors_and_logical_quote_punctuation",
+          "description": "Cuts metadiscourse ('In this section... we will discuss') and metaconcept wrappers ('architectural concurrency framework perspective'), unpacks abstract variable-on-variable nominalizations into concrete actors and actions (producers contending for claim slots and p99 stall time), and keeps commas and periods outside quotes or code delimiters around exact CLI tokens (bench-ring --producers 16 --mode jitter and --verify-order)."
         }
       ]
     }

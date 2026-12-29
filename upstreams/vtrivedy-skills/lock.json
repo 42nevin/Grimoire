@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "upstream_id": "vtrivedy-skills",
+  "source_url": "https://github.com/vtrivedy/skills.git",
+  "tracked_ref": "main",
+  "pinned_sha": "0bfbf8cbc5f4f3d91c00c9a6d037879c20c8265b",
+  "pinned_commit_date": "2026-12-07T20:20:33-05:00",
+  "sparse_roots": [
+    "skills"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 9,
+  "total_bytes": 65225,
+  "tree_sha256": "294f39ad8b0e447cb07e7d3c6ddac8cf0e8438dde00be32d47990cda619b895a",
+  "files": {
+    "skills/eval-factory/SKILL.md": {
+      "bytes": 8827,
+      "sha256": "1ff7fe0f771231bfa37ea8d7cbc4a954707b4d3a51e76cc0c1ac851a10f060b1"
+    },
+    "skills/eval-factory/references/environment.md": {
+      "bytes": 14335,
+      "sha256": "65af62ef237d94a1f9360f6cc42b0863b2518a7c9d6f04c3176fa570536326c6"
+    },
+    "skills/eval-factory/references/harbor.md": {
+      "bytes": 11680,
+      "sha256": "723cc089f9308913b8c661f6c72060deb8e6c8e25d53cf4132067e456371f4f1"
+    },
+    "skills/eval-factory/references/judges.md": {
+      "bytes": 7648,
+      "sha256": "48152651f82343d1c23edc8a54bc4d92a38e5d10c66bdfa6f6788d1e007af2e5"
+    },
+    "skills/eval-factory/references/verifiers.md": {
+      "bytes": 10780,
+      "sha256": "2b52e96096234a345dde026a9ce9d17c9e6ddaed61bd66905d6e857bbd0576d4"
+    },
+    "skills/research-depth/SKILL.md": {
+      "bytes": 1722,
+      "sha256": "fd397718bf46e2f0a53c8c63200596e3d990ae9529abd87a3ba6e40f80e61bc4"
+    },
+    "skills/research-figures/SKILL.md": {
+      "bytes": 3275,
+      "sha256": "e7b2b48a19cec535f0a30951f010daea5ffa096c1cc6d274164cae1b2add8985"
+    },
+    "skills/research-writing/SKILL.md": {
+      "bytes": 5736,
+      "sha256": "c44d17be966f7783696c4cbaeed9525b73dbd58f34c9060d6b6854280d80c2c5"
+    },
+    "skills/theory-of-mind/SKILL.md": {
+      "bytes": 1222,
+      "sha256": "e3553ca6f47fa6059323a2a3a63b9e2a573d3b4b7d2b4464a34b95b014f1a938"
+    }
+  },
+  "materialized": false
+}

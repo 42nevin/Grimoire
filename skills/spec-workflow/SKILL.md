@@ -21,7 +21,7 @@ Major designs come from top-level **Tourney** (`marshal`); PM implements the app
 ## 2. Decoupled Family Selection (`Method × Family × Endpoint`)
 
 Keep **Method** (§1), **Model Family**, and **Endpoint** orthogonal:
-- Group declared native `spec-writer` options by **independently established model family** (never infer from provider strings). Resolve eligibility from `approved workspace roster note > Principal global rules/memory > environment catalog & option hints`: **`standard`** (`Debate + Tourney`) vs. **`reserve`** (`Tourney 3rd seat or explicit Principal request only`, excluded from default Debate). `modelOptions` is a transport catalog, not Debate priority.
+- Group declared native `spec-writer` options by **independently established model family** (never infer from provider strings). Resolve eligibility from `approved workspace roster note > Principal global rules/memory > environment catalog & option hints`: **`standard`** vs. **`reserve`**. `modelOptions` is a transport catalog, not Debate priority.
 - **Debate seat**: pick a `standard` native `spec-writer` family **distinct from PM's actual family** before transport (`reserve` only if Principal directs; post-Sherlock with `>= 3` standard families, prefer distinct from both PM and `sherlock`, strictly distinct from PM at minimum). Require **explicit-specialist startup-barrier readback** (identity, actual family, binding, effort); stop misbound seats and hold. If no distinct eligible native family is available, **hold for Principal**—never silently use `reserve` or PM's family. External bridges (`gemini-visual-launch`) belong to `marshal`, not PM Debate.
 
 ## 3. Commit-Before-Read & Bounded Critique (`<= 2` Rounds)
@@ -34,7 +34,7 @@ Keep **Method** (§1), **Model Family**, and **Endpoint** orthogonal:
 
 For changed global limits, admission or wire rules, check the delta against every mandatory case and invariant in the prior binding contract. Can earlier rejection mask a required error or rollback? Record evidence or why unaffected. Hold conflicts or omissions. Once design compatibility is established, assign pending runtime checks to the earliest owning task; don't require a build to publish the Spec.
 
-On verified Delta-Accept, Debate convergence, or Principal ruling, **`spec-writer` alone** checks code/host boundaries and publishes a `<= 1`-page (`<= 6 KB`) formal Spec separating:
+On verified Delta-Accept, Debate convergence, or Principal ruling, **`spec-writer` alone** checks code/host boundaries and publishes the formal Spec body (`<= 1` page, `<= 6 KB`, within the [workspace note](../delivery-authority/SKILL.md)) separating:
 1. **User Goals, Non-Goals & Acceptance Criteria (Binding)**: only Principal may relax or change these.
 2. **Design Hypotheses / Approach (Revisable)**: internal tactics explicitly revisable on contradiction or disproportionate complexity (default YAGNI; proportionate threat checks only at real security/untrusted-input/privilege/data-loss boundaries).
 3. **Tasks (`@@@task`)**: concise slices (`outcome | verification | expected area`), coarse module/dir hints **only** for concurrent implementors—never line-level stop-gates. Include Debate/Sherlock provenance; return Spec link to PM without dispatching delivery.

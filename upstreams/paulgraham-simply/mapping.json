@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "upstream_id": "paulgraham-simply",
+  "pinned_sha": "b6955408a4e65a944acfb2e477e4ebd105114db1",
+  "units": {
+    "guide:simply": {
+      "kind": "guide",
+      "upstream_path": "docs/simply.html",
+      "reviewed_sha256": "20024631d003c3d03389aeaf0b9d9b6a29f34dbf9e838059bd7f303311a8c8f0",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/communication-principles-and-style/SKILL.md",
+        "skills/communication-principles-and-style/references/language-styles.md"
+      ],
+      "rationale": "Clean-room prose clarity principles: ordinary words and simple sentences minimize reading friction so readers spend energy on ideas rather than prose, expose empty claims immediately, keep complex technical ideas accessible to non-native and future readers, and improve drafts through ruthless cutting."
+    }
+  }
+}

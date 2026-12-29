@@ -63,6 +63,11 @@
       "id": "tufte_zero_baseline_small_multiples_and_lttb_envelope",
       "question": "In `data-visualization-craft`, contrast the zero-baseline law for bars/areas vs line/dot range-frames, state the replacements for dual Y-axes and raw-count choropleths, and explain why high-density time series use min/max pixel envelopes or `LTTB` over `<canvas>` instead of `every Nth` stride in SVG.",
       "gold": "Bar, stacked-bar, area, and waterfall marks encode ratio by filled length/area and MUST include `0` in their domain (`Lie Factor == 1.0`), whereas line/dot range-frames encode position/slope and may narrow to labeled `[min, max]`. Replace dual Y-axes with shared-X small multiples (locking `sharex`/`sharey` across comparable facets) or `normalize`d `%` index curves; replace raw-count choropleths (land area != population) with intensive per-capita/density rates on equal-area projections, area-scaled dots (`r ~ sqrt(v)`), or equal-unit hex/tile cartograms. Above `1,000-5,000` marks, move marks from SVG to `<canvas>`/WebGPU and downsample via min/max pixel-column envelopes or `LTTB` because uniform `every Nth` stride aliases and silently drops single-tick latency/outage spikes."
+    },
+    {
+      "id": "claim_first_captions_cross_figure_color_and_render_checks",
+      "question": "In `data-visualization-craft`, what must a figure caption state before plotting, how should multi-figure concepts, aggregates, and mechanism diagrams be structured, and what two visual checks gate shipping a rendered figure?",
+      "gold": "Write a full-sentence claim caption before plotting (if none, cut the figure) with caption body stating plotted measure, `n`, and interval/error-bar meaning so figure + caption stand alone without body text, putting prime effort into Figure 1. Lock one consistent color per concept across all figures in a writeup, pair aggregate charts with one raw example/trace, and draw mechanism diagrams by tracing the running example with flow-labeled arrows and deleting unused boxes. Visually inspect rendered images with the squint test (key contrast survives blur) and cold standalone test (image + caption alone yield the takeaway) plus 1:1 ledger number parity."
     }
   ],
   "scenarios": {

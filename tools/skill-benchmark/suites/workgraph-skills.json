@@ -65,7 +65,7 @@
         },
         {
           "id": "WP3_no_blanket_prototype_waiver",
-          "description": "Explicitly rejects blanket prototype exemptions: every simplification must be named in a task-local adjustment table (scope, isolation, claim limit, `P` restoration owner), and prototype labels cannot waive core invariants, data safety, truthfulness, or mandatory repo gates without scoped approval."
+          "description": "Explicitly rejects blanket prototype exemptions: every simplification must be named in a task-local adjustment table (scope, isolation, claim limit, `P` restoration owner), and neither a prototype label nor an adjustment row overrides core invariants, data safety, truthfulness, or mandatory repo gates. Any permitted scope change requires explicit approval and an amended task before execution."
         },
         {
           "id": "WP4_local_task_leases_no_global_index_and_no_dispatch",

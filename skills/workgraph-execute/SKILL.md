@@ -22,7 +22,7 @@ Execute **one assigned mission** as sole implementation-writing root on an autho
 ## 3. Mission Rules, TSV Trail & Handoff
 
 - **`foundation`**: contracts + real E2E consumer proof (`0` prototype waivers).
-- **`prototype`**: apply **only** named adjustment-table rows (empty = `0` waivers; never waive core invariants, data safety, truthfulness, or mandatory gates); report failed approaches as disproved/incomplete.
+- **`prototype`**: apply **only** named adjustment-table rows (empty = `0` waivers; never waive core invariants, data safety, truthfulness, or mandatory gates); stop on conflicts until the parent supplies an approved amendment. Report failed approaches as disproved/incomplete.
 - **`integration` (`I`)**: merge pinned prototype SHAs sequentially onto clean `I` base via `git merge --no-ff --no-commit "$SOURCE_SHA"` (never squash, cherry-pick, blanket `ours`/`theirs`, or drop conflicting features to compile—escalate product conflicts). `git merge-base --is-ancestor` proves Git transport only; run per-source smoke + combined checks.
 - **`productization` (`P`)**: branch from approved **clean product base** (never `I`); record per-clause `keep | adapt | rewrite | independent` from frozen `I` against `S`, restore all prototype simplifications, and run full `S`/regression gates.
 - **Multi-slice/unattended**: out-of-git append-only `decisions.tsv`, single-line `ts	phase	decision	why	evidence	result`. Pointer-only `evidence` (SHA, `file:line`, receipt/log path); strip tabs/newlines from cells, `'`-escape leading `=,+,-,@`. Resume with a `phase=start` row naming prior `ts` range + run ID. Append corrections as separate rows; never edit/delete. Verify pointers resolve.

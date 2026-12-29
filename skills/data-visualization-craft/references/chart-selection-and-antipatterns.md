@@ -15,7 +15,8 @@
 | **Distribution (`n >= 50` observations)** | **Histogram (`bin` + `rectY`, `0` gap between adjacent bins)**, **ECDF step curve**, **quantile/boxplot**, or faceted ridgelines | Audit histogram bin width (`Freedman–Diaconis` / domain-meaningful boundaries like `10ms`, `$50`); prefer ECDF or `difference`/faceted histograms over muddy alpha-overlapped dual histograms |
 | **Joint correlation (`x` vs `y`)** | **`dot` scatter** (`n <= 2,000`) $\to$ **`hexbin` / 2D `rect` bin / `contour` / `raster`** (`n > 2,000`) + robust trend `line` (`LOESS` / regression + uncertainty band) | Encode optional 3rd quantitative variable by **circle area** ($r = r_{\max}\sqrt{v / v_{\max}}$), never radius |
 | **Sequential additive bridge (`start -> deltas -> end`)** | **`waterfall` (`rectY` anchored across running cumulative `y1 -> y2`, `0` baseline included)** | Connect steps with subtle `rule` connectors and direct signed delta labels (`+14`, `-6`) |
-| **Uncertainty & forecasts** | **Fan / nested quantile `area` bands** (`50%` + `80%/95%` intervals) or **`rule` error bars** with explicit semantic caption (`95% CI` vs `IQR` vs `±1 SD`) | Never leave shaded error bands unlabeled; visually separate historical actuals (solid) from forecast projections (dashed/shaded) |
+| **Uncertainty & forecasts** | **Fan / nested quantile `area` bands** (`50%` + `80%/95%` intervals) or **`rule` error bars** with explicit semantic caption (`95% CI` vs `IQR` vs `±1 SD`, plus `n`) | Never leave shaded error bands unlabeled; visually separate historical actuals (solid) from forecast projections (dashed/shaded) |
+| **Mechanism / architecture flow** | Trace one request: `client → queue` (job), `queue → worker` (batch), `worker → client` (result) | Unused boxes, unlabeled arrows, aliases for names in the text |
 
 ## 2. Anti-Pattern Ledger & Quantitative Integrity Traps
 

@@ -5,6 +5,7 @@ Keep committed content portable, project-agnostic, and provenance-free. Never in
 ## Author skills and specialists
 
 - Optimize for behavior per token. Use canonical pattern names for concepts models reliably recall. Spend words on non-default rules, failure modes, decision boundaries, state transitions and companion-skill routing.
+- SSOT: define each shared rule once (DRY). Link to its owner instead of copying it across skills or specialists. Load skills on demand; a link alone is not a trigger. Keep role-specific authority, stop conditions, required evidence and fixed output formats local.
 - Keep YAML frontmatter compact and specific about triggers. Make `SKILL.md` sufficient for all mandatory rules and routing, even without references. Put dense lookup tables and catalogs in `references/`, zero-dependency mechanical verifiers or probes in `scripts/`, and plain-text config templates in `assets/`—never binaries, vendored bundles, or host-coupled hooks and workflows.
 - Distill external skills and companion files from pinned official upstreams ([`tools/sync_upstream.py`](tools/sync_upstream.py)), never from local `meta_skill` copies.
 - Anti-entropy burden of proof: adding a specialist, skill, companion script, guard branch, or benchmark check requires evidence of a recurring failure that simplifying or removing the boundary cannot solve; deleting rules proven redundant under blinded `no_skill` or baseline ablation is encouraged. Mark host- or model-specific shims with an explicit retirement condition.

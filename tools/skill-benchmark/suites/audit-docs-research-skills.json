@@ -32,7 +32,9 @@
         "skills/maintain-docs/SKILL.md",
         "skills/maintain-docs/references/ablation-protocol.md"
       ],
-      "companion_skills": []
+      "companion_skills": [
+        "communication-principles-and-style"
+      ]
     }
   },
   "shorthands": [

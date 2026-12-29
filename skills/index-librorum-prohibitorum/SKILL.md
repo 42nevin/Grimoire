@@ -18,7 +18,8 @@ Load **every triggered owner** (no one-skill cap or umbrella routers). For `meta
 
 | Concern | Skill(s) | Boundary / Handoff |
 | --- | --- | --- |
-| Posture, sharpening & AST discovery | `execution-discipline` | Help / sharpening stops before edits |
+| Direct replies or prose | `communication-principles-and-style`: any exchange with Principal (including progress) **or** drafting, revising or reviewing prose for any audience (prompts, docs, UI copy) | Reuse across turns. Writing a runbook or handoff counts; a link alone, executing instructions, copying evidence or relaying verbatim does not |
+| Execution boundaries & AST discovery | `execution-discipline` | Help or prompt sharpening alone stops before edits |
 | Orientation, provenance & teaching | `static-fact-pack` ("how" structure/placement, "why" git-provenance constants/tradeoffs, plain-language teaching) | Coupling → `first-principles-axiomatic-design` |
 | Architecture, decoupling & OSS adoption | `first-principles-axiomatic-design` (`FR` vs `C`, Occam's razor, `I -> 0`, 2-shape caller-first sketch); `evaluate-open-source` (**explicit only**, research only) | Disambiguate terms first; 2-shape sketch suffices without `tourney` once decoupled |
 | Specs, competition, parallel slices & ops | `spec-workflow` (PM Debate & post-Sherlock delta), `tourney` (top-level `marshal` blind Design/Prototype bakeoff), `workgraph-plan` → `workgraph-execute` (DAGs & competing-prototype `I -> P`), `delivery-authority` (hard stops, diff minimalism & disjoint slice fan-out), `pm-self-rotation`, `outsourced-patch-gate`, `maintenance-lanes`, `workspace-assistance`, `gemini-visual-launch` | `tourney` scratch prototypes never merge; `workgraph-plan` `prototype -> I -> P` integrates same-brief builds; `delivery-authority` / `workgraph-plan` drains disjoint slices |

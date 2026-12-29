@@ -18,7 +18,9 @@
       "files": [
         "skills/execution-discipline/SKILL.md"
       ],
-      "companion_skills": []
+      "companion_skills": [
+        "communication-principles-and-style"
+      ]
     },
     "implementation-craft": {
       "name": "implementation-craft",

@@ -17,7 +17,8 @@ Code, types, schemas, `--help`, and tests already own **WHAT**. Docs earn tokens
 ## 2. Reader-Task Structure & Hazard Ordering
 
 - Apply **Diátaxis** (separate & cross-link tutorial, how-to, reference, explanation; keep step rationale inline).
-- State preconditions first and **warn before hazardous commands** (what can be lost + how to prevent it). Preserve verified commands, paths, flags, APIs, and quoted output verbatim; use direct wording and unambiguous negation.
+- For wording, use [shared prose rules](../communication-principles-and-style/SKILL.md#requested-artifacts). Link rather than copy them into agent prompts; keep authority, required evidence and fixed formats local.
+- State prerequisites first. Before any hazardous command, explain inline what can be lost and how to prevent it. Preserve verified commands, paths, flags, APIs and quoted output verbatim.
 
 ## 3. Agent Instruction Hygiene & Untrusted Transcripts
 

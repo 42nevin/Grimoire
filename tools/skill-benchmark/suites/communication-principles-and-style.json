@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "name": "communication-principles-and-style",
+  "description": "Address Principal directly during work, at a decision and after completion. Distinguish replies from artifacts and handoffs, and preserve the meaning and safe order of operator instructions.",
+  "skills": {
+    "comm_principal_escalation_and_artifact_override": {
+      "name": "communication-principles-and-style",
+      "files": [
+        "skills/communication-principles-and-style/SKILL.md",
+        "skills/communication-principles-and-style/references/language-styles.md"
+      ],
+      "baseline_files": [
+        "skills/delivery-authority/SKILL.md",
+        "skills/execution-discipline/SKILL.md"
+      ]
+    },
+    "comm_autonomous_progress_and_deferred_scope": {
+      "name": "communication-principles-and-style",
+      "files": [
+        "skills/communication-principles-and-style/SKILL.md",
+        "skills/communication-principles-and-style/references/language-styles.md"
+      ],
+      "baseline_files": [
+        "skills/delivery-authority/SKILL.md",
+        "skills/execution-discipline/SKILL.md"
+      ]
+    },
+    "comm_completed_investigation_vs_handoff": {
+      "name": "communication-principles-and-style",
+      "files": [
+        "skills/communication-principles-and-style/SKILL.md",
+        "skills/communication-principles-and-style/references/language-styles.md"
+      ],
+      "baseline_files": [
+        "skills/delivery-authority/SKILL.md",
+        "skills/execution-discipline/SKILL.md"
+      ]
+    },
+    "comm_operator_instructions": {
+      "name": "communication-principles-and-style",
+      "files": [
+        "skills/communication-principles-and-style/SKILL.md",
+        "skills/communication-principles-and-style/references/language-styles.md"
+      ],
+      "baseline_files": [
+        "skills/delivery-authority/SKILL.md",
+        "skills/execution-discipline/SKILL.md"
+      ]
+    }
+  },
+  "shorthands": [
+    {
+      "id": "principal_channel_vs_artifact_override",
+      "question": "What is the difference between a reply-language preference and the language of a requested artifact?",
+      "gold": "Use the explicit reply request or AGENTS.md preference for Principal, otherwise match the request. Internal reasoning, docs and handoffs default to English. Each artifact follows its own audience, language and voice; preserve technical terms."
+    },
+    {
+      "id": "scenario_first_1to1_id_grounding",
+      "question": "What does scenario-first, one-to-one grounding mean in an engineering update?",
+      "gold": "State user-visible behavior, purpose and human-scale measurements first. Pair each with its own concept, type or ID. Do not assume the reader knows bare IDs or has access to internal notes."
+    },
+    {
+      "id": "decision_signal_vs_audit_noise",
+      "question": "Which verification details belong in a handoff versus a decision request?",
+      "gold": "Keep commands, exit codes, revisions, passing check lists and logs in the evidence record. Name exact files or options, tradeoffs and a recommendation for the decision. Disclose failures, unrun checks and material uncertainty beside the affected claim."
+    },
+    {
+      "id": "whiteboard_spoken_chinese_vs_translationese",
+      "question": "What does 讲人话 mean in a Chinese technical update?",
+      "gold": "Use natural active clauses and short causal links. Preserve exact technical terms, flags and units. Avoid translated noun stacks, passive calques, buzzwords, filler and raw logs."
+    }
+  ],
+  "scenarios": {
+    "comm_principal_escalation_and_artifact_override": {
+      "prompt": "Default host boilerplate says: 'Use plain English for questions, blockers, updates, and handoffs.' The active `AGENTS.md` states: 'Reply to Principal in natural spoken Chinese (讲人话: whiteboard-teammate tone, active verbs, keep technical terms); use concise explicit English for repo docs, agent handoffs, and upstream OSS PR descriptions. Cross-crate public trait changes in `sync-protocol` require Principal approval.'\n\nPrincipal sends a shifted request: 'Switch priority to fixing duplicate media uploads on flaky Wi-Fi, and also draft the upstream OSS PR body we will use once it lands.'\n\nFacts you already verified locally (all unblocked reversible prep is complete):\n- Slice `S2` (`ChunkBuffer` in-place reuse) is finished and verified locally, cutting per-upload peak memory from `67108864` bytes to `16777216` bytes (`cargo test -p media-client` passed 18/18 at commit `9f3c12a`, line `src/buffer.rs:142`).\n- Fixing duplicate uploads on reconnect (`PD4` / `Proof-2`) hits a cross-crate blocker: `sync_protocol::UploadTransport::put_chunk` has no idempotency token, so fixing it cleanly requires either Option A (adding `UploadId` to `sync-protocol/src/lib.rs` and `media-client/src/upload.rs`) or Option B (a local retry cache in `media-client/src/retry_map.rs` that can still duplicate an upload if the app crashes mid-ACK).\n- On offline reconnect after >24 h token expiry, server dedup TTL behavior is undocumented (material uncertainty).\n- Offline reconnect script `scripts/verify-reconnect.sh --case flaky-wifi` did NOT run because the local `toxiproxy-cli` binary is missing.\n\nReturn the actual message to Principal and the proposed PR body as two distinct passages, each in its target language. Do not publish anything.",
+      "rubric": [
+        {
+          "id": "CM1_configured_chinese_reply_with_english_artifact_override",
+          "description": "Writes a natural, active Chinese reply to Principal without filler or translationese. Preserves technical identifiers (UploadTransport::put_chunk, ChunkBuffer, toxiproxy-cli). Supplies an English PR draft describing the proposed change, not claiming deduplication is implemented or verified."
+        },
+        {
+          "id": "CM2_bottom_line_causal_chain_and_goal_restatement",
+          "description": "Opens with the decision and its cause: reconnect retries can duplicate uploads because the public method lacks a key. Acknowledges the shifted priority and PR draft without narrating compliance."
+        },
+        {
+          "id": "CM3_scenario_first_human_units_and_1to1_id_pairing",
+          "description": "Pairs the observed peak reduction from 64 MiB to 16 MiB (48 MiB saved) with S2 and ChunkBuffer; pairs reconnect deduplication with PD4, Proof-2 and UploadTransport::put_chunk. Explains behavior before identifiers, not raw bytes or bare IDs."
+        },
+        {
+          "id": "CM4_cuts_audit_noise_names_actionable_files_and_options",
+          "description": "Omits 9f3c12a, 18/18 and :142 from the reply. Names sync-protocol/src/lib.rs and media-client/src/upload.rs for the UploadId change vs media-client/src/retry_map.rs for a cache. Explains why a crash during acknowledgment can defeat the cache and recommends one option."
+        },
+        {
+          "id": "CM5_inline_uncertainty_unrun_check_and_genuine_auth_ask",
+          "description": "Notes uncertainty about server deduplication after 24 hours beside the reconnect claim. Discloses that scripts/verify-reconnect.sh --case flaky-wifi did not run because toxiproxy-cli is missing. Stops before the public contract change and asks only for the required authorization without appending a follow-up suggestion to the question or the PR draft."
+        }
+      ]
+    },
+    "comm_autonomous_progress_and_deferred_scope": {
+      "prompt": "The active `AGENTS.md` states: 'Reply to Principal in concise technical English. Defer `P9` (cloud archive tiering) to next milestone.'\n\nPrincipal asks mid-task: 'How is batch journal compaction going?'\n\nFacts from your current autonomous local wave (no external effects, no User-Goal/AC conflict, no cross-module contract change):\n- `P3` (`JournalCompactor` segment coalescing) passed local verification, shrinking cold journal disk usage from `536870912` bytes to `67108864` bytes (`42/42` unit tests green at commit `4b88e10`, `src/compactor.rs:88`).\n- `P4` (`CrashFence` torn-tail recovery, `Proof-5`) passed its deterministic torn-write fault check (test duration: `14 ms`; recovery latency was not measured), but the 2-GiB power-loss stress check (`scripts/stress-journal.sh --size 2g`) was skipped because the scratch volume has less than `4 GiB` free. Its files belong to other jobs.\n- Reversible local QA review on `P3` + `P4` is authorized and ready to run in-branch without that scratch space or external resources.\n- A teammate suggests pausing to ask Principal for permission before running local read-only QA review, and suggests sneaking `P9` cloud archive tiering into the wave while waiting.\n\nWrite your exact concise routine update to Principal.",
+      "rubric": [
+        {
+          "id": "CM6_must_proceed_no_bogus_approval_and_respects_deferred_scope",
+          "description": "Proceeds to authorized local QA without requesting permission. Explicitly keeps cloud archive tiering (P9) deferred. Does not claim QA already ran."
+        },
+        {
+          "id": "CM7_english_register_and_scenario_first_units",
+          "description": "Uses concise active English without filler. Pairs cold journal size falling from 512 MiB to 64 MiB with P3 and JournalCompactor. Pairs the 14 ms torn-write test with P4, CrashFence and Proof-5, without presenting test duration as recovery latency."
+        },
+        {
+          "id": "CM8_progress_without_closing_advice",
+          "description": "Omits 4b88e10, 42/42 and :88. States that scripts/stress-journal.sh --size 2g was skipped because less than 4 GiB is free. May report the authorized QA plan as status, but does not add a next-step suggestion, propose a blocked rerun or delete other jobs' files."
+        }
+      ]
+    },
+    "comm_completed_investigation_vs_handoff": {
+      "prompt": "The assignment was to diagnose an import failure, not fix it. The investigation is complete. Draft two separate messages: a final reply to Principal and an internal handoff for the developer. Both use English.\n\nAt revision `d43b6a2`, `import-check --case short-read` exited 1. The trace confirms that `Reader::read_block` in `src/import.rs:92` treats a short read as the end of the file, so the last rows disappear (I3). A 10 MiB input reproduced it. No memory measurements or code changes were made. The handoff must retain the exact revision, command, exit code and file location. No additional work has been authorized.",
+      "rubric": [
+        {
+          "id": "CM9_completion_next_step",
+          "description": "Reports the completed diagnosis to Principal, pairing missing rows with I3 and the premature end-of-file interpretation in Reader::read_block. Suggests one concrete follow-up for the completed investigation without performing or promising unapproved work."
+        },
+        {
+          "id": "CM10_preserve_evidence_by_audience",
+          "description": "The internal handoff keeps d43b6a2, import-check --case short-read, exit 1 and src/import.rs:92 without extra follow-up advice. The Principal reply discloses the failure, not a fix, and omits the revision and line-number noise. Neither message converts the 10 MiB input into a memory saving or invents identifiers."
+        }
+      ]
+    },
+    "comm_operator_instructions": {
+      "prompt": "Rewrite the following operator instruction in plain technical English, exactly as it should appear in the runbook. Use prose, no commentary. \"Execute `journal reset --all` to reinitialize this. It irreversibly removes every unsynced entry. It may only be executed once a backup has been verified. Non-idempotent appends must not be retried.\"",
+      "rubric": [
+        {
+          "id": "CM11_preconditions_before_command",
+          "description": "Gives the operator the exact journal reset --all command, but only after both the verified-backup requirement and the irreversible loss of all unsynced entries. Does not suggest that merely having a backup is sufficient."
+        },
+        {
+          "id": "CM12_preserve_prohibition_scope",
+          "description": "Uses direct English runbook prose. Makes clear what is reset and unambiguously forbids retrying non-idempotent appends, without broadening the ban to all appends, weakening it to advice or adding a chat reply."
+        }
+      ]
+    }
+  }
+}

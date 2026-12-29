@@ -9,6 +9,7 @@
         "skills/delivery-authority/SKILL.md"
       ],
       "companion_skills": [
+        "communication-principles-and-style",
         "spec-workflow",
         "xunit-test-patterns",
         "qa-verification-protocol",

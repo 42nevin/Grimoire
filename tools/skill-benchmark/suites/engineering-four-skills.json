@@ -3,6 +3,14 @@
   "name": "engineering-four-skills",
   "description": "Empirical token-efficiency, zero-skill shorthand recall, and blinded behavioral compliance suite for the 4 core engineering skills.",
   "skills": {
+    "batch_measurement": {
+      "name": "verification-harness-design",
+      "files": [
+        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-harness-design/references/deductive-failure-catalog.md",
+        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+      ]
+    },
     "quantized_oracle": {
       "name": "xunit-test-patterns",
       "files": [
@@ -263,6 +271,27 @@
     }
   ],
   "scenarios": {
+    "batch_measurement": {
+      "prompt": "Review a print spooler qualification plan. Replay 210 labels from empty, omit the first dispatch, and take nearest-rank p90 dispatch latency. The prototype dispatched every 7 labels and the proposed gate reads slot 27 of exactly 29 sorted timings (one-based). A denser format dispatches every 10; dispatch spacing is internal. The device journals each dispatch ID and ending label. For the denser format, trace A recorded every dispatch, B lost the slowest steady timing but sets expected_count to the timing array length, and C ended during warmup. Specify the report and verdict for each. How should a separate run requesting 29 measured dispatches stop?\n\nThe prototype timed an optional duplicate-label detector against the same replay with just that detector bypassed. Production detects duplicates during mandatory parsing. A patch repeats the same predicate on unchanged inputs in every production dispatch so the benchmark can skip it in the control. How should each architecture be qualified?",
+      "rubric": [
+        {
+          "id": "BM1_workload",
+          "description": "Accept the complete trace for measurement: report the observed cadence and 20 steady dispatches, using rank 18. Derive rank from actual post-warmup count, not a new fixed 18/20 rule; no quantile pass for an empty window."
+        },
+        {
+          "id": "BM2_conservation",
+          "description": "Reject the lossy trace even if its percentile passes. Reconcile measured dispatches with the independent device journal after warmup, not just the reported length."
+        },
+        {
+          "id": "BM3_target",
+          "description": "Allow the separate fixed-count run by driving more input until 29 steady dispatches, with a finite work/time bound and no pass on shortfall. Do not require exactly 210 labels or synthesize dispatches."
+        },
+        {
+          "id": "BM4_comparison",
+          "description": "Permit the matched prototype comparison with baseline checks intact. Reject the redundant production predicate and bypassing mandatory parsing; test duplicate faults against an independent oracle and gate real production latency against an absolute budget."
+        }
+      ]
+    },
     "quantized_oracle": {
       "prompt": "Audit two independent conversion tests. A sample is an integer multiple of 1/2048 units; the product permits absolute error of at most one sample step. A different coarse display permits absolute error up to and including 0.001 units. Both test helpers compare exact rational values using abs(actual - expected) <= 0.001. The current examples return their expected values exactly. What, if anything, should change? Provide concrete tests that would settle the decision.",
       "rubric": [

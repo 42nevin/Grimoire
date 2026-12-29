@@ -32,7 +32,9 @@ Keep **Method** (§1), **Model Family**, and **Endpoint** orthogonal:
 
 ## 4. Promotion Gate (`spec-writer` Alone — Goals vs. Revisable Tactics)
 
-For changed global limits, admission or wire rules, check the delta against every mandatory case and invariant in the prior binding contract. Can earlier rejection mask a required error or rollback? Record evidence or why unaffected. Hold conflicts or omissions. Once design compatibility is established, assign pending runtime checks to the earliest owning task; don't require a build to publish the Spec.
+For event sampling or prototype comparisons, apply `verification-harness-design` M5 in drafts, Debate and promotion. Name the independent source of expected events. Replacing a binding incremental cost cap with an absolute budget changes the AC; it doesn't prove compliance.
+
+For changes to global limits, admission or wire rules, or acceptance metrics, check the delta against every mandatory case and invariant in the prior binding contract. Can earlier rejection mask a required error or rollback? Record evidence or why unaffected. Hold conflicts or omissions. Once design compatibility is established, assign pending runtime checks to the earliest owning task; don't require a build to publish the Spec.
 
 On verified Delta-Accept, Debate convergence, or Principal ruling, **`spec-writer` alone** checks code/host boundaries and publishes the formal Spec body (`<= 1` page, `<= 6 KB`, within the [workspace note](../delivery-authority/SKILL.md)) separating:
 1. **User Goals, Non-Goals & Acceptance Criteria (Binding)**: only Principal may relax or change these.

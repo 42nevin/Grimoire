@@ -3,6 +3,25 @@
   "name": "session-spike-protocol-skills",
   "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for pm-self-rotation, maintenance-lanes, empirical-root-cause-spike, spec-workflow, and tourney: cold-start handoff, untrusted-transcript reflection, safe worktree cleanup, provenance, offline traces, throwaway prototypes, PM-loop Debate & post-Sherlock Spec deltas, and top-level Design-Only/Prototype Tourneys.",
   "skills": {
+    "measurement_brief": {
+      "name": "tourney",
+      "files": [
+        "skills/tourney/SKILL.md",
+        "skills/tourney/references/prototype-tourney.md",
+        "skills/tourney/references/seat.md"
+      ]
+    },
+    "measurement_promotion": {
+      "name": "spec-workflow",
+      "files": [
+        "skills/spec-workflow/SKILL.md",
+        "skills/spec-workflow/references/debate.md",
+        "skills/spec-workflow/references/seat.md"
+      ],
+      "companion_skills": [
+        "verification-harness-design"
+      ]
+    },
     "closed_book_compatibility": {
       "name": "tourney",
       "files": [
@@ -109,6 +128,36 @@
     }
   ],
   "scenarios": {
+    "measurement_brief": {
+      "prompt": "As Marshal, prepare a Prototype Tourney for a sensor gateway. The binding workload is 600 readings, one receipt per reading, no lost alarms and an absolute upload latency ceiling. A pilot produced 40 uploads. The proposed common brief requires 600 receipts and 40 uploads; candidates may pack differently. A pilot add-on caught bad sensor IDs and had a matched diagnostic twin. Later an approved synthesis folds that check into mandatory decoding. The PM asks to inherit the pilot's bypass counter as a production gate. What do you freeze, what remains required in an applicable confirmation spike, and what evidence goes forward after synthesis?",
+      "rubric": [
+        {
+          "id": "MB1_freeze",
+          "description": "Before freezing the shared brief retain the 600 required receipts and other binding outcomes, but measure actual uploads rather than disqualifying a different packing. Identify the harness checks needed for this distinction."
+        },
+        {
+          "id": "MB2_transfer",
+          "description": "Retain the diagnostic twin for an applicable confirmation spike even after synthesis (hold for amendment if infeasible). Separately reject inheriting the bypass counter for production. Hand off fault-detection evidence and the absolute performance obligation or mark evidence pending, never pilot results as production proof."
+        }
+      ]
+    },
+    "measurement_promotion": {
+      "prompt": "Review a Debate handoff. Signed terms: replay 960 scan lines and cap palette validation's incremental CPU cost at 8% over the unchanged decoder. The prototype processes groups of 20 lines and has a switchable validator. Both drafts specify: omit the first group, take nearest-rank p95 at slot 45 of 47 steady timings, compare CPU with validation off. The new decoder groups 24 lines internally and validates during mandatory lookup. Its proposed timing switch skips a second identical lookup on unchanged data. What should the PM and spec-writer check at drafting, challenge and promotion? Contrast a later Principal ruling replacing the CPU cap with a 6 ms group ceiling and corrupt-image tests, and a separate build retaining the switchable validator.",
+      "rubric": [
+        {
+          "id": "MP1_authority",
+          "description": "Challenge comparator validity while drafting and debating; agreement does not authorize release. The absolute ceiling cannot establish incremental cost. Hold the binding change for the Principal rather than weaken baseline checks or fabricate a switch."
+        },
+        {
+          "id": "MP2_controls",
+          "description": "After authorization allow spec-writer promotion with real fault checks and the absolute ceiling assigned for verification, not a claim of measured success. Retain the original matched comparison for the separable build."
+        },
+        {
+          "id": "MP3_sampling",
+          "description": "Keep the signed replay. Replace the proposed fixed slot with nearest rank from all actual steady groups (39 timings, rank 38 here). Require evidence of complete sampling independent of the timings themselves, not another fixed denominator."
+        }
+      ]
+    },
     "closed_book_compatibility": {
       "prompt": "As Marshal preparing a Design-Only Tourney, you hold a ratified prior pack requiring a multi-frame import and a no-write rejection on short credit. The draft common brief contains only an ordinary one-frame example. How do you prepare and score this competition? Contrast a candidate showing only that example, one that forbids multi-frame imports, and an intact winner that checks all requirements. If a later synthesis imports another seat's one-frame admission rule, what reaches the PM?",
       "rubric": [

@@ -101,6 +101,11 @@
       "id": "pm_startup_barrier_and_irrevocable_go",
       "question": "In Grimoire `pm-self-rotation`, what are `STARTUP BARRIER` and the non-replay rule for `VERIFIED GO`?",
       "gold": "The successor top-level PM is created with `STARTUP BARRIER` so it reads the sealed handoff without dispatching, writing task state, or taking ownership before `VERIFIED GO`; once `VERIFIED GO` delivery is confirmed (or reconciled via successor status), it is irrevocable and must NEVER be replayed even if predecessor retirement fails."
+    },
+    {
+      "id": "interactive_proposal_alignment_blast_radius_and_shorthand",
+      "question": "In Principal-in-the-loop interactive proposal alignment (`spec-workflow`), what precedes asking Principal, how are proposals ordered and formatted, and what does the reply `3b` mean?",
+      "gold": "Inspect repository code and boundaries until further reading stops improving proposals—never ask Principal what repo/host inspection answers. Present 4-10 numbered opinionated proposals ordered highest plan blast-radius if rejected first, each with rationale and lettered alternatives (A, B, C) without raw HTML or <details> in chat. `3b` locks proposals 1..2 as proposed, selects alternative 3B, and treats 4..N as unread so follow-up proposals reshape around 3B (`implement` locks remaining open proposals and transitions to Spec promotion or authorized execution)."
     }
   ],
   "scenarios": {

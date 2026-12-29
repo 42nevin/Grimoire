@@ -926,6 +926,11 @@ class TestSyncUpstream(unittest.TestCase):
             "skills/gridlines/VERSION": {"sha256": "1" * 63 + "b", "bytes": 10},
             "agent/lib/scan.mjs": {"sha256": "1" * 63 + "9", "bytes": 10},
             "agent/bin/transitions-agent.mjs": {"sha256": "1" * 63 + "a", "bytes": 10},
+            "skills/productivity/writing-for-agents/SKILL.md": {"sha256": "1" * 63 + "c", "bytes": 10},
+            "skills/productivity/writing-for-agents/SKILL-MECHANICS.md": {"sha256": "1" * 63 + "d", "bytes": 10},
+            "skills/productivity/writing-for-agents/agents/openai.yaml": {"sha256": "1" * 63 + "e", "bytes": 10},
+            "skills/kubai-design-tips/SKILL.md": {"sha256": "1" * 63 + "f", "bytes": 10},
+            "skills/kubai-design-tips/catalog/components.md": {"sha256": "2" * 63 + "1", "bytes": 10},
         }
         units = su.discover_trackable_units(files)
         self.assertEqual(
@@ -949,6 +954,10 @@ class TestSyncUpstream(unittest.TestCase):
                 "helper:root-assets-style-explorer.html",
                 "helper:agent-lib-scan.mjs",
                 "helper:agent-bin-transitions-agent.mjs",
+                "skill:writing-for-agents",
+                "guide:writing-for-agents-SKILL-MECHANICS",
+                "skill:kubai-design-tips",
+                "guide:kubai-design-tips-catalog-components",
             },
         )
 

@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "upstream_id": "mattpocock-skills",
+  "source_url": "https://github.com/mattpocock/skills.git",
+  "tracked_ref": "main",
+  "pinned_sha": "558baad362af1352fb24c7998d758ba15ed8d581",
+  "pinned_commit_date": "2026-12-28T10:13:12-06:00",
+  "sparse_roots": [
+    "skills/productivity/writing-for-agents"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 3,
+  "total_bytes": 13617,
+  "tree_sha256": "d39d1052ef803c5106ebda798b1324b1e2e0e707d0ad96f918403a43d7c5e7ca",
+  "files": {
+    "skills/productivity/writing-for-agents/SKILL-MECHANICS.md": {
+      "bytes": 2629,
+      "sha256": "c768e6307c7c10728c401c213f2c4ba71c542127eeb7ad2956aabd15a0fa0059"
+    },
+    "skills/productivity/writing-for-agents/SKILL.md": {
+      "bytes": 10886,
+      "sha256": "551adca942227b44192edba88acd4e8db911f0121ce58ad16944ccf6a896a74a"
+    },
+    "skills/productivity/writing-for-agents/agents/openai.yaml": {
+      "bytes": 102,
+      "sha256": "eacb24b2a618cfb81dacb0416f4fdd75ddf3a8060f8ddb99aae1b1e301907e4b"
+    }
+  },
+  "materialized": false
+}

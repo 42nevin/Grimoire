@@ -68,6 +68,11 @@
       "id": "whiteboard_spoken_chinese_vs_translationese",
       "question": "What does 讲人话 mean in a Chinese technical update?",
       "gold": "Use natural active clauses and short causal links. Preserve exact technical terms, flags and units. Avoid translated noun stacks, passive calques, buzzwords, filler and raw logs."
+    },
+    {
+      "id": "four_state_verification_and_disambiguation",
+      "question": "How do verified, unrun/skipped, failed and unconfirmed states differ in technical reporting, and how should options and project terms be presented?",
+      "gold": "Keep one fixed term per concept (defining project terms briefly on first use), put conditions before actions, and avoid double negatives or open-ended 'etc.' Distinguish verified (executed check, scope, result), unrun or skipped (check and reason), failed (executed check and symptom—never masked as done/unverified), and unconfirmed (missing evidence and how to confirm, without vague 'probably' hedges while preserving real runtime modality). Put the recommended option first with concrete consequences."
     }
   ],
   "scenarios": {

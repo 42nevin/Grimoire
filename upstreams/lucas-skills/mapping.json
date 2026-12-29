@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "upstream_id": "lucas-skills",
+  "pinned_sha": "fef030e782c9acc4304d5bbbf185610fb03f0bd9",
+  "units": {
+    "helper:lplan-fallback-render.html": {
+      "kind": "helper",
+      "upstream_path": "skills/lplan/fallback-render.html",
+      "reviewed_sha256": "bfbe60a21b2df67feb8c86669fd659a96584d7d7600a3bf2f1005df2d9e29e69",
+      "disposition": "excluded",
+      "priority": "none",
+      "grimoire_targets": [],
+      "rationale": "Upstream repository lacks an OSI open-source LICENSE file (all-rights-reserved default) and Grimoire forbids vendoring unlicensed HTML viewers or emitting raw HTML/<details> markup in chat replies."
+    },
+    "skill:lplan": {
+      "kind": "skill",
+      "upstream_path": "skills/lplan/SKILL.md",
+      "reviewed_sha256": "6a78688d519700cc1ced3ce3eb7b7b0b6dd29078ba8993bace7b6d767171a559",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/spec-workflow/SKILL.md",
+        "skills/execution-discipline/SKILL.md",
+        "skills/index-librorum-prohibitorum/SKILL.md"
+      ],
+      "rationale": "Clean-room protocol mechanics only (no verbatim prose or unlicensed HTML): research-before-asking discovery rule, blast-radius-ordered opinionated proposals with lettered alternatives, and terse shorthand feedback semantics (3b unread-tail reshaping, accept, implement)."
+    }
+  }
+}

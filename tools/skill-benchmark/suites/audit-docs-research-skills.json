@@ -107,6 +107,11 @@
       "id": "flat_profile_indices_compound_maps_and_cold_outline",
       "question": "In systems performance tuning on flat profiles, why replace `Map<K1, Map<K2, V>>` and 64-bit `T*` graphs with compound-key flat maps and `u32` array indices, why default types to thread-compatible rather than thread-safe, and why move check-failure formatting into `#[cold]`/`noinline` helpers?",
       "gold": "Compound-key flat open-addressed maps eliminate nested heap headers and double probes, while `u32` indices into contiguous `T[]` halve pointer bytes and avoid L3/DRAM pointer chasing. Thread-compatible defaults let single-owner callers pay zero atomic/lock tax. Outlining cold error formatting shrinks hot call-site code size so checks stay inline without evicting hot instruction-cache lines."
+    },
+    {
+      "id": "progressive_disclosure_pointers_and_completion_bounds",
+      "question": "In agent documentation (`maintain-docs`), distinguish context load from cognitive load, state the 3-rung disclosure hierarchy and branch test, and explain how unopened references and premature step completion are fixed.",
+      "gold": "Context load is always-on prompt cost (root AGENTS.md lines and model-invoked skill descriptions); cognitive load is human effort remembering explicit-only entrypoints. Organize docs across (1) in-file ordered steps -> (2) in-file flat reference -> (3) disclosed references/ behind an explicit when-to-open pointer, inlining shared multi-branch rules, pushing single-branch detail behind pointers, and co-locating each concept's definition, rule, and caveat. If transcripts show a triggering reference went unopened, sharpen its context pointer (one trigger per branch, front-loaded concepts) before promoting content to root context; stop premature completion with exhaustive checkable completion criteria (splitting across a real subagent/handoff context boundary only if post-completion pull persists)."
     }
   ],
   "scenarios": {

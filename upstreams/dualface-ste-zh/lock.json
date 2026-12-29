@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "upstream_id": "dualface-ste-zh",
+  "source_url": "https://github.com/dualface/ste-zh.git",
+  "tracked_ref": "main",
+  "pinned_sha": "14cde9fb0fee053eaf2c6b4e1742a332b0ceff12",
+  "pinned_commit_date": "2026-12-07T21:08:30+08:00",
+  "sparse_roots": [
+    "SKILL.md",
+    "references"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 2,
+  "total_bytes": 20304,
+  "tree_sha256": "e545cf73afa0e8e20ff95000ac6f257255cc475e9ff6570ddc21ed559a3c175a",
+  "files": {
+    "SKILL.md": {
+      "bytes": 12572,
+      "sha256": "be32640a2c9fa7334deeea0cda48817c1ed54b9667851ede273a84ed2b8af4d0"
+    },
+    "references/terminology.md": {
+      "bytes": 7732,
+      "sha256": "57807c22d5b21716475a23758b6f6fe5434a08ae3f8dcd7bcd571c9f0756cbea"
+    }
+  },
+  "materialized": false
+}

@@ -293,6 +293,15 @@ TRANSITIONS_AGENT_EXCLUDE_PREFIXES = (
 VIBEDESIGN_SKILLS_SOURCE_URL = "https://github.com/kubai087/vibedesign-skills.git"
 VIBEDESIGN_SKILLS_TRACKED_REF = "main"
 VIBEDESIGN_SKILLS_SPARSE_ROOTS = ("skills",)
+DUALFACE_STE_ZH_SOURCE_URL = "https://github.com/dualface/ste-zh.git"
+DUALFACE_STE_ZH_TRACKED_REF = "main"
+DUALFACE_STE_ZH_SPARSE_ROOTS = ("SKILL.md", "references")
+LUCAS_SKILLS_SOURCE_URL = "https://github.com/lucasmeijer/lucas-skills.git"
+LUCAS_SKILLS_TRACKED_REF = "main"
+LUCAS_SKILLS_SPARSE_ROOTS = ("skills/lplan",)
+MATTPOCOCK_SKILLS_SOURCE_URL = "https://github.com/mattpocock/skills.git"
+MATTPOCOCK_SKILLS_TRACKED_REF = "main"
+MATTPOCOCK_SKILLS_SPARSE_ROOTS = ("skills/productivity/writing-for-agents",)
 RESERVED_UPSTREAM_META_FILES = {
     "lock.json",
     "mapping.json",
@@ -760,6 +769,36 @@ UPSTREAM_PRESETS: dict[str, UpstreamPreset] = {
         sanitize_benign_format_chars=True,
         escape_bidi_controls_to_uplus=True,
     ),
+    "dualface-ste-zh": UpstreamPreset(
+        upstream_id="dualface-ste-zh",
+        source_url=DUALFACE_STE_ZH_SOURCE_URL,
+        tracked_ref=DUALFACE_STE_ZH_TRACKED_REF,
+        sparse_roots=DUALFACE_STE_ZH_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
+    "lucas-skills": UpstreamPreset(
+        upstream_id="lucas-skills",
+        source_url=LUCAS_SKILLS_SOURCE_URL,
+        tracked_ref=LUCAS_SKILLS_TRACKED_REF,
+        sparse_roots=LUCAS_SKILLS_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
+    "mattpocock-skills": UpstreamPreset(
+        upstream_id="mattpocock-skills",
+        source_url=MATTPOCOCK_SKILLS_SOURCE_URL,
+        tracked_ref=MATTPOCOCK_SKILLS_TRACKED_REF,
+        sparse_roots=MATTPOCOCK_SKILLS_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
 }
 
 
@@ -1013,6 +1052,11 @@ def _is_skipped_companion_helper(subpath: str) -> bool:
 def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[str, UpstreamUnit]:
     """Identify every discrete trackable instruction unit across upstream mirrors."""
     units: dict[str, UpstreamUnit] = {}
+    categorized_skill_roots = {
+        rel.rsplit("/", 1)[0]: rel.split("/")[2]
+        for rel in files_manifest
+        if re.fullmatch(r"skills/[A-Za-z0-9_.-]+/([A-Za-z0-9_.-]+)/SKILL\.md", rel)
+    }
 
     def register(kind: str, name: str, rel: str, sha: str) -> None:
         uid = f"{kind}:{name}"
@@ -1185,6 +1229,31 @@ def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[
         if m_ubuntu_vl:
             slug = m_ubuntu_vl.group(1).replace("/", "-")
             register("helper", f"ubuntu-vl-{slug}", rel, sha)
+            continue
+
+        # --- Categorized 2-level skills/<category>/<skill>/ patterns (mattpocock/skills) ---
+        cat_match = next(
+            ((croot, cname) for croot, cname in categorized_skill_roots.items() if rel.startswith(croot + "/")),
+            None,
+        )
+        if cat_match is not None:
+            croot, cname = cat_match
+            csub = rel[len(croot) + 1 :]
+            if csub == "SKILL.md":
+                kind = "principle" if cname.startswith("principle-") else "skill"
+                register(kind, cname, rel, sha)
+            elif csub.startswith("references/") and csub.endswith(".md"):
+                stem = Path(rel).stem.lower()
+                if stem not in {"readme", "index"}:
+                    slug = csub[len("references/") : -3].replace("/", "-")
+                    register("guide", f"{cname}-{slug}", rel, sha)
+            elif csub.endswith(".md"):
+                stem = Path(rel).stem.lower()
+                if stem not in {"readme", "index", "license"}:
+                    slug = csub[:-3].replace("/", "-")
+                    register("guide", f"{cname}-{slug}", rel, sha)
+            elif not _is_skipped_companion_helper(csub):
+                register("helper", f"{cname}-{csub.replace('/', '-')}", rel, sha)
             continue
 
         # --- Top-level skills/ & lints/ patterns (BeautifulRust) ---

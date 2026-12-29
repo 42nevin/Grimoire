@@ -1,6 +1,6 @@
 ---
 name: spec-workflow
-description: "Govern PM-loop formal Specs via blind Debate (PM Government vs. distinct-family spec-writer Opposition) and post-Sherlock Spec Delta-Accept; separate binding User Goals from revisable Design Hypotheses and escalate Tourneys out of loop."
+description: "Govern PM-loop formal Specs via blind Debate (PM Government vs. distinct-family spec-writer Opposition), post-Sherlock Spec Delta-Accept, and Principal-in-the-loop proposal alignment; separate binding User Goals from revisable Design Hypotheses and escalate Tourneys out of loop."
 ---
 
 # Spec Workflow
@@ -38,3 +38,10 @@ On verified Delta-Accept, Debate convergence, or Principal ruling, **`spec-write
 1. **User Goals, Non-Goals & Acceptance Criteria (Binding)**: only Principal may relax or change these.
 2. **Design Hypotheses / Approach (Revisable)**: internal tactics explicitly revisable on contradiction or disproportionate complexity (default YAGNI; proportionate threat checks only at real security/untrusted-input/privilege/data-loss boundaries).
 3. **Tasks (`@@@task`)**: concise slices (`outcome | verification | expected area`), coarse module/dir hints **only** for concurrent implementors—never line-level stop-gates. Include Debate/Sherlock provenance; return Spec link to PM without dispatching delivery.
+
+## 5. Interactive Proposal Alignment (Principal-in-the-Loop)
+
+When Principal asks to align on a multi-decision plan interactively before Spec promotion or coding (outside blind 2-seat Debate):
+- **Research before asking**: inspect repository code and boundaries until further reading stops improving proposals; never ask Principal what repo or host inspection answers.
+- **Blast-radius-ordered proposals**: present `4–10` numbered opinionated proposals (`1..N`) per round (defer downstream minutiae until structural choices settle), ordered **highest plan blast-radius if rejected first**. Pair each recommended position with concise rationale and lettered alternatives (`A, B, C`); put bulky rationale or visual comparisons in a workspace note/companion doc—never emit raw HTML or `<details>` tags in chat.
+- **Terse shorthand loop**: accept compact replies (`accept` = lock `1..N`; `3b` = lock `1..2` as proposed, select `3B`, and treat `4..N` as **unread** so follow-up proposals reshape around `3B`; `implement` = lock remaining open proposals as recommended and proceed to Spec promotion or authorized execution). Open follow-up rounds with a 1-line locked-decision delta and open-proposal count.

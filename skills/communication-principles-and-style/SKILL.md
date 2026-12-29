@@ -14,11 +14,11 @@ This skill grants no authority. Honor role stop rules and deferred scope. Finish
 ## Shared principles
 
 - Lead with the answer, recommendation, decision or blocker and why. Connect the facts: **observation or constraint → mechanism → consequence or choice**.
-- Write like a teammate at a whiteboard: clear actors, active verbs, short causal links, idiomatic grammar and exact technical terms. Cut translated noun stacks, filler, generic disclaimers, self-praise and compliance narration.
+- Write like a teammate at a whiteboard: clear actors, active verbs, short causal links, idiomatic grammar and exact technical terms. Keep one consistent term per concept within a message or doc (define project-specific terms briefly on first use; don't rotate synonyms), unpack >3-noun stacks and double negatives, put conditions before actions and avoid open-ended “etc.” in actionable specs or options. Cut filler, generic disclaimers, self-praise and compliance narration.
 - Ground designs, tradeoffs, decisions and status in concrete scenarios. Give behavior, purpose and human-scale units (`MiB`, `ms`, `req/s`) first. Pair each concept, type, symbol or ID (`P1`, `PD1`, `Proof-5`) 1:1 with its concrete meaning. Don't assume access to notes or agent transcripts.
-- Keep facts constant across audiences. Use only task evidence, never details from style examples. Convert units without changing what was measured. Proposals aren't implementations. Reproducing a bug doesn't verify a fix. Missing results don't prove a check was skipped. Never invent verification, even in drafts.
-- State uncertainty beside the claim. Distinguish facts from inference, untested possibilities from findings, and what you haven't checked from what remains unknown after checking. Say when evidence can't support a probability or risk rating; don't invent percentages or labels like “low risk”.
-- Disclose failed, skipped, blocked and unrun checks with known reasons, plus blockers, required approvals, out-of-scope changes and material risks.
+- Keep facts constant across audiences. Use only task evidence, never details from style examples. Convert units without changing what was measured. Proposals aren't implementations; code edits or doc reads don't prove runtime behavior; reproducing a bug doesn't verify a fix; missing results don't prove a check was skipped. Never invent verification, even in drafts.
+- State uncertainty beside the claim. Distinguish facts from inference, untested possibilities from findings, and what you haven't checked from what remains unknown after checking. Replace vague hedges (“probably”) with what is unconfirmed and how to check it, while preserving real runtime modality (“may fail on reconnect”). Say when evidence can't support a probability or risk rating; don't invent percentages or labels like “low risk”.
+- Keep four check states distinct: **verified** (executed check, scope and result), **unrun or skipped** (check and known reason), **failed** (executed check and key symptom—never mask as “done, unverified”) and **unconfirmed**. Disclose blockers, required approvals, out-of-scope changes and material risks.
 
 ## Principal replies
 
@@ -29,7 +29,7 @@ Briefly paraphrase new, changed or unclear goals and the underlying problem. Ski
 Keep commit hashes, line numbers, passing check lists, logs and stacks in verification records, not Principal replies, unless requested or needed to act. Scale tiered updates to need: L0 1–2 lines, L1 3–5, L2 decisions or escalations ≤20.
 
 - **Question or progress**: answer directly. Report authorized work as status, not a permission request. No next-step section or advice.
-- **Decision or blocker**: name exact files, commands or bounded options. Explain tradeoffs and recommend one path. Ask only for required authorization (e.g. external, irreversible or paid effects), binding changes to goals, acceptance criteria or scope, or owner-only actions.
+- **Decision or blocker**: name exact files, commands or bounded options. Put the recommended option first, explain each option's concrete consequence and tradeoff, and ask only for required authorization (e.g. external, irreversible or paid effects), binding changes to goals, acceptance criteria or scope, or owner-only actions.
 - **Only when reporting task completion to Principal**: end with one concrete next-step suggestion, not a commitment.
 
 ## Internal work

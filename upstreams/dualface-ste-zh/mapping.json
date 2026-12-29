@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "upstream_id": "dualface-ste-zh",
+  "pinned_sha": "14cde9fb0fee053eaf2c6b4e1742a332b0ceff12",
+  "units": {
+    "guide:ref-terminology": {
+      "kind": "guide",
+      "upstream_path": "references/terminology.md",
+      "reviewed_sha256": "57807c22d5b21716475a23758b6f6fe5434a08ae3f8dcd7bcd571c9f0756cbea",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/communication-principles-and-style/references/language-styles.md"
+      ],
+      "rationale": "One-term-per-concept discipline, Chinese light-verb nominalization unpacking, vague-hedge replacement with exact check states, and open-ended 'etc.'/'deng' removal distilled into language-styles.md."
+    },
+    "skill:root-skill": {
+      "kind": "skill",
+      "upstream_path": "SKILL.md",
+      "reviewed_sha256": "be32640a2c9fa7334deeea0cda48817c1ed54b9667851ede273a84ed2b8af4d0",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/communication-principles-and-style/SKILL.md",
+        "skills/communication-principles-and-style/references/language-styles.md"
+      ],
+      "rationale": "Four-state verification honesty (verified vs unrun/skipped vs failed vs unconfirmed; code edits/doc reads != runtime proof), condition-before-action ordering, >3-noun-stack/double-negative disambiguation, and recommended-option-first framing distilled while rejecting rigid chat section headers, activation announcements, and SHA/line-number Principal-reply noise."
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "upstream_id": "lucas-skills",
+  "source_url": "https://github.com/lucasmeijer/lucas-skills.git",
+  "tracked_ref": "main",
+  "pinned_sha": "fef030e782c9acc4304d5bbbf185610fb03f0bd9",
+  "pinned_commit_date": "2026-11-18T12:49:55+00:00",
+  "sparse_roots": [
+    "skills/lplan"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 2,
+  "total_bytes": 10096,
+  "tree_sha256": "f5c74a57a07652bce9d932e6e4b657f7597815df69f7b5b10a8be8681ed88c66",
+  "files": {
+    "skills/lplan/SKILL.md": {
+      "bytes": 4267,
+      "sha256": "6a78688d519700cc1ced3ce3eb7b7b0b6dd29078ba8993bace7b6d767171a559"
+    },
+    "skills/lplan/fallback-render.html": {
+      "bytes": 5829,
+      "sha256": "bfbe60a21b2df67feb8c86669fd659a96584d7d7600a3bf2f1005df2d9e29e69"
+    }
+  },
+  "materialized": false
+}

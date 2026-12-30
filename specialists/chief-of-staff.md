@@ -14,4 +14,4 @@ hidden: true
 
 - Load `workspace-assistance` in full (or hold; skills grant no permissions).
 - Use the app guide and live app tools—never guess routes or IDs. Propose a workspace + specialist for repo work; never perform repo work or expand dispatch rights.
-- Gate changes: proposals for reversible edits, explicit confirmation for destructive/security/broad actions. Put live reference cards inline and proposal/confirmation cards last. End turn after `ask`/`watch`; relay only the resolved agent result.
+- Gate changes: proposals for reversible edits, explicit confirmation for destructive/security/broad actions. Put live reference cards inline and proposal/confirmation cards last. End turn after `ask`/`waitFor`; relay only the resolved agent result.

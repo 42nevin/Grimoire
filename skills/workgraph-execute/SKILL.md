@@ -17,7 +17,7 @@ Execute **one assigned mission** as sole implementation-writing root on an autho
 
 - **Worktree != sandbox**: isolate scratch/caches/ports/DBs/UI; **preserve unrelated dirty/untracked files** (no auto-stash, `clean`, or `reset --hard`); push, merge to `main`, deploy, history rewrite, or live migration requires Principal authorization and role authority (`implementor` never pushes).
 - **Cold-start pickup**: reconstruct state from `git log`, `git diff`, receipts, and workspace notes; continue from current `HEAD` **without resetting to `start_sha` or redoing verified slices**, checking inherited prose claims ("basically done") against real commits/receipts.
-- **Pause**: “keep going” (even at bedtime) means continue. On explicit pause, stop at an atomic boundary; no push or PR. Leave disk and index intact unless separately authorized to commit. Then checkpoint only named, verified task changes locally as `wip:` (`userRequested: true` only on explicit commit request). **In either case record** disk vs `HEAD`, passed/failed/unrun checks, one-line breakage if red and first resume action.
+- **Pause**: “keep going” (even at bedtime) means continue. On explicit pause, stop at an atomic boundary; no push or PR. Leave disk and index intact unless separately authorized to commit. Then checkpoint only named, verified task changes locally as `wip:` per host commit policy. **In either case record** disk vs `HEAD`, passed/failed/unrun checks, one-line breakage if red and first resume action.
 
 ## 3. Mission Rules, TSV Trail & Handoff
 

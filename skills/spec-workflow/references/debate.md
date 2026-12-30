@@ -10,7 +10,7 @@ Apply [spec-workflow](../SKILL.md) (PM = Government; distinct-family `spec-write
 | Reveal | Rechecked both seals unchanged before exchanging drafts |
 | Critique | Counterexamples, challenged assumptions, alternatives, and resolved vs. retained dissent (`<= 2` rounds max; zero PM unilateral override) |
 | Disposition | Converged, 1 bounded factual/prototype `sherlock` spike, or Principal value ruling; residual risk |
-| Promotion | **`spec-writer` alone** verifies code/host boundaries and publishes the `<= 1`-page formal Spec (binding User Goals/Non-Goals/ACs + revisable Design Hypotheses + `@@@task` slices) |
+| Promotion | `spec-writer` alone publishes per [§4](../SKILL.md); retain source, assumptions and binding decisions. |
 
 ## Five-line value tie card
 

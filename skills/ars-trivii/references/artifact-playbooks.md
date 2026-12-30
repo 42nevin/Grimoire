@@ -26,7 +26,7 @@ Open the section matching the deliverable being drafted, revised, or reviewed.
 
 ## 3. Normative Specs, RFCs & ADRs
 
-- Stratify **binding User Goals, ACs, and `FR`/`C` invariants** from **revisable Design Hypotheses**.
+- Separate binding constraints from revisable tactics and targets by source, not AC or `FR`/`C` labels.
 - Write requirements as falsifiable predicates: explicit actor, condition before action, human-scale units (`ms`, `MiB`), zero unanchored pronouns, and `1` must-pass + `1` must-reject boundary case for non-obvious rules.
 - Keep the Spec body focused on timeless contract truth; isolate rejected alternatives and tradeoff history in the ADR/Decision rationale section.
 

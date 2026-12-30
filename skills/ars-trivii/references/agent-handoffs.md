@@ -10,5 +10,5 @@ Unlike Principal replies, cold agent handoffs and verification records **retain 
 - **Reproducibility coordinates**: exact scope, branch and Git revision/SHA, `file:symbol` (and `:line` for specific sites/failures), runnable commands with flags, exit codes, and receipt paths/digests.
 - **Current state vs. attempt ledger**: describe current repository/runtime state directly; isolate failed fixes or falsified premises in explicit attempt/falsification ledgers so downstream specialists never repeat dead ends.
 - **Scope & breaker disclosure**: disclose any touched files, fixtures, dependencies, or side effects outside expected paths, plus cumulative failure-breaker counts (`1/2`, `2/2`) sharing a defect or gate goal.
-- **Contract vs. tactic stratification**: separate binding **User Goals, ACs, and `FR`/`C` contracts** from **revisable Design Hypotheses**, and **observed runtime facts** from **inferences or open gaps**.
+- Preserve binding constraints vs revisable tactics and targets with their sources; distinguish observations from inferences and gaps.
 - **Ownership hygiene**: name the agreed owner or routing tag for the next step without inventing unauthorized assignments, re-architecting outside role jurisdiction, or appending unsolicited follow-up advice.

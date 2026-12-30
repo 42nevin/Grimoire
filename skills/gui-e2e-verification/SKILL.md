@@ -5,7 +5,7 @@ description: "Exercise an authorized desktop/UI artifact end to end or scaffold 
 
 # GUI E2E Verification
 
-Verifier authoring and live exercise require separate authority (`desktop-operator` never edits code, architecture, or Git). External patches: [outsourced-patch-gate](../outsourced-patch-gate/SKILL.md).
+Verifier authoring and live exercise require separate authority (`desktop-operator` never edits code, architecture, or Git). External patches: [outsourced-patch-gate](../outsourced-patch-gate/SKILL.md). For dedicated campaigns apply [delivery-authority](../delivery-authority/SKILL.md) §1 at launch and teardown.
 
 1. **Identity preflight**: verify `MANIFEST`/`SHA256SUMS`, `HEAD` SHA, build flavor, signing identity, and entitlements (restricted lookup != unsigned; check authoritatively or mark unknown).
 2. **LCU boundary**: use documented Local Computer Use (`mcp__cua_repl.js`; `js_reset` for session state only)—never legacy `mcp__computer_use__*`, `ws.desktop.*`, or shell CU wrappers. External visual handoffs use [gemini-visual-launch](../gemini-visual-launch/SKILL.md).

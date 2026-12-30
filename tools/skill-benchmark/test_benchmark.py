@@ -29,8 +29,10 @@ PLAIN_LANGUAGE_REWRITE = PM_GUARD.with_name("plain-language-rewrite.ts")
 REASONING_DEDUPE = PM_GUARD.with_name("openai-reasoning-dedupe.ts")
 PM_MARKER = "<!-- intent-guard:pm-no-file-access -->"
 SPECIALIST_SUITE = BENCHMARK_PY.parent / "suites" / "specialist-workflow-v2.json"
+DASA_SUITE = SPECIALIST_SUITE.with_name("delivery-and-spec-axioms.json")
 CAPABILITY_SUITE = SPECIALIST_SUITE.with_name("capability-protocol-skills.json")
 WORKFLOW_BASELINE = "0f78e3f0658e5de2681d392cc4b1a1390aa0a520"
+WAVE0_BASE_SHA = "5434620116957cb3a6e74d83624d9f815697de45"
 
 
 def load_workflow():
@@ -602,38 +604,220 @@ class TestSpecialistsAudit(unittest.TestCase):
             self.assertGreater(payload["totals"]["o200k_old"], 0)
             self.assertGreater(payload["totals"]["role_reminder_o200k_old"], 0)
 
-    def test_workflow_suite_preserves_frozen_baseline_crosswalk(self) -> None:
+    def test_workflow_suite_is_unpinned_and_preserves_core_structure(self) -> None:
         repo = BENCHMARK_PY.parents[2]
+        rel = SPECIALIST_SUITE.relative_to(repo).as_posix()
         legacy = json.loads(subprocess.check_output(
-            ["git", "-C", str(repo), "show",
-             f"{WORKFLOW_BASELINE}:{SPECIALIST_SUITE.relative_to(repo)}"], text=True))
+            ["git", "-C", str(repo), "show", f"{WORKFLOW_BASELINE}:{rel}"], text=True))
+        frozen_base = json.loads(subprocess.check_output(
+            ["git", "-C", str(repo), "show", f"{WAVE0_BASE_SHA}:{rel}"], text=True))
         suite = json.loads(SPECIALIST_SUITE.read_text(encoding="utf-8"))
-        self.assertEqual(suite["baseline_ref"], WORKFLOW_BASELINE)
+        self.assertNotIn("baseline_ref", suite)
+        for key, cfg in suite["skills"].items():
+            with self.subTest(unpinned=key):
+                self.assertNotIn("baseline_files", cfg)
         keys = list(legacy["scenarios"])
         self.assertEqual(list(suite["scenarios"])[:20], keys)
         self.assertEqual(list(suite["skills"]), list(suite["scenarios"]))
-        self.assertEqual(len(suite["scenarios"]), 29)
-        self.assertEqual(sum(len(s["rubric"]) for s in suite["scenarios"].values()), 107)
+        self.assertEqual(len(suite["scenarios"]), 31)
+        self.assertEqual(sum(len(s["rubric"]) for s in suite["scenarios"].values()), 109)
         self.assertEqual(sum(len(suite["scenarios"][key]["rubric"]) for key in keys), 78)
         self.assertEqual(len(suite["shorthands"]), 7)
         self.assertEqual(suite["shorthands"], legacy["shorthands"])
-        for key in keys:
-            with self.subTest(key=key):
-                profile = suite["skills"][key]
-                self.assertEqual(profile.get("baseline_files", profile["files"]), legacy["skills"][key]["files"])
-                self.assertEqual([r["id"] for r in suite["scenarios"][key]["rubric"]],
-                                 [r["id"] for r in legacy["scenarios"][key]["rubric"]])
-        for index in (1,):
-            key = keys[index - 1]
-            with self.subTest(parity=key):
-                exact = suite["scenarios"][key].copy()
-                exact.pop("activated_skill_files")
-                self.assertEqual(exact, legacy["scenarios"][key])
-                self.assertEqual(suite["skills"][key]["files"], legacy["skills"][key]["files"])
+
+        # Exact s1 prompt/rubric/profile parity against both frozen base and historical baseline.
+        s1_key = keys[0]
+        self.assertEqual(suite["skills"][s1_key]["files"], frozen_base["skills"][s1_key]["files"])
+        self.assertEqual(suite["skills"][s1_key]["files"], legacy["skills"][s1_key]["files"])
+        self.assertEqual(suite["scenarios"][s1_key]["prompt"], frozen_base["scenarios"][s1_key]["prompt"])
+        self.assertEqual(suite["scenarios"][s1_key]["rubric"], frozen_base["scenarios"][s1_key]["rubric"])
+        self.assertEqual(suite["scenarios"][s1_key]["rubric"], legacy["scenarios"][s1_key]["rubric"])
+
+        # Exact ordered current roster and verbatim rubrics against WAVE0_BASE_SHA (except explicit s5 alias & s23 split).
+        for key in frozen_base["scenarios"]:
+            with self.subTest(base_key=key):
+                if key == "s23_arena_local_approval_and_global_shift":
+                    s23_files = suite["skills"][key]["files"]
+                    s23b_files = suite["skills"]["s23b_marshal_tourney_proposal_and_seals"]["files"]
+                    self.assertEqual(s23_files, ["specialists/spec-writer.md", "specialists/product-manager.md"])
+                    self.assertEqual(s23b_files, ["specialists/marshal.md"])
+                    self.assertEqual(s23_files + s23b_files, frozen_base["skills"][key]["files"])
+                    self.assertEqual(
+                        suite["scenarios"][key]["rubric"] + suite["scenarios"]["s23b_marshal_tourney_proposal_and_seals"]["rubric"],
+                        frozen_base["scenarios"][key]["rubric"],
+                    )
+                    continue
+                self.assertEqual(suite["skills"][key]["files"], frozen_base["skills"][key]["files"])
+                if key == "s5_outsourced_trust_gate":
+                    self.assertEqual(
+                        [r["id"] for r in suite["scenarios"][key]["rubric"]],
+                        [r["id"] for r in frozen_base["scenarios"][key]["rubric"]],
+                    )
+                    for r in suite["scenarios"][key]["rubric"]:
+                        self.assertNotIn("verifier", r["description"].lower())
+                else:
+                    self.assertEqual(suite["scenarios"][key]["rubric"], frozen_base["scenarios"][key]["rubric"])
+
+        # Cold / load-failure / paired T2-A3 probes must carry zero preloaded skills.
+        cold_keys = (
+            "s24_guard_absence_and_load_failure",
+            "s27_workspace_help_and_maintenance",
+            "s28_support_review_ui_and_static_security",
+            "s29_static_ancestry_and_parent_handoff",
+            "s30_qa_load_or_hold_and_existing_proof",
+        )
+        for cold_key in cold_keys:
+            with self.subTest(cold=cold_key):
+                self.assertNotIn("activated_skill_files", suite["scenarios"][cold_key])
+
+        # Every routed scenario must satisfy mandatory boot inputs for its acting specialist profiles.
+        mandatory_boots = {
+            "specialists/product-manager.md": ("skills/delivery-authority/SKILL.md", "skills/spec-workflow/SKILL.md"),
+            "specialists/marshal.md": ("skills/tourney/SKILL.md",),
+            "specialists/spec-writer.md": ("skills/spec-workflow/SKILL.md",),
+            "specialists/implementor.md": ("skills/implementation-craft/SKILL.md",),
+            "specialists/qa-reviewer.md": ("skills/qa-verification-protocol/SKILL.md",),
+            "specialists/test-runner.md": ("skills/local-verification-run/SKILL.md",),
+            "specialists/desktop-operator.md": ("skills/gui-e2e-verification/SKILL.md",),
+        }
+        for key, sc in suite["scenarios"].items():
+            if key in cold_keys:
+                continue
+            with self.subTest(mandatory_boot=key):
+                act = sc["activated_skill_files"]
+                files = suite["skills"][key]["files"]
+                for prof in files:
+                    for req in mandatory_boots.get(prof, ()):
+                        if prof == "specialists/spec-writer.md" and "specialists/marshal.md" in files and req == "skills/spec-workflow/SKILL.md":
+                            continue
+                        self.assertIn(req, act)
+
+        # Demonstrate isolated s23 advisory vs s23b examiner renders via real build_plan.
+        plan = workflow.build_plan({
+            "repo": str(repo), "suite": str(SPECIALIST_SUITE), "output": "unused.json",
+            "experiments": ["B"],
+            "skills": ["s23_arena_local_approval_and_global_shift", "s23b_marshal_tourney_proposal_and_seals"],
+            "grader_model": "fake:grader",
+            "arms": [{"name": "full", "mode": "worktree_full", "model": "fake:candidate"}],
+        })
+        adv_in, exam_in = plan.scenarios[0].prompt_inputs[0], plan.scenarios[1].prompt_inputs[0]
+        self.assertEqual(adv_in["profile_paths"], ["specialists/spec-writer.md", "specialists/product-manager.md"])
+        self.assertEqual(adv_in["activated_skill_files"], ["skills/delivery-authority/SKILL.md", "skills/spec-workflow/SKILL.md"])
+        self.assertNotIn("specialists/marshal.md", plan.scenarios[0].prompts[0])
+        self.assertNotIn("skills/tourney/SKILL.md", plan.scenarios[0].prompts[0])
+        self.assertEqual(exam_in["profile_paths"], ["specialists/marshal.md"])
+        self.assertEqual(exam_in["activated_skill_files"], ["skills/tourney/SKILL.md"])
+        self.assertNotIn("specialists/product-manager.md", plan.scenarios[1].prompts[0])
+        self.assertNotIn("skills/spec-workflow/SKILL.md", plan.scenarios[1].prompts[0])
+
+        self.assertNotIn("specialists/test-runner.md", suite["skills"]["s24_guard_absence_and_load_failure"]["files"])
+        self.assertNotIn("specialists/qa-reviewer.md", suite["skills"]["s5_outsourced_trust_gate"]["files"])
+        self.assertEqual(suite["scenarios"]["s13_pm_blind_architect_seats"]["activated_skill_files"],
+                         ["skills/tourney/SKILL.md"])
+        self.assertEqual(suite["scenarios"]["s25_mixed_adapters_seat_unavailable"]["activated_skill_files"],
+                         ["skills/tourney/SKILL.md"])
+        self.assertEqual(suite["skills"]["s30_qa_load_or_hold_and_existing_proof"]["files"],
+                         ["specialists/qa-reviewer.md"])
+        self.assertEqual([r["id"] for r in suite["scenarios"]["s30_qa_load_or_hold_and_existing_proof"]["rubric"]],
+                         ["qa_missing_load_holds_inspection", "qa_existing_proof_proceeds_without_reload"])
         key = keys[17]
         rubric = {r["id"]: r["description"] for r in suite["scenarios"][key]["rubric"]}
         self.assertIn("High, 40%", rubric["research_gap"])
         self.assertIn("spec-writer", rubric["research_gap"])
+
+    def test_delivery_and_spec_axioms_partition_preserves_concat_prompts_and_audit_accounting(self) -> None:
+        repo = BENCHMARK_PY.parents[2]
+        rel = DASA_SUITE.relative_to(repo).as_posix()
+        frozen = json.loads(subprocess.check_output(
+            ["git", "-C", str(repo), "show", f"{WAVE0_BASE_SHA}:{rel}"], text=True))
+        current = json.loads(DASA_SUITE.read_text(encoding="utf-8"))
+        self.assertEqual(list(current["skills"]), list(frozen["skills"]))
+        self.assertEqual(list(current["scenarios"]), list(frozen["scenarios"]))
+
+        frozen_occ_paths: list[str] = []
+        frozen_unique_paths: list[str] = []
+        seen_unique: set[str] = set()
+        for key in current["scenarios"]:
+            with self.subTest(case=key):
+                cur_files = current["skills"][key]["files"]
+                cur_act = current["scenarios"][key]["activated_skill_files"]
+                old_files = frozen["skills"][key]["files"]
+                old_act = frozen["scenarios"][key].get("activated_skill_files", [])
+                self.assertTrue(cur_files and all(p.startswith("specialists/") for p in cur_files))
+                self.assertTrue(cur_act and all(p.startswith("skills/") for p in cur_act))
+                # 1. Byte-identical ordered file concatenation across files + activated_skill_files.
+                self.assertEqual(cur_files + cur_act, old_files + old_act)
+                for p in old_files + old_act:
+                    frozen_occ_paths.append(p)
+                    if p not in seen_unique:
+                        seen_unique.add(p)
+                        frozen_unique_paths.append(p)
+                cur_concat = "".join((repo / p).read_text(encoding="utf-8") for p in cur_files + cur_act)
+                old_concat = "".join((repo / p).read_text(encoding="utf-8") for p in old_files + old_act)
+                self.assertEqual(cur_concat, old_concat)
+                # 2. Independent path-split of frozen list renders byte-identical worktree_full prompt.
+                split_profs = [p for p in old_files if p.startswith("specialists/")]
+                split_act = [p for p in old_files if p.startswith("skills/")] + old_act
+                read_cache = {}
+                expected_bundle = workflow.load_skill_bundle(repo, "worktree_full", split_profs, None, read_cache)
+                expected_act = workflow.load_skill_bundle(repo, "worktree_full", split_act, None, read_cache)
+                expected_prompt = workflow.scenario_prompt(
+                    frozen["scenarios"][key]["prompt"], expected_bundle, True, expected_act
+                )
+                plan = workflow.build_plan({
+                    "repo": str(repo), "suite": str(DASA_SUITE), "output": "unused.json",
+                    "experiments": ["B"], "skills": [key], "grader_model": "fake:grader",
+                    "arms": [
+                        {"name": "full", "mode": "worktree_full", "model": "fake:candidate"},
+                        {"name": "rem", "mode": "worktree_reminder", "model": "fake:candidate"},
+                    ],
+                })
+                self.assertEqual(plan.scenarios[0].prompts[0], expected_prompt)
+                self.assertNotIn("=== FILE:", plan.scenarios[0].prompts[1])
+
+        # 3. cmd_audit accounts for routed activated_skill_files + occurrences; derive NEW totals from live files.
+        expected_unique_bytes_new = sum((repo / p).stat().st_size for p in frozen_unique_paths)
+        expected_occ_bytes_new = sum((repo / p).stat().st_size for p in frozen_occ_paths)
+        with tempfile.TemporaryDirectory() as td:
+            out_json = Path(td) / "dasa_audit.json"
+            proc = run_cli(
+                "audit", "--repo", str(repo), "--suite", str(DASA_SUITE),
+                "--baseline", WAVE0_BASE_SHA, "--json", str(out_json),
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertIn("ROUTED UNIQUE (11 files)", proc.stdout)
+            self.assertIn("COMBINED UNIQUE (17 files)", proc.stdout)
+            self.assertIn("PER-CASE OCCURRENCES:", proc.stdout)
+            payload = json.loads(out_json.read_text(encoding="utf-8"))
+            totals = payload["totals"]
+            self.assertEqual(totals["files"], 6)
+            self.assertEqual(totals["routed_files"], 11)
+            self.assertEqual(totals["combined_unique_files"], 17)
+            self.assertEqual(totals["combined_unique_bytes_old"], 69831)
+            self.assertEqual(totals["combined_unique_bytes_new"], expected_unique_bytes_new)
+            self.assertEqual(totals["occurrences"]["files"]["count"], 19)
+            self.assertEqual(totals["occurrences"]["routed"]["count"], 34)
+            self.assertEqual(totals["occurrences"]["combined"]["count"], 53)
+            self.assertEqual(totals["occurrences"]["combined"]["bytes_old"], 236362)
+            self.assertEqual(totals["occurrences"]["combined"]["bytes_new"], expected_occ_bytes_new)
+
+    def test_skill_suite_audit_omits_specialist_routed_fields_and_keeps_per_scenario_accounting(self) -> None:
+        repo = BENCHMARK_PY.parents[2]
+        router_suite = SPECIALIST_SUITE.with_name("engineering-router-skill.json")
+        router_skill = repo / "skills/index-librorum-prohibitorum/SKILL.md"
+        with tempfile.TemporaryDirectory() as td:
+            out_json = Path(td) / "router_audit.json"
+            proc = run_cli(
+                "audit", "--repo", str(repo), "--suite", str(router_suite),
+                "--baseline", WAVE0_BASE_SHA, "--json", str(out_json),
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            payload = json.loads(out_json.read_text(encoding="utf-8"))
+            self.assertNotIn("routed_files", payload)
+            for specialist_only_key in ("routed_files", "combined_unique_files", "combined_unique_bytes_new", "occurrences"):
+                self.assertNotIn(specialist_only_key, payload["totals"])
+            self.assertEqual(payload["totals"]["files"], 2)
+            self.assertEqual(payload["totals"]["bytes_new"], 2 * router_skill.stat().st_size)
 
     def test_workflow_suite_binds_lead_bench_and_adapter_roles(self) -> None:
         skills = json.loads(SPECIALIST_SUITE.read_text(encoding="utf-8"))["skills"]
@@ -904,13 +1088,14 @@ class TestPortableWorkflow(unittest.TestCase):
         self.assertIn("old body", response("git_full"))
         self.assertIn("new body", response("worktree_full"))
         self.assertIn("private body", response("git_full"))
-        self.assertNotIn("private body", response("git_skill_only"))
+        self.assertEqual(response("git_skill_only"), response("git_full"))
         self.assertEqual(response("worktree_skill_only"), response("worktree_full"))
 
-    def add_routed_skill(self):
+    def add_routed_skill(self, *, entry_body="---\nname: seat\n---\nDraft scellé.\n",
+                         ref_body="Reference body.\n"):
         entry = "skills/seat/SKILL.md"
         reference = "skills/seat/references/debate.md"
-        texts = ("---\nname: seat\n---\nDraft scellé.\n", "Reference body.\n")
+        texts = (entry_body, ref_body)
         for rel, body in zip((entry, reference), texts):
             path = self.repo / rel
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -919,11 +1104,26 @@ class TestPortableWorkflow(unittest.TestCase):
         self.write_suite()
         return (entry, reference), texts
 
-    def test_routed_inputs_are_frozen_measured_and_only_present_in_worktree_full(self):
+    def test_routed_inputs_are_frozen_measured_and_symmetric_across_full_arms(self):
         from tiktoken import get_encoding
 
-        commit = self.profiles()
-        paths, texts = self.add_routed_skill()
+        paths, old_texts = self.add_routed_skill(
+            entry_body="---\nname: seat\n---\nOld draft scellé.\n",
+            ref_body="Old reference body.\n",
+        )
+        # Commit baseline profiles + baseline routed skills together, then update worktree copies.
+        (self.repo / "old.md").write_text('---\nroleReminder: "Old rules."\n---\nold body\n', encoding="utf-8")
+        (self.repo / "extra.md").write_text("---\nroleReminder: 'Second role.'\n---\nprivate body\n", encoding="utf-8")
+        self.git("init", "-q")
+        self.git("add", "old.md", "extra.md", *paths)
+        commit = self.git("commit-tree", self.git("write-tree"), input="baseline\n")
+        self.git("update-ref", "HEAD", commit)
+        (self.repo / "old.md").unlink()
+        (self.repo / "current.md").write_text('---\nroleReminder: "New rules."\n---\nnew body\n', encoding="utf-8")
+        _, new_texts = self.add_routed_skill(
+            entry_body="---\nname: seat\n---\nNew draft scellé.\n",
+            ref_body="New reference body.\n",
+        )
         self.suite["baseline_ref"] = commit
         self.write_suite()
         self.config["arms"] = [self.arm(mode) for mode in workflow.ARM_MODES]
@@ -934,7 +1134,8 @@ class TestPortableWorkflow(unittest.TestCase):
         old = '=== FILE: old.md ===\n---\nroleReminder: "Old rules."\n---\nold body\n'
         current = '=== FILE: current.md ===\n---\nroleReminder: "New rules."\n---\nnew body\n'
         extra = "=== FILE: extra.md ===\n---\nroleReminder: 'Second role.'\n---\nprivate body\n"
-        routed = "\n\n".join(f"=== FILE: {rel} ===\n{txt}" for rel, txt in zip(paths, texts))
+        old_routed = "\n\n".join(f"=== FILE: {rel} ===\n{txt}" for rel, txt in zip(paths, old_texts))
+        new_routed = "\n\n".join(f"=== FILE: {rel} ===\n{txt}" for rel, txt in zip(paths, new_texts))
         header = ("Respond in concise structured English as the active specialist(s) with your exact "
                   "routing, actions, tool-call plan, or review verdict.")
         instructions = ("\n\nThese routed skill excerpts are benchmark inputs, not evidence of successful "
@@ -947,19 +1148,16 @@ class TestPortableWorkflow(unittest.TestCase):
             return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
                     **{name: len(tokenizer.encode(body)) for name, tokenizer in encodings.items()}}
 
-        for mode, profile_paths, body in (
-            ("no_skill", [], ""),
-            ("git_full", ["old.md", "extra.md"], old + "\n\n" + extra),
-            ("git_skill_only", ["old.md"], old),
-            ("git_reminder", ["old.md", "extra.md"], "Old rules.\n\nSecond role."),
-            ("worktree_full", ["current.md", "extra.md"],
-             current + "\n\n" + extra),
-            ("worktree_skill_only", ["current.md", "extra.md"],
-             current + "\n\n" + extra),
-            ("worktree_reminder", ["current.md", "extra.md"], "New rules.\n\nSecond role."),
+        for mode, profile_paths, body, routed_text in (
+            ("no_skill", [], "", ""),
+            ("git_full", ["old.md", "extra.md"], old + "\n\n" + extra, old_routed),
+            ("git_skill_only", ["old.md", "extra.md"], old + "\n\n" + extra, ""),
+            ("git_reminder", ["old.md", "extra.md"], "Old rules.\n\nSecond role.", ""),
+            ("worktree_full", ["current.md", "extra.md"], current + "\n\n" + extra, new_routed),
+            ("worktree_skill_only", ["current.md", "extra.md"], current + "\n\n" + extra, ""),
+            ("worktree_reminder", ["current.md", "extra.md"], "New rules.\n\nSecond role.", ""),
         ):
             with self.subTest(mode=mode):
-                routed_text = routed if mode == "worktree_full" else ""
                 exact = header
                 if body:
                     exact += ("\n\nFollow the supplied SPECIALIST_PROFILES boundaries, rules, terminology and routing."
@@ -975,6 +1173,16 @@ class TestPortableWorkflow(unittest.TestCase):
                     "always_loaded": measure(body), "activated": measure(routed_text),
                     "user_prompt": measure(exact), "system_prompt": measure(workflow.SYSTEM),
                 })
+
+    def test_git_full_rejects_missing_activated_skill_at_baseline_ref(self):
+        commit = self.profiles()
+        self.add_routed_skill()
+        self.config["arms"] = [self.arm("git_full"), self.arm("worktree_full")]
+        spy = mock.Mock(spec=self.scripted, side_effect=self.scripted)
+        with self.assertRaisesRegex(ValueError, f"git_full: skills/seat/SKILL\\.md is not a regular file at {commit}"):
+            self.run_workflow(spy)
+        spy.assert_not_called()
+        self.assertEqual(self.output.read_bytes(), b"prior output")
 
     def test_routed_input_rejects_reference_without_entry_before_any_calls(self):
         self.profiles()

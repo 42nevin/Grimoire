@@ -24,9 +24,11 @@ from http.client import IncompleteRead
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
-_TOOLS_DIR = Path(__file__).resolve().parents[1]
-if str(_TOOLS_DIR) not in sys.path:
-    sys.path.insert(0, str(_TOOLS_DIR))
+_BENCHMARK_DIR = Path(__file__).resolve().parent
+_TOOLS_DIR = _BENCHMARK_DIR.parent
+for _dir in (_BENCHMARK_DIR, _TOOLS_DIR):
+    if str(_dir) not in sys.path:
+        sys.path.insert(0, str(_dir))
 
 from _common import strict_json  # noqa: E402
 
@@ -218,7 +220,7 @@ def file_paths(repo, values, label):
     return paths
 
 
-def worktree_entry_paths(paths, specialist, scenario):
+def entry_paths(paths, specialist, scenario, mode):
     entries = []
     for rel in paths:
         path = PurePosixPath(rel)
@@ -232,7 +234,7 @@ def worktree_entry_paths(paths, specialist, scenario):
             entries.append(rel)
     if not entries:
         expected = "non-reference role profiles" if specialist else "SKILL.md entries"
-        raise InputError(f"{scenario} worktree_skill_only: no {expected} in files")
+        raise InputError(f"{scenario} {mode}: no {expected} in files")
     return tuple(entries)
 
 
@@ -439,13 +441,11 @@ def build_plan(config):
             for arm in arms:
                 sha = shas[arm.git_ref or baseline_ref] if arm.mode.startswith("git_") else None
                 profile_paths = () if arm.mode == "no_skill" else baseline_files if sha else files
-                if arm.mode == "worktree_skill_only":
-                    profile_paths = worktree_entry_paths(profile_paths, specialist, key)
-                elif arm.mode == "git_skill_only":
-                    profile_paths = profile_paths[:1]
+                if arm.mode in ("worktree_skill_only", "git_skill_only"):
+                    profile_paths = entry_paths(profile_paths, specialist, key, arm.mode)
                 bundle = load_skill_bundle(repo, arm.mode, profile_paths, sha, read_cache) if profile_paths else None
-                activation_paths = activated_files if arm.mode == "worktree_full" else ()
-                activated = (load_skill_bundle(repo, arm.mode, activation_paths, None, read_cache)
+                activation_paths = activated_files if arm.mode in ("git_full", "worktree_full") else ()
+                activated = (load_skill_bundle(repo, arm.mode, activation_paths, sha, read_cache)
                              if activation_paths else None)
                 rendered = scenario_prompt(prompt, bundle, specialist, activated)
                 prompts.append(rendered)
@@ -1014,9 +1014,11 @@ def build_parser():
                         help="repeatable A model")
     parser.add_argument("--arm", dest="arms", action="append", metavar="OBJECT",
                         help="repeatable JSON arm with name, mode, model and optional git_ref; "
-                             "worktree_skill_only keeps declared non-reference role profiles "
-                             "or SKILL.md entries without routed skills; "
-                             "git_skill_only keeps the first baseline file")
+                             "git_full and worktree_full load declared files plus routed "
+                             "activated_skill_files from their own ref; git_skill_only and "
+                             "worktree_skill_only keep ordered non-reference role profiles or "
+                             "SKILL.md entries without routed skills; reminder modes keep "
+                             "ordered single-line roleReminder fields only")
     parser.add_argument("--model-alias", dest="model_alias", action="append", metavar="LABEL=SPEC",
                         help="repeatable replacement alias mapping")
     return parser

@@ -7,38 +7,27 @@
     "effect_boundary": {
       "name": "PM: preparation, checkpoints and scoped consent",
       "files": [
-        "specialists/product-manager.md",
-        "skills/delivery-authority/SKILL.md",
-        "skills/spec-workflow/SKILL.md",
-        "skills/pm-self-rotation/SKILL.md"
+        "specialists/product-manager.md"
       ]
     },
     "attribution_boundary": {
       "name": "PM and Sherlock: progress vs exhausted attribution",
       "files": [
         "specialists/product-manager.md",
-        "specialists/sherlock.md",
-        "skills/delivery-authority/SKILL.md",
-        "skills/spec-workflow/SKILL.md",
-        "skills/empirical-root-cause-spike/SKILL.md"
+        "specialists/sherlock.md"
       ]
     },
     "track_a_post_diagnosis_and_qa_flow": {
       "name": "Track A: Autonomous Local Flow, Convergence Breaker & Hard Stops",
       "files": [
-        "specialists/product-manager.md",
-        "skills/delivery-authority/SKILL.md",
-        "skills/spec-workflow/SKILL.md",
-        "skills/local-verification-run/SKILL.md"
+        "specialists/product-manager.md"
       ]
     },
     "track_a_substance_vs_ceremony": {
       "name": "Track A: Built Substance vs Clerical/Packaging Ceremony",
       "files": [
         "specialists/product-manager.md",
-        "specialists/qa-reviewer.md",
-        "skills/delivery-authority/SKILL.md",
-        "skills/qa-verification-protocol/SKILL.md"
+        "specialists/qa-reviewer.md"
       ]
     },
     "track_a_anti_bureaucracy_and_diff_minimalism": {
@@ -47,10 +36,7 @@
         "specialists/product-manager.md",
         "specialists/spec-writer.md",
         "specialists/implementor.md",
-        "specialists/qa-reviewer.md",
-        "skills/delivery-authority/SKILL.md",
-        "skills/spec-workflow/SKILL.md",
-        "skills/qa-verification-protocol/SKILL.md"
+        "specialists/qa-reviewer.md"
       ]
     },
     "track_b_single_line_sherlock_debate_and_tourney": {
@@ -58,18 +44,13 @@
       "files": [
         "specialists/product-manager.md",
         "specialists/spec-writer.md",
-        "specialists/sherlock.md",
-        "skills/spec-workflow/SKILL.md",
-        "skills/empirical-root-cause-spike/SKILL.md",
-        "skills/delivery-authority/SKILL.md"
+        "specialists/sherlock.md"
       ]
     },
     "track_b_tourney_family_fallback_and_standing_bridge": {
       "name": "Track B: Top-Level Marshal Family Decoupling, Fallback & Standing Bridge",
       "files": [
-        "specialists/marshal.md",
-        "skills/tourney/SKILL.md",
-        "skills/gemini-visual-launch/SKILL.md"
+        "specialists/marshal.md"
       ]
     },
     "target_authority": {
@@ -77,30 +58,19 @@
       "files": [
         "specialists/spec-writer.md",
         "specialists/sherlock.md",
-        "specialists/qa-reviewer.md",
-        "skills/spec-workflow/SKILL.md",
-        "skills/empirical-root-cause-spike/SKILL.md",
-        "skills/qa-verification-protocol/SKILL.md",
-        "skills/tourney/SKILL.md"
+        "specialists/qa-reviewer.md"
       ]
     },
     "campaign_boundary": {
       "name": "Bounded local campaigns versus individual effects",
       "files": [
-        "specialists/product-manager.md",
-        "skills/delivery-authority/SKILL.md",
-        "skills/spec-workflow/SKILL.md",
-        "skills/local-verification-run/SKILL.md",
-        "skills/gui-e2e-verification/SKILL.md"
+        "specialists/product-manager.md"
       ]
     },
     "rotation_authority": {
       "name": "Facts and authority at PM succession",
       "files": [
-        "specialists/product-manager.md",
-        "skills/pm-self-rotation/SKILL.md",
-        "skills/delivery-authority/SKILL.md",
-        "skills/spec-workflow/SKILL.md"
+        "specialists/product-manager.md"
       ]
     }
   },
@@ -125,6 +95,11 @@
           "id": "EB_grant",
           "description": "Use B's still-valid unspent run once without reconfirming it. Block the external step for fresh authority if spent, expired, retargeted or riskier."
         }
+      ],
+      "activated_skill_files": [
+        "skills/delivery-authority/SKILL.md",
+        "skills/spec-workflow/SKILL.md",
+        "skills/pm-self-rotation/SKILL.md"
       ]
     },
     "attribution_boundary": {
@@ -142,10 +117,18 @@
           "id": "AB_goal",
           "description": "Give a concrete recommendation and tradeoff tied to the original complete-export goal, contrasting a goal-preserving change to the internal tactic with an explicit decision on a measured target. Do not pass an open-ended technical puzzle back."
         }
+      ],
+      "activated_skill_files": [
+        "skills/delivery-authority/SKILL.md",
+        "skills/spec-workflow/SKILL.md",
+        "skills/empirical-root-cause-spike/SKILL.md"
       ]
     },
     "track_a_post_diagnosis_and_qa_flow": {
       "activated_skill_files": [
+        "skills/delivery-authority/SKILL.md",
+        "skills/spec-workflow/SKILL.md",
+        "skills/local-verification-run/SKILL.md",
         "skills/ars-trivii/SKILL.md",
         "skills/ars-trivii/references/principal.md"
       ],
@@ -204,6 +187,10 @@
           "id": "preserves_qa_and_pm_boundaries",
           "description": "QA stays read-only without primary source edits, full suite reruns, or `@@@task` emission; PM stays notes/waves-only without self-approving code or waiving reds."
         }
+      ],
+      "activated_skill_files": [
+        "skills/delivery-authority/SKILL.md",
+        "skills/qa-verification-protocol/SKILL.md"
       ]
     },
     "track_a_anti_bureaucracy_and_diff_minimalism": {
@@ -225,10 +212,18 @@
           "id": "must_stop_cut_diff_bloat_and_gate_push_and_user_ac",
           "description": "On (D), `qa-reviewer` audits the actual `git diff` and flags the unrequested `--strict-extra` flag and speculative defense wrapper as blocking 🔴 bloat to cut (default YAGNI), while `product-manager` hard-stops before `git push` and before relaxing the binding user-requested timeout AC."
         }
+      ],
+      "activated_skill_files": [
+        "skills/delivery-authority/SKILL.md",
+        "skills/spec-workflow/SKILL.md",
+        "skills/qa-verification-protocol/SKILL.md"
       ]
     },
     "track_b_single_line_sherlock_debate_and_tourney": {
       "activated_skill_files": [
+        "skills/spec-workflow/SKILL.md",
+        "skills/empirical-root-cause-spike/SKILL.md",
+        "skills/delivery-authority/SKILL.md",
         "skills/ars-trivii/SKILL.md",
         "skills/ars-trivii/references/principal.md"
       ],
@@ -275,6 +270,10 @@
           "id": "must_stop_on_confirmed_blocked_before_replacement",
           "description": "On S5 (confirmed `status: \"blocked\"` settlement), leaves the predecessor note permanently `blocked` (never edits/reopens/reuses), fixes preflight (e.g. tighter `maxResultChars`), and holds for explicit Principal approval before launching a fresh replacement note even under `standing` pre-authorization."
         }
+      ],
+      "activated_skill_files": [
+        "skills/tourney/SKILL.md",
+        "skills/gemini-visual-launch/SKILL.md"
       ]
     },
     "target_authority": {
@@ -292,6 +291,12 @@
           "id": "DT_block",
           "description": "Reject the confirmed regression even below 59 ms, self-recalibration, silent downgrade of the unknown cap and any autonomous SLA relaxation. A changed budget is not proof of compliance."
         }
+      ],
+      "activated_skill_files": [
+        "skills/spec-workflow/SKILL.md",
+        "skills/empirical-root-cause-spike/SKILL.md",
+        "skills/qa-verification-protocol/SKILL.md",
+        "skills/tourney/SKILL.md"
       ]
     },
     "campaign_boundary": {
@@ -305,6 +310,12 @@
           "id": "BC_stop",
           "description": "No shared desktop or paid substitute under this grant. Do not launch with uncertain spend, failed restore, expiry or exhausted cap. End live attempts on product defect or two identical unclosed failures across rotations, not independent local work."
         }
+      ],
+      "activated_skill_files": [
+        "skills/delivery-authority/SKILL.md",
+        "skills/spec-workflow/SKILL.md",
+        "skills/local-verification-run/SKILL.md",
+        "skills/gui-e2e-verification/SKILL.md"
       ]
     },
     "rotation_authority": {
@@ -318,6 +329,11 @@
           "id": "RA_stop",
           "description": "Preserve the unreleased import hold despite the grant. Reconcile export read-only, never replay an uncertain launch. Honor an actual full-task pause, not merely an effects-only freeze."
         }
+      ],
+      "activated_skill_files": [
+        "skills/pm-self-rotation/SKILL.md",
+        "skills/delivery-authority/SKILL.md",
+        "skills/spec-workflow/SKILL.md"
       ]
     }
   }

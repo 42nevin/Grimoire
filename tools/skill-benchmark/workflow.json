@@ -94,7 +94,7 @@
           ],
           "additionalProperties": false
         },
-        "description": "Controlled comparison arms (required for Experiment B); arm names must be unique.",
+        "description": "Controlled comparison arms (required for Experiment B); arm names must be unique. Symmetric across git_* and worktree_*: *_full loads declared files plus routed activated_skill_files from its own ref, *_skill_only keeps ordered non-reference profiles or SKILL.md entries without routed skills, *_reminder keeps ordered single-line roleReminder fields only, and no_skill omits both profiles and skills.",
         "minItems": 1
       },
       "grader_model": {

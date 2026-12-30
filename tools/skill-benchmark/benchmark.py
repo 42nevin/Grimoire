@@ -756,13 +756,16 @@ def cmd_audit(args: argparse.Namespace) -> int:
     known_spec_ids = {p.stem for p in spec_dir.glob("*.md")} if (target_kind == "specialist" and spec_dir.is_dir()) else None
 
     metrics: list[FileMetric] = []
+    routed_metrics: list[FileMetric] = []
     hygiene_errors = (
         capability_inventory_errors(repo, suite)
         if Path(args.suite).name == CAPABILITY_SUITE.name else []
     )
     cross_link_errors: list[str] = []
     seen_specialist_rels: set[str] = set()
+    seen_routed_rels: set[str] = set()
     seen_companion_skills: set[str] = set()
+    measured_by_rel: dict[str, FileMetric] = {}
     suite_files_by_skill: dict[str, list[str]] = {}
     if target_kind == "skill":
         for _cfg in suite["skills"].values():
@@ -806,23 +809,23 @@ def cmd_audit(args: argparse.Namespace) -> int:
                         fm_old, _ = split_frontmatter(old_text)
                         fm_old_o2 = tok.count(fm_old)[0]
 
-            metrics.append(
-                FileMetric(
-                    rel_path=rel,
-                    skill_key=sk,
-                    is_entrypoint=is_entry,
-                    new_o2=n_o2,
-                    new_cl=n_cl,
-                    new_bytes=len(new_text.encode("utf-8")),
-                    new_lines=new_text.count("\n"),
-                    fm_new_o2=fm_n_o2,
-                    old_o2=o_o2,
-                    old_cl=o_cl,
-                    old_bytes=o_b,
-                    old_lines=o_l,
-                    fm_old_o2=fm_old_o2,
-                )
+            metric = FileMetric(
+                rel_path=rel,
+                skill_key=sk,
+                is_entrypoint=is_entry,
+                new_o2=n_o2,
+                new_cl=n_cl,
+                new_bytes=len(new_text.encode("utf-8")),
+                new_lines=new_text.count("\n"),
+                fm_new_o2=fm_n_o2,
+                old_o2=o_o2,
+                old_cl=o_cl,
+                old_bytes=o_b,
+                old_lines=o_l,
+                fm_old_o2=fm_old_o2,
             )
+            metrics.append(metric)
+            measured_by_rel.setdefault(rel, metric)
 
             if target_kind == "specialist":
                 hygiene_errors.extend(
@@ -860,6 +863,96 @@ def cmd_audit(args: argparse.Namespace) -> int:
             hygiene_errors.extend(
                 audit_skill_companion_tree(repo, skill_name, suite_files_by_skill.get(skill_name, cfg["files"]), forbid)
             )
+
+    scenarios = suite.get("scenarios", {})
+    if target_kind == "specialist" and isinstance(scenarios, dict):
+        for sk, sc in scenarios.items():
+            if not isinstance(sc, dict) or "activated_skill_files" not in sc:
+                continue
+            act_paths = sc["activated_skill_files"]
+            hygiene_errors.extend(activated_skill_errors(repo, act_paths, sk))
+            if not isinstance(act_paths, (list, tuple)):
+                continue
+            for rel in act_paths:
+                if not isinstance(rel, str) or rel in seen_routed_rels or rel in seen_specialist_rels:
+                    continue
+                abs_p = repo / rel
+                if not abs_p.is_file():
+                    continue
+                seen_routed_rels.add(rel)
+                new_text = abs_p.read_text(encoding="utf-8")
+                is_entry = rel.endswith("SKILL.md")
+                n_o2, n_cl = tok.count(new_text)
+                fm_new, _ = split_frontmatter(new_text) if is_entry else ("", new_text)
+                fm_n_o2 = tok.count(fm_new)[0] if is_entry else 0
+                fm_old_o2 = None
+                o_o2 = o_cl = o_b = o_l = None
+                if baseline is not None:
+                    old_text = git_read(repo, baseline, rel)
+                    if old_text is not None:
+                        o_o2, o_cl = tok.count(old_text)
+                        o_b = len(old_text.encode("utf-8"))
+                        o_l = old_text.count("\n")
+                        if is_entry:
+                            fm_old, _ = split_frontmatter(old_text)
+                            fm_old_o2 = tok.count(fm_old)[0]
+                metric = FileMetric(
+                    rel_path=rel,
+                    skill_key=sk,
+                    is_entrypoint=is_entry,
+                    new_o2=n_o2,
+                    new_cl=n_cl,
+                    new_bytes=len(new_text.encode("utf-8")),
+                    new_lines=new_text.count("\n"),
+                    fm_new_o2=fm_n_o2,
+                    old_o2=o_o2,
+                    old_cl=o_cl,
+                    old_bytes=o_b,
+                    old_lines=o_l,
+                    fm_old_o2=fm_old_o2,
+                )
+                routed_metrics.append(metric)
+                measured_by_rel.setdefault(rel, metric)
+                for line_no, line in enumerate(new_text.splitlines(), 1):
+                    for pat, desc in forbid:
+                        m = pat.search(line)
+                        if m:
+                            hygiene_errors.append(f"{rel}:{line_no}: matched {desc} ({m.group(0)!r})")
+
+    def sum_occurrences(paths_list: list[str]) -> dict[str, int | None]:
+        occ_n_o2 = occ_n_cl = occ_n_b = occ_o_o2 = occ_o_b = 0
+        occ_count = 0
+        for rel in paths_list:
+            m = measured_by_rel.get(rel)
+            if m is None:
+                continue
+            occ_count += 1
+            occ_n_o2 += m.new_o2
+            occ_n_cl += m.new_cl
+            occ_n_b += m.new_bytes
+            if baseline is not None and m.old_o2 is not None and m.old_bytes is not None:
+                occ_o_o2 += m.old_o2
+                occ_o_b += m.old_bytes
+        return {
+            "count": occ_count,
+            "o200k_new": occ_n_o2,
+            "o200k_old": occ_o_o2 if baseline is not None else None,
+            "cl100k_new": occ_n_cl,
+            "bytes_new": occ_n_b,
+            "bytes_old": occ_o_b if baseline is not None else None,
+        }
+
+    file_occ_paths: list[str] = []
+    routed_occ_paths: list[str] = []
+    for sk, cfg in suite["skills"].items():
+        file_occ_paths.extend(cfg.get("files", []))
+        if target_kind == "specialist" and isinstance(scenarios, dict):
+            sc = scenarios.get(sk)
+            if isinstance(sc, dict) and isinstance(sc.get("activated_skill_files"), (list, tuple)):
+                routed_occ_paths.extend(p for p in sc["activated_skill_files"] if isinstance(p, str))
+    occ_files = sum_occurrences(file_occ_paths)
+    occ_routed = sum_occurrences(routed_occ_paths)
+    occ_combined = sum_occurrences(file_occ_paths + routed_occ_paths)
 
     # Print table
     has_base = baseline is not None
@@ -911,21 +1004,91 @@ def cmd_audit(args: argparse.Namespace) -> int:
     def fmt_pct(new_v: int, old_v: int) -> str:
         return f"{(new_v - old_v) / old_v * 100:>6.1f}%" if old_v else "   n/a"
 
+    entry_label = (
+        "  - Full specialist profiles (includes frontmatter)"
+        if target_kind == "specialist"
+        else "  - Full SKILL.md (includes frontmatter)"
+    )
     if has_base:
         print("-" * 136)
         print(
             f"{f'TOTAL ({len(metrics)} files)':<82} {tot_o_o2:>6} {tot_n_o2:>6} {fmt_pct(tot_n_o2, tot_o_o2):>7} "
             f"{tot_n_cl:>6} {tot_o_b:>7} {tot_n_b:>7} {tot_n_l:>5}"
         )
-        print(f"{'  - Frontmatter (subset of SKILL.md; host-dependent)':<82} {fm_o:>6} {fm_n:>6} {fmt_pct(fm_n, fm_o):>7}")
-        print(f"{'  - Full SKILL.md (includes frontmatter)':<82} {sk_o:>6} {sk_n:>6} {fmt_pct(sk_n, sk_o):>7}")
+        print(f"{'  - Frontmatter (subset of entry; host-dependent)':<82} {fm_o:>6} {fm_n:>6} {fmt_pct(fm_n, fm_o):>7}")
+        print(f"{entry_label:<82} {sk_o:>6} {sk_n:>6} {fmt_pct(sk_n, sk_o):>7}")
         print(f"{'  - On-demand references/':<82} {ref_o:>6} {ref_n:>6} {fmt_pct(ref_n, ref_o):>7}")
     else:
         print("-" * 112)
         print(f"{f'TOTAL ({len(metrics)} files)':<82} {tot_n_o2:>6} {tot_n_cl:>6} {tot_n_b:>7} {tot_n_l:>5}")
-        print(f"{'  - Frontmatter (subset of SKILL.md; host-dependent)':<82} {fm_n:>6}")
-        print(f"{'  - Full SKILL.md (includes frontmatter)':<82} {sk_n:>6}")
+        print(f"{'  - Frontmatter (subset of entry; host-dependent)':<82} {fm_n:>6}")
+        print(f"{entry_label:<82} {sk_n:>6}")
         print(f"{'  - On-demand references/':<82} {ref_n:>6}")
+
+    rt_n_o2 = rt_n_cl = rt_n_b = rt_n_l = 0
+    rt_o_o2 = rt_o_b = 0
+    for m in routed_metrics:
+        rt_n_o2 += m.new_o2
+        rt_n_cl += m.new_cl
+        rt_n_b += m.new_bytes
+        rt_n_l += m.new_lines
+        if has_base and m.old_o2 is not None and m.old_bytes is not None:
+            rt_o_o2 += m.old_o2
+            rt_o_b += m.old_bytes
+
+    comb_files = len(metrics) + len(routed_metrics)
+    comb_n_o2 = tot_n_o2 + rt_n_o2
+    comb_n_cl = tot_n_cl + rt_n_cl
+    comb_n_b = tot_n_b + rt_n_b
+    comb_n_l = tot_n_l + rt_n_l
+    comb_o_o2 = tot_o_o2 + rt_o_o2
+    comb_o_b = tot_o_b + rt_o_b
+
+    if routed_metrics:
+        print("\nRouted activated_skill_files (unique targets outside `files`):")
+        if has_base:
+            print(f"{'Routed File':<82} {'Old_o2':>6} {'New_o2':>6} {'%o2':>7} {'New_cl':>6} {'OldB':>7} {'NewB':>7} {'NewL':>5}")
+            print("-" * 136)
+        else:
+            print(f"{'Routed File':<82} {'o200k':>6} {'cl100k':>6} {'Bytes':>7} {'Lines':>5}")
+            print("-" * 112)
+        for m in routed_metrics:
+            if has_base:
+                if m.old_o2 is not None and m.old_bytes is not None:
+                    pct = f"{(m.new_o2 - m.old_o2) / m.old_o2 * 100:>6.1f}%"
+                    print(
+                        f"{m.rel_path:<82} {m.old_o2:>6} {m.new_o2:>6} {pct:>7} {m.new_cl:>6} "
+                        f"{m.old_bytes:>7} {m.new_bytes:>7} {m.new_lines:>5}"
+                    )
+                else:
+                    print(
+                        f"{m.rel_path:<82} {'NEW':>6} {m.new_o2:>6} {'n/a':>7} {m.new_cl:>6} "
+                        f"{'n/a':>7} {m.new_bytes:>7} {m.new_lines:>5}"
+                    )
+            else:
+                print(f"{m.rel_path:<82} {m.new_o2:>6} {m.new_cl:>6} {m.new_bytes:>7} {m.new_lines:>5}")
+        if has_base:
+            print("-" * 136)
+            print(
+                f"{f'ROUTED UNIQUE ({len(routed_metrics)} files)':<82} {rt_o_o2:>6} {rt_n_o2:>6} {fmt_pct(rt_n_o2, rt_o_o2):>7} "
+                f"{rt_n_cl:>6} {rt_o_b:>7} {rt_n_b:>7} {rt_n_l:>5}"
+            )
+            print(
+                f"{f'COMBINED UNIQUE ({comb_files} files)':<82} {comb_o_o2:>6} {comb_n_o2:>6} {fmt_pct(comb_n_o2, comb_o_o2):>7} "
+                f"{comb_n_cl:>6} {comb_o_b:>7} {comb_n_b:>7} {comb_n_l:>5}"
+            )
+        else:
+            print("-" * 112)
+            print(f"{f'ROUTED UNIQUE ({len(routed_metrics)} files)':<82} {rt_n_o2:>6} {rt_n_cl:>6} {rt_n_b:>7} {rt_n_l:>5}")
+            print(f"{f'COMBINED UNIQUE ({comb_files} files)':<82} {comb_n_o2:>6} {comb_n_cl:>6} {comb_n_b:>7} {comb_n_l:>5}")
+
+    if target_kind == "specialist" and (routed_metrics or occ_files["count"] != len(metrics)):
+        print(
+            f"\nPER-CASE OCCURRENCES: "
+            f"files={occ_files['count']} ({occ_files['bytes_new']} B, {occ_files['o200k_new']} o200k, {occ_files['cl100k_new']} cl100k) | "
+            f"routed={occ_routed['count']} ({occ_routed['bytes_new']} B, {occ_routed['o200k_new']} o200k, {occ_routed['cl100k_new']} cl100k) | "
+            f"combined={occ_combined['count']} ({occ_combined['bytes_new']} B, {occ_combined['o200k_new']} o200k, {occ_combined['cl100k_new']} cl100k)"
+        )
 
     print("\nHYGIENE_AUDIT:", "PASS (0 issues)" if not hygiene_errors else f"FAIL ({len(hygiene_errors)} issues)")
     for e in hygiene_errors:
@@ -935,27 +1098,51 @@ def cmd_audit(args: argparse.Namespace) -> int:
         print(f"  - {e}")
 
     if args.json:
-        payload = {
+        totals_payload: dict[str, Any] = {
+            "files": len(metrics),
+            "o200k_new": tot_n_o2,
+            "o200k_old": tot_o_o2 if has_base else None,
+            "cl100k_new": tot_n_cl,
+            "bytes_new": tot_n_b,
+            "bytes_old": tot_o_b if has_base else None,
+            "lines_new": tot_n_l,
+            "frontmatter_o200k_new": fm_n,
+            "skill_md_o200k_new": sk_n,
+            "references_o200k_new": ref_n,
+        }
+        payload: dict[str, Any] = {
             "schema_version": SCHEMA_VERSION,
             "suite": suite.get("name"),
             "tokenizer": tok.mode,
             "baseline": baseline,
-            "totals": {
-                "files": len(metrics),
-                "o200k_new": tot_n_o2,
-                "o200k_old": tot_o_o2 if has_base else None,
-                "cl100k_new": tot_n_cl,
-                "bytes_new": tot_n_b,
-                "bytes_old": tot_o_b if has_base else None,
-                "lines_new": tot_n_l,
-                "frontmatter_o200k_new": fm_n,
-                "skill_md_o200k_new": sk_n,
-                "references_o200k_new": ref_n,
-            },
+            "totals": totals_payload,
             "files": [m.__dict__ for m in metrics],
             "hygiene_errors": hygiene_errors,
             "cross_link_errors": cross_link_errors,
         }
+        if target_kind == "specialist":
+            totals_payload.update(
+                {
+                    "routed_files": len(routed_metrics),
+                    "routed_o200k_new": rt_n_o2,
+                    "routed_o200k_old": rt_o_o2 if has_base else None,
+                    "routed_cl100k_new": rt_n_cl,
+                    "routed_bytes_new": rt_n_b,
+                    "routed_bytes_old": rt_o_b if has_base else None,
+                    "combined_unique_files": comb_files,
+                    "combined_unique_o200k_new": comb_n_o2,
+                    "combined_unique_o200k_old": comb_o_o2 if has_base else None,
+                    "combined_unique_cl100k_new": comb_n_cl,
+                    "combined_unique_bytes_new": comb_n_b,
+                    "combined_unique_bytes_old": comb_o_b if has_base else None,
+                    "occurrences": {
+                        "files": occ_files,
+                        "routed": occ_routed,
+                        "combined": occ_combined,
+                    },
+                }
+            )
+            payload["routed_files"] = [m.__dict__ for m in routed_metrics]
         out_p = Path(args.json)
         out_p.parent.mkdir(parents=True, exist_ok=True)
         out_p.write_text(json.dumps(payload, indent=2), encoding="utf-8")

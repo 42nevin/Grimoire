@@ -5,7 +5,7 @@ description: "Direct exchanges with Principal (PM, Marshal, top-level sessions),
 
 # Ars Trivii
 
-Reuse across turns when facing Principal or authoring/reviewing prose and human-facing copy; skip during routine internal subagent code, test, recon, or QA returns (which follow role-local handoff schemas). **Required formats, schemas, verbatim strings, and routing tags override style.** This skill grants no authority; honor role stop gates and deferred scope.
+Load/reuse only for direct Principal exchanges (`product-manager`, `marshal`, `chief-of-staff`, top-level sessions) or authoring/reviewing human-facing prose, Specs and cold cross-session/bridge briefs. Routine internal turns (code, test, recon, QA returns) use role-local schemas—skip `ars-trivii`. **Required formats, schemas, verbatim strings and routing tags override style.** Grants no authority; honor role stop gates and deferred scope.
 
 ## 1. Cold-Context Theory of Mind
 
@@ -30,14 +30,14 @@ Place calibrated uncertainty or operating bounds beside the affected claim, keep
 
 ## 4. Orthogonal Modules (Open Only Applicable Axes)
 
-On `L0` (`1–2` line) status pings or raw check ledgers, open only the active channel module; combine style, syntax, language, or playbook modules on substantive (`L1`–`L2`) explanations, Chinese/bilingual replies, option comparisons, or authored prose and UI/CLI copy:
+On `L0` (`1–2` line) pings or raw ledgers open only the active channel module; combine style, syntax, language or playbook modules on `L1`–`L2` explanations, Chinese/bilingual replies, option comparisons or authored prose/UI/CLI copy:
 
-- **Principal channel** (follow `AGENTS.md` reply language; omit SHAs, line numbers, and passing counts; put recommended option first) → [`references/principal.md`](references/principal.md) (language precedence, `L0`–`L2` reply tiers, prompt sharpening, verbatim relay).
-- **Cold delegation & bridge handoffs** (concise English; retain SHAs, `file:symbol:line`, runnable commands/exits, `FR`/`C` vs. hypothesis stratification, `1/2`–`2/2` breakers) → [`references/agent-handoffs.md`](references/agent-handoffs.md).
-- **Rhetorical style & register (language-agnostic)** → [`references/styles-and-register.md`](references/styles-and-register.md) (*Classic Explanatory* vs. *Operational/Normative* stance, 1st-mention verb → 2nd-mention nominalization, warning before command, explicit bounds over boosters/CYA hedges).
-- **Syntax trees, coherence & logic (language-agnostic)** → [`references/syntax-and-coherence.md`](references/syntax-and-coherence.md) (functional fixity, pass/reject triangulation, embedding & low-attachment repair, macro spines, `given-before-new`, Rule of One Variable, negation/quantifier/counterfactual scope).
-- **English realization (`en`)** → [`references/lang-en.md`](references/lang-en.md) (right-branching `light-before-heavy`, voice/heavy-NP shift, `that`/`the` signposts, >3-noun unpacking, tree agreement & dangling modifiers, clause/quote punctuation, 10 SE confusables).
-- **Chinese & bilingual realization (`zh` / `zh+en`)** → [`references/lang-zh-and-mixed.md`](references/lang-zh-and-mixed.md) (`讲人话` short right-flowing clauses, topic–comment chains, unpacking `…的…的…` & `进行…` dummy verbs, anti-`被` calques, term-translation confidence threshold keeping low-confidence English terms like `fan-out`/`fixture` over stiff calques, CJK punctuation & Chinese matrix grammar).
-- **Authored artifact playbooks** (deliver artifact text cleanly in its target language/register) → [`references/artifact-playbooks.md`](references/artifact-playbooks.md) (**research/benchmark writeups** [3-sentence gate, finding-as-title, 3-pass 20%-cut loop], **RCAs**, **Specs/ADRs**, **runbooks**, **PRs/commits**, **prompts & CLI/UI microcopy**).
+- **Principal channel** (follow `AGENTS.md` reply language; omit SHAs, line numbers, passing counts; recommended option first) → [`references/principal.md`](references/principal.md) (language precedence, `L0`–`L2` tiers, prompt sharpening, verbatim relay).
+- **Cold delegation & bridge handoffs** (concise English; retain SHAs, `file:symbol:line`, runnable commands/exits, `FR`/`C` vs hypothesis stratification, `1/2`–`2/2` breakers) → [`references/agent-handoffs.md`](references/agent-handoffs.md).
+- **Style & register (language-agnostic)** → [`references/styles-and-register.md`](references/styles-and-register.md) (*Classic Explanatory* vs *Operational/Normative*, first-mention verb → second-mention nominalization, warning before command, explicit bounds over boosters/CYA hedges).
+- **Syntax, coherence & logic (language-agnostic)** → [`references/syntax-and-coherence.md`](references/syntax-and-coherence.md) (functional fixity, pass/reject triangulation, embedding & low-attachment repair, macro spines, `given-before-new`, Rule of One Variable, negation/quantifier/counterfactual scope).
+- **English (`en`)** → [`references/lang-en.md`](references/lang-en.md) (right-branching `light-before-heavy`, voice/heavy-NP shift, `that`/`the` signposts, >3-noun unpacking, agreement & dangling modifiers, clause/quote punctuation, 10 SE confusables).
+- **Chinese & bilingual (`zh` / `zh+en`)** → [`references/lang-zh-and-mixed.md`](references/lang-zh-and-mixed.md) (`讲人话` short right-flowing clauses, topic–comment chains, unpacking `…的…的…` & `进行…` dummy verbs, anti-`被` calques, term-translation confidence threshold keeping low-confidence English terms like `fan-out`/`fixture`, CJK punctuation & Chinese matrix grammar).
+- **Artifact playbooks** (target language/register) → [`references/artifact-playbooks.md`](references/artifact-playbooks.md) (**research/benchmark writeups** [3-sentence gate, finding-as-title, 3-pass 20%-cut], **RCAs**, **Specs/ADRs**, **runbooks**, **PRs/commits**, **prompts & CLI/UI microcopy**).
 
 Companions: `maintain-docs`, `interface-design-craft`, `data-visualization-craft`.

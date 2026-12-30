@@ -3,7 +3,7 @@ name: data-visualization-craft
 description: "Design honest, accessible charts, maps, tables and dashboards. Choose baselines, encodings, labels and color scales; preserve exact inspection and significant events under rendering load."
 ---
 
-# Data Visualization, Graphical Integrity & Information Design Craft
+# Data Visualization Craft
 
 Ref: [Chart selection matrix, anti-pattern replacements, cartography & scale downsampling](references/chart-selection-and-antipatterns.md). Companions: `interface-design-craft`, `accessible-ui-verification`, `media-and-color-pipeline`, `text-shaping-and-i18n-craft`, `typescript-craft`, `gpu-rendering-craft`.
 

@@ -3,7 +3,7 @@ name: gpu-rendering-craft
 description: "Design and audit WebGPU, wgpu, and Metal 2D/3D/compute pipelines: async CPU-GPU frame pipelining, buffer/texture upload alignment, WGSL memory layout, sRGB/linear surfaces, error scopes, device-loss recovery, and headless golden verification."
 ---
 
-# GPU Rendering & Compute Pipeline Craft
+# GPU Rendering Craft
 
 Ref: [Upload rings, hardware alignments, WGSL layout & headless readback](references/uploads-alignment-and-readback.md). Companions: `first-principles-axiomatic-design`, `find-code-optimization-opportunities`, `media-and-color-pipeline`, `rust-craft`, `typescript-craft`, `apple-workflow`.
 

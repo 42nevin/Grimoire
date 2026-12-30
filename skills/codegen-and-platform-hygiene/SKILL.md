@@ -3,7 +3,7 @@ name: codegen-and-platform-hygiene
 description: "Enforce upstream source-of-truth over generated or vendored artifacts, acyclic deterministic codegen with downstream consumer and round-trip checks, explicit positive multi-target platform guards, and exception-safe FFI/Wasm encoding boundaries."
 ---
 
-# Codegen & Platform Hygiene
+# Codegen and Platform Hygiene
 
 Compose with [execution-discipline](../execution-discipline/SKILL.md) and [implementation-craft](../implementation-craft/SKILL.md) on code generators, schemas/RPC stubs, vendored snapshots, multi-OS/Wasm guards, or C/FFI/JS/Wasm boundaries. Harness closure: [verification-harness-design](../verification-harness-design/SKILL.md). Matrix: [references/codegen-guards-and-abi-boundaries.md](references/codegen-guards-and-abi-boundaries.md).
 

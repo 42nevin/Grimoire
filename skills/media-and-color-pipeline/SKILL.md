@@ -3,7 +3,7 @@ name: media-and-color-pipeline
 description: "Design and audit media timebases, codec/seek state machines, A/V and external sync, display geometry, linear color, OKLCH gamut mapping and HDR/EDR rendering."
 ---
 
-# Media, A/V Sync & Color Pipeline Craft
+# Media and Color Pipeline
 
 Ref: [Codec state machines, A/V clock recovery & color/HDR formulas](references/av-sync-codecs-and-color-spaces.md). Companions: `first-principles-axiomatic-design`, `proof-guided-implementation`, `implementation-craft`, `gpu-rendering-craft`, `apple-workflow`.
 

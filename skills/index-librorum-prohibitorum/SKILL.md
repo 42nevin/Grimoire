@@ -3,7 +3,7 @@ name: index-librorum-prohibitorum
 description: "Index Librorum Prohibitorum (/index): compose orthogonal Grimoire engineering, verification, security, workflow, and stack skills."
 ---
 
-# Index Librorum Prohibitorum (`/index`)
+# Index Librorum Prohibitorum
 
 Load **every triggered owner** (no one-skill cap or umbrella routers). For `meta_skill`, search the declared name (`/index` = `index-librorum-prohibitorum`); match the exact name, `show` by returned **ID** to verify `skill_dir` against the trusted root, then `load` by that ID and recheck identity. Reuse it for companions. Never guess IDs from names, titles or rank. Resolve ambiguity before declaring absence; hold required work if identity or load remains unverified.
 

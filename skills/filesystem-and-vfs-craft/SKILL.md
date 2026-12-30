@@ -3,7 +3,7 @@ name: filesystem-and-vfs-craft
 description: "Design and audit cross-platform filesystem, file-watcher, atomic-durability, file-locking, and cross-process FD lease code across macOS (APFS), Linux (VFS/ext4), and Windows (NTFS)."
 ---
 
-# Filesystem, Watcher & VFS Craft
+# Filesystem and VFS Craft
 
 Ref: [Watcher synchronization, locks & FD lease state machines](references/watchers-locks-and-leases.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `codegen-and-platform-hygiene`, `sqlite-storage-craft`, `apple-workflow`.
 

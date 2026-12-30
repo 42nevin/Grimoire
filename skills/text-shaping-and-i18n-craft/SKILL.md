@@ -3,7 +3,7 @@ name: text-shaping-and-i18n-craft
 description: "Design and audit Unicode text segmentation, bidirectional (RTL) and CJK/Western text shaping, caret/selection geometry, cross-script typography, and IME composition state machines."
 ---
 
-# Unicode, Multilingual Text Shaping & IME Craft
+# Text Shaping and i18n Craft
 
 Ref: [HarfBuzz clusters, BiDi/CJK typography & IME state machine](references/bidi-cjk-metrics-and-ime.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `accessible-ui-verification`, `typescript-craft`, `apple-workflow`, `rust-craft`.
 

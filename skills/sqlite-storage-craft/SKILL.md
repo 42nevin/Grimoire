@@ -3,7 +3,7 @@ name: sqlite-storage-craft
 description: "Design, query, migrate, and harden SQLite and embedded durable storage: per-connection WAL/FK/timeout pragmas, BEGIN IMMEDIATE transaction locking, WAL checkpoint starvation, 12-step schema migrations, STRICT/FTS5/NGQP query plans, CRDT/dual-store seams, and untrusted database defense."
 ---
 
-# SQLite & Durable Storage Craft
+# SQLite Storage Craft
 
 Ref: [12-step migrations, FTS5, dual-store seams & untrusted DBs](references/migrations-fts-and-untrusted-dbs.md). Companions: `first-principles-axiomatic-design`, `proof-guided-implementation`, `verification-harness-design` (crash-VFS & 2-pass $N$-th OOM/I/O loops), `loro` (CRDT projection seams).
 

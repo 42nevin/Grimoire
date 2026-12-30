@@ -3,7 +3,7 @@ name: agent-eval-design
 description: "Design, isolate, calibrate, and harden agent evaluations, task suites, deterministic state verifiers, and human-calibrated LLM rubric judges across coding, tool-use, UI, retrieval, and knowledge-work benchmarks."
 ---
 
-# Agent Evaluation & Judge Calibration Design
+# Agent Eval Design
 
 A pass must demonstrate the target capability; distinguish genuine failures from ambiguous instructions, verifier errors and measurement noise.
 

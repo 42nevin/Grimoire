@@ -3,7 +3,7 @@ name: maintain-docs
 description: "Maintain canonical repository docs and agent instructions: preserve enduring WHY and non-obvious HOW, cut code-derived WHAT, structure progressive disclosure and context pointers, test contested guidance, and safely distill untrusted transcripts. Use only when explicitly invoked."
 ---
 
-# Maintain Repository Documentation
+# Maintain Docs
 
 Edit `docs/` and in-scope agent instructions directly for small, verified, high-signal claims—preserve unrelated dirty work and **never stage or commit unasked**.
 

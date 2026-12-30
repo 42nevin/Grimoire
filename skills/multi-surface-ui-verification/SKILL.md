@@ -3,7 +3,7 @@ name: multi-surface-ui-verification
 description: "Verify supported GUI and terminal surfaces through settled geometry, asynchronous completion, independent native modal inspection, cell-buffer parity and shell restoration."
 ---
 
-# Multi-Surface UI & TUI Verification
+# Multi-Surface UI Verification
 
 Compose with [gui-e2e-verification](../gui-e2e-verification/SKILL.md) (LCU/TCC & `verify-<app>`) or [accessible-ui-verification](../accessible-ui-verification/SKILL.md) (tokens, WCAG, visual parity); route non-UI suites to [local-verification-run](../local-verification-run/SKILL.md). Playbooks: [references/modal-tui-and-remoting-playbooks.md](references/modal-tui-and-remoting-playbooks.md).
 

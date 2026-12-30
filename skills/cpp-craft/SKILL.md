@@ -3,7 +3,7 @@ name: cpp-craft
 description: "Write, modernize, port, and audit ISO C++20/23 and C/C++ FFI or WebAssembly modules across Clang, GCC, MSVC, and Emscripten: RAII ownership, TU/header/build hygiene, concurrency, compiler hardening, and memory/integer/secret safety."
 ---
 
-# C++ Craft
+# Cpp Craft
 
 Refs: [Modern C++ & cross-platform patterns](references/modern-cpp-and-cross-platform-patterns.md) | [C/C++ security, compiler hardening & Wasm/FFI ABI](references/c-cpp-security-hardening-and-wasm-abi.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `codegen-and-platform-hygiene`, `xunit-test-patterns`, `change-review`, `defensive-code-assessment`.
 

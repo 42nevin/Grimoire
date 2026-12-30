@@ -113,8 +113,6 @@ Prompt shaping is limited to these Magpie IDs:
 The list does not register, enable or reroute models. Remove an ID when
 prefix caching becomes effective. Other models, including `group/hob` and
 direct Google API models, keep context-mode's result and history.
-For billion-context, copy only the Puck model's `compress` block to matching
-IDs under the same provider URL. Keep model limits, defaults and routing intact.
 
 For a recognized context-mode cut with a source handle:
 

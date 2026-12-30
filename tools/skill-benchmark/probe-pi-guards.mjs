@@ -740,15 +740,10 @@ async function probeGates(install) {
     'ws.note.read("x");ws.git.commit("x")', 'return await ws.note["read"]("x");',
     'return await ws.note.read("x").then(ws.script.stop("x"))', 'ws.note.read({get key(){return ws.note.create({})}})',
   ]) await red.begin(code, true);
-  assert.equal((await red.call("compress", {}))?.block, true);
+  assert.equal((await red.call("custom_tool", {}))?.block, true);
   await red.start(snapshot({ activeSubAgents: 2 }));
   await red.begin(create); // Red can stage behind the barrier while children execute.
 
-  const inter = await rotation(install, PM_MARKER, { model: { api: "google-interactions" } });
-  assert.match((await inter.call("compress", {})).reason, /follow the PM rotation cue/);
-  await inter.emit("model_select", { model: { api: "openai-responses" } });
-  inter.fixture.model = { api: "openai-responses" };
-  assert.equal(await inter.call("compress", {}), undefined);
   const fallback = await rotation(install, "<specialist_role>\n## Product Manager\n</specialist_role>",
     { usage: { tokens: 900, contextWindow: 1000 } });
   await fallback.begin(delegate, true);

@@ -47,17 +47,6 @@ const DISPATCH_RULE = "Use direct ws.agent.delegate/create calls with literal op
   "team specialist for each task (a batch default is allowed). Valid roles: " +
   teamAgents.join(", ") + ". product-manager is only allowed via create with topLevel: true.";
 
-// billion-context tools that fail with 404 on Google Interactions API because
-// billion-context does not intercept POST .../v1beta/interactions:createPerUserQuota.
-export const UNROUTED_BILI_TOOL_NAMES = new Set([
-  "compress",
-  "decompress",
-  "search_context",
-  "acp_status",
-  "acp_cache",
-  "acp_read_original_image",
-]);
-
 // Keep executable template substitutions but make strings, comments and regex
 // bodies opaque to the workspace call parser. A slash after a value is division.
 const REGEX_KEYWORDS = new Set("return case throw typeof void delete in instanceof await yield".split(" "));
@@ -356,13 +345,6 @@ export function assignedRole(ctx: ExtensionContext, systemPrompt?: string, userP
 
 export function isGuardedPmSession(ctx: ExtensionContext, systemPrompt?: string, userPrompt?: string) {
   return assignedRole(ctx, systemPrompt, userPrompt) === "pm";
-}
-
-export function isGoogleInteractionsModel(
-  model: { api?: unknown; provider?: unknown } | undefined | null,
-): boolean {
-  if (!model || typeof model !== "object") return false;
-  return model.api === "google-interactions" || model.provider === "google-ai-ultra";
 }
 
 function isWorkspaceApi(toolName: string): boolean {
@@ -824,7 +806,6 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
   let drainEpoch = 0;
   const cache = new Map<string, MeterEntry>();
   const receipts = new Map<string, Receipt>();
-  const hiddenBili = new Set<string>();
   const invalidateDrain = () => {
     drain = undefined;
     drainEpoch++;
@@ -841,21 +822,11 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
     }
     return ctx.sessionManager?.getBranch?.() ?? [];
   }
-  function syncTools(ctx: ExtensionContext, model = ctx.model) {
+  function syncTools() {
     if (!active) return;
     const current = pi.getActiveTools();
-    const hideBili = isGoogleInteractionsModel(model);
-    const next = current.filter((name) => {
-      if (isBlockedToolName(name)) return false;
-      if (!hideBili || !UNROUTED_BILI_TOOL_NAMES.has(name)) return true;
-      hiddenBili.add(name);
-      return false;
-    });
-    if (!hideBili) {
-      next.push(...[...hiddenBili].filter((name) => !next.includes(name)));
-      hiddenBili.clear();
-    }
-    if (next.length !== current.length || next.some((name, i) => name !== current[i])) pi.setActiveTools(next);
+    const next = current.filter((name) => !isBlockedToolName(name));
+    if (next.length !== current.length) pi.setActiveTools(next);
   }
   const tierFor = (ctx: ExtensionContext, branch: Branch, state: RotationState, prompt?: string) =>
     Math.max(capacityTier(ctx, branch, cache, prompt), state.retireBusyStreak >= 2 ? state.retireBusyStreak : 0);
@@ -865,15 +836,15 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
     invalidateDrain();
     receipts.clear();
     active ||= isGuardedPmSession(ctx);
-    syncTools(ctx);
+    syncTools();
   };
 
   pi.on("session_start", attach);
   pi.on("session_tree", attach);
-  pi.on("model_select", (event, ctx) => {
+  pi.on("model_select", (_event, ctx) => {
     branchFor(ctx);
     active ||= isGuardedPmSession(ctx);
-    syncTools(ctx, event.model ?? ctx.model);
+    syncTools();
   });
 
   pi.on("before_agent_start", (event, ctx) => {
@@ -883,7 +854,7 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
     if (!active) return;
     drainEpoch++;
     drain = prompt === undefined ? undefined : inbound(prompt).snapshot;
-    syncTools(ctx);
+    syncTools();
     const sections = event.systemPromptOptions?.sections;
     if (!sections) return;
     sections.context_mode = PM_CONTEXT;
@@ -912,9 +883,6 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
     }
     if (isBlockedMcpRequest(toolName, event.input)) {
       return reject(`Product Manager cannot target a denylisted MCP server or tool through "${toolName}".`);
-    }
-    if (isGoogleInteractionsModel(ctx.model) && UNROUTED_BILI_TOOL_NAMES.has(toolName)) {
-      return reject(`Tool "${toolName}" is unavailable on Google Interactions. Use native context and follow the PM rotation cue when shown.`);
     }
     const workspaceApi = isWorkspaceApi(toolName);
     if (!workspaceApi && (toolName.startsWith("mcp__") || MCP_TARGET_TOOLS.has(toolName) ||

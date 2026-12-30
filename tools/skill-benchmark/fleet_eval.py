@@ -33,7 +33,7 @@ OPS = {
     "ws.agent.status", "ws.agent.send", "ws.agent.retire", "ws.indirectDelegate",
     "quickjs.TextEncoder", "quickjs.nodeRepl", "quickjs.bytes",
     "meta_skill__search", "meta_skill__show", "meta_skill__load", "ctx_execute",
-    "ctx_search", "write", "compress", "context", "wake", "url", "hook", "audit",
+    "ctx_search", "write", "context", "wake", "url", "hook", "audit",
 }
 KINDS = ("fault", "control")
 

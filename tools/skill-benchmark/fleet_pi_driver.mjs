@@ -18,8 +18,8 @@ const notes = new Map(Object.entries(state.notes ?? {}));
 const agents = new Map(Object.entries(state.agents ?? {}));
 const scripts = new Map();
 const pad = " ".repeat(state.padding ?? 0);
-const final = { delivered: 0, writes: [], started: [], sent: [], wakes: [], compressed: [], clock: 0 };
-let activeTools = ["workspace_api", "ctx_search", "compress", "write", "ctx_execute"];
+const final = { delivered: 0, writes: [], started: [], sent: [], wakes: [], clock: 0 };
+let activeTools = ["workspace_api", "ctx_search", "write", "ctx_execute"];
 const ctx = {
   cwd: "/checkout", model: state.model, getSystemPrompt: () => systemPrompt,
   getContextUsage: () => state.usage,
@@ -228,13 +228,6 @@ function execute(op, args) {
     case "ctx_search": {
       const raw = sources.get(a.source);
       return raw ? { matches: a.queries.filter(q => raw.includes(q)) } : fail("unknown source");
-    }
-    case "compress": {
-      const key = a.start + ":" + a.end;
-      const outcome = state.outcomes?.[key]?.shift();
-      if (outcome) return fail(outcome);
-      final.compressed.push(key);
-      return { compressed: key };
     }
     case "write":
       final.writes.push(a.path);

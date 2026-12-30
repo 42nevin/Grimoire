@@ -9,4 +9,4 @@
 
 | Unit | Disposition | Priority | Grimoire Target(s) | Distillation / Exclusion Rationale |
 | --- | --- | :---: | --- | --- |
-| `simply` | `distilled_into` | `none` | `skills/communication-principles-and-style/SKILL.md`, `skills/communication-principles-and-style/references/language-styles.md` | Clean-room prose clarity principles: ordinary words and simple sentences minimize reading friction so readers spend energy on ideas rather than prose, expose empty claims immediately, keep complex technical ideas accessible to non-native and future readers, and improve drafts through ruthless cutting. |
+| `simply` | `distilled_into` | `none` | `skills/ars-trivii/SKILL.md`, `skills/ars-trivii/references/styles-and-register.md` | Clean-room prose clarity principles: ordinary words and simple sentences minimize reading friction so readers spend energy on ideas rather than prose, expose empty claims immediately, keep complex technical ideas accessible to non-native and future readers, and improve drafts through ruthless cutting. |

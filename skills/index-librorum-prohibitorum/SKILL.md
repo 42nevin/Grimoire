@@ -18,7 +18,7 @@ Load **every triggered owner** (no one-skill cap or umbrella routers). For `meta
 
 | Concern | Skill(s) | Boundary / Handoff |
 | --- | --- | --- |
-| Direct replies or prose | `communication-principles-and-style`: any exchange with Principal (including progress) **or** drafting, revising or reviewing prose for any audience (prompts, docs, UI copy) | Reuse across turns. Writing a runbook or handoff counts; a link alone, executing instructions, copying evidence or relaying verbatim does not |
+| Principal comms, docs & human copy | `ars-trivii` (direct exchanges with Principal; cold cross-session or bridge briefs; drafting, revising or reviewing docs, Specs/ADRs, RCAs, research writeups, runbooks, PRs/release notes, memos, prompts or user-facing UI/CLI microcopy) | Reuse across turns. Skip for routine subagent code/test/QA/recon returns (use role-local handoff schemas), link-only replies, instruction execution, copying fixed records or verbatim relay |
 | Execution boundaries & AST discovery | `execution-discipline` | Help or prompt sharpening alone stops before edits |
 | Orientation, provenance & teaching | `static-fact-pack` ("how" structure/placement, "why" git-provenance constants/tradeoffs, plain-language teaching) | Coupling → `first-principles-axiomatic-design` |
 | Architecture, decoupling & OSS adoption | `first-principles-axiomatic-design` (`FR` vs `C`, Occam's razor, `I -> 0`, 2-shape caller-first sketch); `evaluate-open-source` (**explicit only**, research only) | Disambiguate terms first; 2-shape sketch suffices without `tourney` once decoupled |

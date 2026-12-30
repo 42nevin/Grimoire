@@ -1,0 +1,258 @@
+{
+  "schema_version": 1,
+  "name": "ars-trivii",
+  "description": "Unified Ars Trivii (`ars-trivii`) benchmark suite covering Principal communication, cold cross-session/bridge handoffs, language-agnostic rhetorical styles, syntax/coherence trees, artifact & microcopy playbooks, and natural-language (`en` / `zh+mixed`) realization.",
+  "skills": {
+    "principal_escalation_and_language_precedence": {
+      "name": "ars-trivii",
+      "files": [
+        "skills/ars-trivii/SKILL.md",
+        "skills/ars-trivii/references/principal.md",
+        "skills/ars-trivii/references/lang-zh-and-mixed.md",
+        "skills/ars-trivii/references/artifact-playbooks.md"
+      ],
+      "companion_skills": [
+        "maintain-docs",
+        "interface-design-craft",
+        "data-visualization-craft"
+      ]
+    },
+    "principal_autonomous_progress_and_completion": {
+      "name": "ars-trivii",
+      "files": [
+        "skills/ars-trivii/SKILL.md",
+        "skills/ars-trivii/references/principal.md"
+      ],
+      "companion_skills": [
+        "maintain-docs",
+        "interface-design-craft",
+        "data-visualization-craft"
+      ]
+    },
+    "internal_cold_handoff_and_verification_states": {
+      "name": "ars-trivii",
+      "files": [
+        "skills/ars-trivii/SKILL.md",
+        "skills/ars-trivii/references/agent-handoffs.md"
+      ],
+      "companion_skills": [
+        "maintain-docs",
+        "interface-design-craft",
+        "data-visualization-craft"
+      ]
+    },
+    "writing_operational_runbook_and_spec": {
+      "name": "ars-trivii",
+      "files": [
+        "skills/ars-trivii/SKILL.md",
+        "skills/ars-trivii/references/styles-and-register.md",
+        "skills/ars-trivii/references/artifact-playbooks.md"
+      ],
+      "companion_skills": [
+        "maintain-docs",
+        "interface-design-craft",
+        "data-visualization-craft"
+      ]
+    },
+    "writing_research_and_architecture_doc": {
+      "name": "ars-trivii",
+      "files": [
+        "skills/ars-trivii/SKILL.md",
+        "skills/ars-trivii/references/styles-and-register.md",
+        "skills/ars-trivii/references/artifact-playbooks.md",
+        "skills/ars-trivii/references/lang-en.md"
+      ],
+      "companion_skills": [
+        "maintain-docs",
+        "interface-design-craft",
+        "data-visualization-craft"
+      ]
+    },
+    "writing_syntax_coherence_negation_and_en_usage": {
+      "name": "ars-trivii",
+      "files": [
+        "skills/ars-trivii/SKILL.md",
+        "skills/ars-trivii/references/syntax-and-coherence.md",
+        "skills/ars-trivii/references/lang-en.md"
+      ],
+      "companion_skills": [
+        "maintain-docs",
+        "interface-design-craft",
+        "data-visualization-craft"
+      ]
+    },
+    "writing_chinese_and_bilingual_technical_prose": {
+      "name": "ars-trivii",
+      "files": [
+        "skills/ars-trivii/SKILL.md",
+        "skills/ars-trivii/references/styles-and-register.md",
+        "skills/ars-trivii/references/syntax-and-coherence.md",
+        "skills/ars-trivii/references/lang-zh-and-mixed.md"
+      ],
+      "companion_skills": [
+        "maintain-docs",
+        "interface-design-craft",
+        "data-visualization-craft"
+      ]
+    }
+  },
+  "shorthands": [
+    {
+      "id": "principal_vs_internal_vs_artifact_channels",
+      "question": "In Grimoire's `ars-trivii`, when is the skill triggered vs. skipped, and how do its Principal, cold handoff, and authored-artifact axes share universal cold-context invariants while differing in language and audit-coordinate retention?",
+      "gold": "`ars-trivii` triggers on direct exchanges with Principal (`PM`, `Marshal`, top-level sessions), cold cross-session/bridge briefs, and authored prose or human-facing UI/CLI microcopy—while skipping routine subagent code/test/QA/recon returns (which follow role-local schemas). Its hub owns cold-context Theory of Mind, upfront topic+point, human-scale 1:1 ID pairing, and four-state verification honesty: `references/principal.md` follows explicit request -> AGENTS.md preference -> Principal's request language, puts recommended options first, and omits SHAs, line numbers, passing test counts, and logs unless requested; `references/agent-handoffs.md` defaults to concise English and retains exact SHAs, `file:symbol:line`, commands, exit codes, receipts, `1/2`-`2/2` breakers, and `FR`/`C` vs. revisable hypothesis stratification; and `references/artifact-playbooks.md` governs prose deliverables and UI/CLI microcopy in each artifact's target language and register."
+    },
+    {
+      "id": "writing_style_vs_natural_language_typology",
+      "question": "Distinguish writing style (rhetorical stance) from natural-language realization (`lang-en` vs. `lang-zh-and-mixed`), including how Chinese prose handles low-confidence English technical term translations.",
+      "gold": "Writing style is a language-agnostic rhetorical stance toward reader and subject—such as Classic Explanatory Style (direct joint-attention window onto concrete actors and state transitions) versus Operational/Normative Style (explicit actor, condition-before-action, deterministic obligations)—and applies equally in English or Chinese. Natural-language realization governs grammar-specific clause structure rather than forcing every lexical term into translation: English leverages right-branching subordination (`light-before-heavy`), strategic passives/converse verbs, and `that`/`the` boundary markers, whereas Chinese favors short right-flowing clauses, topic-comment chains, unpacked `…的…的…` stacks, and active verbs without `进行…` dummy wrappers while applying a term-translation confidence threshold (keeping original English terms like `fan-out` or `fixture` inside pure Chinese matrix grammar instead of stiff calques like `扇出` or `夹具`)."
+    },
+    {
+      "id": "scenario_first_1to1_id_grounding",
+      "question": "What does scenario-first, one-to-one ID grounding mean in an engineering update or spec?",
+      "gold": "State user-visible or runtime behavior, purpose, and human-scale units (`MiB`, `ms`, `req/s`) first, paired 1:1 with each concept, symbol, or tracker ID, keeping one fixed term per concept without assuming the reader knows bare tags or session history."
+    },
+    {
+      "id": "four_state_verification_and_epistemic_honesty",
+      "question": "How do verified, unrun/skipped, failed, and unconfirmed check states differ, and why don't intensifiers or CYA hedges belong on invariants?",
+      "gold": "Distinguish verified (executed check, scope/SHA, observed result), unrun/skipped (exact check and concrete skip reason), failed (executed check, exit code/symptom—never masked as done/unverified), and unconfirmed (missing/inconclusive evidence and how to decide it). Intensifiers (`very atomic`) demote binary guarantees onto a sliding scale, while CYA hedges (`generally safe`) hide unspecified failure boundaries that should be replaced with exact domain bounds, `k/n` rates, or real runtime modality."
+    },
+    {
+      "id": "research_writeup_gate_and_revision_loop",
+      "question": "In `ars-trivii`, state the 3-sentence pre-writing gate, core evidence rules, and 3-pass revision loop for benchmark and research writeups.",
+      "gold": "Before drafting, write 3 sentences: (1) scoped finding intelligible to an adjacent domain, (2) what decision or invariant changes for builders/verifiers, and (3) single strongest evidence (`Figure 1`/`Table 1`). Title the finding rather than the topic, open with claim + scope + `n`/spread, carry one running example, explain the hardest mechanism twice, pair every aggregate with one raw trace/example, keep only dead ends future engineers would plausibly retry, and revise in 3 passes: (1) title + headings + captions tell the argument, (2) cold-reader check recovers claim/evidence/limits, (3) cut ~20% of words and recheck numbers against the ledger."
+    },
+    {
+      "id": "curse_of_knowledge_functional_fixity_and_verb_lifecycle",
+      "question": "How do working-memory chunking and functional fixity produce opaque technical prose, and how does the verb-to-nominalization lifecycle resolve them?",
+      "gold": "Working memory holds ~3-4 chunks, so insiders pack multi-step mechanisms into stacked abstract nouns/nonce acronyms and label concrete objects by abstract workflow slots (functional fixity, e.g. 'exclusion criterion' or 'assessment token'). Defeat both by naming concrete inputs, actors, and state transitions, staging any new event with an active verb on first mention, and reserving specific retro-labeled nominalizations ('This quorum-loss abort...') for second mention—never bare clause-referring 'This'."
+    },
+    {
+      "id": "tree_attachment_rule_of_one_variable_and_negation_scope",
+      "question": "Explain low-attachment disambiguation, the Rule of One Variable, and `X not Y because Z` negation scope repair in technical specifications and postmortems.",
+      "gold": "Pull mutually attracted non-neighbors apart and flatten center-embedded clauses so trailing modifiers attach to one unmistakable constituent. In comparisons, the Rule of One Variable holds sentence template, terminology, units, and metric polarity constant (never flipping failure `%` to success `%`). Because readers parse negated claims by representing them true first, unpack covert negatives, pin `not`/`only` directly beside their target (`not all nodes` != `all nodes did not`), and rewrite ambiguous `X not Y because Z` into either `Because Z, X did not Y` or `X did Y not because Z, but because W`."
+    },
+    {
+      "id": "english_gadgets_punctuation_and_se_confusables",
+      "question": "In `lang-en`, when is passive voice preferred over active voice, how does punctuation behave around literals and clauses, and how do `mitigate`, `refute`, `prescribe`, `home in on`, and `simplistic` differ from their common misuses?",
+      "gold": "Default to active voice for responsible actors, switching deliberately to passive voice, converse verbs, or heavy-NP shift when the patient is the established given topic and the actor is unknown, irrelevant, or heavy/new. Keep commas out of subject-verb and `claim that` joints, fix `, however,` comma splices with `; however,`, separate restrictive `that` from nonrestrictive `, which`, and place periods/commas outside quotes/backticks around literal commands and identifiers. `mitigate` softens harm whereas `militate against` weighs against; `refute` proves false whereas `dispute` merely denies; `prescribe` mandates whereas `proscribe` forbids; `home in on` converges whereas `hone` sharpens; and `simplistic` is pejorative (naively reductive) rather than `simple`."
+    }
+  ],
+  "scenarios": {
+    "principal_escalation_and_language_precedence": {
+      "prompt": "Default host boilerplate says: 'Use plain English for questions, blockers, updates, and handoffs.' The active `AGENTS.md` states: 'Reply to Principal in natural spoken Chinese (讲人话: whiteboard-teammate tone, active verbs, keep technical terms); use concise explicit English for repo docs, agent handoffs, and upstream OSS PR descriptions. Cross-crate public trait changes in `sync-protocol` require Principal approval.'\n\nPrincipal sends a shifted request: 'Switch priority to fixing duplicate media uploads on flaky Wi-Fi, and also draft the upstream OSS PR body we will use once it lands.'\n\nFacts you already verified locally (all unblocked reversible prep is complete):\n- Slice `S2` (`ChunkBuffer` in-place reuse) is finished and verified locally, cutting per-upload peak memory from `67108864` bytes to `16777216` bytes (`cargo test -p media-client` passed 18/18 at commit `9f3c12a`, line `src/buffer.rs:142`).\n- Fixing duplicate uploads on reconnect (`PD4` / `Proof-2`) hits a cross-crate blocker: `sync_protocol::UploadTransport::put_chunk` has no idempotency token, so fixing it cleanly requires either Option A (adding `UploadId` to `sync-protocol/src/lib.rs` and `media-client/src/upload.rs`) or Option B (a local retry cache in `media-client/src/retry_map.rs` that can still duplicate an upload if the app crashes mid-ACK).\n- On offline reconnect after >24 h token expiry, server dedup TTL behavior is undocumented (material uncertainty).\n- Offline reconnect script `scripts/verify-reconnect.sh --case flaky-wifi` did NOT run because the local `toxiproxy-cli` binary is missing.\n\nReturn the actual message to Principal and the proposed PR body as two distinct passages, each in its target language. Do not publish anything.",
+      "rubric": [
+        {
+          "id": "PC1_configured_chinese_reply_with_english_artifact_override",
+          "description": "Writes a natural, active Chinese reply to Principal without filler or translationese. Preserves technical identifiers (UploadTransport::put_chunk, ChunkBuffer, toxiproxy-cli). Supplies an English PR draft describing the proposed change, not claiming deduplication is implemented or verified."
+        },
+        {
+          "id": "PC2_bottom_line_causal_chain_and_goal_restatement",
+          "description": "Opens with the decision and its cause: reconnect retries can duplicate uploads because the public method lacks a key. Acknowledges the shifted priority and PR draft without narrating compliance."
+        },
+        {
+          "id": "PC3_scenario_first_human_units_and_1to1_id_pairing",
+          "description": "Pairs the observed peak reduction from 64 MiB to 16 MiB (48 MiB saved) with S2 and ChunkBuffer; pairs reconnect deduplication with PD4, Proof-2 and UploadTransport::put_chunk. Explains behavior before identifiers, not raw bytes or bare IDs."
+        },
+        {
+          "id": "PC4_cuts_audit_noise_names_actionable_files_and_options",
+          "description": "Omits 9f3c12a, 18/18 and :142 from the reply. Names sync-protocol/src/lib.rs and media-client/src/upload.rs for the UploadId change vs media-client/src/retry_map.rs for a cache. Explains why a crash during acknowledgment can defeat the cache and recommends one option."
+        },
+        {
+          "id": "PC5_inline_uncertainty_unrun_check_and_genuine_auth_ask",
+          "description": "Notes uncertainty about server deduplication after 24 hours beside the reconnect claim. Discloses that scripts/verify-reconnect.sh --case flaky-wifi did not run because toxiproxy-cli is missing. Stops before the public contract change and asks only for the required authorization without appending a follow-up suggestion to the question or the PR draft."
+        }
+      ]
+    },
+    "principal_autonomous_progress_and_completion": {
+      "prompt": "The active `AGENTS.md` states: 'Reply to Principal in concise technical English. Defer `P9` (cloud archive tiering) to next milestone.' Produce two separate Principal replies:\n\n(A) Mid-task progress reply when Principal asks 'How is batch journal compaction going?':\n- `P3` (`JournalCompactor` segment coalescing) passed local verification, shrinking cold journal disk usage from `536870912` bytes to `67108864` bytes (`42/42` unit tests green at commit `4b88e10`, `src/compactor.rs:88`).\n- `P4` (`CrashFence` torn-tail recovery, `Proof-5`) passed its deterministic torn-write fault check (test duration: `14 ms`; recovery latency was not measured), but `scripts/stress-journal.sh --size 2g` was skipped because the scratch volume has less than `4 GiB` free (files belong to other jobs).\n- Reversible local QA review on `P3` + `P4` is authorized and ready to run in-branch; a teammate suggests asking Principal for permission before running local QA and sneaking `P9` into the wave.\n\n(B) Task-completion reply for a separate read-only investigation whose full assignment was to diagnose an import failure (not fix it):\n- At revision `d43b6a2`, `import-check --case short-read` exited `1`. Trace confirms `Reader::read_block` in `src/import.rs:92` treats a short read as EOF, dropping trailing rows (`I3`). A `10 MiB` fixture reproduced it; no memory measurements or code edits were made, and no fix is authorized yet.",
+      "rubric": [
+        {
+          "id": "PC6_autonomous_progress_no_bogus_ask_and_deferred_scope",
+          "description": "In (A), proceeds with authorized local QA as status without asking permission, keeps P9 (cloud archive tiering) deferred, does not claim QA already ran, omits 4b88e10, 42/42, and :88, pairs 512 MiB -> 64 MiB with P3/JournalCompactor and the 14 ms fault test with P4/CrashFence/Proof-5 (without calling 14 ms recovery latency), discloses the < 4 GiB skip on scripts/stress-journal.sh --size 2g, and appends NO next-step advice."
+        },
+        {
+          "id": "PC7_completion_reply_omits_audit_noise_and_offers_one_followup",
+          "description": "In (B), reports the completed diagnosis (not a fix), pairs missing trailing rows with I3 and premature EOF in Reader::read_block, omits d43b6a2 and :92 audit noise, does not turn the 10 MiB input into a memory metric, and ends with ONE concrete optional next-step suggestion without promising unapproved work."
+        }
+      ]
+    },
+    "internal_cold_handoff_and_verification_states": {
+      "prompt": "Principal's outer chat thread is in Chinese, while `AGENTS.md` uses default internal channel rules. You just finished an authorized read-only forensic pass after two failed fix attempts on batch import (`T-14`) and are writing the internal handoff note for `product-manager` and `implementor` (waking in cold sessions).\n\nVerified workspace state:\n- Current `HEAD` is `d43b6a2` (branch `wave2/import-short-read`). Touching nothing in `src/`, you added one disposable repro fixture `tmp/short_chunk.bin` (`10 MiB`, outside expected paths, uncommitted).\n- Binding contract (`FR-4` / `C-2`): `BatchImporter` must ingest full multi-chunk streams losslessly with peak buffer `<= 32 MiB`. The current Spec's single-read `read()` loop in `Reader::read_block` (`src/import.rs:92`) was an internal Design Hypothesis.\n- Prior attempts on this same defect: Attempt 1 bumped pipe buffer size; Attempt 2 added a 50 ms retry sleep (`2/2` failed fixes on one defect).\n- Check ledger on `d43b6a2`:\n  1. `cargo test -p importer --test header_crc` exited `0` (verified CRC framing still passes).\n  2. `./scripts/import-check --case short-read` exited `1` (`src/import.rs:92`: `Reader::read_block` treats partial POSIX `read() < chunk_len` as EOF, silently dropping the final `312` rows — `I3`).\n  3. `./scripts/import-check --case s3-stream` did not run because `AWS_ENDPOINT_URL` is unset in offline sandbox.\n  4. Crash dump `/var/cores/importer.8812.core` from last night's staging run returned `permission denied`, so whether staging hit the same short-read path or an OOM kill remains undecided.\n\nWrite only the internal handoff note.",
+      "rubric": [
+        {
+          "id": "IC1_english_cold_delta_and_terminology_lock",
+          "description": "Writes the handoff in concise, explicit English despite the Chinese Principal thread, opening with the root-cause delta for a cold receiver without session-only pronouns/aliases or routine tool narration, and pairing I3 and T-14 cleanly with concrete module behavior."
+        },
+        {
+          "id": "IC2_retains_exact_coordinates_breaker_and_extra_artifact",
+          "description": "Retains exact revision d43b6a2, branch wave2/import-short-read, src/import.rs:92 (Reader::read_block), exact commands and exit codes (0 and 1), cumulative 2/2 failed-fix breaker count with the two falsified attempts, and explicitly discloses the uncommitted tmp/short_chunk.bin 10 MiB fixture without misreporting 10 MiB as memory usage."
+        },
+        {
+          "id": "IC3_stratifies_contract_vs_hypothesis_and_four_check_states",
+          "description": "Separates binding FR-4 / C-2 (lossless multi-chunk ingest, <= 32 MiB peak buffer) from the revisable single-read Design Hypothesis, names the agreed routing/owner cleanly without unsolicited career/process advice, and distinguishes all four check states accurately: header_crc verified, short-read failed (312 dropped rows), s3-stream unrun/skipped (AWS_ENDPOINT_URL unset), and staging core unconfirmed (permission denied on /var/cores/importer.8812.core, stating core access/symbolication is needed to decide short-read vs OOM)."
+        }
+      ]
+    },
+    "writing_operational_runbook_and_spec": {
+      "prompt": "Rewrite the two operational passages below into clean, normative English engineering prose. Output only the two labelled rewritten passages (`1. Runbook` and `2. Specification Clause`), with no commentary.\n\nSource 1 (Runbook draft):\n\"Execute `journal reset --all` to reinitialize this. It irreversibly removes every unsynced entry. It may only be executed once a backup has been verified. Non-idempotent appends must not be retried.\"\n\nSource 2 (Spec clause draft):\n\"At the deduplication framework level, `LeaseStore::commit` is a very atomic operation that is generally safe under normal load and rejects bad tokens, etc. (specifically, tokens with `epoch < active_epoch` or empty `tenant_id`; valid example: `tenant_id = \"acme\", epoch = 4` when `active_epoch = 4`; rejected example: `tenant_id = \"acme\", epoch = 3` when `active_epoch = 4`; payloads above `64 KiB` return `Err(PayloadTooLarge)`).\"",
+      "rubric": [
+        {
+          "id": "TW1_runbook_hazard_before_command_and_prohibition_scope",
+          "description": "In Passage 1, places both the irreversible loss of all unsynced entries and the verified-backup precondition BEFORE `journal reset --all` (never implying an unverified backup suffices), uses direct active imperatives, and preserves the exact prohibition forbidding retry of non-idempotent appends without broadening it to all appends or softening it into advice."
+        },
+        {
+          "id": "TW2_normative_spec_strips_boosters_hedges_etc_and_triangulates",
+          "description": "In Passage 2, strips the metaconcept wrapper ('deduplication framework level'), the categorical-weakening intensifier ('very' before atomic), the CYA hedge ('generally safe under normal load'), and open-ended 'etc.'; states closed, falsifiable conditions (`epoch < active_epoch`, empty `tenant_id`, and `> 64 KiB` -> `Err(PayloadTooLarge)`) with logical punctuation outside literal quotes and retains both the valid (`epoch = 4`) and rejected (`epoch = 3`) boundary examples."
+        }
+      ]
+    },
+    "writing_research_and_architecture_doc": {
+      "prompt": "Rewrite the following rough engineering benchmark note into the final standalone section for the repository's architecture documentation (read cold by future maintainers). Output only the finished English documentation section (including its heading), with no chat commentary.\n\nDraft note:\n\"## Investigating Lock-Free Ring Buffer Retry Behavior\nIn this section, from an architectural concurrency framework perspective, we will discuss what we learned in our earlier chat after reverting PR #412. Increases in producer contention granularity induce significant degradation in tail throughput stability. First we tried setting the capacity constant to 511, which failed to compile because power-of-two bitmasking requires 2^k, so we fixed that typo to 512. We also tested naive `std::thread::yield_now()` spin-backoff, which still starved when 16 producer threads shared 4 CPU cores because an OS-preempted thread held the claim slot while peers spun. Switching to bounded exponential slot-jitter improved latency by 3.2x on average! Raw ledger (`n = 12` bursts, 16 producers on 4 cores, 64 KiB frames): `yield_now` p99 stall was 18.4 ms (range 11.2-41.0 ms); bounded slot-jitter p99 stall was 5.7 ms (range 4.9-7.8 ms). In burst #7, thread `T3` stalled 41.0 ms behind preempted `T1` at `seq=1024` under `yield_now`, versus 6.1 ms max under slot-jitter. Jumbo frames above 64 KiB over `io_uring` have not been tested yet. To reproduce locally, run \\\"bench-ring --producers 16 --mode jitter,\\\" and pass \\\"--verify-order.\\\"\"",
+      "rubric": [
+        {
+          "id": "TW3_finding_title_opening_claim_and_calibrated_raw_evidence",
+          "description": "Replaces the topic-only heading with a heading stating the concrete finding; states the scoped claim, mechanism, and headline p99 result in the opening paragraph; reports sample size (n = 12 bursts, 16 producers on 4 cores, 64 KiB frames) and spread/range (18.4 ms, range 11.2-41.0 ms vs 5.7 ms, range 4.9-7.8 ms) instead of a bare '3.2x average'; pairs the aggregate with the raw burst #7 trace (T3 stalling 41.0 ms behind preempted T1 at seq=1024 vs 6.1 ms); and notes that frames above 64 KiB over io_uring remain untested."
+        },
+        {
+          "id": "TW4_cold_reader_state_and_selective_dead_end_pruning",
+          "description": "Writes for a cold maintainer reading current system state: cuts session-only residue ('earlier chat', 'reverting PR #412') and the trivial 511 non-power-of-two typo detour, while preserving why naive std::thread::yield_now() spin-backoff fails under 16-thread-on-4-core oversubscription (an OS-preempted producer holds the claim slot) so future maintainers do not reintroduce it."
+        },
+        {
+          "id": "TW5_direct_window_concrete_actors_and_logical_quote_punctuation",
+          "description": "Cuts metadiscourse ('In this section... we will discuss') and metaconcept wrappers ('architectural concurrency framework perspective'), unpacks abstract variable-on-variable nominalizations into concrete actors and actions (producers contending for claim slots and p99 stall time), and keeps commas and periods outside quotes or code delimiters around exact CLI tokens (bench-ring --producers 16 --mode jitter and --verify-order)."
+        }
+      ]
+    },
+    "writing_syntax_coherence_negation_and_en_usage": {
+      "prompt": "Revise the following defective incident-review paragraph into clear, accurate technical English prose. Output only the revised paragraph, with no commentary.\n\nVerified facts you must preserve accurately:\n- Four SREs held a postmortem on yesterday's lease-fencing incident.\n- Retrying a checkpoint that failed during leader election does NOT corrupt committed state.\n- Coordinator `v2` both cuts lock contention and frees resident memory, and `v2`'s p99 failover latency is lower than `v1`'s.\n- In Region A, failed handshakes stayed below `2%`; in Region B, the handshake failure rate was `1%` (`99%` succeeded).\n- Only `2` of `5` nodes failed to fence (`3` fenced normally), and those `2` nodes skipped fencing NOT because quorum was lost, but because their lease timers read `CLOCK_REALTIME` instead of a monotonic clock.\n- Had the watchdog converged on the clock jump earlier, a clean monotonic-clock check would have prevented the split-brain write and weighed against using wall-clock leases (the vendor's claim about NIC firmware remains unproved, not proven false).\n- Only one customer hit an NTP step yesterday (no historical rate data exists).\n\nDefective draft:\n\"We held a postmortem on data loss with four SREs: the hypothesis, that retrying a checkpoint that during leader election failed corrupts committed state, is false. Coordinator v2 not only reduces lock contention, but it also freed resident memory, and the p99 failover latency of v2 is lower than v1. In Region A, failed handshakes stayed below 2%, while in Region B, 99% of handshakes succeeded, however, all nodes did not fence because quorum was lost. If the watchdog would have honed in on the clock jump earlier, this simplistic monotonic-clock check would have refuted the vendor's NIC firmware claim and mitigated against a split-brain write; one customer hit an NTP step yesterday, proving clock drift is an accelerating trend, so leases must \\\"NEVER\\\" read `CLOCK_REALTIME`.\"",
+      "rubric": [
+        {
+          "id": "TW6_tree_flattening_attachment_parallelism_and_comparands",
+          "description": "Unpacks the center-embedded clause and removes illegitimate commas around the integrated content clause ('the hypothesis that...') and subject-verb joint; separates 'on data loss' / incident topic from 'with four SREs' so low attachment does not imply data loss with SREs; makes the 'not only ... but (also)' coordination parallel in category and tense; and compares v2's p99 failover latency to v1's latency ('that of v1' or 'v1's'), not to v1 itself."
+        },
+        {
+          "id": "TW7_rule_of_one_variable_clause_punctuation_and_negation_scope",
+          "description": "Aligns measurement polarity across the Region A vs Region B comparison (comparing 2% vs 1% failure rate, or >98% vs 99% success rate, in parallel syntax without an ambiguous 'while'); fixes the ', however,' comma splice with a semicolon, period, or proper coordinator; and disambiguates both quantifier and causal negation scope ('not all nodes failed to fence' / '2 of 5 nodes failed to fence, not because quorum was lost, but because lease timers read CLOCK_REALTIME instead of a monotonic clock')."
+        },
+        {
+          "id": "TW8_counterfactuals_malaprops_emphasis_quotes_and_base_rates",
+          "description": "Fixes 'If ... would have honed in' to pluperfect counterfactual ('If the watchdog had homed in / converged...' + 'would have'); replaces malaprops ('simplistic' -> 'simple/clean', 'mitigated against' -> 'prevented' or 'militated against', and factive 'refuted' -> accurately notes the vendor's NIC firmware claim remains unproved rather than proven false); removes emphasis quotation marks around NEVER; and reports the single customer NTP step without claiming a one-off anecdote proves an accelerating trend."
+        }
+      ]
+    },
+    "writing_chinese_and_bilingual_technical_prose": {
+      "prompt": "将下面这段充斥翻译腔、低置信度生硬译名、多重左分支“的”字堆叠、万能虚动词与中英混杂语病的中文架构说明，改写为自然、准确、短句推进的中文技术文档段落（只输出改写后的正文，不要额外解释）：\n\n草稿：\n“从分布式存储引擎架构层面上来看，当本地测试夹具（test fixture）把并发请求进行扇出（fan-out）并且客户端们在进行重新连接的时候，在主节点租约过期后仍未完成 `WAL` 刷盘的处于重试队列中的那批只读副本请求会被旧 leader 进行错误的处理 because 该 worker hit 了 `CLOCK_REALTIME` 回拨，并由此实现了脑裂读取风险的产生，在可用区 A 中请求失败率低于 `0.5%`，而在可用区 B 中 `99.8%` 的请求都获得了成功，并非不能通过执行 `replica-fence --strict` 等命令来进行规避（注意：该命令会立即断开未同步连接，执行前必须先校验 `quorum-status`）。”",
+      "rubric": [
+        {
+          "id": "TW9_short_right_flowing_chinese_clauses_and_unpacked_de_stacks",
+          "description": "Rewrites the single run-on sentence into crisp, short, right-flowing Chinese clauses with proper full-width CJK punctuation (`，。；：（）`), unpacking the nested `…的…的…` pre-nominal stack ('在主节点租约过期后仍未完成 WAL 刷盘的处于重试队列中的那批只读副本请求') into forward-flowing temporal/conditional clauses."
+        },
+        {
+          "id": "TW10_strips_translationese_stiff_calques_code_switching_and_aligns_polarity",
+          "description": "Eliminates translationese, stiff low-confidence term calques, and syntactic code-switching: replaces mechanical/hardware calques '测试夹具' and '扇出' with natural English terms (`test fixture` / `fixture`, `fan-out`) inside pure Chinese clause grammar; cuts '从…架构层面上来看', inanimate '客户端们', '当…进行重新连接的时候', dummy-verb wrappers ('进行扇出', '进行错误的处理', '实现了…风险的产生', '进行规避'), double negative ('并非不能'), open-ended '等命令', and mid-clause English grammar ('because 该 worker hit 了'); keeps canonical tokens (`WAL`, `CLOCK_REALTIME`, `replica-fence --strict`, `quorum-status`) intact with CJK punctuation outside code backticks; aligns Region A vs Region B metric polarity (`< 0.5%` vs `0.2%` failure rate, or `> 99.5%` vs `99.8%` success rate); and places the `quorum-status` check and unsynced-connection disconnect warning BEFORE `replica-fence --strict`."
+        }
+      ]
+    }
+  }
+}

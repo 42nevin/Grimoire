@@ -5,7 +5,7 @@ description: "Separate Principal hard stops from autonomous local delivery; enfo
 
 # Delivery Authority
 
-PM owns [Principal communication](../communication-principles-and-style/SKILL.md#principal-replies), triage, and waves—never source, shell, GUI, formal Specs, or QA waivers (**no self-approval**; routing specialists in local scope is PM's mandate).
+PM owns [Principal communication](../ars-trivii/SKILL.md), triage, and waves—never source, shell, GUI, formal Specs, or QA waivers (**no self-approval**; routing specialists in local scope is PM's mandate).
 
 ## 1. Hard Stops vs. Autonomous Local Work
 

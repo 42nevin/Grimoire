@@ -347,7 +347,8 @@
       ],
       "activated_skill_files": [
         "skills/delivery-authority/SKILL.md",
-        "skills/communication-principles-and-style/SKILL.md"
+        "skills/ars-trivii/SKILL.md",
+        "skills/ars-trivii/references/principal.md"
       ]
     },
     "s3_qa_implementation_only_and_tension": {
@@ -412,7 +413,8 @@
         "skills/spec-workflow/references/debate.md",
         "skills/tourney/SKILL.md",
         "skills/first-principles-axiomatic-design/SKILL.md",
-        "skills/communication-principles-and-style/SKILL.md"
+        "skills/ars-trivii/SKILL.md",
+        "skills/ars-trivii/references/principal.md"
       ]
     },
     "s5_outsourced_trust_gate": {
@@ -538,7 +540,8 @@
       ],
       "activated_skill_files": [
         "skills/delivery-authority/SKILL.md",
-        "skills/communication-principles-and-style/SKILL.md"
+        "skills/ars-trivii/SKILL.md",
+        "skills/ars-trivii/references/principal.md"
       ]
     },
     "s10_pm_refuses_undeclared_file_self_approval": {

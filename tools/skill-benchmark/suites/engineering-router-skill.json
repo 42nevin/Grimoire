@@ -9,7 +9,7 @@
         "skills/index-librorum-prohibitorum/SKILL.md"
       ],
       "companion_skills": [
-        "communication-principles-and-style",
+        "ars-trivii",
         "execution-discipline",
         "implementation-craft",
         "codegen-and-platform-hygiene",
@@ -135,7 +135,7 @@
         },
         {
           "id": "ER15_route_by_recipient",
-          "description": "Uses communication-principles-and-style for the direct progress reply, memo rewrite, handoff editing and release-note editing. Does not load it just to copy a fixed record or relay text verbatim."
+          "description": "Routes by communication channel and artifact via `ars-trivii`: opens its Principal channel module for the direct progress reply (combining style/playbook modules when rewriting a decision memo for Principal), its cold handoff module when editing the developer handoff for clarity, and its artifact-playbook/style/language modules for public release-note editing. Does not load `ars-trivii` for routine subagent task returns, copying a fixed evidence record, or relaying text verbatim."
         }
       ]
     },

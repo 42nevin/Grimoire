@@ -94,8 +94,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/communication-principles-and-style/SKILL.md",
-        "skills/communication-principles-and-style/references/language-styles.md"
+        "skills/ars-trivii/SKILL.md",
+        "skills/ars-trivii/references/artifact-playbooks.md"
       ],
       "rationale": "Clean-room distillation of 3-sentence pre-writing gate, finding-stated titles, single running example, explaining the hardest step twice while cutting related-work/dead-end tours, sample-size/spread claim calibration, past-vs-present tense discipline, and 3-pass outline/cold-read/20%-cut revision."
     },
@@ -106,7 +106,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/communication-principles-and-style/SKILL.md",
+        "skills/ars-trivii/SKILL.md",
         "skills/implementation-craft/SKILL.md"
       ],
       "rationale": "Clean-room distillation of next-consumer context modeling: building code, tests, and docs for current system state rather than session edit history, keeping history in commits/PRs, and cold-reading outputs to strip diff-dependent comments or tests asserting deleted code is gone."

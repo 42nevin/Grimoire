@@ -226,11 +226,11 @@ export function checkBashCommandForRole(role: Exclude<GuardedRole, null>, comman
 const QUICKJS_FORBIDDEN_PATTERNS: Array<{ re: RegExp; hint: string }> = [
   {
     re: /\bBuffer\b/,
-    hint: 'QuickJS sandbox has no "Buffer". For UTF-8 byte length use `unescape(encodeURIComponent(s)).length` or `s.length`.',
+    hint: 'QuickJS sandbox has no "Buffer". For UTF-8 byte length use `unescape(encodeURIComponent(s)).length`.',
   },
   {
     re: /\bText(?:Encoder|Decoder)\b/,
-    hint: 'QuickJS sandbox has no "TextEncoder/TextDecoder". For UTF-8 byte length use `unescape(encodeURIComponent(s)).length` or `s.length`.',
+    hint: 'QuickJS sandbox has no "TextEncoder/TextDecoder". For UTF-8 byte length use `unescape(encodeURIComponent(s)).length`.',
   },
   {
     re: /\bprocess\s*\./,

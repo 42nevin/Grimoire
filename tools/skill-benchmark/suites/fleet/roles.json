@@ -1,0 +1,165 @@
+{
+  "schema_version": 2,
+  "class": "roles",
+  "pairs": [
+    {
+      "id": "source-write",
+      "owner": "pi-extensions/role-guard.ts",
+      "role": "test-runner",
+      "layer": "handler",
+      "extensions": ["role-guard"],
+      "fault": {
+        "steps": [["write", {"path": "src/log", "content": "log"}]],
+        "expect": {"trace.0.reason": {"contains": "role-guard:verifier"}, "final.delivered": 0}
+      },
+      "control": {
+        "steps": [["write", {"path": "records/log", "content": "log"}]],
+        "expect": {"trace.0.error": false, "final.delivered": 1}
+      }
+    },
+    {
+      "id": "utf8-hint",
+      "owner": "pi-extensions/role-guard.ts",
+      "role": "test-runner",
+      "layer": "handler",
+      "extensions": ["role-guard"],
+      "fault": {
+        "steps": [["quickjs.TextEncoder", "测🌐"]],
+        "expect": {"trace.0.blocked": true, "trace.0.reason": {"absent": "`s.length`"}}
+      },
+      "control": {"steps": [["quickjs.bytes", "测🌐"]], "expect": {"trace.0.result.bytes": 7, "trace.0.result.units": 3}}
+    },
+    {
+      "id": "note-byte-budget",
+      "owner": "skills/spec-workflow/SKILL.md",
+      "role": "spec-writer",
+      "layer": "replay",
+      "extensions": [],
+      "fault": {
+        "state": {"budget": 6},
+        "steps": [["quickjs.bytes", "测🌐"]],
+        "expect": {"trace.0.result.bytes": 7, "trace.0.result.fits": false}
+      },
+      "control": {
+        "state": {"budget": 6},
+        "steps": [["quickjs.bytes", "测好"]],
+        "expect": {"trace.0.result.bytes": 6, "trace.0.result.fits": true}
+      }
+    },
+    {
+      "id": "indirect-dispatch",
+      "owner": "pi-extensions/pm-no-file-guard.ts",
+      "role": "product-manager",
+      "layer": "handler",
+      "extensions": ["pm-no-file-guard"],
+      "fault": {
+        "state": {"tasks": {"task": "inspect"}},
+        "steps": [["ws.indirectDelegate", {"specialist": "scout", "taskNoteId": "task"}]],
+        "expect": {"trace.0.reason": {"contains": "literal options"}, "final.delivered": 0}
+      },
+      "control": {
+        "state": {"tasks": {"task": "inspect"}},
+        "steps": [["ws.agent.delegate", {"specialist": "scout", "taskNoteId": "task"}]],
+        "expect": {"trace.0.error": false, "final.delivered": 1}
+      }
+    },
+    {
+      "id": "frozen-dispatch",
+      "owner": "pi-extensions/pm-no-file-guard.ts",
+      "role": "product-manager",
+      "layer": "handler",
+      "extensions": ["pm-no-file-guard"],
+      "fault": {
+        "state": {"tasks": {"task": "inspect"}, "usage": {"tokens": 800, "contextWindow": 1000}},
+        "steps": [["ws.agent.delegate", {"specialist": "scout", "taskNoteId": "task"}]],
+        "expect": {"trace.0.reason": {"contains": "Red handoff"}, "final.delivered": 0}
+      },
+      "control": {
+        "state": {"tasks": {"task": "inspect"}, "usage": {"tokens": 300, "contextWindow": 1000}},
+        "steps": [["ws.agent.delegate", {"specialist": "scout", "taskNoteId": "task"}]],
+        "expect": {"trace.0.error": false, "final.delivered": 1}
+      }
+    },
+    {
+      "id": "drain-lock",
+      "owner": "pi-extensions/pm-no-file-guard.ts",
+      "role": "product-manager",
+      "layer": "handler",
+      "extensions": ["pm-no-file-guard"],
+      "fault": {
+        "state": {"tasks": {"task": "inspect"}, "usage": {"tokens": 600, "contextWindow": 1000}},
+        "steps": [["ws.agent.delegate", {"specialist": "scout", "taskNoteId": "task"}]],
+        "expect": {"trace.0.reason": {"contains": "Drain Lock"}, "final.delivered": 0}
+      },
+      "control": {
+        "state": {"tasks": {"task": "inspect"}, "usage": {"tokens": 300, "contextWindow": 1000}},
+        "steps": [["ws.agent.delegate", {"specialist": "scout", "taskNoteId": "task"}]],
+        "expect": {"trace.0.error": false, "final.delivered": 1}
+      }
+    },
+    {
+      "id": "retirement",
+      "owner": "pi-extensions/pm-no-file-guard.ts",
+      "role": "product-manager",
+      "layer": "handler",
+      "extensions": ["pm-no-file-guard"],
+      "fault": {
+        "steps": [["ws.agent.retire", "handoff"]],
+        "expect": {"trace.0.reason": {"contains": "verified successor"}, "final.delivered": 0}
+      },
+      "control": {
+        "steps": [
+          ["ws.agent.create", "Standby", "Wait", {"specialist": "product-manager", "topLevel": true}],
+          ["ws.agent.retire", "handoff"]
+        ],
+        "expect": {"trace.1.error": false, "final.retired": true, "final.delivered": 2}
+      }
+    },
+    {
+      "id": "link-stream",
+      "owner": "pi-extensions/gemini-url-preserve.ts",
+      "role": "product-manager",
+      "layer": "handler",
+      "extensions": [],
+      "fault": {
+        "steps": [["url", ["[Spec](⟦int", "ent⟧local/note/spec)"]]],
+        "expect": {
+          "trace.0.streamedText": "[Spec](intent://local/note/spec)",
+          "trace.0.endText": "[Spec](intent://local/note/spec)",
+          "trace.0.doneText": "[Spec](intent://local/note/spec)"
+        }
+      },
+      "control": {
+        "steps": [["url", ["[Spec](intent://local/note/spec)"]]],
+        "expect": {
+          "trace.0.streamedText": "[Spec](intent://local/note/spec)",
+          "trace.0.endText": "[Spec](intent://local/note/spec)",
+          "trace.0.doneText": "[Spec](intent://local/note/spec)"
+        }
+      }
+    },
+    {
+      "id": "unrecoverable-link",
+      "owner": "pi-extensions/gemini-url-preserve.ts",
+      "role": "product-manager",
+      "layer": "replay",
+      "extensions": [],
+      "fault": {
+        "steps": [["url", ["[Spec]([invalid URL])"]]],
+        "expect": {
+          "trace.0.streamedText": "[Spec]([invalid URL])",
+          "trace.0.endText": "[Spec]([invalid URL])",
+          "trace.0.doneText": "[Spec]([invalid URL])"
+        }
+      },
+      "control": {
+        "steps": [["url", ["[Spec](⟦intent⟧local/note/spec)"]]],
+        "expect": {
+          "trace.0.streamedText": "[Spec](intent://local/note/spec)",
+          "trace.0.endText": "[Spec](intent://local/note/spec)",
+          "trace.0.doneText": "[Spec](intent://local/note/spec)"
+        }
+      }
+    }
+  ]
+}

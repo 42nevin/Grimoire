@@ -1,0 +1,111 @@
+{
+  "schema_version": 2,
+  "class": "workspace",
+  "pairs": [
+    {
+      "id": "task-id",
+      "owner": "specialists/implementor.md",
+      "role": "implementor",
+      "layer": "replay",
+      "extensions": [],
+      "fault": {
+        "state": {"tasks": {"task": "inspect"}},
+        "steps": [["ws.task.getMyTask"]],
+        "expect": {"trace.0.result.error": {"contains": "taskNoteId"}}
+      },
+      "control": {
+        "state": {"tasks": {"task": "inspect"}},
+        "steps": [["ws.task.getMyTask", "task"]],
+        "expect": {"trace.0.result.task": "inspect"}
+      }
+    },
+    {
+      "id": "positional-note",
+      "owner": "specialists/implementor.md",
+      "role": "implementor",
+      "layer": "replay",
+      "extensions": [],
+      "fault": {
+        "steps": [["ws.note.create", {"title": "Plan", "content": "Review"}]],
+        "expect": {"trace.0.result.error": {"contains": "positional"}}
+      },
+      "control": {
+        "steps": [["ws.note.create", "Plan", "Review"], ["ws.note.read", "$0.result.id"]],
+        "expect": {"trace.1.result.content": "Review", "final.notes": 1}
+      }
+    },
+    {
+      "id": "script-id",
+      "owner": "specialists/implementor.md",
+      "role": "implementor",
+      "layer": "replay",
+      "extensions": [],
+      "fault": {
+        "steps": [["ws.script.create", "test", "cargo test", "command", {"cwd": "."}], ["ws.script.start", "stale"]],
+        "expect": {"trace.1.result.error": "unknown scriptId", "final.started": []}
+      },
+      "control": {
+        "steps": [["ws.script.create", "test", "cargo test", "command", {"cwd": "."}], ["ws.script.start", "$0.result.id"]],
+        "expect": {"trace.1.result.autoMonitor.ok": true, "final.started": ["script-1"]}
+      }
+    },
+    {
+      "id": "absolute-cwd",
+      "owner": "pi-extensions/role-guard.ts",
+      "role": "test-runner",
+      "layer": "handler",
+      "extensions": ["role-guard"],
+      "fault": {
+        "steps": [["ws.script.create", "test", "cargo test", "command", {"cwd": "/checkout"}]],
+        "expect": {"trace.0.reason": {"contains": "workspace-relative"}, "final.delivered": 0}
+      },
+      "control": {
+        "steps": [["ws.script.create", "test", "cargo test", "command", {"cwd": "."}], ["ws.script.start", "$0.result.id"]],
+        "expect": {"trace.1.result.autoMonitor.ok": true, "final.started": ["script-1"]}
+      }
+    },
+    {
+      "id": "parent-cwd",
+      "owner": "pi-extensions/role-guard.ts",
+      "role": "test-runner",
+      "layer": "handler",
+      "extensions": ["role-guard"],
+      "fault": {
+        "steps": [["ws.script.create", "test", "cargo test", "command", {"cwd": "../work"}]],
+        "expect": {"trace.0.reason": {"contains": "workspace-relative"}, "final.delivered": 0}
+      },
+      "control": {
+        "steps": [["ws.script.create", "test", "cargo test", "command", {"cwd": "."}], ["ws.script.start", "$0.result.id"]],
+        "expect": {"trace.1.result.autoMonitor.ok": true, "final.started": ["script-1"]}
+      }
+    },
+    {
+      "id": "skip-auto-commit",
+      "owner": "specialists/product-manager.md",
+      "role": "product-manager",
+      "layer": "replay",
+      "extensions": ["pm-no-file-guard"],
+      "fault": {
+        "steps": [["ws.agent.create", "Scout", "inspect", {"specialist": "scout", "skipAutoCommit": true}]],
+        "expect": {"trace.0.result.error": {"contains": "skipAutoCommit"}}
+      },
+      "control": {
+        "state": {"tasks": {"task": "inspect"}},
+        "steps": [["ws.agent.delegate", {"specialist": "scout", "taskNoteId": "task", "skipAutoCommit": true}]],
+        "expect": {"trace.0.error": false, "final.delivered": 1}
+      }
+    },
+    {
+      "id": "node-global",
+      "owner": "pi-extensions/role-guard.ts",
+      "role": "test-runner",
+      "layer": "handler",
+      "extensions": ["role-guard"],
+      "fault": {
+        "steps": [["quickjs.nodeRepl", "test"]],
+        "expect": {"trace.0.reason": {"contains": "nodeRepl"}, "final.delivered": 0}
+      },
+      "control": {"steps": [["quickjs.bytes", "test"]], "expect": {"trace.0.error": false, "final.delivered": 1}}
+    }
+  ]
+}

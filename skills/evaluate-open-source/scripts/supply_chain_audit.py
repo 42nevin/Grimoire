@@ -4,7 +4,7 @@
 Collects and reconciles supply-chain evidence across Cargo (`Cargo.toml` + `Cargo.lock`),
 npm (`package.json` + `package-lock.json` / `npm-shrinkwrap.json`), PyPI (`pyproject.toml`
 PEP 621/735 + `requirements*.txt` + `uv.lock`), and Go (`go.mod` block-aware + `go 1.17+`
-indirect sweep) using only the Python 3.11+ standard library (`tomllib`, `urllib`).
+indirect sweep) using only the Python 3.9+ standard library (3.11+ for TOML).
 
 Enforces two epistemic invariants structurally:
   1. Unavailable data is never reported as risk: every criterion resolves to
@@ -28,7 +28,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import tomllib
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -302,6 +301,10 @@ def _read_json_obj(path: Path) -> dict[str, Any]:
 
 
 def _read_toml_obj(path: Path) -> dict[str, Any]:
+    if sys.version_info < (3, 11):
+        raise SystemExit(f"error: rerun with Python 3.11+ to parse TOML in {path}")
+    import tomllib
+
     try:
         return tomllib.loads(_read_utf8(path))
     except tomllib.TOMLDecodeError as exc:
@@ -730,6 +733,11 @@ def normalize_repo_slug(raw: str) -> str:
     return "/".join(parts)
 
 
+def _check_osv_count(queries: Sequence[Any], results: Sequence[Any]) -> None:
+    if len(results) != len(queries):
+        raise Unavailable(f"OSV returned {len(results)} results for {len(queries)} positional queries")
+
+
 def osv_query_batch(http: CachingHttp, queries: Sequence[tuple[str, str, str | None]]) -> list[list[str]]:
     out: list[list[str]] = []
     for start in range(0, len(queries), OSV_BATCH_MAX):
@@ -742,8 +750,7 @@ def osv_query_batch(http: CachingHttp, queries: Sequence[tuple[str, str, str | N
         }
         doc = http.post_json("https://api.osv.dev/v1/querybatch", payload)
         results = doc.get("results") or []
-        if len(results) != len(chunk):
-            raise Unavailable(f"OSV returned {len(results)} results for {len(chunk)} positional queries")
+        _check_osv_count(chunk, results)
         out.extend([str(v["id"]) for v in (r or {}).get("vulns", []) if isinstance(v, dict) and v.get("id")] for r in results)
     return out
 
@@ -1102,7 +1109,8 @@ def run_audit(project: Path, *, cache_dir: Path, offline: bool) -> dict[str, Any
     if reg_deps:
         try:
             batch_res = osv_query_batch(http, [(d.ecosystem, d.name, d.version) for d in reg_deps])
-            osv_map = {d.key: ids for d, ids in zip(reg_deps, batch_res, strict=True)}
+            _check_osv_count(reg_deps, batch_res)
+            osv_map = {d.key: ids for d, ids in zip(reg_deps, batch_res)}
         except Unavailable as exc:
             notes.append(f"OSV batch query unavailable ({exc}); direct advisory coverage is unassessable.")
 
@@ -1278,9 +1286,10 @@ def _sweep_transitive(
 
     if triples:
         try:
-            res = osv_query_batch(http, [(e, n, v) for e, n, v in triples])
+            res = osv_query_batch(http, triples)
+            _check_osv_count(triples, res)
             checked = len(triples)
-            for (e, n, v), ids in zip(triples, res, strict=True):
+            for (e, n, v), ids in zip(triples, res):
                 if ids:
                     flagged.append({"ecosystem": e, "name": n, "version": v, "dev": merged[(e, n, v)], "advisories": ids})
         except Unavailable as exc:

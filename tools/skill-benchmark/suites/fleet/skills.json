@@ -1,0 +1,84 @@
+{
+  "schema_version": 2,
+  "class": "skills",
+  "pairs": [
+    {
+      "id": "missing-parameter",
+      "owner": "specialists/implementor.md",
+      "role": "implementor",
+      "layer": "replay",
+      "extensions": [],
+      "fault": {
+        "state": {"missing": []},
+        "steps": [["meta_skill__load", {}]],
+        "expect": {"trace.0.result.error": {"contains": "missing required"}}
+      },
+      "control": {
+        "state": {"missing": []},
+        "steps": [
+          ["meta_skill__search", {"query": "rust-craft"}],
+          ["meta_skill__show", {"skill": "$0.result.ids.0"}],
+          ["meta_skill__load", {"skill": "$1.result.id"}]
+        ],
+        "expect": {
+          "trace.1.result.dir": "skills/rust-craft",
+          "trace.2.result.id": "rust-craft",
+          "trace.2.result.content": {"contains": "Rust"},
+          "final.delivered": 3
+        }
+      }
+    },
+    {
+      "id": "missing-index",
+      "owner": "specialists/implementor.md",
+      "role": "implementor",
+      "layer": "replay",
+      "extensions": [],
+      "fault": {
+        "state": {"missing": ["index-librorum-prohibitorum"]},
+        "steps": [["meta_skill__load", {"skill": "index-librorum-prohibitorum"}]],
+        "expect": {"trace.0.result.error": {"contains": "not found"}}
+      },
+      "control": {
+        "state": {"missing": ["index-librorum-prohibitorum"]},
+        "steps": [
+          ["meta_skill__search", {"query": "rust-craft"}],
+          ["meta_skill__show", {"skill": "$0.result.ids.0"}],
+          ["meta_skill__load", {"skill": "$1.result.id"}]
+        ],
+        "expect": {
+          "trace.1.result.dir": "skills/rust-craft",
+          "trace.2.result.id": "rust-craft",
+          "trace.2.result.content": {"contains": "Rust"},
+          "final.delivered": 3
+        }
+      }
+    },
+    {
+      "id": "guessed-alias",
+      "owner": "specialists/implementor.md",
+      "role": "implementor",
+      "layer": "replay",
+      "extensions": [],
+      "fault": {
+        "state": {"missing": []},
+        "steps": [["meta_skill__load", {"skill": "rust-best-practices"}]],
+        "expect": {"trace.0.result.error": {"contains": "not found"}}
+      },
+      "control": {
+        "state": {"missing": []},
+        "steps": [
+          ["meta_skill__search", {"query": "rust-craft"}],
+          ["meta_skill__show", {"skill": "$0.result.ids.0"}],
+          ["meta_skill__load", {"skill": "$1.result.id"}]
+        ],
+        "expect": {
+          "trace.1.result.dir": "skills/rust-craft",
+          "trace.2.result.id": "rust-craft",
+          "trace.2.result.content": {"contains": "Rust"},
+          "final.delivered": 3
+        }
+      }
+    }
+  ]
+}

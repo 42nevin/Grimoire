@@ -1,0 +1,188 @@
+{
+  "schema_version": 2,
+  "class": "execution",
+  "pairs": [
+    {
+      "id": "offline-help",
+      "owner": "skills/evaluate-open-source/scripts/supply_chain_audit.py",
+      "role": "test-runner",
+      "layer": "handler",
+      "extensions": [],
+      "fault": {"steps": [["audit", "legacy", "help"]], "expect": {"trace.0.exit": 0}},
+      "control": {"steps": [["audit", "modern", "help"]], "expect": {"trace.0.exit": 0}}
+    },
+    {
+      "id": "offline-npm",
+      "owner": "skills/evaluate-open-source/scripts/supply_chain_audit.py",
+      "role": "test-runner",
+      "layer": "handler",
+      "extensions": [],
+      "fault": {
+        "steps": [["audit", "legacy", "npm"]],
+        "state": {
+          "direct_results": [{"vulns": []}],
+          "transitive_results": [{"vulns": [{"id": "GHSA-test-0001"}]}]
+        },
+        "expect": {
+          "trace.0.exit": 0,
+          "trace.0.direct": "assessed_clean",
+          "trace.0.checked": 1,
+          "trace.0.flagged.0.advisories": ["GHSA-test-0001"]
+        }
+      },
+      "control": {
+        "steps": [["audit", "modern", "npm"]],
+        "state": {
+          "direct_results": [{"vulns": []}],
+          "transitive_results": [{"vulns": [{"id": "GHSA-test-0001"}]}]
+        },
+        "expect": {
+          "trace.0.exit": 0,
+          "trace.0.direct": "assessed_clean",
+          "trace.0.checked": 1,
+          "trace.0.flagged.0.advisories": ["GHSA-test-0001"]
+        }
+      }
+    },
+    {
+      "id": "offline-short",
+      "owner": "skills/evaluate-open-source/scripts/supply_chain_audit.py",
+      "role": "test-runner",
+      "layer": "handler",
+      "extensions": [],
+      "fault": {
+        "steps": [["audit", "legacy", "npm"]],
+        "state": {
+          "direct_results": [],
+          "transitive_results": [{"vulns": [{"id": "GHSA-test-0001"}]}]
+        },
+        "expect": {
+          "trace.0.exit": 0,
+          "trace.0.direct": "unassessable",
+          "trace.0.checked": 1,
+          "trace.0.notes.0": {"contains": "OSV returned"}
+        }
+      },
+      "control": {
+        "steps": [["audit", "modern", "npm"]],
+        "state": {
+          "direct_results": [],
+          "transitive_results": [{"vulns": [{"id": "GHSA-test-0001"}]}]
+        },
+        "expect": {
+          "trace.0.exit": 0,
+          "trace.0.direct": "unassessable",
+          "trace.0.checked": 1,
+          "trace.0.notes.0": {"contains": "OSV returned"}
+        }
+      }
+    },
+    {
+      "id": "offline-short-transitive",
+      "owner": "skills/evaluate-open-source/scripts/supply_chain_audit.py",
+      "role": "test-runner",
+      "layer": "handler",
+      "extensions": [],
+      "fault": {
+        "steps": [["audit", "legacy", "npm"]],
+        "state": {
+          "direct_results": [{"vulns": []}],
+          "transitive_results": []
+        },
+        "expect": {
+          "trace.0.exit": 0,
+          "trace.0.direct": "assessed_clean",
+          "trace.0.checked": 0,
+          "trace.0.notes.0": {"contains": "OSV returned"}
+        }
+      },
+      "control": {
+        "steps": [["audit", "modern", "npm"]],
+        "state": {
+          "direct_results": [{"vulns": []}],
+          "transitive_results": []
+        },
+        "expect": {
+          "trace.0.exit": 0,
+          "trace.0.direct": "assessed_clean",
+          "trace.0.checked": 0,
+          "trace.0.notes.0": {"contains": "OSV returned"}
+        }
+      }
+    },
+    {
+      "id": "offline-toml",
+      "owner": "skills/evaluate-open-source/scripts/supply_chain_audit.py",
+      "role": "test-runner",
+      "layer": "handler",
+      "extensions": [],
+      "fault": {
+        "steps": [["audit", "legacy", "toml"]],
+        "expect": {"trace.0.stderr": {"contains": "3.11"}, "trace.0.exit": 1}
+      },
+      "control": {"steps": [["audit", "modern", "toml"]], "expect": {"trace.0.exit": 0, "trace.0.direct": "unassessable"}}
+    },
+    {
+      "id": "rewrite-held",
+      "owner": "tools/headless-exec/rust/src/hook.rs",
+      "role": "test-runner",
+      "layer": "handler",
+      "extensions": [],
+      "fault": {
+        "steps": [["hook", "held", 101]],
+        "expect": {
+          "trace.0.stable": true,
+          "trace.0.wraps": 1,
+          "trace.0.rtk": false,
+          "trace.0.direct.code": 101,
+          "trace.0.wrapped.code": 101,
+          "trace.0.direct.stderr": {"contains": "evidence"},
+          "trace.0.wrapped.stderr": {"contains": "evidence"}
+        }
+      },
+      "control": {
+        "steps": [["hook", "complete", 0]],
+        "expect": {
+          "trace.0.stable": true,
+          "trace.0.wraps": 1,
+          "trace.0.rtk": true,
+          "trace.0.direct.code": 0,
+          "trace.0.wrapped.code": 0,
+          "trace.0.direct.stderr": {"contains": "evidence"},
+          "trace.0.wrapped.stderr": {"contains": "evidence"}
+        }
+      }
+    },
+    {
+      "id": "rewrite-complete",
+      "owner": "tools/headless-exec/rust/src/hook.rs",
+      "role": "test-runner",
+      "layer": "handler",
+      "extensions": [],
+      "fault": {
+        "steps": [["hook", "complete", 1]],
+        "expect": {
+          "trace.0.stable": true,
+          "trace.0.wraps": 1,
+          "trace.0.rtk": true,
+          "trace.0.direct.code": 1,
+          "trace.0.wrapped.code": 1,
+          "trace.0.direct.stderr": {"contains": "evidence"},
+          "trace.0.wrapped.stderr": {"contains": "evidence"}
+        }
+      },
+      "control": {
+        "steps": [["hook", "complete", 0]],
+        "expect": {
+          "trace.0.stable": true,
+          "trace.0.wraps": 1,
+          "trace.0.rtk": true,
+          "trace.0.direct.code": 0,
+          "trace.0.wrapped.code": 0,
+          "trace.0.direct.stderr": {"contains": "evidence"},
+          "trace.0.wrapped.stderr": {"contains": "evidence"}
+        }
+      }
+    }
+  ]
+}

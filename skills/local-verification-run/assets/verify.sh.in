@@ -1,0 +1,58 @@
+# Preview: sh -n verify.sh.in; review in scratch before opting in with
+# sh verify.sh.in from the root. Adapt preflight.py (static checks only)
+# and unittest discovery patterns to the project. Undo: drop the invocation
+# and its local copy; no hooks are installed.
+set -eu
+
+echo preflight
+python3 -B preflight.py
+
+tests() {
+    echo "$1"
+    # Only fd 3 feeds this tier's count. Even child stdout goes to stderr.
+    count=$(python3 -B - "$2" 3>&1 >&2 <<'PY'
+import os
+import sys
+import unittest
+
+class CountingResult(unittest.TextTestResult):
+    executed = 0
+    completed = False
+
+    def addSuccess(self, test):
+        self.completed = True
+        super().addSuccess(test)
+
+    def addExpectedFailure(self, test, err):
+        self.completed = True
+        super().addExpectedFailure(test, err)
+
+    def addSubTest(self, test, subtest, err):
+        if err is None:
+            self.completed = True
+        super().addSubTest(test, subtest, err)
+
+    def stopTest(self, test):
+        # Count a method once, even with multiple successful subtests.
+        self.executed += self.completed
+        self.completed = False
+        super().stopTest(test)
+
+os.set_inheritable(3, False)
+with open(3, "w") as evidence:
+    suite = unittest.defaultTestLoader.discover("tests", pattern=sys.argv[1])
+    result = unittest.TextTestRunner(failfast=True, resultclass=CountingResult).run(suite)
+    if not result.wasSuccessful():
+        sys.exit(1)
+    print(result.executed, file=evidence)
+PY
+    ) || exit "$?"
+    case "$count" in
+        ''|0|*[!0-9]*) echo "$1: missing or nonpositive test count" >&2; exit 2 ;;
+    esac
+    echo "$1: executed_test_count=$count"
+}
+
+tests focused 'test_focus*.py'
+tests full 'test*.py'
+echo 'full verification passed'

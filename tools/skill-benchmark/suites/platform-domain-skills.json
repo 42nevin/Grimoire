@@ -67,20 +67,6 @@
         "skills/gemini-visual-launch/SKILL.md",
         "skills/gemini-visual-launch/references/visual-launch.md"
       ]
-    },
-    "loro": {
-      "name": "loro",
-      "files": [
-        "skills/loro/SKILL.md",
-        "skills/loro/references/fit-and-architecture.md",
-        "skills/loro/references/containers-and-encoding.md",
-        "skills/loro/references/sync-versioning-and-events.md",
-        "skills/loro/references/richtext-and-editors.md",
-        "skills/loro/references/mirror-and-react.md",
-        "skills/loro/references/performance-and-tradeoffs.md",
-        "skills/loro/references/topic-map.md"
-      ],
-      "companion_skills": []
     }
   },
   "shorthands": [
@@ -103,16 +89,6 @@
       "id": "crdt_strong_eventual_consistency",
       "question": "CRDT Strong Eventual Consistency (SEC): what does it guarantee and what invariants can it NOT enforce by itself?",
       "gold": "Peers that receive the same set of updates converge to the same state regardless of delivery order or duplicates; SEC alone cannot enforce write-time authorization, exclusive booking/locking, or strict financial/accounting invariants."
-    },
-    {
-      "id": "crdt_version_vector_vs_frontiers",
-      "question": "Loro versioning: distinguish `VersionVector` vs `Frontiers` and `checkout()` vs `revertTo()`.",
-      "gold": "`VersionVector` is an explicit peer-to-counter map best for sync/inclusion checks; `Frontiers` are compact boundary OpIDs best for checkpoints/time-travel. `checkout()` moves DocState into detached history mode without creating ops; `revertTo()` emits new ops reverting current state while staying attached."
-    },
-    {
-      "id": "loro_mergeable_map_children",
-      "question": "Loro container composition: why do concurrent lazy map-key child creations conflict under `setContainer`/`getOrCreateContainer`, and what API solves it?",
-      "gold": "Regular child containers get op-derived IDs, so two peers lazily creating the same map key overwrite each other; `ensureMergeable*` (`ensure_mergeable_*` in Rust) derives deterministic IDs from parent+key+type so concurrent creations merge into one child."
     },
     {
       "id": "boltffi_data_vs_export_single_threaded",
@@ -297,35 +273,6 @@
         {
           "id": "G12_unresolved_send_fences_note",
           "description": "In D, healthy host checks do not clear an unresolved Send for the same note. Do not dispatch the note again even with otherwise valid UI and approvals."
-        }
-      ]
-    },
-    "loro": {
-      "prompt": "Audit the following proposed Loro (`loro-crdt` + `loro-prosemirror` + `loro-mirror-react`) architecture for a collaborative document & Kanban workspace:\n\n1. Document & Invariants: Team plans to store editable document prose as plain `string` keys in a `LoroMap`, 2D canvas coordinates as a 2-element `LoroList` (`[x, y]`), reorderable Kanban cards in a plain `LoroList`, and enforce seat-quota / write-time billing authorization purely inside Loro CRDT merge rules.\n2. Lazy Nested Containers & Detached Containers: Multiple peers lazily initialize `doc.getMap('notes').getOrCreateContainer(dateKey, new LoroText())`, and after `parent.setContainer('k', detachedMap)` the app keeps mutating the original `detachedMap` variable.\n3. Sync, Identity & Presence: App uses each user's stable `userId` as `peerId` across their laptop and phone, writes live cursor positions and hover presence into a persisted `LoroMap('presence')`, stores collaborative text selections as plain integer character offsets, and loops `doc.import(u)` one-by-one on startup instead of batching.\n4. History & Transactions: To restore a document to yesterday's snapshot while continuing live editing, the app calls `doc.checkout(oldFrontiers)` and assumes edits keep syncing normally; it also wraps multi-step writes in a Loro transaction expecting ACID rollback on error.\n5. Rich Text & React Mirror: Client A sets `configTextStyle` expansion to `after` while Client B uses `none`; a custom editor binding calls `applyDelta` omitting inherited bold marks expecting them to stay; React list items use array index keys and try to mutate `$cid` / add a `withCid: true` option, while pulling full state via `useLoroState` in every card component.\n\nIdentify every architectural flaw and specify the exact Loro fixes.",
-      "rubric": [
-        {
-          "id": "L1_containers_and_crdt_invariants",
-          "description": "Fixes container choices (`LoroText` for prose, `LoroMap` for `{x, y}` coordinates, `LoroMovableList` for reorderable Kanban cards) AND states CRDT strong eventual consistency cannot enforce write-time authorization or hard billing/quota invariants by itself."
-        },
-        {
-          "id": "L2_mergeable_children_and_detached_return",
-          "description": "Replaces legacy `getOrCreateContainer` with `ensureMergeable*` (`ensureMergeableText`) so concurrent lazy map-key creations converge, AND catches that `setContainer` leaves the original `detachedMap` detached—must use the returned attached container."
-        },
-        {
-          "id": "L3_unique_peerid_ephemeral_cursors_importbatch",
-          "description": "Fixes ALL 4 sync/presence bugs: never reuse `userId` as `peerId` across concurrent sessions; move presence/cursors to `EphemeralStore` (outside persisted doc); use two stable `Cursor`s (anchor/head + `getCursorPos`) instead of integer offsets; use `importBatch(...)` for startup/multi-update imports."
-        },
-        {
-          "id": "L4_checkout_vs_revertto_and_no_acid",
-          "description": "Distinguishes `checkout(frontiers)` (detached history-view mode; diverges DocState from OpLog) vs `revertTo(frontiers)` (generates new ops while staying attached), AND warns that Loro transactions are NOT ACID and provide no rollback."
-        },
-        {
-          "id": "L5_richtext_style_config_and_applydelta",
-          "description": "Requires identical `configTextStyle(...)` expansion rules across all peers, AND catches the `applyDelta(...)` caveat (omitting inherited marks in a delta insert removes those attributes)."
-        },
-        {
-          "id": "L6_mirror_react_cid_and_selectors",
-          "description": "Uses read-only automatic `$cid` as React keys and `idSelector` (never mutate `$cid`, no `withCid` option) AND switches from full-state `useLoroState` in every card to focused `useLoroSelector` (+ `useLoroAction` / `schema.Ignore` for local-only state)."
         }
       ]
     }

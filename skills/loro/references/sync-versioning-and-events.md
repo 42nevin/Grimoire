@@ -1,5 +1,0 @@
-# Sync, Versioning & Events
-
-- **Identity & sync**: unique `peerId` per concurrent session (never `userId`); sync deltas (`subscribeLocalUpdates` / `export({ mode: "update", from })`), batch imports via `importBatch`, check `ImportStatus.pending` for missing causal deps, and keep `EphemeralStore` separate.
-- **Versions & time-travel**: `VersionVector` (peer→counter sync checks) vs `Frontiers` (compact checkpoints); `version()`/`frontiers()` (visible DocState) vs `oplogVersion()`/`oplogFrontiers()` (known history). **`checkout(frontiers)`** = detached read-only view (`checkoutToLatest()`/`attach()` resumes live) vs **`revertTo(frontiers)`** = emits new ops while staying attached.
-- **Transactions, events & undo**: transactions batch events only (**not ACID, no rollback**); export/import/checkout trigger implicit commits; modern JS events fire synchronously. Use `subscribePreCommit` for commit metadata (`setRecordTimestamp`/`setChangeMergeInterval` are runtime-only) and **Loro Inspector** for debugging. `UndoManager` is peer-local (peerId change resets it; `onPush`/`onPop` saves `Cursor`s; `groupStart`/`groupEnd` groups UX steps).

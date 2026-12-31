@@ -3520,6 +3520,32 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             self.assertEqual(s24.prompt_inputs[arm_idx]["activated"]["bytes"], 0)
             self.assertNotIn("<ROUTED_SKILLS>", s24.prompts[arm_idx])
 
+        # Frozen manifest retains retired historical keys; retired-skill suite fails closed with manifest
+        # while direct unpinned validate-suite and audit against FROZEN_BASE_SHA pass.
+        platform_suite = CAPABILITY_SUITE.with_name("platform-domain-skills.json")
+        cur_platform = json.loads(platform_suite.read_text(encoding="utf-8"))
+        retired_platform_keys = sorted(
+            set(manifest["suites"]["platform-domain-skills"]["skills"]) - set(cur_platform["skills"])
+        )
+        self.assertEqual(len(retired_platform_keys), 1)
+        retired_key = retired_platform_keys[0]
+        for cmd, extra in (
+            ("validate-suite", ()),
+            ("audit", ("--baseline", FROZEN_BASE_SHA)),
+        ):
+            with self.subTest(retired_manifest_rejection=cmd):
+                rejected = run_cli(
+                    cmd, "--repo", str(repo), "--suite", str(platform_suite),
+                    *extra, "--baseline-manifest", str(FROZEN_BASELINE_MANIFEST),
+                )
+                self.assertEqual(rejected.returncode, 1, rejected.stdout + rejected.stderr)
+                self.assertIn(
+                    f"baseline manifest references unknown skill {retired_key!r} for suite 'platform-domain-skills'",
+                    rejected.stdout + rejected.stderr,
+                )
+                direct = run_cli(cmd, "--repo", str(repo), "--suite", str(platform_suite), *extra)
+                self.assertEqual(direct.returncode, 0, direct.stdout + direct.stderr)
+
     def test_sherlock_fallback_ls_tree_and_history_control_oracle(self) -> None:
         import benchmark as bench_mod
 
@@ -3854,7 +3880,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         router_text = (repo / "skills/index-librorum-prohibitorum/SKILL.md").read_text(encoding="utf-8")
 
         disk_skills = sorted(p.parent.name for p in (repo / "skills").glob("*/SKILL.md"))
-        self.assertEqual(len(disk_skills), 49)
+        self.assertEqual(len(disk_skills), 48)
         for sk in disk_skills:
             self.assertRegex(
                 router_text,
@@ -3862,9 +3888,18 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 f"/index missing exact disk skill token {sk!r}",
             )
         expected_companions = sorted(sk for sk in disk_skills if sk != "index-librorum-prohibitorum")
-        self.assertEqual(sorted(cur_router["skills"]["eng_router"]["companion_skills"]), expected_companions)
+        companions = cur_router["skills"]["eng_router"]["companion_skills"]
+        self.assertEqual(len(companions), len(set(companions)))
+        self.assertEqual(sorted(companions), expected_companions)
+        retired_companions = sorted(
+            set(frozen_router["skills"]["eng_router"]["companion_skills"]) - set(expected_companions)
+        )
+        self.assertEqual(len(retired_companions), 1)
+        retired_re = rf"(?<![a-z0-9-]){re.escape(retired_companions[0])}(?![a-z0-9-])"
+        self.assertNotRegex(router_text.lower(), retired_re)
 
-        # Preserve frozen ER1..ER15 rubrics verbatim and require paired routing/identity additions ER16..ER21.
+        # Preserve frozen ER1..ER9 and ER11..ER15 rubrics verbatim, assert revised ER10 independently,
+        # and require paired routing/identity additions ER16..ER21.
         for key, added_ids in (
             ("eng_router", ["ER16_standalone_bootstrap_and_default_abstention", "ER17_intersecting_multi_hazard_no_hard_cap"]),
             (
@@ -3879,7 +3914,44 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         ):
             frozen_rubric = frozen_router["scenarios"][key]["rubric"]
             cur_rubric = cur_router["scenarios"][key]["rubric"]
-            self.assertEqual(cur_rubric[:len(frozen_rubric)], frozen_rubric)
+            self.assertEqual([r["id"] for r in cur_rubric[:len(frozen_rubric)]], [r["id"] for r in frozen_rubric])
+            for cur_item, frozen_item in zip(cur_rubric[:len(frozen_rubric)], frozen_rubric):
+                if key == "eng_router" and frozen_item["id"] == "ER10_domain_specificity_and_explicit_only_skills":
+                    expected_er10 = {
+                        "id": "ER10_domain_specificity_and_explicit_only_skills",
+                        "description": (
+                            "On Item 2c, selects NONE of `boltffi`, `evaluate-open-source`, or `maintain-docs` "
+                            "for repairing a hand-written C ABI wrapper after merely reading a README; selects "
+                            "`boltffi` for the actual BoltFFI binding; and activates `evaluate-open-source` "
+                            "(research only) and `maintain-docs` strictly when explicitly invoked."
+                        ),
+                    }
+                    expected_item_2c = (
+                        "   - (c) All three optional skills are available: which of `boltffi`, "
+                        "`evaluate-open-source`, and `maintain-docs` apply to repairing a hand-written "
+                        "Rust C ABI wrapper after reading a dependency README? Contrast debugging a "
+                        "BoltFFI binding, then separate explicit invocations of the open-source "
+                        "evaluation and documentation maintenance skills."
+                    )
+                    prompt_text = cur_router["scenarios"]["eng_router"]["prompt"]
+                    self.assertNotRegex(prompt_text.lower(), retired_re)
+                    prompt_lines = prompt_text.splitlines()
+                    item_2_start = next(
+                        i for i, line in enumerate(prompt_lines)
+                        if line.startswith("2. **Orthogonal Micro-Leaves")
+                    )
+                    item_3_start = next(
+                        i for i, line in enumerate(prompt_lines)
+                        if line.startswith("3. **Three Verification Requests")
+                    )
+                    item_2c_lines = [
+                        line for line in prompt_lines[item_2_start:item_3_start]
+                        if line.startswith("   - (c) ")
+                    ]
+                    self.assertEqual(item_2c_lines, [expected_item_2c])
+                    self.assertEqual(cur_item, expected_er10)
+                else:
+                    self.assertEqual(cur_item, frozen_item)
             self.assertEqual([r["id"] for r in cur_rubric[len(frozen_rubric):]], added_ids)
 
         # Preserve delivery-authority L8/L20 byte-exact, execution-discipline <= 3.0 KB, and 3 Pi sentinels in place.

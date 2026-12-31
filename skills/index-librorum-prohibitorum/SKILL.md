@@ -41,7 +41,6 @@ Missing/ambiguous/wrong-kind/unverified owner, entry, or tool: disclose once; op
 - sqlite-storage-craft: WAL/BEGIN IMMEDIATE/FTS5; pair filesystem-and-vfs-craft on sidecar lifetime
 - filesystem-and-vfs-craft: watchers/NFD-NFC/atomic rename/locks
 - boltffi: BoltFFI only; NOT hand C ABI
-- loro: Loro CRDT only; NOT custom CRDTs
 - media-and-color-pipeline: timebases/codecs/HDR/OKLCH
 - text-shaping-and-i18n-craft: UTF/graphemes/BiDi/IME
 - gpu-rendering-craft: WebGPU/Metal/shaders/sRGB

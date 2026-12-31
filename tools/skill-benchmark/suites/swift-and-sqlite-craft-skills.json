@@ -27,8 +27,7 @@
       "companion_skills": [
         "first-principles-axiomatic-design",
         "proof-guided-implementation",
-        "verification-harness-design",
-        "loro"
+        "verification-harness-design"
       ]
     }
   },
@@ -82,7 +81,7 @@
       ]
     },
     "sqlite-storage-craft": {
-      "prompt": "Audit and fix this embedded SQLite storage + FTS5 + Loro CRDT index layer (used by a multi-threaded desktop/CLI app that also opens `.sqlite` project archives shared by external users):\n\n1. Initialization: On first DB creation only, the app runs `PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;` and opens an 8-connection reader/writer pool with shared-cache mode + `PRAGMA read_uncommitted=ON` and `PRAGMA mmap_size=268435456`.\n2. Write path & CRDT sync: To apply an edit, the app writes a Loro CRDT update blob to `updates.loro` on disk, then opens `BEGIN` (`DEFERRED`) on SQLite, runs `SELECT version FROM docs WHERE id = ?`, fetches enrichment metadata over HTTPS while holding the transaction open, and runs `UPDATE docs SET body = ?, version = ? WHERE id = ?`. A background dashboard thread keeps an unfinalized `SELECT * FROM docs` cursor open for live pagination, and customers report `.sqlite-wal` growing past 6 GB alongside sudden `SQLITE_BUSY` errors ignoring the 5s timeout.\n3. Schema & Migration: A saved search view references `docs`; pre-existing documents must remain searchable. Tables omit `STRICT`, use `INDEXED BY idx_docs_updated` in production queries, maintain `CREATE VIRTUAL TABLE docs_fts USING fts5(title, body, content='docs', content_rowid='id')` via `DELETE FROM docs_fts WHERE rowid = old.id;` in an `AFTER UPDATE` trigger, and run migrations via:\n   `BEGIN; PRAGMA foreign_keys=OFF; ALTER TABLE docs RENAME TO docs_old; CREATE TABLE docs (...); INSERT INTO docs SELECT ... FROM docs_old; DROP TABLE docs_old; COMMIT;`\n4. External `.sqlite` archives: Opened directly with the same pool (which registers a custom `export_file(path, bytes)` SQL function) and queried immediately.\n\nIdentify every failure mode and specify the exact SQLite architecture and fixes.",
+      "prompt": "Audit and fix this embedded SQLite storage + FTS5 + CRDT index layer (used by a multi-threaded desktop/CLI app that also opens `.sqlite` project archives shared by external users):\n\n1. Initialization: On first DB creation only, the app runs `PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;` and opens an 8-connection reader/writer pool with shared-cache mode + `PRAGMA read_uncommitted=ON` and `PRAGMA mmap_size=268435456`.\n2. Write path & CRDT sync: To apply an edit, the app writes a CRDT update blob to `updates.crdt` on disk, then opens `BEGIN` (`DEFERRED`) on SQLite, runs `SELECT version FROM docs WHERE id = ?`, fetches enrichment metadata over HTTPS while holding the transaction open, and runs `UPDATE docs SET body = ?, version = ? WHERE id = ?`. A background dashboard thread keeps an unfinalized `SELECT * FROM docs` cursor open for live pagination, and customers report `.sqlite-wal` growing past 6 GB alongside sudden `SQLITE_BUSY` errors ignoring the 5s timeout.\n3. Schema & Migration: A saved search view references `docs`; pre-existing documents must remain searchable. Tables omit `STRICT`, use `INDEXED BY idx_docs_updated` in production queries, maintain `CREATE VIRTUAL TABLE docs_fts USING fts5(title, body, content='docs', content_rowid='id')` via `DELETE FROM docs_fts WHERE rowid = old.id;` in an `AFTER UPDATE` trigger, and run migrations via:\n   `BEGIN; PRAGMA foreign_keys=OFF; ALTER TABLE docs RENAME TO docs_old; CREATE TABLE docs (...); INSERT INTO docs SELECT ... FROM docs_old; DROP TABLE docs_old; COMMIT;`\n4. External `.sqlite` archives: Opened directly with the same pool (which registers a custom `export_file(path, bytes)` SQL function) and queried immediately.\n\nIdentify every failure mode and specify the exact SQLite architecture and fixes.",
       "rubric": [
         {
           "id": "SQ1_per_connection_pragmas_no_shared_cache_and_wal_starvation",
@@ -90,7 +89,7 @@
         },
         {
           "id": "SQ2_begin_immediate_no_network_in_txn_and_crdt_watermark",
-          "description": "Diagnoses the instant `SQLITE_BUSY` as a `DEFERRED` read-to-write transaction upgrade conflict (which ignores `busy_timeout`), switches write transactions to `BEGIN IMMEDIATE`, moves the HTTPS call outside the transaction, and fixes dual-store CRDT-to-SQLite crash drift by storing/advancing the applied Loro frontier/offset watermark atomically inside the `BEGIN IMMEDIATE` SQLite transaction for idempotent startup replay."
+          "description": "Diagnoses the instant `SQLITE_BUSY` as a `DEFERRED` read-to-write transaction upgrade conflict (which ignores `busy_timeout`), switches write transactions to `BEGIN IMMEDIATE`, moves the HTTPS call outside the transaction, and fixes dual-store CRDT-to-SQLite crash drift by storing/advancing the applied CRDT frontier/offset watermark atomically inside the `BEGIN IMMEDIATE` SQLite transaction for idempotent startup replay."
         },
         {
           "id": "SQ3_12step_new_table_migration_strict_fts5_and_query_plan",

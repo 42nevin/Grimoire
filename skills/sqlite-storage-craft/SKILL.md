@@ -5,7 +5,7 @@ description: "Design, query, migrate, harden SQLite/embedded durable storage: pe
 
 # SQLite Storage Craft
 
-Ref: [12-step migrations, FTS5, dual-store seams & untrusted DBs](references/migrations-fts-and-untrusted-dbs.md). Companions: `first-principles-axiomatic-design`, `proof-guided-implementation`, `verification-harness-design` (crash-VFS & 2-pass $N$-th OOM/I/O loops), `loro` (CRDT projection seams).
+Ref: [12-step migrations, FTS5, dual-store seams & untrusted DBs](references/migrations-fts-and-untrusted-dbs.md). Companions: `first-principles-axiomatic-design`, `proof-guided-implementation`, `verification-harness-design` (crash-VFS & 2-pass $N$-th OOM/I/O loops).
 
 ## 1. Per-Connection vs. Persistent Pragmas & Pool Init
 

@@ -1,34 +1,71 @@
 ---
 name: index-librorum-prohibitorum
-description: "Index Librorum Prohibitorum (/index): compose orthogonal Grimoire engineering, verification, security, workflow, and stack skills."
+description: /index only for standalone or cross-domain discovery
 ---
-
 # Index Librorum Prohibitorum
 
-Load **every triggered owner** (no one-skill cap or umbrella routers). For `meta_skill`, search the declared name (`/index` = `index-librorum-prohibitorum`); match the exact name, `show` by returned **ID** to verify `skill_dir` against the trusted root, then `load` by that ID and recheck identity. Reuse it for companions. Never guess IDs from names, titles or rank. Resolve ambiguity before declaring absence; hold required work if identity or load remains unverified.
+What could make this result look right when it is wrong?
+Known owners load directly. Default abstain (trivial rename); 0-1 procedure + intersecting live hazards; no cap/noun matching. Keep required boots, role limits, explicit tool/closed-book bans. Skip orchestration/proofs for typos only (not partial-write retries).
+Nontrivial prod: execution-discipline + implementation-craft + stack.
+Design -> build -> proof/tests/harness -> review: pass FR/C, REQUIRED, open counterexamples, falsification ledger, observable oracles, touched files, verified evidence.
 
-- **Companions**: select by relative path, kind, size and executable metadata in the live manifest (`meta_skill__list_files(skill, offset?, limit?)` for large packages). Read only needed spans via `meta_skill__read_file(skill, path, start_line?, max_lines?)`. Archives may omit files; never inline bundles, guess cache paths or bypass path checks. Report and stop the dependent branch if companion tools are unavailable. Inspect scripts before authorized execution.
-- **Admission & host bounds**:
-  - *Discovery*: declaration/call-shape scans use `execution-discipline` (`codegraph` → `ast-grep` → `rg` + span reads), not edit skills.
-  - *Domain overrides*: `implementation-craft` overrides stack skills on pure-core mock-I/O bans and single-wave owned cutovers. `apple-workflow` requires Apple OS/SDK targets (not merely a Mac host); `boltffi` = BoltFFI only; `loro` = Loro CRDTs only.
-  - *Missing skills/tools*: optional skill or host feature unavailable → disclose once and continue under local rules (never fake loads/checks/leases/receipts or install unapproved packages; local equivalents must preserve authority and observable evidence—work count, oracle, failures—or block); required-role skill missing → hold.
-  - *Scope != authority*: pure help, routing, or prompt sharpening stops before edits/gates (`execution-discipline`). Skip heavy orchestration (`tourney`, `workgraph-plan`, proofs) on trivial 1-site edits. Isolate instruction/harness hygiene (`maintain-docs`, `maintenance-lanes`) in dedicated maintenance PRs, never feature diffs.
+Read-only lookup across both ms roots. Even cold /index, meta_skill__load(canonical_id) is a candidate: verify exact ID, declared name, trusted Grimoire origin_root/skill_dir, pin, current body. Miss/mismatch/duplicates/ambiguity: search exact name -> show each returned ID -> load same unique trusted ID; recheck all. Invalidate cached IDs on origin/catalog change.
+After verified load only, match companion relative path (`references/<entry>.md`), kind, size, executable in live manifest (page meta_skill__list_files) before meta_skill__read_file(ID,path); no blind-parallel or wrong kind. Finish truncated pages via start_line to EOF. Inspect scripts before authorized runs.
+Missing/ambiguous/wrong-kind/unverified owner, entry, or tool: disclose once; optional continue keeping authority/work counts/oracles (or block); required hold dependent branch only; no sibling/cache guesses, installs, pin/cache writes, or fake evidence. Verified: proceed.
 
-## Routing Map (Combine Orthogonally)
+## Daily Spine
+- execution-discipline: AST declaration/call shapes: codegraph -> ast-grep -> rg + spans; help/framing stops before edits/gates
+- implementation-craft: overrides stack: no core mock I/O; one-wave owned caller cutover
+- codegen-and-platform-hygiene: codegen/snapshots/depfiles/ABI + stack/FFI
+- static-fact-pack: read-only how/placement, git why/tradeoffs, plain teaching
+- first-principles-axiomatic-design: FR vs C, decouple first; resolved caller-first 2-shape sketch suffices without tourney
+- proof-guided-implementation: NOT static types (0); dynamic retry/crash (1) code proof + counterexamples to xunit-test-patterns; critical only (2: distributed lock/concurrency/consensus/crash recovery/unsafe state machines) references/formal-models-and-statecharts.md: TLA+/Alloy/Lean 4/Kani, Mermaid stateDiagram-v2, shortest traces, drift vs bugs; exhausted budget -> first-principles-axiomatic-design
+- xunit-test-patterns: unit sleeps/mocks/fixtures; NOT CI harness
+- verification-harness-design: harness M1-M6 stale caches/masked exits/non-vacuity/sanitizers; perf M4/M5 quiet host + telemetry
+- local-verification-run: gate runs/TSV/receipts
+- agent-eval-design: agent benchmarks, oracle/nop, (TPR, TNR)-calibrated judges
+- runtime-forensics-recovery: capture crash/hang/leak/DWARF, unexplained runtime failure, or 1st failed fix; NOT greenfield or ordinary 1st assertion misses
+- empirical-root-cause-spike: authorized diagnosis after 2 failures/defect or gate, or factual tie; carry caps, no 3rd try/probes past stops
+- change-review: read-only PR diff critique by run/contract + 5-rung outside-diff callers/schema/cache/config safety
+- qa-verification-protocol: read-only built-wave QA needs executed proof, no edits/tasks/fix dispatch
+- defensive-code-assessment: static security/CI
+- ars-trivii: Principal replies/progress, authored cold handoffs (even from subagents), authored prose (draft/edit/review, memos/releases) via channel/style/language/playbooks; skip routine subagent returns/copies/relay
 
-| Concern | Skill(s) | Boundary / Handoff |
-| --- | --- | --- |
-| Principal comms, docs & human copy | `ars-trivii` (direct Principal exchanges; cold cross-session/bridge briefs; drafting/revising/reviewing docs, Specs/ADRs, RCAs, research writeups, runbooks, PRs/release notes, memos, prompts, user-facing UI/CLI microcopy) | Reuse across turns. Skip routine subagent code/test/QA/recon returns (role-local handoff schemas), link-only replies, instruction execution, copying fixed records, verbatim relay |
-| Execution boundaries & AST discovery | `execution-discipline` | Load every owner for active task hazards only. Never preload a stack by association. Help or prompt sharpening alone stops before edits |
-| Orientation, provenance & teaching | `static-fact-pack` ("how" structure/placement, "why" git-provenance constants/tradeoffs, plain-language teaching) | Coupling → `first-principles-axiomatic-design` |
-| Architecture, decoupling & OSS adoption | `first-principles-axiomatic-design` (`FR` vs `C`, Occam's razor, `I -> 0`, 2-shape caller-first sketch); `evaluate-open-source` (**explicit only**, research only) | Disambiguate terms first; 2-shape sketch suffices without `tourney` once decoupled |
-| Specs, competition, parallel slices & ops | `spec-workflow` (PM Debate, post-Sherlock delta, interactive proposal alignment), `tourney` (top-level `marshal` blind Design/Prototype bakeoff), `workgraph-plan` → `workgraph-execute` (DAGs, competing `prototype -> I -> P`), `delivery-authority` (hard stops, diff minimalism, disjoint slice fan-out), `pm-self-rotation`, `outsourced-patch-gate`, `maintenance-lanes`, `workspace-assistance`, `gemini-visual-launch` | `tourney` scratch prototypes never merge; `I -> P` integrates same-brief builds; `delivery-authority`/`workgraph-plan` drains disjoint slices |
-| Prod code, stack, storage, VFS, media, i18n, GPU & FFI | `execution-discipline` + `implementation-craft` + resolved domain: `rust-craft`, `cpp-craft`, `typescript-craft`, `python-craft`, `swift-craft`, `apple-workflow` (AppKit/UIKit/Xcode/signing/Instruments), `sqlite-storage-craft` (WAL/`BEGIN IMMEDIATE`/migrations/FTS5), `filesystem-and-vfs-craft` (watchers/NFD-NFC/atomic rename/locks), `media-and-color-pipeline` (timebases/codecs/A-V sync/`OKLCH`/HDR), `text-shaping-and-i18n-craft` (UTF/grapheme/BiDi/HarfBuzz/CJK/IME), `gpu-rendering-craft` (WebGPU/`wgpu`/Metal alignment, sRGB, loss/golden), `boltffi`, `loro` | Add `codegen-and-platform-hygiene` for codegen, vendored snapshots, depfiles, multi-target ABIs |
-| Crash, hang, leak, DWARF, unexplained runtime failure, failed fix | `runtime-forensics-recovery` from first failed fix; `empirical-root-cause-spike` after two failed fixes on one premise or factual deadlock when authorized | Skip greenfield and ordinary first assertion misses. Carry caps/ledger across handoffs; no third attempt or probing past role/gate stops |
-| Gates, unit tests, CI harnesses & agent evals | `local-verification-run` (gates, TSV, receipts); `xunit-test-patterns` (unit smells/mocks/fixtures/seams, no sleeps); `verification-harness-design` (M1–M6 caches, exit-code/non-vacuity gates, fuzz/sanitizers/AST rules/DST; e.g. stale caches, masked exits, flakes); `agent-eval-design` (`(model, harness)` evals/benchmarks, clean-copy `oracle`/`nop` verifiers, realistic hardening, `(TPR, TNR)`-calibrated LLM/rubric judges) | UI E2E → `gui-e2e-verification` |
-| UI, motion, dataviz, E2E verifiers & a11y | `interface-design-craft` (DTCG `OKLCH` tokens, optical geometry, gridlines, forms, motion, ARIA); `data-visualization-craft` (0-baseline integrity, grammar, small multiples, `LTTB`); `accessible-ui-verification` (rendered WCAG; pixel equality only for exact parity); `gui-e2e-verification` (live UI & repo-local `verify-<app>` authoring/Feature-Map drift); `multi-surface-ui-verification` (modals, geometry, TUI, split UI) | Carry M3/M4/M5 non-vacuity & causal waits into `verify-<app>`; pair DOM/layout → `typescript-craft`, BiDi/IME → `text-shaping-and-i18n-craft`, HDR/color → `media-and-color-pipeline`, shaders → `gpu-rendering-craft`, `.app` → `apple-workflow` |
-| Proofs & formal models (Tier 1 & 2) | `proof-guided-implementation` (**Tier 0** static compiler/types/exhaustiveness/linters = `0` proof, skip skill; **Tier 1** code-grounded obligation proofs + counterexamples incl. `await`/cancellation; **Tier 2** TLA+/Alloy/Lean 4/Kani models, Mermaid `stateDiagram-v2`, shortest traces, model-drift maintenance strictly for critical concurrency, consensus, crash-recovery, unsafe state machines) | Counterexamples → `xunit-test-patterns`; exhausted budget → `first-principles-axiomatic-design` |
-| Review, blast radius, security, perf & coherence | `change-review` / `qa-verification-protocol` (run-proven diff critique + 5-rung outside-diff caller/schema/cache blast radius); `defensive-code-assessment` (static security/CI); `find-code-optimization-opportunities` (7-step perf & 7-question benchmark audit); `codebase-coherence-audit` (bottom-up defect drift & 5-rung structural encoding) | Pair perf benchmarks with `verification-harness-design` M4/M5 host quiescence & single-pass telemetry |
-| Docs & instruction hygiene | `maintain-docs` (**explicit only**: WHY/HOW retention, Diátaxis, top-down prose ablation & untrusted transcript reflection) | Reading a README/doc != maintenance invocation |
+## Domain Physics
+- rust-craft: Rust ownership
+- cpp-craft: C++ lifetime
+- swift-craft: Swift actors
+- typescript-craft: TS/DOM layout
+- python-craft: Python async
+- apple-workflow: AppKit/signing/.app, HOME vs NSHomeDirectory()/getpwuid, NOT Mac host
+- sqlite-storage-craft: WAL/BEGIN IMMEDIATE/FTS5; pair filesystem-and-vfs-craft on sidecar lifetime
+- filesystem-and-vfs-craft: watchers/NFD-NFC/atomic rename/locks
+- boltffi: BoltFFI only; NOT hand C ABI
+- loro: Loro CRDT only; NOT custom CRDTs
+- media-and-color-pipeline: timebases/codecs/HDR/OKLCH
+- text-shaping-and-i18n-craft: UTF/graphemes/BiDi/IME
+- gpu-rendering-craft: WebGPU/Metal/shaders/sRGB
+- interface-design-craft: DTCG OKLCH tokens/motion/ARIA
+- data-visualization-craft: chart 0-baseline/LTTB
+- accessible-ui-verification: rendered WCAG; exact parity frozen before edits
+- gui-e2e-verification: live verify-<app> authoring/Feature-Map drift, M3-M5 non-vacuity + causal waits
+- multi-surface-ui-verification: modal/split/TUI geometry
 
-**Phase handoffs**: design → impl → proof/tests/harness → review; carry **`FR`/`C` contracts, `REQUIRED` obligations & open counterexamples, falsification ledgers, observable oracles, touched files, verified evidence**.
+## Explicit-Only & Role Protocols
+### Explicit requests only
+- workgraph-plan: plan DAG/disjoint or competing same-brief prototypes: Integration -> Productization
+- workgraph-execute: execute approved mission
+- find-code-optimization-opportunities: perf 7-Q benchmark audit + harness
+- codebase-coherence-audit: bottom-up recurring defects into types/tests
+- evaluate-open-source: OSS research only
+- maintain-docs: top-down prose ablation, NOT README reads
+
+### Role triggers
+- spec-workflow: Spec alignment/deltas
+- tourney: top-level marshal blind design/scratch contest; never merge prototypes
+- delivery-authority: grants/stops; fan out disjoint writes, drain to one verification report
+- pm-self-rotation: PM rotation
+- outsourced-patch-gate: external patches: independent matching local build/tests + applicable GUI before QA
+- maintenance-lanes: instruction/harness hygiene in separate maintenance PR
+- workspace-assistance: workspace app help
+- gemini-visual-launch: Gemini visual launch

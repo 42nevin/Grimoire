@@ -6,12 +6,21 @@ Grimoire collects reusable instructions and tools for coding agents. A **special
 
 | Goal | Start here |
 | --- | --- |
-| Choose skills for a task | [Skill index](skills/index-librorum-prohibitorum/SKILL.md) or [all skills](skills/) |
+| Choose skills for a task | [Skill index](skills/index-librorum-prohibitorum/SKILL.md) (standalone or cross-domain discovery) or [all skills](skills/) |
 | Inspect a role's responsibilities and limits | [Specialist definitions](specialists/) |
 | Measure prompt size and test agent behavior | [Skill benchmark](tools/skill-benchmark/README.md) |
 | Hand off an Intent task to Gemini | [Intent Bridge setup and visual launch](mcps/intent-bridge/README.md) |
 | Configure Pi workflow guards | [Pi extensions](pi-extensions/README.md) |
 | Run non-interactive checks or annotate MCP tools | [Headless execution](tools/headless-exec/README.md) and [stdio annotations](tools/mcp-annotate-stdio/README.md) |
+
+## Bootstrap standalone sessions
+
+Codex, Pi, Antigravity, and Intent sessions do not mount Grimoire skills at Turn 0. Bootstrap skills on demand without a mandatory `/index` detour:
+
+1. **Admit by failure risk.** Ask *"What could make this result look right when it is wrong?"* Abstain by default when repository or role rules suffice. Load 0–1 procedure plus every live intersecting domain hazard (no hard numeric cap). Open [`index-librorum-prohibitorum`](skills/index-librorum-prohibitorum/SKILL.md) only for unfamiliar or cross-domain discovery.
+2. **Load directly and verify package identity.** Treat `meta_skill__load(canonical_id)` as a candidate (including cold `index-librorum-prohibitorum`). Verify exact returned ID, declared `name`, trusted Grimoire `origin_root`/`skill_dir`, required pin (if any), and current body before trusting content.
+3. **Fall back read-only on miss, mismatch, or ambiguity.** When an indexed ID differs from the declared name or multiple roots hold copies, run `meta_skill__search` → match exact `name` → `meta_skill__show` by returned ID → `meta_skill__load` by that verified ID and recheck identity and body. Invalidate cached IDs if the catalog or origin changes.
+4. **Bind companion reads to the live manifest.** Only after verified `load`, check `references/<entry>.md` path and `kind` in the returned manifest (`meta_skill__list_files` when large; never blind-parallel `read_file` beforehand or accept wrong-kind entries), read via `meta_skill__read_file` by that verified ID, and complete paginated reads whenever `truncated` is true. Disclose absent optional skills/tools once and continue locally; hold the dependent branch if a required skill, entry, or companion tool is missing or unverified.
 
 ## Evaluate a change
 
@@ -39,7 +48,7 @@ Use [`eval_workflow.py`](tools/skill-benchmark/eval_workflow.py) for the experim
 
 ## Deploy locally
 
-Use a stable `main` checkout. Add its absolute `skills/` path to `[skill_paths].global` in the `meta_skill` (`ms`) configuration. The catalog indexes that checkout; a matching path does not guarantee a fresh body. Match the exact declared name and trusted directory, then use the returned ID for loads and companion reads. Intent uses copies of the specialist definitions in `~/.intent/specialists/`.
+Use a stable `main` checkout. Add its absolute `skills/` path to `[skill_paths].global` in the `meta_skill` (`ms`) configuration. The catalog indexes that checkout; a matching path does not guarantee a fresh body. Treat direct `meta_skill__load(canonical_id)` as a candidate—verify exact ID, declared name, trusted directory, and current body, falling back to `search` → `show` → `load` by verified returned ID on miss, mismatch, or ambiguity, and bind companion reads to that verified ID and live manifest. Intent uses copies of the specialist definitions in `~/.intent/specialists/`.
 
 Preview changes first. Deployment can overwrite local specialist edits:
 

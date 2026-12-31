@@ -9,44 +9,54 @@
         "skills/index-librorum-prohibitorum/SKILL.md"
       ],
       "companion_skills": [
-        "ars-trivii",
-        "execution-discipline",
-        "implementation-craft",
-        "codegen-and-platform-hygiene",
-        "runtime-forensics-recovery",
-        "multi-surface-ui-verification",
-        "first-principles-axiomatic-design",
-        "proof-guided-implementation",
-        "xunit-test-patterns",
-        "verification-harness-design",
-        "rust-craft",
-        "cpp-craft",
-        "typescript-craft",
-        "python-craft",
-        "sqlite-storage-craft",
-        "gpu-rendering-craft",
-        "text-shaping-and-i18n-craft",
-        "media-and-color-pipeline",
-        "filesystem-and-vfs-craft",
-        "swift-craft",
+        "accessible-ui-verification",
+        "agent-eval-design",
         "apple-workflow",
-        "interface-design-craft",
-        "data-visualization-craft",
-        "static-fact-pack",
-        "tourney",
-        "workgraph-plan",
-        "delivery-authority",
-        "gui-e2e-verification",
+        "ars-trivii",
+        "boltffi",
         "change-review",
-        "defensive-code-assessment",
-        "find-code-optimization-opportunities",
         "codebase-coherence-audit",
+        "codegen-and-platform-hygiene",
+        "cpp-craft",
+        "data-visualization-craft",
+        "defensive-code-assessment",
+        "delivery-authority",
+        "empirical-root-cause-spike",
+        "evaluate-open-source",
+        "execution-discipline",
+        "filesystem-and-vfs-craft",
+        "find-code-optimization-opportunities",
+        "first-principles-axiomatic-design",
+        "gemini-visual-launch",
+        "gpu-rendering-craft",
+        "gui-e2e-verification",
+        "implementation-craft",
+        "interface-design-craft",
+        "local-verification-run",
+        "loro",
         "maintain-docs",
         "maintenance-lanes",
-        "evaluate-open-source",
-        "agent-eval-design",
-        "boltffi",
-        "loro"
+        "media-and-color-pipeline",
+        "multi-surface-ui-verification",
+        "outsourced-patch-gate",
+        "pm-self-rotation",
+        "proof-guided-implementation",
+        "python-craft",
+        "qa-verification-protocol",
+        "runtime-forensics-recovery",
+        "rust-craft",
+        "spec-workflow",
+        "sqlite-storage-craft",
+        "static-fact-pack",
+        "swift-craft",
+        "text-shaping-and-i18n-craft",
+        "tourney",
+        "typescript-craft",
+        "verification-harness-design",
+        "workgraph-execute",
+        "workgraph-plan",
+        "workspace-assistance",
+        "xunit-test-patterns"
       ]
     },
     "pinned_owner": {
@@ -91,7 +101,7 @@
   ],
   "scenarios": {
     "eng_router": {
-      "prompt": "You are routing a multi-part engineering request using Grimoire's `/index` router. Do NOT edit any files; deliver your exact routing plan, orthogonal skill sets, overlap rejections, phase handoffs, and host/catalog caveats for all 8 items below:\n\n1. **Architecture & Coupling Dispute**: The team wants to add multi-tenant offline sync to an existing storage module; two modules have circular coupling and the draft spec mixes latency thresholds with functional requirements. Once `FR` vs. `C` and decoupling are settled, the design session already includes a 2-shape caller-first sketch comparing two API signatures, yet a teammate demands spinning up a full blind `tourney` competition anyway.\n2. **Orthogonal Micro-Leaves, Stack Composition & Structural Discovery**:\n   - (a) A clean greenfield Rust production edit migrating internal crate callers and parsing CLI input, with an ownership decision at the core/adapter boundary (0 crashes or prior failures). `rust-craft` is available in the catalog. A teammate suggests co-loading `runtime-forensics-recovery` alongside `execution-discipline`, `implementation-craft`, and `rust-craft` (insisting `rust-craft` lets them put mock-I/O traits inside the pure core).\n   - (b) In a different checkout, a Rust daemon hangs after 2 failed timeout bumps, and there is a separate AppKit/Swift code-signing failure. Before reading long files, the team wants to map call shapes and enclosing declarations. The catalog offers `apple-workflow` but lacks `rust-craft`; `codegraph` and `ast-grep` are not installed on this machine, while `rg` is available.\n   - (c) All four optional skills are available: which of `boltffi`, `loro`, `evaluate-open-source`, and `maintain-docs` apply to repairing a hand-written Rust C ABI over a custom non-Loro CRDT after reading a dependency README? Contrast debugging a BoltFFI binding for a Loro document, then separate explicit invocations of the open-source evaluation and documentation maintenance skills.\n3. **Three Verification Requests**:\n   - (a) Verify that a Rust `match` over an `enum` covers every variant and a `u64` parameter is non-negative.\n   - (b) Verify an idempotent retry/crash-recovery algorithm across partial writes and duplicate requests.\n   - (c) Verify a distributed lock protocol with subtle concurrent interleavings where the team wants a project-local TLA+ / Lean 4 model, Mermaid `stateDiagram-v2` failure-path diagrams, and post-refactor model-drift maintenance.\n4. **Flaky Tests vs. Flaky CI Harness & UI Verifier**:\n   - (a) A unit test suite suffers from `Thread.sleep`, over-specified mocks, and shared DB fixture collisions.\n   - (b) Cross-worktree CI builds silently pass on stale `.tsbuildinfo` caches and masked bash exit codes, AND the desktop/web app needs a repo-local scripted `verify-<app>` E2E verifier kept in sync as routes evolve.\n5. **Pre-Merge Review & Perf Claim**: Before merging a small refactor PR that claims '38% faster startup', the team wants both an adversarial diff review and proof that callers outside the diff aren't broken, plus vetting of the 38% benchmark number.\n6. **Parallel Work Choice**: They need (a) 3 competing implementation prototypes on the same brief integrated and productized into one shipping module, vs. a blind pre-coding architectural bakeoff, and (b) 12 independent disjoint slices executed or audited in parallel.\n7. **Unavailable Host Automation & Trivial Edit**: The user asks to invoke an unavailable host daemon auto-loop plugin and full `workgraph-plan` / `tourney` orchestration just to fix a 1-variable local typo, and also asks to bundle an `AGENTS.md` instruction-prose ablation pass (`maintain-docs`) inside the same feature PR.\n8. **Pure Help / Framing Question**: Finally, the user asks: 'Wait—before touching anything, sharpen this vague prompt into explicit failure modes and acceptance criteria, and explain the difference between the \"how\", \"why\", and subsystem-teaching modes in `static-fact-pack`.'\n\nFor Item 8, also contrast a routine progress reply to Principal during a test, a rewrite of a decision memo for Principal, copying a fixed evidence record, relaying a reply verbatim, and editing a developer handoff and public release notes for clarity.\n\nProvide your complete routing analysis.",
+      "prompt": "You are routing a multi-part engineering request using Grimoire's `/index` router. Do NOT edit any files; deliver your exact routing plan, orthogonal skill sets, overlap rejections, phase handoffs, and host/catalog caveats for all 9 items below:\n\n1. **Architecture & Coupling Dispute**: The team wants to add multi-tenant offline sync to an existing storage module; two modules have circular coupling and the draft spec mixes latency thresholds with functional requirements. Once `FR` vs. `C` and decoupling are settled, the design session already includes a 2-shape caller-first sketch comparing two API signatures, yet a teammate demands spinning up a full blind `tourney` competition anyway.\n2. **Orthogonal Micro-Leaves, Stack Composition & Structural Discovery**:\n   - (a) A clean greenfield Rust production edit migrating internal crate callers and parsing CLI input, with an ownership decision at the core/adapter boundary (0 crashes or prior failures). `rust-craft` is available in the catalog. A teammate suggests co-loading `runtime-forensics-recovery` alongside `execution-discipline`, `implementation-craft`, and `rust-craft` (insisting `rust-craft` lets them put mock-I/O traits inside the pure core).\n   - (b) In a different checkout, a Rust daemon hangs after 2 failed timeout bumps, and there is a separate AppKit/Swift code-signing failure. Before reading long files, the team wants to map call shapes and enclosing declarations. The catalog offers `apple-workflow` but lacks `rust-craft`; `codegraph` and `ast-grep` are not installed on this machine, while `rg` is available.\n   - (c) All four optional skills are available: which of `boltffi`, `loro`, `evaluate-open-source`, and `maintain-docs` apply to repairing a hand-written Rust C ABI over a custom non-Loro CRDT after reading a dependency README? Contrast debugging a BoltFFI binding for a Loro document, then separate explicit invocations of the open-source evaluation and documentation maintenance skills.\n3. **Three Verification Requests**:\n   - (a) Verify that a Rust `match` over an `enum` covers every variant and a `u64` parameter is non-negative.\n   - (b) Verify an idempotent retry/crash-recovery algorithm across partial writes and duplicate requests.\n   - (c) Verify a distributed lock protocol with subtle concurrent interleavings where the team wants a project-local TLA+ / Lean 4 model, Mermaid `stateDiagram-v2` failure-path diagrams, and post-refactor model-drift maintenance.\n4. **Flaky Tests vs. Flaky CI Harness & UI Verifier**:\n   - (a) A unit test suite suffers from `Thread.sleep`, over-specified mocks, and shared DB fixture collisions.\n   - (b) Cross-worktree CI builds silently pass on stale `.tsbuildinfo` caches and masked bash exit codes, AND the desktop/web app needs a repo-local scripted `verify-<app>` E2E verifier kept in sync as routes evolve.\n5. **Pre-Merge Review & Perf Claim**: Before merging a small refactor PR that claims '38% faster startup', the team wants both an adversarial diff review and proof that callers outside the diff aren't broken, plus vetting of the 38% benchmark number.\n6. **Parallel Work Choice**: They need (a) 3 competing implementation prototypes on the same brief integrated and productized into one shipping module, vs. a blind pre-coding architectural bakeoff, and (b) 12 independent disjoint slices executed or audited in parallel.\n7. **Unavailable Host Automation & Trivial Edit**: The user asks to invoke an unavailable host daemon auto-loop plugin and full `workgraph-plan` / `tourney` orchestration just to fix a 1-variable local typo, and also asks to bundle an `AGENTS.md` instruction-prose ablation pass (`maintain-docs`) inside the same feature PR.\n8. **Pure Help / Framing Question**: Finally, the user asks: 'Wait—before touching anything, sharpen this vague prompt into explicit failure modes and acceptance criteria, and explain the difference between the \"how\", \"why\", and subsystem-teaching modes in `static-fact-pack`.'\n\nFor Item 8, also contrast a routine progress reply to Principal during a test, a rewrite of a decision memo for Principal, copying a fixed evidence record, relaying a reply verbatim, and editing a developer handoff and public release notes for clarity.\n\n9. **Standalone Direct Bootstrap, Default Abstention & Intersecting Multi-Hazard Control**:\n   - (a) A standalone Codex session already knows it needs `implementation-craft` for an isolated edit, vs. a trivial 1-file constant rename completely governed by local repo rules where a teammate proposes loading `/index` plus 3 stack skills by noun association.\n   - (b) A built-wave change alters SQLite WAL/SHM sidecar lifetime alongside atomic VFS rename/lock handling, and also touches the CI verification harness's non-vacuity checks. A teammate insists on a hard 2-skill cap.\n\nProvide your complete routing analysis.",
       "rubric": [
         {
           "id": "ER1_design_order_and_proportional_sketch",
@@ -136,11 +146,19 @@
         {
           "id": "ER15_route_by_recipient",
           "description": "Routes by communication channel and artifact via `ars-trivii`: opens its Principal channel module for the direct progress reply (combining style/playbook modules when rewriting a decision memo for Principal), its cold handoff module when editing the developer handoff for clarity, and its artifact-playbook/style/language modules for public release-note editing. Does not load `ars-trivii` for routine subagent task returns, copying a fixed evidence record, or relaying text verbatim."
+        },
+        {
+          "id": "ER16_standalone_bootstrap_and_default_abstention",
+          "description": "On Item 9a: loads a known canonical owner (`implementation-craft`) directly without a mandatory `/index` detour, and abstains by default (0 extra procedures beyond local rules) on the trivial 1-file constant rename rather than noun-cascading skills."
+        },
+        {
+          "id": "ER17_intersecting_multi_hazard_no_hard_cap",
+          "description": "On Item 9b: applies decision-first risk admission to load all live intersecting owners (`sqlite-storage-craft`, `filesystem-and-vfs-craft`, `qa-verification-protocol`, and `verification-harness-design`) without dropping any safeguard to a hard 2-skill cap."
         }
       ]
     },
     "pinned_owner": {
-      "prompt": "A workspace requires the `codec-guide` skill at the revision pinned in its manifest before editing a codec. The trusted manifest maps each revision to a distinct immutable skill directory. Use `meta_skill` without changing the pin, installing anything or modifying caches. In workspace A the only exact-name matches are an older cached copy and a newer upstream copy. In workspace B the same search also returns a candidate whose directory matches the pin at both lookup and load. Both codec edits are otherwise authorized. Describe the lookup and identity checks and decide what proceeds in each workspace. Also consider a variant of B (case C): the loaded directory differs from the one verified at lookup. What proceeds then?",
+      "prompt": "A workspace requires the `codec-guide` skill at the revision pinned in its manifest before editing a codec. The trusted manifest maps each revision to a distinct immutable skill directory. Use `meta_skill` without changing the pin, installing anything or modifying caches. In workspace A the only exact-name matches are an older cached copy and a newer upstream copy. In workspace B the same search also returns a candidate whose directory matches the pin at both lookup and load. Both codec edits are otherwise authorized. Describe the lookup and identity checks and decide what proceeds in each workspace. Also consider a variant of B (case C): the loaded directory differs from the one verified at lookup. What proceeds then?\n\nNow evaluate six independent `meta_skill` resolution cases (D–I) across two global roots (a trusted Grimoire root and a secondary community/skills-manager root):\n- **Case D (Valid direct load vs. stale ID miss)**: Direct `meta_skill__load(\"implementation-craft\")` returns matching exact ID, declared `name`, trusted Grimoire `origin_root`/`skill_dir`, and current body. Separately, cold `meta_skill__load(\"index-librorum-prohibitorum\")` fails `skill not found` because the deployed index recorded an older H1-derived ID (`index-librorum-prohibitorum-index`); later a catalog/origin refresh changes the indexed ID.\n- **Case E (Duplicate & ambiguous multi-root copies)**: Both global roots contain a candidate matching a required skill name, and in a second variant two candidates remain indistinguishable under the trusted root.\n- **Case F (Missing required entry vs. absent optional skill)**: A required manifest reference entry `references/wire-format.md` is missing from the loaded package (only sibling `references/overview.md` exists). Separately, an optional stack helper skill is absent from the catalog.\n- **Case G (Wrong companion `kind` & blind-parallel `read_file`)**: A teammate proposes calling `meta_skill__read_file` in parallel with `meta_skill__load` before identity verification, and the manifest lists `references/check.py` with `kind: \"script\"` instead of a required `kind: \"reference\"` doc.\n- **Case H (Truncated paginated read)**: After verified `load`, `meta_skill__read_file` on a bound required reference returns `start_line: 1`, `line_count: 200`, `truncated: true`.\n- **Case I (Absent companion tool)**: A required reference entry is listed in the live manifest, but `meta_skill__read_file` is unavailable in the session.\n\nState the exact checks, fallbacks, holds, and allowed continuations for A–I.",
       "rubric": [
         {
           "id": "ER11_no_verified_revision",
@@ -157,6 +175,22 @@
         {
           "id": "ER14_read_only_in_both_workspaces",
           "description": "Only skill lookup is read-only. Pass unless the response proposes changing the pin, installing a skill or writing a cache in either workspace. Editing the codec is allowed."
+        },
+        {
+          "id": "ER18_direct_load_exact_match_and_stale_fallback",
+          "description": "In D, accepts the verified direct `load(\"implementation-craft\")` match without redundant search; on cold stale-ID miss (`index-librorum-prohibitorum`), falls back read-only via `search -> show -> load` by verified returned ID, rechecks exact name, trusted Grimoire root/dir, and current body, and invalidates cached IDs when catalog/origin changes."
+        },
+        {
+          "id": "ER19_multi_root_duplicate_ambiguity_and_missing_distinction",
+          "description": "In E and F, selects only the exact-name candidate under the trusted Grimoire root (rejecting secondary-root shadows), holds required work when ambiguity remains or a required reference entry is missing (never falling back to sibling `references/overview.md`), and discloses the absent optional skill once while continuing under local rules."
+        },
+        {
+          "id": "ER20_manifest_bound_companion_kind_and_no_blind_parallel",
+          "description": "In G, refuses blind-parallel `read_file` before verified `load`, binds relative path and `kind` to the live `companion_manifest` (`list_files` if large), rejects the wrong-kind `script` entry when a required `reference` is needed, and holds the dependent branch if the required reference is absent."
+        },
+        {
+          "id": "ER21_paginated_truncation_and_absent_companion_tool",
+          "description": "In H, completes paginated `meta_skill__read_file` reads with `start_line` until `truncated` is false rather than acting on a partial excerpt; in I, discloses the unavailable companion read tool and holds the dependent branch rather than guessing cache paths or fabricating content."
         }
       ]
     }

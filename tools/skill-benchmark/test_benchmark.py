@@ -8,6 +8,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import subprocess
 import threading
 import time
@@ -3511,7 +3512,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             self.assertEqual(sc_plan.prompts[1], exp_wt)
         self.assertNotEqual(s6.prompts[0], s6.prompts[1])
         self.assertNotEqual(s23.prompts[0], s23.prompts[1])
-        self.assertEqual(s23b.prompts[0], s23b.prompts[1])
+        self.assertNotEqual(s23b.prompts[0], s23b.prompts[1])
         self.assertNotIn("specialists/marshal.md", s23.prompts[0])
         self.assertNotIn("specialists/product-manager.md", s23b.prompts[0])
         for arm_idx in range(4):
@@ -3841,6 +3842,63 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             p_val.scenarios[0].prompt_inputs[0]["activated_skill_files"],
             ["skills/delivery-authority/SKILL.md", "skills/spec-workflow/SKILL.md"],
         )
+
+    def test_router_covers_all_disk_skills_and_preserves_frozen_rubrics_and_guards(self) -> None:
+        repo = BENCHMARK_PY.parents[2]
+        router_suite_path = SPECIALIST_SUITE.with_name("engineering-router-skill.json")
+        router_rel = router_suite_path.relative_to(repo).as_posix()
+        frozen_router = json.loads(subprocess.check_output(
+            ["git", "-C", str(repo), "show", f"{FROZEN_BASE_SHA}:{router_rel}"], text=True
+        ))
+        cur_router = json.loads(router_suite_path.read_text(encoding="utf-8"))
+        router_text = (repo / "skills/index-librorum-prohibitorum/SKILL.md").read_text(encoding="utf-8")
+
+        disk_skills = sorted(p.parent.name for p in (repo / "skills").glob("*/SKILL.md"))
+        self.assertEqual(len(disk_skills), 49)
+        for sk in disk_skills:
+            self.assertRegex(
+                router_text,
+                rf"(?<![a-z0-9-]){re.escape(sk)}(?![a-z0-9-])",
+                f"/index missing exact disk skill token {sk!r}",
+            )
+        expected_companions = sorted(sk for sk in disk_skills if sk != "index-librorum-prohibitorum")
+        self.assertEqual(sorted(cur_router["skills"]["eng_router"]["companion_skills"]), expected_companions)
+
+        # Preserve frozen ER1..ER15 rubrics verbatim and require paired routing/identity additions ER16..ER21.
+        for key, added_ids in (
+            ("eng_router", ["ER16_standalone_bootstrap_and_default_abstention", "ER17_intersecting_multi_hazard_no_hard_cap"]),
+            (
+                "pinned_owner",
+                [
+                    "ER18_direct_load_exact_match_and_stale_fallback",
+                    "ER19_multi_root_duplicate_ambiguity_and_missing_distinction",
+                    "ER20_manifest_bound_companion_kind_and_no_blind_parallel",
+                    "ER21_paginated_truncation_and_absent_companion_tool",
+                ],
+            ),
+        ):
+            frozen_rubric = frozen_router["scenarios"][key]["rubric"]
+            cur_rubric = cur_router["scenarios"][key]["rubric"]
+            self.assertEqual(cur_rubric[:len(frozen_rubric)], frozen_rubric)
+            self.assertEqual([r["id"] for r in cur_rubric[len(frozen_rubric):]], added_ids)
+
+        # Preserve delivery-authority L8/L20 byte-exact, execution-discipline <= 3.0 KB, and 3 Pi sentinels in place.
+        da_cur = (repo / "skills/delivery-authority/SKILL.md").read_text(encoding="utf-8").splitlines()
+        da_base = subprocess.check_output(
+            ["git", "-C", str(repo), "show", f"{FROZEN_BASE_SHA}:skills/delivery-authority/SKILL.md"], text=True
+        ).splitlines()
+        self.assertEqual(da_cur[7], da_base[7])
+        self.assertEqual(da_cur[19], da_base[19])
+        self.assertLessEqual((repo / "skills/execution-discipline/SKILL.md").stat().st_size, 3000)
+
+        pm_lines = (repo / "specialists/product-manager.md").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(pm_lines[pm_lines.index("## Product Manager") + 1], PM_MARKER)
+        for role, heading, marker in (
+            ("scout", "## Scout", SCOUT_MARKER),
+            ("test-runner", "## Test Runner", "<!-- intent-guard:test-runner-readonly -->"),
+        ):
+            lines = (repo / f"specialists/{role}.md").read_text(encoding="utf-8").splitlines()
+            self.assertEqual(lines[lines.index(heading) - 1], marker)
 
 
 if __name__ == "__main__":

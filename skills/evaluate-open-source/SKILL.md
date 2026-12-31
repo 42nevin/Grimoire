@@ -1,6 +1,6 @@
 ---
 name: evaluate-open-source
-description: "Research reusable open-source projects before implementation, mapping informal problem descriptions onto canonical domain vocabulary, checking supply-chain risk and searching local references first and then online sources. Recommend direct adoption, adaptation or a new implementation with a full-requirements implementation plan and the next minimal slice grounded in the current implementation. Use only when explicitly invoked."
+description: "Research reusable open-source projects before implementation: canonical reframing, supply-chain checks, local references before online sources, and an adopt, adapt, or build plan with next minimal slice. Use only when explicitly invoked."
 ---
 
 # Evaluate Open-Source

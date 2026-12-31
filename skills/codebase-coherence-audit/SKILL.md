@@ -1,6 +1,6 @@
 ---
 name: codebase-coherence-audit
-description: "Audit accumulated inconsistencies, incomplete migrations, redundant mechanisms, workaround alibis, recurring agent mistake classes, and obsolete scaffolding after sustained incremental or agent-assisted development."
+description: "Audit accumulated incremental drift: inconsistencies, incomplete migrations, redundant mechanisms, workaround alibis, recurring agent mistakes, and obsolete scaffolding. Explicit invocation only."
 ---
 
 # Codebase Coherence Audit

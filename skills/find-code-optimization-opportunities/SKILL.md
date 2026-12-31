@@ -1,6 +1,6 @@
 ---
 name: find-code-optimization-opportunities
-description: "Find and prioritize evidence-backed improvements, vet performance measurements, and structure hillclimb validation plans when explicitly asked to audit a codebase or subsystem for optimization opportunities."
+description: "Prioritize evidence-backed optimizations, vet performance measurements, and plan hillclimb validation when explicitly asked to audit a codebase or subsystem."
 ---
 
 # Find Code Optimization Opportunities

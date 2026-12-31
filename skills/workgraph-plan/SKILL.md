@@ -1,6 +1,6 @@
 ---
 name: workgraph-plan
-description: "Decompose multi-segment Specs and parallel exploration-to-productization DAGs into model-neutral behavioral slices, mission contracts (foundation, prototype, integration, productization), and coarse parallel Intent task slices before specialist/binding assignment."
+description: "Plan multi-segment Specs and parallel DAGs into model-neutral vertical slices, mission contracts (foundation, prototype, integration, productization), and disjoint Intent tasks before specialist binding. Explicit invocation only."
 ---
 
 # Workgraph Plan

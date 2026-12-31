@@ -1,6 +1,6 @@
 ---
 name: maintain-docs
-description: "Maintain canonical repository docs and agent instructions: preserve enduring WHY and non-obvious HOW, cut code-derived WHAT, structure progressive disclosure and context pointers, test contested guidance, and safely distill untrusted transcripts. Use only when explicitly invoked."
+description: "Maintain canonical docs and agent instructions: keep WHY and non-obvious HOW, cut code-derived WHAT, tune progressive disclosure and pointers, ablate prose, and distill untrusted transcripts. Use only when explicitly invoked."
 ---
 
 # Maintain Docs

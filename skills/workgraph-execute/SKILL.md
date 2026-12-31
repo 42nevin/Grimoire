@@ -1,6 +1,6 @@
 ---
 name: workgraph-execute
-description: "Execute one assigned Intent task mission (foundation, prototype, integration, or productization) as its sole implementation-writing root with Git worktree hygiene, cold-start session pickup, and mission-specific merge/port evidence."
+description: "Execute one assigned Intent mission (foundation, prototype, integration, productization) as sole writer with Git worktree hygiene, cold-start pickup, and merge/port evidence. Explicit invocation only."
 ---
 
 # Workgraph Execute

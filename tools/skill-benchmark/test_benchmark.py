@@ -1419,10 +1419,9 @@ class TestPortableWorkflow(unittest.TestCase):
         self.config["arms"][0].update(mode="no_skill", model="unknown_cli:unverified")
         with self.assertRaisesRegex(ValueError, "unsupported backend"):
             self.run_workflow(spy)
-        self.config["arms"][0].update(mode="no_skill", model="codex:example-model")
-        with mock.patch.object(workflow.shutil, "which", return_value=None):
-            with self.assertRaisesRegex(ValueError, "requires an installed executable"):
-                self.run_workflow(spy)
+        self.config["arms"][0].update(mode="no_skill", model="codex:unverified")
+        with self.assertRaisesRegex(ValueError, "no verified zero-tool"):
+            self.run_workflow(spy)
         spy.assert_not_called()
         self.assertEqual(self.output.read_bytes(), b"prior output")
 
@@ -1942,281 +1941,6 @@ class TestPortableTransports(unittest.TestCase):
                         with self.assertRaisesRegex(ValueError, "did not prove"):
                             backend.verify("model", self.cwd, 5)
 
-    @unittest.skipUnless(os.name == "posix", "Codex process groups require POSIX")
-    def test_codex_isolated_launch_stdin_schema_and_auth_hygiene(self):
-        source_codex = self.cwd / "source_codex"
-        source_codex.mkdir()
-        auth_payload = json.dumps({"auth_mode": "chatgpt", "tokens": {"access_token": "SECRET_CODEX_TOK"}})
-        (source_codex / "auth.json").write_text(auth_payload, encoding="utf-8")
-        (source_codex / "config.toml").write_text('model = "ambient-leak"\n', encoding="utf-8")
-        (source_codex / "skills").mkdir()
-        (source_codex / "skills" / "ambient.md").write_text("AMBIENT_SKILL", encoding="utf-8")
-        cwd = self.cwd / "run1" / "work"
-        cwd.mkdir(parents=True)
-        schema = workflow.object_schema(answer={"type": "string"})
-        long_prompt = "codex prompt body " * 15000
-        jsonl = "\n".join([
-            json.dumps({"type": "thread.started", "thread_id": "t1"}),
-            json.dumps({"type": "turn.started"}),
-            json.dumps({"type": "item.completed", "item": {"id": "i0", "type": "reasoning", "text": "thinking"}}),
-            json.dumps({"type": "item.completed", "item": {"id": "i1", "type": "agent_message", "text": '{"answer":"ok"}'}}),
-            json.dumps({"type": "turn.completed", "usage": {"input_tokens": 10, "output_tokens": 5}}),
-        ])
-        captured = {}
-
-        def fake_process(command, *, cwd, timeout_s, stdin=None, env=None):
-            codex_home = Path(env["CODEX_HOME"])
-            captured["command"] = command
-            captured["env"] = env
-            captured["stdin"] = stdin
-            captured["cwd_entries"] = list(cwd.iterdir())
-            captured["codex_home_files"] = sorted(p.name for p in codex_home.iterdir())
-            captured["auth_mode"] = (codex_home / "auth.json").stat().st_mode & 0o777
-            captured["auth_copy"] = (codex_home / "auth.json").read_text(encoding="utf-8")
-            schema_idx = command.index("--output-schema")
-            captured["schema_file"] = json.loads(Path(command[schema_idx + 1]).read_text(encoding="utf-8"))
-            return 0, jsonl, ""
-
-        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
-              mock.patch.dict(os.environ, {
-                  "CODEX_HOME": str(source_codex),
-                  "OPENAI_BASE_URL": "http://127.0.0.1:9999/v1",
-                  "OPENAI_API_KEY": "GATEWAY_KEY_MUST_NOT_LEAK",
-                  "HTTP_PROXY": "http://proxy.invalid:8080",
-              }, clear=False),
-              mock.patch.object(workflow, "process", side_effect=fake_process)):
-            os.environ.pop("CODEX_API_KEY", None)
-            backend = workflow.Codex()
-            result = backend.complete(long_prompt, model="gpt-example", schema=schema,
-                                      role=workflow.ROLE, timeout_s=30, cwd=cwd)
-
-        self.assertEqual(result, '{"answer":"ok"}')
-        cmd = captured["command"]
-        self.assertEqual(cmd[:4], [sys.executable, "exec", "--model", "gpt-example"])
-        self.assertEqual(cmd[-1], "-")
-        self.assertLess(sum(len(a) for a in cmd), 8192)
-        self.assertEqual(captured["stdin"], long_prompt)
-        self.assertEqual(captured["cwd_entries"], [])
-        for required_flag in ("--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral",
-                              "--ignore-user-config", "--ignore-rules", "--no-subagents",
-                              "--color", "never", "--json"):
-            self.assertIn(required_flag, cmd)
-        for feature in workflow.CODEX_DISABLED_FEATURES:
-            self.assertIn(feature, cmd)
-        self.assertIn('web_search="disabled"', cmd)
-        self.assertIn("mcp_servers={}", cmd)
-        self.assertIn("project_doc_max_bytes=0", cmd)
-        self.assertIn("features.multi_agent=false", cmd)
-        self.assertIn(f"developer_instructions={json.dumps(workflow.SYSTEM)}", cmd)
-        self.assertEqual(captured["schema_file"], schema)
-        self.assertEqual(captured["codex_home_files"], ["auth.json"])
-        self.assertEqual(captured["auth_mode"], 0o600)
-        self.assertEqual(captured["auth_copy"], auth_payload)
-        self.assertNotEqual(captured["env"]["CODEX_HOME"], str(source_codex))
-        self.assertNotIn("OPENAI_BASE_URL", captured["env"])
-        self.assertNotIn("OPENAI_API_KEY", captured["env"])
-        self.assertNotIn("HTTP_PROXY", captured["env"])
-        self.assertEqual((source_codex / "auth.json").read_text(encoding="utf-8"), auth_payload)
-
-    @unittest.skipUnless(os.name == "posix", "Codex process groups require POSIX")
-    def test_codex_auth_precedence_and_no_gateway_key_forwarding(self):
-        empty_home = self.cwd / "empty_codex"
-        empty_home.mkdir()
-        cwd = self.cwd / "run_auth" / "work"
-        cwd.mkdir(parents=True)
-        ok_out = "\n".join([
-            json.dumps({"type": "thread.started", "thread_id": "t1"}),
-            json.dumps({"type": "turn.started"}),
-            json.dumps({"type": "item.completed", "item": {"id": "i1", "type": "agent_message", "text": "ok"}}),
-            json.dumps({"type": "turn.completed"}),
-        ])
-        # Missing auth.json & CODEX_API_KEY must fail even when gateway OPENAI_API_KEY is set.
-        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
-              mock.patch.dict(os.environ, {"CODEX_HOME": str(empty_home),
-                                           "OPENAI_API_KEY": "gateway-key-must-never-forward"}, clear=True)):
-            with self.assertRaisesRegex(workflow.InputError, "requires auth.json"):
-                workflow.Codex()
-
-        cwd2 = self.cwd / "run_auth2" / "work"
-        cwd2.mkdir(parents=True)
-        (empty_home / "auth.json").write_text('{"auth_mode":"chatgpt"}', encoding="utf-8")
-        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
-              mock.patch.dict(os.environ, {"CODEX_HOME": str(empty_home), "CODEX_API_KEY": "explicit-key",
-                                           "OPENAI_API_KEY": "ignored-gateway-key"}, clear=True),
-              mock.patch.object(workflow, "process", return_value=(0, ok_out, "")) as proc):
-            backend = workflow.Codex()
-            self.assertEqual(backend.complete("hi", model="m", schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd2), "ok")
-        self.assertEqual(proc.call_args.kwargs["env"]["CODEX_API_KEY"], "explicit-key")
-        self.assertNotIn("OPENAI_API_KEY", proc.call_args.kwargs["env"])
-
-    @unittest.skipUnless(os.name == "posix", "Codex process groups require POSIX")
-    def test_codex_output_rejects_tool_items_invalid_sequence_unknown_events_and_line_429(self):
-        t0 = json.dumps({"type": "thread.started", "thread_id": "t1"})
-        ts = json.dumps({"type": "turn.started"})
-        tc = json.dumps({"type": "turn.completed"})
-        ok_item = json.dumps({"type": "item.completed", "item": {"id": "i1", "type": "agent_message", "text": "ok"}})
-        # Valid started -> updated -> completed lifecycle passes.
-        valid_stream = "\n".join([
-            t0, ts,
-            json.dumps({"type": "item.started", "item": {"id": "i1", "type": "agent_message", "text": ""}}),
-            json.dumps({"type": "item.updated", "item": {"id": "i1", "type": "agent_message", "text": "o"}}),
-            ok_item, tc,
-        ])
-        self.assertEqual(workflow._parse_codex_output(0, valid_stream, ""), "ok")
-
-        cases = [
-            ("command_execution_redacted", 0, "\n".join([
-                t0, ts,
-                json.dumps({"type": "item.started", "item": {"id": "i0", "type": "command_execution_SECRET"}}),
-                ok_item, tc,
-            ]), "", workflow.RunError, False, "non-text item", "command_execution_SECRET"),
-            ("mcp_tool_call_redacted", 0, "\n".join([
-                t0, ts,
-                json.dumps({"type": "item.completed", "item": {"id": "i0", "type": "mcp_tool_call_SECRET"}}),
-                tc,
-            ]), "", workflow.RunError, False, "non-text item", "mcp_tool_call_SECRET"),
-            ("unknown_event_redacted", 0, "\n".join([
-                t0, ts, json.dumps({"type": "mystery_event_SECRET"}), ok_item, tc,
-            ]), "", workflow.RunError, False, "unsupported event", "mystery_event_SECRET"),
-            ("reversed_turn_completed_before_started", 0, "\n".join([t0, tc, ts, ok_item]),
-             "", workflow.RunError, False, "out-of-order turn.completed", None),
-            ("duplicate_turn_started", 0, "\n".join([t0, ts, ts, ok_item, tc]),
-             "", workflow.RunError, False, "duplicate or out-of-order turn.started", None),
-            ("duplicate_thread_started", 0, "\n".join([t0, t0, ts, ok_item, tc]),
-             "", workflow.RunError, False, "duplicate or out-of-order thread.started", None),
-            ("item_before_turn_started", 0, "\n".join([t0, ok_item, ts, tc]),
-             "", workflow.RunError, False, "out-of-order item event", None),
-            ("item_after_turn_completed", 0, "\n".join([t0, ts, ok_item, tc, ok_item]),
-             "", workflow.RunError, False, "out-of-order item event", None),
-            ("duplicate_item_started", 0, "\n".join([
-                t0, ts,
-                json.dumps({"type": "item.started", "item": {"id": "i1", "type": "agent_message"}}),
-                json.dumps({"type": "item.started", "item": {"id": "i1", "type": "agent_message"}}),
-                ok_item, tc,
-            ]), "", workflow.RunError, False, "duplicate or reversed item event", None),
-            ("reversed_item_started_after_completed", 0, "\n".join([
-                t0, ts, ok_item,
-                json.dumps({"type": "item.started", "item": {"id": "i1", "type": "agent_message"}}),
-                tc,
-            ]), "", workflow.RunError, False, "duplicate or reversed item event", None),
-            ("item_updated_before_started", 0, "\n".join([
-                t0, ts,
-                json.dumps({"type": "item.updated", "item": {"id": "i1", "type": "agent_message"}}),
-                ok_item, tc,
-            ]), "", workflow.RunError, False, "duplicate or reversed item event", None),
-            ("uncompleted_started_item", 0, "\n".join([
-                t0, ts,
-                json.dumps({"type": "item.started", "item": {"id": "i0", "type": "reasoning"}}),
-                ok_item, tc,
-            ]), "", workflow.RunError, False, "left an item incomplete", None),
-            ("missing_turn_completed", 0, "\n".join([t0, ts, ok_item]),
-             "", workflow.RunError, False, "single turn.completed", None),
-            ("two_agent_messages", 0, "\n".join([
-                t0, ts, ok_item,
-                json.dumps({"type": "item.completed", "item": {"id": "i2", "type": "agent_message", "text": "b"}}),
-                tc,
-            ]), "", workflow.RunError, False, "single agent_message", None),
-            ("empty_text", 0, "\n".join([
-                t0, ts,
-                json.dumps({"type": "item.completed", "item": {"id": "i1", "type": "agent_message", "text": "   "}}),
-                tc,
-            ]), "", workflow.InvalidReply, True, "empty or not text", None),
-            ("corrupt_jsonl", 0, "{bad json", "", workflow.InvalidReply, True, "invalid JSON", None),
-            ("turn_failed_rate_limit", 0,
-             json.dumps({"type": "turn.failed", "error": {"message": "HTTP 429 rate limit exceeded"}}),
-             "", workflow.Retryable, False, "rate limit", None),
-            ("turn_failed_line_429_not_retryable", 0,
-             json.dumps({"type": "turn.failed", "error": {"message": "syntax error at line 429"}}),
-             "", workflow.RunError, False, "turn failed", None),
-            ("nonzero_rate_limit", 1, "", "Error: 429 Too Many Requests", workflow.Retryable, False, "rate limit", None),
-            ("nonzero_line_429_not_retryable", 1, "", "parse failure at line 429 in config",
-             workflow.RunError, False, "exited unsuccessfully", None),
-            ("nonzero_terminal", 1, "", "fatal secret=DO_NOT_ECHO",
-             workflow.RunError, False, "exited unsuccessfully", "DO_NOT_ECHO"),
-        ]
-        for label, code, out, err, exc_type, is_invalid_reply, pattern, redacted in cases:
-            with self.subTest(label=label):
-                with self.assertRaisesRegex(exc_type, pattern) as cm:
-                    workflow._parse_codex_output(code, out, err)
-                self.assertEqual(isinstance(cm.exception, workflow.InvalidReply), is_invalid_reply)
-                if exc_type is workflow.RunError:
-                    self.assertNotIsInstance(cm.exception, workflow.Retryable)
-                if redacted is not None:
-                    self.assertNotIn(redacted, str(cm.exception))
-
-    @unittest.skipUnless(os.name == "posix", "Codex process groups require POSIX")
-    def test_codex_zero_tool_preflight_proves_clean_wire_and_refuses_tools_or_enabled_features(self):
-        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
-              mock.patch.dict(os.environ, {"CODEX_API_KEY": "k"}, clear=True)):
-            backend = workflow.Codex()
-
-        # 1. Fail closed when codex features list still reports unified_exec=true.
-        feat_enabled = "shell_tool stable false\nunified_exec stable true\n"
-        with mock.patch.object(workflow, "process", return_value=(0, feat_enabled, "")):
-            with self.assertRaisesRegex(workflow.InputError, "features remain enabled.*unified_exec"):
-                backend.verify("gpt-example", self.cwd, 5)
-
-        # 2. Loopback wire probe passes ONLY on zero top-level tools, zero additional_tools, exact model, zero canary.
-        feat_clean = "\n".join(f"{f} stable false" for f in (*workflow.CODEX_DISABLED_FEATURES, "multi_agent"))
-        for case in ("clean", "top_tools", "additional_tools", "wrong_model", "canary_leak"):
-            with self.subTest(case=case):
-                def fake_launch(prompt, model, schema, cwd, timeout_s, *, probe_url):
-                    payload = {
-                        "model": "wrong" if case == "wrong_model" else model,
-                        "tools": [{"type": "function", "name": "exec"}] if case == "top_tools" else [],
-                        "input": [{"role": "user", "content": prompt}],
-                    }
-                    if case == "additional_tools":
-                        payload["input"].insert(0, {
-                            "type": "additional_tools", "role": "developer",
-                            "tools": [{"type": "namespace", "name": "functions", "tools": [{"name": "exec"}]}],
-                        })
-                    elif case == "canary_leak":
-                        payload["input"].append({"role": "user", "content": (cwd / "AGENTS.md").read_text()})
-                    req = urllib.request.Request(probe_url + "/responses", data=json.dumps(payload).encode())
-                    with urllib.request.urlopen(req, timeout=timeout_s) as reply:
-                        self.assertIn(b"isolation-ok", reply.read())
-                    return "isolation-ok"
-
-                with (mock.patch.object(workflow, "process", return_value=(0, feat_clean, "")),
-                      mock.patch.object(backend, "launch", side_effect=fake_launch)):
-                    if case == "clean":
-                        backend.verify("gpt-example", self.cwd, 5)
-                    else:
-                        with self.assertRaisesRegex(workflow.InputError, "did not prove"):
-                            backend.verify("gpt-example", self.cwd, 5)
-
-    @unittest.skipUnless(os.name == "posix", "Codex process groups require POSIX")
-    def test_codex_wall_deadline_kills_subprocess_and_enforces_local_schema(self):
-        fake_codex = self.cwd / "fake_codex.sh"
-        fake_codex.write_text("#!/bin/sh\nsleep 10\n", encoding="utf-8")
-        fake_codex.chmod(0o755)
-        cwd = self.cwd / "timeout_run" / "work"
-        cwd.mkdir(parents=True)
-        with (mock.patch.object(workflow.shutil, "which", return_value=str(fake_codex)),
-              mock.patch.dict(os.environ, {"CODEX_API_KEY": "k"}, clear=False)):
-            backend = workflow.Codex()
-            start = time.monotonic()
-            with self.assertRaisesRegex(workflow.DeadlineExceeded, "deadline exceeded"):
-                backend.complete("hi", model="m", schema=None, role=workflow.ROLE, timeout_s=0.4, cwd=cwd)
-            self.assertLess(time.monotonic() - start, 3.0)
-
-        # Even if codex exits 0 with valid JSONL, local strict schema validation rejects wrong shape.
-        bad_schema_out = "\n".join([
-            json.dumps({"type": "thread.started", "thread_id": "t1"}),
-            json.dumps({"type": "turn.started"}),
-            json.dumps({"type": "item.completed", "item": {"id": "i1", "type": "agent_message", "text": '{"wrong":1}'}}),
-            json.dumps({"type": "turn.completed"}),
-        ])
-        schema = workflow.object_schema(answer={"type": "string"})
-        plan = type("CallPlan", (), {"repo": self.cwd, "timeout_s": 5})()
-        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
-              mock.patch.dict(os.environ, {"CODEX_API_KEY": "k"}, clear=False),
-              mock.patch.object(workflow, "process", return_value=(0, bad_schema_out, ""))):
-            backend = workflow.Codex()
-            with self.assertRaisesRegex(workflow.InvalidReply, "missing=.*answer"):
-                workflow.complete_once(plan, backend, workflow.Model("codex", "m"), "hi", schema, time.monotonic() + 5)
-
     @unittest.skipUnless(os.name == "posix", "Pi process groups require POSIX")
     def test_pi_native_isolated_oauth_auth_filtering_and_no_base_url_required(self):
         source_agent = self.cwd / "source_pi_agent"
@@ -2364,7 +2088,7 @@ class TestPortableTransports(unittest.TestCase):
                                      role=workflow.ROLE, timeout_s=5, cwd=cwd_mis)
 
     @unittest.skipUnless(os.name == "posix", "CLI process groups require POSIX")
-    def test_mixed_backend_run_pi_codex_pi_native_with_mocked_subprocesses(self):
+    def test_mixed_backend_run_pi_and_pi_native_with_mocked_subprocesses(self):
         repo = self.cwd / "mixed_repo"
         repo.mkdir()
         (repo / "current.md").write_text('---\nroleReminder: "Rule."\n---\nbody\n', encoding="utf-8")
@@ -2380,44 +2104,29 @@ class TestPortableTransports(unittest.TestCase):
         }), encoding="utf-8")
         pi_src = self.cwd / "pi_src"
         pi_src.mkdir()
-        (pi_src / "auth.json").write_text(json.dumps({"google-ai-ultra": {"type": "oauth", "access": "tok"}}), encoding="utf-8")
-        codex_src = self.cwd / "codex_src"
-        codex_src.mkdir()
-        (codex_src / "auth.json").write_text(json.dumps({"auth_mode": "chatgpt"}), encoding="utf-8")
+        (pi_src / "auth.json").write_text(json.dumps({
+            "google-ai-ultra": {"type": "oauth", "access": "tok"},
+            "anthropic": {"type": "api_key", "key": "anth-tok"},
+        }), encoding="utf-8")
         calls = []
 
         def fake_process(command, *, cwd, timeout_s, stdin=None, env=None):
             if "--list-models" in command:
-                return 0, "provider model\ngoogle-ai-ultra gemini-4-neon\n", ""
-            if "exec" in command:
-                model = command[command.index("--model") + 1]
-                calls.append(("codex", model))
-                if "--output-schema" in command:
-                    data = json.loads(stdin.split("\nDATA:\n", 1)[1])
-                    if "answers" in data:
-                        payload = {"grades": [{"id": "t1", "note": "ok", "scores": {k: "PASS" for k in data["answers"]}}]}
-                    elif "responses" in data:
-                        payload = {"results": [{"response_id": rid, "checks": [
-                            {"criterion": cid, "status": "PASS", "evidence": "ok"} for cid in ("c1", "c2")
-                        ]} for rid in data["responses"]]}
-                    else:
-                        payload = {"t1": "codex recall"}
-                    text = json.dumps(payload)
-                else:
-                    text = "codex candidate reply"
-                out = "\n".join([
-                    json.dumps({"type": "thread.started", "thread_id": "t1"}),
-                    json.dumps({"type": "turn.started"}),
-                    json.dumps({"type": "item.completed", "item": {"id": "i1", "type": "agent_message", "text": text}}),
-                    json.dumps({"type": "turn.completed"}),
-                ])
-                return 0, out, ""
+                return 0, "provider model\ngoogle-ai-ultra gemini-4-neon\nanthropic claude-example\n", ""
             provider = command[command.index("--provider") + 1]
             model = command[command.index("--model") + 1]
             prompt_text = Path(command[-1][1:]).read_text(encoding="utf-8")
             calls.append((provider, model))
             if "Return one JSON document matching this schema:" in prompt_text:
-                text = json.dumps({"t1": f"{provider} recall"})
+                data = json.loads(prompt_text.split("\nDATA:\n", 1)[1].split("\n\nReturn one JSON", 1)[0])
+                if "answers" in data:
+                    text = json.dumps({"grades": [{"id": "t1", "note": "ok", "scores": {k: "PASS" for k in data["answers"]}}]})
+                elif "responses" in data:
+                    text = json.dumps({"results": [{"response_id": rid, "checks": [
+                        {"criterion": cid, "status": "PASS", "evidence": "ok"} for cid in ("c1", "c2")
+                    ]} for rid in data["responses"]]})
+                else:
+                    text = json.dumps({"t1": f"{provider} recall"})
             else:
                 text = f"{provider} candidate reply"
             out = json.dumps({"type": "agent_end", "messages": [{
@@ -2434,44 +2143,41 @@ class TestPortableTransports(unittest.TestCase):
             "base_url": "http://127.0.0.1:8080/v1",
             "model_alias": {
                 "flash": "pi:group/deepseek-v4.1-flash",
-                "astra": "codex:gpt-6.3-astra",
                 "neon": "pi_native:google-ai-ultra/gemini-4-neon",
+                "judge": "pi_native:anthropic/claude-example",
             },
-            "grader_model": "astra",
-            "shorthand_models": ["flash", "astra", "neon"],
+            "grader_model": "judge",
+            "shorthand_models": ["flash", "neon", "judge"],
             "arms": [
                 {"name": "flash_arm", "mode": "no_skill", "model": "flash"},
-                {"name": "astra_arm", "mode": "worktree_full", "model": "astra"},
                 {"name": "neon_arm", "mode": "worktree_full", "model": "neon"},
+                {"name": "judge_arm", "mode": "worktree_full", "model": "judge"},
             ],
         }
         with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
-              mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(pi_src), "CODEX_HOME": str(codex_src)}, clear=False),
+              mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(pi_src)}, clear=False),
               mock.patch.object(workflow.Pi, "verify", return_value=None) as pi_verify_spy,
-              mock.patch.object(workflow.Codex, "verify", return_value=None) as codex_verify_spy,
               mock.patch.object(workflow, "process", side_effect=fake_process)):
-            os.environ.pop("CODEX_API_KEY", None)
             artifact = workflow.run(config)
 
         pi_verify_spy.assert_called_once()
-        codex_verify_spy.assert_called_once()
-        self.assertEqual(artifact["backends"], ["codex", "pi", "pi_native"])
+        self.assertEqual(artifact["backends"], ["pi", "pi_native"])
         self.assertEqual(artifact["models"], {
             "flash": "pi:group/deepseek-v4.1-flash",
-            "astra": "codex:gpt-6.3-astra",
             "neon": "pi_native:google-ai-ultra/gemini-4-neon",
+            "judge": "pi_native:anthropic/claude-example",
         })
-        self.assertEqual(set(artifact["experiment_a"]["answers"]), {"flash", "astra", "neon"})
+        self.assertEqual(set(artifact["experiment_a"]["answers"]), {"flash", "neon", "judge"})
         self.assertEqual(set(artifact["experiment_b"]["unblinded_grades"]["s1"]),
-                         {"flash_arm", "astra_arm", "neon_arm"})
+                         {"flash_arm", "neon_arm", "judge_arm"})
         self.assertIn(("eval-provider", "group/deepseek-v4.1-flash"), calls)
-        self.assertIn(("codex", "gpt-6.3-astra"), calls)
         self.assertIn(("google-ai-ultra", "gemini-4-neon"), calls)
+        self.assertIn(("anthropic", "claude-example"), calls)
         report_proc = run_cli("report", "--input", str(repo / "mixed_out.json"))
         self.assertEqual(report_proc.returncode, 0, report_proc.stdout + report_proc.stderr)
 
     @unittest.skipUnless(os.name == "posix", "CLI process groups require POSIX")
-    def test_codex_and_pi_native_ignore_unused_base_url_while_pi_still_requires_it(self):
+    def test_pi_native_ignores_unused_base_url_while_pi_still_requires_it(self):
         repo = self.cwd / "no_url_repo"
         repo.mkdir()
         (repo / "suite.json").write_text(json.dumps({
@@ -2482,21 +2188,10 @@ class TestPortableTransports(unittest.TestCase):
         pi_src = self.cwd / "pi_src2"
         pi_src.mkdir()
         (pi_src / "auth.json").write_text(json.dumps({"google-ai-ultra": {"type": "oauth", "access": "tok"}}), encoding="utf-8")
-        codex_src = self.cwd / "codex_src2"
-        codex_src.mkdir()
-        (codex_src / "auth.json").write_text(json.dumps({"auth_mode": "chatgpt"}), encoding="utf-8")
 
         def fake_process(command, *, cwd, timeout_s, stdin=None, env=None):
             if "--list-models" in command:
                 return 0, "provider model\ngoogle-ai-ultra gemini-4-neon\n", ""
-            if "exec" in command:
-                out = "\n".join([
-                    json.dumps({"type": "thread.started", "thread_id": "t1"}),
-                    json.dumps({"type": "turn.started"}),
-                    json.dumps({"type": "item.completed", "item": {"id": "i1", "type": "agent_message", "text": "codex reply"}}),
-                    json.dumps({"type": "turn.completed"}),
-                ])
-                return 0, out, ""
             provider = command[command.index("--provider") + 1]
             model = command[command.index("--model") + 1]
             prompt_text = Path(command[-1][1:]).read_text(encoding="utf-8")
@@ -2518,27 +2213,24 @@ class TestPortableTransports(unittest.TestCase):
             "base_url": "not-a-valid-url-and-unused",
             "grader_model": "pi_native:google-ai-ultra/gemini-4-neon",
             "arms": [
-                {"name": "c", "mode": "no_skill", "model": "codex:gpt-6.3-astra"},
-                {"name": "n", "mode": "no_skill", "model": "pi_native:google-ai-ultra/gemini-4-neon"},
+                {"name": "n1", "mode": "no_skill", "model": "pi_native:google-ai-ultra/gemini-4-neon"},
+                {"name": "n2", "mode": "no_skill", "model": "pi_native:google-ai-ultra/gemini-4-neon"},
             ],
         }
         with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
               mock.patch.dict(os.environ, {
                   "PI_CODING_AGENT_DIR": str(pi_src),
-                  "CODEX_HOME": str(codex_src),
                   "OPENAI_BASE_URL": "ftp://ignored-ambient-url",
               }, clear=True),
               mock.patch.object(workflow.Pi, "verify", return_value=None) as pi_verify_spy,
-              mock.patch.object(workflow.Codex, "verify", return_value=None) as codex_verify_spy,
               mock.patch.object(workflow, "process", side_effect=fake_process)):
             artifact = workflow.run(base_cfg)
             pi_verify_spy.assert_called_once()
-            codex_verify_spy.assert_called_once()
-            self.assertEqual(artifact["backends"], ["codex", "pi_native"])
+            self.assertEqual(artifact["backends"], ["pi_native"])
 
         # Backward-compatibility check: pi (OpenAI-compat) still requires --base-url or OPENAI_BASE_URL.
         with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
-              mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(pi_src), "CODEX_HOME": str(codex_src)}, clear=True)):
+              mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(pi_src)}, clear=True)):
             pi_cfg = {k: v for k, v in base_cfg.items() if k != "base_url"}
             pi_cfg["arms"] = [{"name": "p", "mode": "no_skill", "model": "pi:group/model"}]
             with self.assertRaisesRegex(workflow.InputError, "pi requires --base-url or OPENAI_BASE_URL"):

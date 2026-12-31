@@ -144,24 +144,11 @@ single run can mix backends across `arms`, `shorthand_models`, and
   dedicated API-key environment variable). Unused `--base-url` / `OPENAI_BASE_URL`
   and gateway `OPENAI_API_KEY` are never forwarded to native providers (native
   `pi_native:openai/...` uses `auth.json`).
-- `codex:<id>` runs an isolated POSIX `codex exec --json` profile without
-  requiring `--base-url`, gated by an offline zero-tool preflight proof before
-  live requests. Each call executes in an empty temporary working directory with
-  isolated `HOME` and `CODEX_HOME` (copying only `auth.json` with `0600`
-  permissions when present, or forwarding `CODEX_API_KEY`—never inheriting
-  gateway `OPENAI_BASE_URL` or `OPENAI_API_KEY`), passes `--sandbox read-only`,
-  `--skip-git-repo-check`, `--ephemeral`, `--ignore-user-config`,
-  `--ignore-rules`, `--no-subagents`, `--disable` for built-in tool/plugin/hook
-  features, `approval_policy="never"`, `project_doc_max_bytes=0`,
-  `web_search="disabled"`, `mcp_servers={}`, and `--output-schema` for
-  structured replies, delivers the prompt on stdin, and enforces a strict JSONL
-  state machine rejecting unknown/out-of-order events or any non-text item.
-  Before live requests, `codex features list` and a local loopback Responses
-  probe must prove zero disabled tool features remain enabled and zero tools
-  (top-level or `additional_tools`) or ambient context reach the wire; Codex CLI
-  builds that still expose tools fail closed before any live call.
+- `codex` is refused before live requests: read-only sandboxing, ignored user
+  configuration, and `--disable` flags do not prove a zero-tool launch. The
+  runner never silently substitutes another backend.
 
-Mixed-backend example (OpenAI-compatible `pi`, isolated `codex`, and native OAuth `pi_native` in one run):
+Mixed-backend example (OpenAI-compatible `pi` and native/OAuth `pi_native` providers in one run):
 
 ```json
 {
@@ -171,15 +158,14 @@ Mixed-backend example (OpenAI-compatible `pi`, isolated `codex`, and native OAut
   "base_url": "http://127.0.0.1:8080/v1",
   "model_alias": {
     "gateway": "pi:example-gateway/example-fast",
-    "codex_peer": "codex:example-codex-model",
-    "native_peer": "pi_native:google-ai-ultra/example-model"
+    "native_peer": "pi_native:google-ai-ultra/example-model",
+    "second_native": "pi_native:anthropic/example-model"
   },
-  "grader_model": "codex_peer",
-  "shorthand_models": ["gateway", "codex_peer", "native_peer"],
+  "grader_model": "second_native",
+  "shorthand_models": ["gateway", "native_peer", "second_native"],
   "arms": [
     {"name": "cold_gateway", "mode": "no_skill", "model": "gateway"},
     {"name": "worktree_gateway", "mode": "worktree_full", "model": "gateway"},
-    {"name": "worktree_codex", "mode": "worktree_full", "model": "codex_peer"},
     {"name": "worktree_native", "mode": "worktree_full", "model": "native_peer"}
   ]
 }

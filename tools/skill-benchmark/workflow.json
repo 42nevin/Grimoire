@@ -46,7 +46,7 @@
         "items": {
           "type": "string"
         },
-        "description": "Model specs (openai_http:<id>, pi:<id>, pi_native:<provider>/<id>, codex:<id>) or aliases for Experiment A (required if selected); backends may be mixed in one run.",
+        "description": "Model specs (openai_http:<id>, pi:<id>, pi_native:<provider>/<id>) or aliases for Experiment A (required if selected); backends may be mixed in one run.",
         "minItems": 1,
         "uniqueItems": true
       },
@@ -99,7 +99,7 @@
       },
       "grader_model": {
         "type": "string",
-        "description": "Qualified backend:id (openai_http:<id>, pi:<id>, pi_native:<provider>/<id>, codex:<id>) or an explicitly declared model alias.",
+        "description": "Qualified backend:id (openai_http:<id>, pi:<id>, pi_native:<provider>/<id>) or an explicitly declared model alias.",
         "minLength": 1
       },
       "seed": {
@@ -126,7 +126,7 @@
       },
       "base_url": {
         "type": "string",
-        "description": "Versioned HTTP API root for openai_http and pi backends (otherwise OPENAI_BASE_URL); omitted or ignored for pi_native and codex.",
+        "description": "Versioned HTTP API root for openai_http and pi backends (otherwise OPENAI_BASE_URL); omitted or ignored for pi_native.",
         "minLength": 1
       },
       "model_alias": {
@@ -134,7 +134,7 @@
         "additionalProperties": {
           "type": "string"
         },
-        "description": "Aliases mapping labels to qualified backend:id specs (openai_http:<id>, pi:<id>, pi_native:<provider>/<id>, codex:<id>)."
+        "description": "Aliases mapping labels to qualified backend:id specs (openai_http:<id>, pi:<id>, pi_native:<provider>/<id>)."
       }
     },
     "additionalProperties": false,

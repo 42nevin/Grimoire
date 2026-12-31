@@ -666,29 +666,7 @@ PI_PROVIDER_ENV_VARS = {
                        ("AWS_REGION",), ("AWS_SECRET_ACCESS_KEY",)),
 }
 
-CODEX_DISABLED_FEATURES = (
-    "shell_tool", "unified_exec", "plugins", "hooks", "apps",
-    "browser_use", "computer_use", "view_image", "image_generation",
-    "sleep_tool", "goals",
-)
-
-CODEX_EVENT_TYPES = frozenset({
-    "thread.started", "turn.started", "turn.completed", "turn.failed",
-    "item.started", "item.updated", "item.completed", "error",
-})
-
-CODEX_ERR_RATE_LIMIT_RE = re.compile(
-    r"(?im)^(?:error:\s*)?(?:HTTP(?:/\d(?:\.\d)?)?\s+429\b|status(?:\s+code)?[:=]?\s*429\b"
-    r"|429\s+too\s+many\s+requests\b|rate[_ -]limit(?:ed| exceeded| reached)\b|too\s+many\s+requests\b)"
-)
-
-CODEX_MSG_RATE_LIMIT_RE = re.compile(
-    r"(?i)(?:^(?:HTTP(?:/\d(?:\.\d)?)?\s+)?429\b|\bHTTP(?:/\d(?:\.\d)?)?\s+429\b"
-    r"|\bstatus(?:\s+code)?[:=]?\s*429\b|\b429\s+too\s+many\s+requests\b"
-    r"|\brate[_ -]limit(?:ed| exceeded| reached)\b|\btoo\s+many\s+requests\b)"
-)
-
-SUPPORTED_BACKENDS = ("openai_http", "pi", "pi_native", "codex")
+SUPPORTED_BACKENDS = ("openai_http", "pi", "pi_native")
 
 
 def _clean_env(control, home, extra=None):
@@ -980,296 +958,6 @@ class PiNative:
         return _parse_pi_output(code, out, err, expected_provider=provider, expected_model=resolved_model)
 
 
-def _extract_codex_error(event):
-    err = event.get("error")
-    if isinstance(err, dict) and isinstance(err.get("message"), str):
-        return err["message"]
-    if isinstance(event.get("message"), str):
-        return event["message"]
-    return ""
-
-
-def _parse_codex_output(code, out, err):
-    if code:
-        for line in out.splitlines():
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                event = strict_json(line)
-            except (ValueError, RecursionError):
-                continue
-            if isinstance(event, dict) and event.get("type") in {"turn.failed", "error"}:
-                if CODEX_MSG_RATE_LIMIT_RE.search(_extract_codex_error(event)):
-                    raise Retryable("codex reported a rate limit")
-        if CODEX_ERR_RATE_LIMIT_RE.search(err):
-            raise Retryable("codex reported a rate limit")
-        raise RunError("codex exited unsuccessfully")
-    try:
-        events = [strict_json(line) for line in out.splitlines() if line.strip()]
-    except (ValueError, RecursionError) as exc:
-        raise InvalidReply("codex emitted invalid JSON output") from exc
-    if any(not isinstance(event, dict) for event in events):
-        raise InvalidReply("codex emitted non-object JSON event")
-    thread_started = False
-    turn_started = False
-    turn_completed = False
-    started_items = {}
-    completed_items = {}
-    messages = []
-    for event in events:
-        etype = event.get("type")
-        if not isinstance(etype, str) or etype not in CODEX_EVENT_TYPES:
-            raise RunError("codex emitted unsupported event")
-        if etype in {"turn.failed", "error"}:
-            if CODEX_MSG_RATE_LIMIT_RE.search(_extract_codex_error(event)):
-                raise Retryable("codex reported a rate limit")
-            raise RunError("codex turn failed" if etype == "turn.failed" else "codex reported an error")
-        if etype == "thread.started":
-            if thread_started or turn_started or turn_completed:
-                raise RunError("codex emitted duplicate or out-of-order thread.started")
-            thread_started = True
-        elif etype == "turn.started":
-            if turn_started or turn_completed:
-                raise RunError("codex emitted duplicate or out-of-order turn.started")
-            turn_started = True
-        elif etype == "turn.completed":
-            if not turn_started or turn_completed:
-                raise RunError("codex emitted duplicate or out-of-order turn.completed")
-            if started_items.keys() - completed_items.keys():
-                raise RunError("codex left an item incomplete")
-            turn_completed = True
-        else:
-            if not turn_started or turn_completed:
-                raise RunError("codex emitted out-of-order item event")
-            item = event.get("item")
-            if not isinstance(item, dict):
-                raise RunError("codex emitted malformed item event")
-            item_id = item.get("id")
-            if not isinstance(item_id, str) or not item_id.strip():
-                raise RunError("codex emitted item without valid id")
-            item_type = item.get("type")
-            if item_type not in {"agent_message", "reasoning"}:
-                raise RunError("codex response contained non-text item")
-            if etype == "item.started":
-                if item_id in started_items or item_id in completed_items:
-                    raise RunError("codex emitted duplicate or reversed item event")
-                started_items[item_id] = item_type
-            elif etype == "item.updated":
-                if item_id not in started_items or item_id in completed_items or started_items[item_id] != item_type:
-                    raise RunError("codex emitted duplicate or reversed item event")
-            else:
-                if item_id in completed_items:
-                    raise RunError("codex emitted duplicate item.completed")
-                if item_id in started_items and started_items[item_id] != item_type:
-                    raise RunError("codex emitted mismatched item type")
-                completed_items[item_id] = item_type
-                if item_type == "agent_message":
-                    messages.append(item)
-    if not turn_completed:
-        raise RunError("codex did not emit a single turn.completed")
-    if len(messages) != 1:
-        raise RunError("codex did not emit a single agent_message")
-    text = messages[0].get("text")
-    if not isinstance(text, str) or not text.strip():
-        raise InvalidReply("codex response was empty or not text")
-    return text
-
-
-class ProbeResponsesProvider(BaseHTTPRequestHandler):
-    def do_POST(self):
-        self.connection.settimeout(1)
-        body = self.rfile.read(int(self.headers["Content-Length"]))
-        self.server.requests.append((self.path, strict_json(body)))
-        item = {"type": "message", "id": "msg_probe", "role": "assistant", "status": "completed",
-                "content": [{"type": "output_text", "text": "isolation-ok"}]}
-        ev1 = {"type": "response.output_item.done", "output_index": 0, "item": item}
-        ev2 = {"type": "response.completed", "response": {
-            "id": "resp_probe", "object": "response", "status": "completed",
-            "output": [item],
-            "usage": {"input_tokens": 1, "output_tokens": 1, "total_tokens": 2},
-        }}
-        self.send_response(200)
-        self.send_header("Content-Type", "text/event-stream")
-        self.end_headers()
-        self.wfile.write(
-            f"event: response.output_item.done\ndata: {json.dumps(ev1)}\n\n"
-            f"event: response.completed\ndata: {json.dumps(ev2)}\n\n".encode("utf-8")
-        )
-
-    def log_message(self, *_):
-        return  # Keep local probe traffic out of run logs.
-
-
-def probe_responses_provider():
-    server = ThreadingHTTPServer(("127.0.0.1", 0), ProbeResponsesProvider)
-    server.requests = []
-    return server
-
-
-def _codex_request_exposes_tools(request):
-    if request.get("tools") not in (None, []) or request.get("functions") not in (None, []):
-        return True
-    for item in request.get("input", []):
-        if isinstance(item, dict) and (item.get("type") == "additional_tools" or item.get("tools") not in (None, [])):
-            return True
-    return False
-
-
-def _parse_codex_features_list(out):
-    states = {}
-    for line in out.splitlines():
-        parts = line.split()
-        if len(parts) >= 3 and parts[-1] in {"true", "false"}:
-            states[parts[0]] = parts[-1] == "true"
-    return states
-
-
-class Codex:
-    """Isolated text-only Codex runner using codex exec --json, gated by offline zero-tool proof."""
-
-    def __init__(self, *, source_codex_home=None):
-        self.binary = shutil.which("codex")
-        if not self.binary or os.name != "posix":
-            raise InputError("codex requires an installed executable and POSIX process isolation")
-        if source_codex_home is not None:
-            source_home = Path(source_codex_home).expanduser()
-        elif os.environ.get("CODEX_HOME"):
-            source_home = Path(os.environ["CODEX_HOME"]).expanduser()
-        else:
-            source_home = Path.home() / ".codex"
-        auth_candidate = source_home / "auth.json"
-        self.auth_file = auth_candidate if auth_candidate.is_file() else None
-        self.auth_text = None
-        if os.environ.get("CODEX_API_KEY"):
-            self.api_key = os.environ["CODEX_API_KEY"]
-            self.api_key_env = "CODEX_API_KEY"
-            self.auth_file = None
-        elif self.auth_file is not None:
-            try:
-                raw = self.auth_file.read_text(encoding="utf-8")
-                parsed = strict_json(raw)
-            except (OSError, ValueError, RecursionError):
-                raise InputError("failed to read Codex auth.json") from None
-            if not isinstance(parsed, dict):
-                raise InputError("Codex auth.json must be a JSON object")
-            self.auth_text = raw
-            self.api_key = None
-            self.api_key_env = None
-        else:
-            raise InputError("codex requires auth.json in CODEX_HOME (~/.codex) or CODEX_API_KEY")
-
-    def launch(self, prompt, model, schema, cwd, timeout_s, *, probe_url=None):
-        control = cwd.parent
-        home = control / "home"
-        codex_home = control / "codex_home"
-        home.mkdir()
-        codex_home.mkdir(mode=0o700)
-        extra_env = {"CODEX_HOME": str(codex_home), "NO_COLOR": "1"}
-        if probe_url is not None:
-            extra_env["EVAL_PROBE_KEY"] = "probe-key"
-        elif self.api_key is not None:
-            extra_env[self.api_key_env] = self.api_key
-        elif self.auth_text is not None:
-            _write_private_text(codex_home / "auth.json", self.auth_text)
-        env = _clean_env(control, home, extra_env)
-        command = [
-            self.binary, "exec",
-            "--model", model,
-            "--cd", str(cwd),
-            "--sandbox", "read-only",
-            "--skip-git-repo-check",
-            "--ephemeral",
-            "--ignore-user-config",
-            "--ignore-rules",
-            "--no-subagents",
-            "--color", "never",
-            "--json",
-            "-c", 'approval_policy="never"',
-            "-c", "project_doc_max_bytes=0",
-            "-c", "project_doc_fallback_filenames=[]",
-            "-c", 'web_search="disabled"',
-            "-c", "mcp_servers={}",
-            "-c", "features.multi_agent=false",
-            "-c", f"developer_instructions={json.dumps(SYSTEM)}",
-        ]
-        if probe_url is not None:
-            command.extend([
-                "-c", 'model_provider="eval_probe"',
-                "-c", 'model_providers.eval_probe.name="eval_probe"',
-                "-c", f"model_providers.eval_probe.base_url={json.dumps(probe_url)}",
-                "-c", 'model_providers.eval_probe.env_key="EVAL_PROBE_KEY"',
-                "-c", 'model_providers.eval_probe.wire_api="responses"',
-            ])
-        for feature in CODEX_DISABLED_FEATURES:
-            command.extend(["--disable", feature])
-        if schema is not None:
-            schema_file = control / "schema.json"
-            schema_file.write_text(json.dumps(schema), encoding="utf-8")
-            command.extend(["--output-schema", str(schema_file)])
-        command.append("-")
-        code, out, err = process(command, cwd=cwd, timeout_s=timeout_s, stdin=prompt, env=env)
-        return _parse_codex_output(code, out, err)
-
-    def _verify_features_disabled(self, repo, timeout_s):
-        with sandbox(repo) as tmp:
-            root = Path(tmp)
-            cwd = root / "work"
-            home = root / "home"
-            codex_home = root / "codex_home"
-            for directory in (cwd, home):
-                directory.mkdir()
-            codex_home.mkdir(mode=0o700)
-            env = _clean_env(root, home, {"CODEX_HOME": str(codex_home), "NO_COLOR": "1"})
-            command = [self.binary, "-c", "features.multi_agent=false"]
-            for feature in CODEX_DISABLED_FEATURES:
-                command.extend(["--disable", feature])
-            command.extend(["features", "list"])
-            code, out, _ = process(command, cwd=cwd, timeout_s=timeout_s, env=env)
-            if code:
-                raise InputError("codex features list failed during zero-tool verification")
-            states = _parse_codex_features_list(out)
-            if not states:
-                raise InputError("codex features list did not report feature states")
-            still_enabled = sorted(f for f in (*CODEX_DISABLED_FEATURES, "multi_agent") if states.get(f))
-            if still_enabled:
-                raise InputError(
-                    "codex zero-tool verification failed: features remain enabled after --disable: "
-                    + ", ".join(still_enabled)
-                )
-
-    def verify(self, model, repo, timeout_s):
-        self._verify_features_disabled(repo, timeout_s)
-        canary = "AMBIENT_CONTEXT_MUST_NOT_REACH_PROVIDER"
-        probe = "ISOLATION_PROBE_PROMPT"
-        with sandbox(repo) as tmp, probe_responses_provider() as server:
-            root = Path(tmp)
-            cwd = root / "work"
-            cwd.mkdir()
-            (root / "AGENTS.md").write_text(canary, encoding="utf-8")
-            (cwd / "AGENTS.md").write_text(canary, encoding="utf-8")
-            host, port = server.server_address
-            endpoint = urllib.parse.urlunsplit(("http", f"{host}:{port}", "", "", ""))
-            listener = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02})
-            listener.start()
-            try:
-                answer = self.launch(probe, model, None, cwd, timeout_s, probe_url=endpoint)
-            finally:
-                server.shutdown()
-                listener.join()
-            if len(server.requests) != 1:
-                raise InputError("codex isolation probe must make exactly one provider request")
-            requested_path, request = server.requests[0]
-            if (answer != "isolation-ok" or requested_path != "/responses" or request.get("model") != model
-                    or _codex_request_exposes_tools(request) or canary in json.dumps(request)):
-                raise InputError(
-                    "codex isolation probe did not prove exact model, zero tools, and zero ambient context"
-                )
-
-    def complete(self, prompt, *, model, schema, role, timeout_s, cwd):
-        return self.launch(prompt, model, schema, cwd, timeout_s)
-
-
 def used_models(plan):
     # Labels (not backend IDs) are the stable keys consumed by the v1 report.
     return dict([(plan.grader_label, plan.grader), *plan.quiz_models,
@@ -1286,6 +974,8 @@ def prepare_backends(plan, injected):
             if not callable(getattr(backend, "complete", backend)):
                 raise InputError(f"backend {name} is not callable and has no complete method")
             continue
+        if name == "codex":
+            raise InputError("codex is unavailable: no verified zero-tool codex exec launch profile")
         if name not in SUPPORTED_BACKENDS:
             raise InputError(f"unsupported backend: {name}")
         if name in {"openai_http", "pi"} and not plan.base_url:
@@ -1293,7 +983,6 @@ def prepare_backends(plan, injected):
     needs_http = any(m.backend == "openai_http" for m in required) and "openai_http" not in registry
     needs_pi = any(m.backend == "pi" for m in required) and "pi" not in registry
     needs_pi_native = any(m.backend == "pi_native" for m in required) and "pi_native" not in registry
-    needs_codex = any(m.backend == "codex" for m in required) and "codex" not in registry
 
     http_backend = OpenAIHTTP(plan.base_url) if needs_http else None
     pi_backend = Pi(plan.base_url) if needs_pi else None
@@ -1303,7 +992,6 @@ def prepare_backends(plan, injected):
                                   for m in required if m.backend == "pi_native")
         for provider in providers:
             pi_native_backend.validate_provider(provider)
-    codex_backend = Codex() if needs_codex else None
 
     if pi_backend is not None:
         for model in required:
@@ -1329,25 +1017,12 @@ def prepare_backends(plan, injected):
                 catalogs[provider] = pi_native_backend.list_provider_models(provider, plan.repo, plan.timeout_s)
             pi_native_backend.verify_model(model.id, plan.repo, plan.timeout_s, catalog=catalogs[provider])
 
-    if codex_backend is not None:
-        for model in required:
-            if model.backend != "codex":
-                continue
-            try:
-                codex_backend.verify(model.id, plan.repo, plan.timeout_s)
-            except InputError:
-                raise
-            except (ValueError, OSError, KeyError, TypeError, AttributeError) as exc:
-                raise InputError("codex isolation verification failed; no real calls were made") from exc
-
     if http_backend is not None:
         registry["openai_http"] = http_backend
     if pi_backend is not None:
         registry["pi"] = pi_backend
     if pi_native_backend is not None:
         registry["pi_native"] = pi_native_backend
-    if codex_backend is not None:
-        registry["codex"] = codex_backend
     return registry
 
 
@@ -1579,13 +1254,13 @@ def build_parser():
     parser.add_argument("--suite", help="suite JSON (relative to repo or absolute)")
     parser.add_argument("--output", help="artifact JSON (relative to repo or absolute)")
     parser.add_argument("--grader-model", metavar="SPEC",
-                        help="backend:id (openai_http:<id>, pi:<id>, pi_native:<provider>/<id>, codex:<id>) or alias")
+                        help="backend:id (openai_http:<id>, pi:<id>, pi_native:<provider>/<id>) or alias")
     parser.add_argument("--baseline-ref", help="default git reference (suite pin, otherwise HEAD)")
     parser.add_argument("--seed", type=int, help="blinding seed (default: 20261207)")
     parser.add_argument("--max-concurrency", type=int, help="positive shared worker cap (default: 4)")
     parser.add_argument("--timeout-s", type=int, help="positive wall budget per call (default: 180)")
     parser.add_argument("--base-url",
-                        help="versioned HTTP API root for openai_http/pi (otherwise OPENAI_BASE_URL; not used by pi_native/codex)")
+                        help="versioned HTTP API root for openai_http/pi (otherwise OPENAI_BASE_URL; ignored by pi_native)")
     parser.add_argument("--experiment", dest="experiments", action="append", choices=("A", "B"),
                         help="repeatable (default: both)")
     parser.add_argument("--skill", dest="skills", action="append", help="repeatable B scenario ID")

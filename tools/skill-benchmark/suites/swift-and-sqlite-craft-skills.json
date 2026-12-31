@@ -27,7 +27,8 @@
         "first-principles-axiomatic-design",
         "proof-guided-implementation",
         "verification-craft",
-        "filesystem-and-vfs-craft"
+        "filesystem-and-vfs-craft",
+        "crdt-craft"
       ]
     }
   },
@@ -89,7 +90,7 @@
         },
         {
           "id": "SQ2_begin_immediate_no_network_in_txn_and_crdt_watermark",
-          "description": "Diagnoses the instant `SQLITE_BUSY` as a `DEFERRED` read-to-write transaction upgrade conflict (which ignores `busy_timeout`), switches write transactions to `BEGIN IMMEDIATE`, moves the HTTPS call outside the transaction, and fixes dual-store CRDT-to-SQLite crash drift by storing/advancing the applied CRDT frontier/offset watermark atomically inside the `BEGIN IMMEDIATE` SQLite transaction for idempotent startup replay."
+          "description": "Diagnoses the instant `SQLITE_BUSY` as a `DEFERRED` read-to-write transaction upgrade conflict (which ignores `busy_timeout`), switches write transactions to `BEGIN IMMEDIATE`, moves the HTTPS call outside the transaction, and fixes dual-store CRDT-to-SQLite crash drift via log-primary ordering (flush the durable CRDT op-log first, then update SQLite rows and the applied CRDT frontier/offset watermark atomically inside one `BEGIN IMMEDIATE` transaction, replaying ops strictly after that watermark idempotently on restart; SQLite owns the SQL mechanics)."
         },
         {
           "id": "SQ3_12step_new_table_migration_strict_fts5_and_query_plan",

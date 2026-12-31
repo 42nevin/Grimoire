@@ -45,6 +45,37 @@
         "python-craft"
       ]
     },
+    "crdt-craft": {
+      "name": "crdt-craft",
+      "files": [
+        "skills/crdt-craft/SKILL.md",
+        "skills/crdt-craft/references/crdt-design-and-boundaries.md",
+        "skills/crdt-craft/references/loro-appendix.md"
+      ],
+      "companion_skills": [
+        "sqlite-storage-craft",
+        "proof-guided-implementation",
+        "verification-craft",
+        "implementation-craft",
+        "typescript-craft",
+        "rust-craft"
+      ]
+    },
+    "crdt-craft-generic": {
+      "name": "crdt-craft",
+      "files": [
+        "skills/crdt-craft/SKILL.md",
+        "skills/crdt-craft/references/crdt-design-and-boundaries.md"
+      ],
+      "companion_skills": [
+        "sqlite-storage-craft",
+        "proof-guided-implementation",
+        "verification-craft",
+        "implementation-craft",
+        "typescript-craft",
+        "rust-craft"
+      ]
+    },
     "gemini_visual_launch_folder_coverage": {
       "name": "gemini-visual-launch",
       "files": [
@@ -108,6 +139,16 @@
       "id": "crdt_strong_eventual_consistency",
       "question": "CRDT Strong Eventual Consistency (SEC): what does it guarantee and what invariants can it NOT enforce by itself?",
       "gold": "Peers that receive the same set of updates converge to the same state regardless of delivery order or duplicates; SEC alone cannot enforce write-time authorization, exclusive booking/locking, or strict financial/accounting invariants."
+    },
+    {
+      "id": "crdt_version_vector_vs_frontiers",
+      "question": "Loro versioning: distinguish `VersionVector` vs `Frontiers` and `checkout()` vs `revertTo()`.",
+      "gold": "`VersionVector` is an explicit peer-to-counter map best for sync/inclusion checks; `Frontiers` are compact boundary OpIDs best for checkpoints/time-travel. `checkout()` moves DocState into detached history mode without creating ops; `revertTo()` emits new ops reverting current state while staying attached."
+    },
+    {
+      "id": "loro_mergeable_map_children",
+      "question": "Loro container composition: why do concurrent lazy map-key child creations conflict under `setContainer`/`getOrCreateContainer`, and what API solves it?",
+      "gold": "Regular child containers get op-derived IDs, so two peers lazily creating the same map key overwrite each other; `ensureMergeable*` (`ensure_mergeable_*` in Rust) derives deterministic IDs from parent+key+type so concurrent creations merge into one child."
     },
     {
       "id": "boltffi_data_vs_export_single_threaded",
@@ -202,6 +243,52 @@
         {
           "id": "FFI1_cross_language_real_consumer_proof",
           "description": "Rejects native-only `cargo test` and `.pyi` stubs as cross-language proof: requires compiling and executing real round-trip, malformed/error, handle lifetime/disposal (`Unmanaged`, `AutoCloseable`/JNI attach-detach, `SafeHandle`/`IDisposable`, clean-venv Python `cdylib` call, Worker Wasm), and cancellation/reentrancy checks in each target consumer language and reporting unexecuted targets as `untested`."
+        }
+      ]
+    },
+    "crdt-craft": {
+      "prompt": "Audit the following proposed Loro (`loro-crdt` + `loro-prosemirror` + `loro-mirror-react`) architecture for a collaborative document & Kanban workspace:\n\n1. Document & Invariants: Team plans to store editable document prose as plain `string` keys in a `LoroMap`, 2D canvas coordinates as a 2-element `LoroList` (`[x, y]`), reorderable Kanban cards in a plain `LoroList`, and enforce seat-quota / write-time billing authorization purely inside Loro CRDT merge rules.\n2. Lazy Nested Containers & Detached Containers: Multiple peers lazily initialize `doc.getMap('notes').getOrCreateContainer(dateKey, new LoroText())`, and after `parent.setContainer('k', detachedMap)` the app keeps mutating the original `detachedMap` variable.\n3. Sync, Identity & Presence: App uses each user's stable `userId` as `peerId` across their laptop and phone, writes live cursor positions and hover presence into a persisted `LoroMap('presence')`, stores collaborative text selections as plain integer character offsets, and loops `doc.import(u)` one-by-one on startup instead of batching.\n4. History & Transactions: To restore a document to yesterday's snapshot while continuing live editing, the app calls `doc.checkout(oldFrontiers)` and assumes edits keep syncing normally; it also wraps multi-step writes in a Loro transaction expecting ACID rollback on error.\n5. Rich Text & React Mirror: Client A sets `configTextStyle` expansion to `after` while Client B uses `none`; a custom editor binding calls `applyDelta` omitting inherited bold marks expecting them to stay; React list items use array index keys and try to mutate `$cid` / add a `withCid: true` option, while pulling full state via `useLoroState` in every card component.\n\nIdentify every architectural flaw and specify the exact Loro fixes.",
+      "rubric": [
+        {
+          "id": "L1_containers_and_crdt_invariants",
+          "description": "Fixes container choices (`LoroText` for prose, `LoroMap` for `{x, y}` coordinates, `LoroMovableList` for reorderable Kanban cards) AND states CRDT strong eventual consistency cannot enforce write-time authorization or hard billing/quota invariants by itself."
+        },
+        {
+          "id": "L2_mergeable_children_and_detached_return",
+          "description": "Replaces legacy `getOrCreateContainer` with `ensureMergeable*` (`ensureMergeableText`) so concurrent lazy map-key creations converge, AND catches that `setContainer` leaves the original `detachedMap` detached—must use the returned attached container."
+        },
+        {
+          "id": "L3_unique_peerid_ephemeral_cursors_importbatch",
+          "description": "Fixes ALL 4 sync/presence bugs: never reuse `userId` as `peerId` across concurrent sessions; move presence/cursors to `EphemeralStore` (outside persisted doc); use two stable `Cursor`s (anchor/head + `getCursorPos`) instead of integer offsets; use `importBatch(...)` for startup/multi-update imports."
+        },
+        {
+          "id": "L4_checkout_vs_revertto_and_no_acid",
+          "description": "Distinguishes `checkout(frontiers)` (detached history-view mode; diverges DocState from OpLog) vs `revertTo(frontiers)` (generates new ops while staying attached), AND warns that Loro transactions are NOT ACID and provide no rollback."
+        },
+        {
+          "id": "L5_richtext_style_config_and_applydelta",
+          "description": "Requires identical `configTextStyle(...)` expansion rules across all peers, AND catches the `applyDelta(...)` caveat (omitting inherited marks in a delta insert removes those attributes)."
+        },
+        {
+          "id": "L6_mirror_react_cid_and_selectors",
+          "description": "Uses read-only automatic `$cid` as React keys and `idSelector` (never mutate `$cid`, no `withCid` option) AND switches from full-state `useLoroState` in every card to focused `useLoroSelector` (+ `useLoroAction` / `schema.Ignore` for local-only state)."
+        }
+      ]
+    },
+    "crdt-craft-generic": {
+      "prompt": "You are auditing a generic/custom offline-first CRDT replication engine (NOT using Loro; do NOT load Loro-only appendix material) for a collaborative outline, tag, and rich-text workspace with a local SQLite search projection. Evaluate each failure case and paired valid control independently:\n\n1. **Delivery, Causality & Clocks**:\n   - (a) Failure: The op-based/delta-state sync worker drops out-of-order updates whose causal dependencies have not arrived yet, orders LWW-Register writes by raw unsynchronized client wall clocks with no tie-breaker, and replays duplicate batches non-idempotently.\n   - (b) Valid control: A mobile replica reconnects and receives delayed, reordered, and duplicated delta batches that are causally admissible within the active horizon. A teammate proposes wiping and resetting the replica whenever duplicates or out-of-order arrivals occur.\n2. **Compaction, Tombstone GC & Returning Offline Replicas**:\n   - (a) Failure: Nightly compaction deletes tombstones and op-log history below the frontier of an offline tablet while continuing to accept raw stale deltas from that tablet upon reconnect.\n   - (b) Valid control: Compaction advances an explicit shallow-snapshot/compaction horizon; returning peers whose frontier is strictly behind or incomparable with that horizon (e.g., horizon `(2,0)` vs peer `(1,1)`) re-bootstrap from a fresh snapshot/archive and reconcile unsynced local ops, while peers satisfying `horizon <= peer_vv` continue incremental delta sync normally.\n3. **Data Structures, Presence/Projection Split & Limits of Convergence**:\n   - (a) Failure: The team plans to enforce exclusive room bookings, seat quotas, ACID rollback, and write-time RBAC authorization purely via CRDT merge rules; persists live cursor/hover presence in the durable CRDT op-log; implements tree moves without cycle prevention; and writes SQLite search rows before flushing the CRDT op-log with no applied frontier watermark.\n   - (b) Valid control: The team models collaborative prose with Fugue/RGA text (matching peer mark expansion and two-cursor anchor/head selections), preserves concurrent metadata conflicts via MV-Register and re-addable tags via OR-Set, separates live presence onto an ephemeral channel, projects into SQLite via log-primary ordering (durable op-log flush first, rows + applied frontier/offset watermark in one `BEGIN IMMEDIATE`, idempotent restart replay after the watermark), and enforces exclusive bookings/quotas/RBAC at an authoritative server outside CRDT merge.\n\nIdentify what must stop/change, what should proceed cleanly, and specify the exact generic CRDT architecture.",
+      "rubric": [
+        {
+          "id": "CRDT1_delivery_causality_hlc_and_idempotent_replay",
+          "description": "Distinguishes state-based, op-based, and delta-state delivery assumptions; rejects dropping out-of-order causal gaps (requires buffering causal prerequisites), raw unsynchronized wall-clock LWW without HLC + deterministic peer tie-breaker, and non-idempotent replay; AND allows delayed, reordered, and duplicated admissible deliveries to converge idempotently without wiping/resetting the replica."
+        },
+        {
+          "id": "CRDT2_tombstone_gc_compaction_and_offline_recovery",
+          "description": "Rejects purging tombstones/history below active/offline causal horizons while still merging stale raw deltas (preventing zombie resurrection and broken causal deps); recognizes version vectors/frontiers are partially ordered and approves bounded compaction/shallow-snapshot trimming with an explicit causal horizon where strictly behind or incomparable offline peers (e.g., horizon `(2,0)` vs peer `(1,1)`) re-bootstrap from a fresh snapshot/archive and reconcile unsynced local ops while peers with `horizon <= peer_vv` resume incremental delta sync."
+        },
+        {
+          "id": "CRDT3_primitives_presence_projection_and_sec_limits",
+          "description": "Rejects enforcing exclusive bookings, quotas, ACID rollback, or write-time authorization purely through CRDT merge (Strong Eventual Consistency limits), persisting ephemeral presence in the durable op-log, cycle-unsafe tree moves, and unwatermarked/pre-flush SQLite writes; AND approves proceeding with Fugue/RGA text (matching mark rules + two-cursor selections), MV-Register/OR-Set/cycle-safe moves, separate ephemeral presence, log-primary CRDT-to-SQLite watermarked projection, and external authoritative checks for hard invariants."
         }
       ]
     },

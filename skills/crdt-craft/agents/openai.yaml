@@ -1,0 +1,3 @@
+interface:
+  display_name: "CRDT Craft"
+  short_description: "Design, sync, compact, and debug CRDT and local-first replication systems, including Loro"

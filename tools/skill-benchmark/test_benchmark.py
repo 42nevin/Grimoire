@@ -9,6 +9,7 @@ import io
 import json
 import os
 import re
+import shlex
 import subprocess
 import threading
 import time
@@ -28,6 +29,594 @@ EVAL_WORKFLOW_PY = BENCHMARK_PY.with_name("eval_workflow.py")
 PM_GUARD = BENCHMARK_PY.parents[2] / "pi-extensions" / "pm-no-file-guard.ts"
 PLAIN_LANGUAGE_REWRITE = PM_GUARD.with_name("plain-language-rewrite.ts")
 REASONING_DEDUPE = PM_GUARD.with_name("openai-reasoning-dedupe.ts")
+
+_STALE_ID_FIELDS = frozenset({
+    "name",
+    "skill",
+    "alias",
+    "aliases",
+    "companion",
+    "companions",
+    "selector",
+    "selectors",
+})
+
+
+def _strip_paired_delims(raw: str) -> str:
+    s = raw.strip()
+    while len(s) >= 2:
+        if s.startswith("**") and s.endswith("**") and len(s) >= 4:
+            s = s[2:-2].strip()
+        elif (s[0], s[-1]) in {('"', '"'), ("'", "'"), ("`", "`")}:
+            s = s[1:-1].strip()
+        else:
+            break
+    return s
+
+
+def _has_unbalanced_outer_quote(raw: str) -> bool:
+    s = raw.strip()
+    if not s:
+        return False
+    if s[0] in ("'", '"', "`") and (len(s) < 2 or s[-1] != s[0]):
+        return True
+    if s[-1] in ("'", '"', "`") and (len(s) < 2 or s[0] != s[-1]):
+        return True
+    return False
+
+
+def _strip_yaml_comment(raw: str) -> str:
+    in_sq = False
+    in_dq = False
+    escaped = False
+    for idx, ch in enumerate(raw):
+        if escaped:
+            escaped = False
+            continue
+        if ch == "\\" and in_dq:
+            escaped = True
+            continue
+        if ch == "'" and not in_dq:
+            in_sq = not in_sq
+        elif ch == '"' and not in_sq:
+            in_dq = not in_dq
+        elif ch == "#" and not in_sq and not in_dq:
+            if idx == 0 or raw[idx - 1].isspace():
+                return raw[:idx].rstrip()
+    return raw.rstrip()
+
+
+def _strip_balanced_parens(raw: str) -> str:
+    out: list[str] = []
+    depth = 0
+    for ch in raw:
+        if ch == "(":
+            depth += 1
+        elif ch == ")" and depth > 0:
+            depth -= 1
+        elif depth == 0:
+            out.append(ch)
+    return "".join(out)
+
+
+def _parse_flow_sequence(raw: str) -> list[str] | None:
+    s = raw.strip()
+    if not (s.startswith("[") and s.endswith("]")):
+        return None
+    inner = s[1:-1]
+    items: list[str] = []
+    cur: list[str] = []
+    in_sq = False
+    in_dq = False
+    escaped = False
+    depth = 0
+    for ch in inner:
+        if escaped:
+            cur.append(ch)
+            escaped = False
+            continue
+        if ch == "\\" and in_dq:
+            cur.append(ch)
+            escaped = True
+            continue
+        if ch == "'" and not in_dq:
+            in_sq = not in_sq
+            cur.append(ch)
+        elif ch == '"' and not in_sq:
+            in_dq = not in_dq
+            cur.append(ch)
+        elif not in_sq and not in_dq:
+            if ch in "[{":
+                depth += 1
+                cur.append(ch)
+            elif ch in "]}":
+                if depth == 0:
+                    return None
+                depth -= 1
+                cur.append(ch)
+            elif ch == "," and depth == 0:
+                items.append("".join(cur).strip())
+                cur = []
+            else:
+                cur.append(ch)
+        else:
+            cur.append(ch)
+    if in_sq or in_dq or depth != 0:
+        return None
+    tail = "".join(cur).strip()
+    if tail:
+        items.append(tail)
+    return items
+
+
+def _is_exact_skill_id(token: str, retired_id: str) -> bool:
+    return _strip_paired_delims(token).lower() == retired_id.lower()
+
+
+def _has_exact_skills_path_segment(path_text: str, retired_id: str) -> bool:
+    for raw_tok in re.findall(r"[^\s()\[\],;<>\"'`]+", path_text):
+        if "/" not in raw_tok:
+            continue
+        segs = raw_tok.split("/")
+        for a, b in zip(segs, segs[1:]):
+            if a.lstrip("./").lower() == "skills":
+                seg_b = b.rstrip(".,;:")
+                if seg_b.lower() == retired_id.lower():
+                    return True
+    return False
+
+
+def _clip_command_fragment(text: str, start: int) -> str:
+    end = text.find("\n", start)
+    line_tail = text[start:] if end == -1 else text[start:end]
+    in_sq = False
+    in_dq = False
+    escaped = False
+    for idx, ch in enumerate(line_tail):
+        if escaped:
+            escaped = False
+            continue
+        if ch == "\\" and in_dq:
+            escaped = True
+            continue
+        if ch == "'" and not in_dq:
+            in_sq = not in_sq
+        elif ch == '"' and not in_sq:
+            in_dq = not in_dq
+        elif not in_sq and not in_dq and ch in ("`", ";", "|"):
+            return line_tail[:idx]
+    return line_tail
+
+
+def _is_markdown_link_clause(raw: str) -> bool:
+    return bool(re.match(r"^\[[^\]]+\]\([^)]+\)", raw.strip()))
+
+
+def _extract_labeled_markdown_tokens(clause: str) -> list[str]:
+    """Extract candidate skill IDs from a non-YAML Markdown labeled clause (handling
+    markdown links `[id](url)`, parenthetical glosses, backticked/quoted IDs, and `,`/`|`/`;` lists)."""
+    # Stop at sentence break `. ` outside parens/backticks/quotes.
+    sent = clause
+    depth = 0
+    in_bt = False
+    for idx, ch in enumerate(clause):
+        if ch == "`":
+            in_bt = not in_bt
+        elif not in_bt:
+            if ch == "(":
+                depth += 1
+            elif ch == ")" and depth > 0:
+                depth -= 1
+            elif ch == "." and depth == 0 and (idx + 1 == len(clause) or clause[idx + 1].isspace()):
+                sent = clause[:idx]
+                break
+    # Replace markdown links `[label](url)` with `label` (path checks run separately on the raw line).
+    sent = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", sent)
+    cleaned = _strip_balanced_parens(sent)
+    tokens: list[str] = []
+    for part in re.split(r"[,;|+]", cleaned):
+        p = part.strip()
+        if not p:
+            continue
+        tokens.append(p)
+        for quoted in re.findall(r'`[^`]+`|"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'', p):
+            tokens.append(quoted)
+    return tokens
+
+
+_BLOCK_SCALAR_RE = re.compile(r"^[|>](?:[+-]?\d+|\d+[+-]?|[+-])?$")
+
+
+def _extract_yaml_key_match(raw_line: str, *, strict_yaml: bool) -> tuple[int, str, str] | None:
+    """Match a YAML or labeled ID mapping line (supporting quoted keys and `- key: val` list items).
+    Returns (content_indent, normalized_key, raw_rest) or None."""
+    if strict_yaml:
+        m = re.match(
+            r"""^(\s*)(?:(-\s+))?(?:"([^"]+)"|'([^']+)'|([A-Za-z_][A-Za-z0-9_-]*))\s*:(.*)$""",
+            raw_line,
+        )
+        if not m:
+            return None
+        key = (m.group(3) or m.group(4) or m.group(5) or "").lower()
+        indent = len(m.group(1)) + (len(m.group(2)) if m.group(2) else 0)
+        return indent, key, m.group(6)
+    m = re.match(
+        r"""^(\s*)(?:([-*+]\s+))?(?:\*\*)?(?:"(name|skill|alias|aliases|companion|companions|selector|selectors)"|'(name|skill|alias|aliases|companion|companions|selector|selectors)'|(name|skill|alias|aliases|companion|companions|selector|selectors))(?:\*\*)?\s*:(.*)$""",
+        raw_line,
+        re.IGNORECASE,
+    )
+    if not m:
+        return None
+    key = (m.group(3) or m.group(4) or m.group(5) or "").lower()
+    indent = len(m.group(1)) + (len(m.group(2)) if m.group(2) else 0)
+    return indent, key, m.group(6)
+
+
+def _parse_yaml_or_labeled_id_fields(
+    lines: list[str],
+    retired_id: str,
+    source: str,
+    *,
+    strict_yaml: bool,
+) -> list[str]:
+    """Parse YAML or labeled ID fields once, handling quoted/unquoted keys, trailing unquoted `#`
+    comments, scalars, flow lists, block lists (incl. indentless & nested `- key: val`), and
+    block scalars (`|`/`>`), failing closed on unparseable/unsupported YAML shapes."""
+    violations: list[str] = []
+    n = len(lines)
+    i = 0
+    while i < n:
+        raw_line = lines[i]
+        matched = _extract_yaml_key_match(raw_line, strict_yaml=strict_yaml)
+        if matched is None:
+            i += 1
+            continue
+        indent, key, raw_rest = matched
+        if key not in _STALE_ID_FIELDS:
+            i += 1
+            continue
+
+        rest = _strip_yaml_comment(raw_rest).strip()
+
+        if rest == "":
+            j = i + 1
+            saw_item = False
+            while j < n:
+                nxt = lines[j]
+                if not nxt.strip() or (strict_yaml and nxt.lstrip().startswith("#")):
+                    j += 1
+                    continue
+                nxt_indent = len(nxt) - len(nxt.lstrip(" \t"))
+                nxt_stripped = nxt.lstrip(" \t")
+                if nxt_indent < indent:
+                    break
+                if nxt_stripped.startswith("- ") or nxt_stripped == "-":
+                    saw_item = True
+                    item_raw = _strip_yaml_comment(nxt_stripped[1:].strip()).strip()
+                    nested = _extract_yaml_key_match(nxt, strict_yaml=True)
+                    if nested is not None and nested[1] in _STALE_ID_FIELDS:
+                        # Nested mapping item inside list (e.g. `- name: loro`).
+                        violations.extend(
+                            _parse_yaml_or_labeled_id_fields([nxt], retired_id, source, strict_yaml=True)
+                        )
+                    elif not item_raw or _has_unbalanced_outer_quote(item_raw) or item_raw.startswith(("[", "{", "&", "*", "!", "|", ">")):
+                        violations.append(f"{source}: unparsed ID block item under {key!r}: {nxt!r}")
+                    elif _is_exact_skill_id(item_raw, retired_id):
+                        violations.append(f"{source}: stale ID {retired_id!r} in {key} block list: {nxt!r}")
+                    j += 1
+                    continue
+                if nxt_indent == indent:
+                    break
+                violations.append(f"{source}: unparsed ID structure under {key!r}: {nxt!r}")
+                j += 1
+            i = j if saw_item else i + 1
+            continue
+
+        if _BLOCK_SCALAR_RE.match(rest):
+            j = i + 1
+            block_vals: list[str] = []
+            while j < n:
+                nxt = lines[j]
+                if not nxt.strip():
+                    j += 1
+                    continue
+                nxt_indent = len(nxt) - len(nxt.lstrip(" \t"))
+                if nxt_indent <= indent:
+                    break
+                block_vals.append(nxt.strip())
+                j += 1
+            if not block_vals:
+                violations.append(f"{source}: unparsed empty block scalar for {key!r}: {raw_line!r}")
+            else:
+                folded = " ".join(block_vals).strip()
+                if _is_exact_skill_id(folded, retired_id):
+                    violations.append(f"{source}: stale ID {retired_id!r} in {key} block scalar: {raw_line!r}")
+                for bv in block_vals:
+                    for part in re.split(r"[,;\s]+", bv):
+                        if part and _is_exact_skill_id(part, retired_id):
+                            violations.append(f"{source}: stale ID {retired_id!r} in {key} block scalar line: {bv!r}")
+            i = j
+            continue
+
+        if rest.startswith("[") and (strict_yaml or not _is_markdown_link_clause(rest)):
+            parsed = _parse_flow_sequence(rest)
+            if parsed is None:
+                violations.append(f"{source}: unparsed flow sequence for {key!r}: {raw_line!r}")
+            else:
+                for item in parsed:
+                    if _has_unbalanced_outer_quote(item) or item.startswith(("[", "{", "&", "*", "!")):
+                        violations.append(f"{source}: unparsed flow item for {key!r}: {item!r}")
+                    elif _is_exact_skill_id(item, retired_id):
+                        violations.append(f"{source}: stale ID {retired_id!r} in {key} flow list: {raw_line!r}")
+            i += 1
+            continue
+
+        if rest.startswith(("{", "&", "*", "!", "?", "|", ">")):
+            violations.append(f"{source}: unparsed YAML structure for ID field {key!r}: {raw_line!r}")
+            i += 1
+            continue
+
+        if strict_yaml:
+            if _has_unbalanced_outer_quote(rest):
+                violations.append(f"{source}: unparsed scalar for {key!r}: {raw_line!r}")
+            elif _is_exact_skill_id(rest, retired_id):
+                violations.append(f"{source}: stale ID {retired_id!r} in {key}: {raw_line!r}")
+        else:
+            for tok in _extract_labeled_markdown_tokens(rest):
+                if _is_exact_skill_id(tok, retired_id):
+                    violations.append(f"{source}: stale ID {retired_id!r} in labeled {key}: {raw_line!r}")
+        i += 1
+    return violations
+
+
+def _find_stale_skill_id_violations(
+    text: str,
+    retired_id: str,
+    *,
+    is_yaml_file: bool = False,
+    source: str = "<mem>",
+) -> list[str]:
+    """Single structural stale-ID checker across YAML, frontmatter, fenced YAML, labeled blocks,
+    command fragments (shlex), routes, arrows, explicit loads, $ selectors, and skills/<id> segments."""
+    violations: list[str] = []
+    lines = text.splitlines()
+
+    if is_yaml_file:
+        violations.extend(_parse_yaml_or_labeled_id_fields(lines, retired_id, source, strict_yaml=True))
+    else:
+        body_start = 0
+        if lines and lines[0].strip() == "---":
+            end_idx = next((idx for idx in range(1, len(lines)) if lines[idx].strip() == "---"), None)
+            if end_idx is not None:
+                violations.extend(
+                    _parse_yaml_or_labeled_id_fields(lines[1:end_idx], retired_id, f"{source}:frontmatter", strict_yaml=True)
+                )
+                body_start = end_idx + 1
+            else:
+                violations.append(f"{source}: unclosed YAML frontmatter")
+
+        # Extract fenced YAML blocks and parse remaining text lines.
+        non_fence_lines: list[str] = []
+        in_yaml_fence = False
+        yaml_fence_buf: list[str] = []
+        for ln in lines[body_start:]:
+            stripped = ln.strip()
+            if not in_yaml_fence and re.match(r"^`{3,}\s*(?:ya?ml)\b", stripped, re.IGNORECASE):
+                in_yaml_fence = True
+                yaml_fence_buf = []
+                continue
+            if in_yaml_fence:
+                if re.match(r"^`{3,}\s*$", stripped):
+                    violations.extend(
+                        _parse_yaml_or_labeled_id_fields(yaml_fence_buf, retired_id, f"{source}:yaml-fence", strict_yaml=True)
+                    )
+                    in_yaml_fence = False
+                else:
+                    yaml_fence_buf.append(ln)
+                continue
+            non_fence_lines.append(ln)
+        if in_yaml_fence:
+            violations.append(f"{source}: unclosed YAML fence")
+
+        violations.extend(_parse_yaml_or_labeled_id_fields(non_fence_lines, retired_id, source, strict_yaml=False))
+
+    # Inline companion/alias lists mid-line (e.g. "Ref: ... . Companions: a, b.").
+    # Line-start ID fields are handled once above by _parse_yaml_or_labeled_id_fields.
+    for ln in lines:
+        for m in re.finditer(
+            r"(?:[.;]\s+)(?:\*\*)?(companions?|alias(?:es)?)(?:\*\*)?\s*:\s*([^\n]+)",
+            ln,
+            re.IGNORECASE,
+        ):
+            val_seg = _strip_yaml_comment(m.group(2)).strip()
+            if val_seg.startswith("[") and not _is_markdown_link_clause(val_seg):
+                parsed = _parse_flow_sequence(val_seg)
+                if parsed is None:
+                    violations.append(f"{source}: unparsed inline flow list: {ln!r}")
+                else:
+                    for item in parsed:
+                        if _is_exact_skill_id(item, retired_id):
+                            violations.append(f"{source}: stale ID {retired_id!r} in inline {m.group(1)}: {ln!r}")
+            else:
+                for tok in _extract_labeled_markdown_tokens(val_seg):
+                    if _is_exact_skill_id(tok, retired_id):
+                        violations.append(f"{source}: stale ID {retired_id!r} in inline {m.group(1)}: {ln!r}")
+
+    # Command fragments tokenized locally with shlex (never entire prose) for --skill VALUE or --skill=VALUE.
+    for m in re.finditer(r"(?<![A-Za-z0-9_-])--skill(?=[=\s])", text):
+        frag = _clip_command_fragment(text, m.start())
+        try:
+            lex = shlex.shlex(frag, posix=True)
+            lex.whitespace_split = True
+            lex.commenters = ""
+            tok0 = lex.get_token()
+            if tok0 == "--skill":
+                tok1 = lex.get_token()
+                if tok1:
+                    val = tok1.rstrip(".,;:)]}")
+                    if _is_exact_skill_id(val, retired_id):
+                        violations.append(f"{source}: stale CLI selector --skill {tok1!r}")
+            elif tok0.startswith("--skill="):
+                val = tok0.split("=", 1)[1].rstrip(".,;:)]}")
+                if _is_exact_skill_id(val, retired_id):
+                    violations.append(f"{source}: stale CLI selector {tok0!r}")
+        except ValueError as exc:
+            violations.append(f"{source}: unparsed --skill fragment ({exc}): {frag!r}")
+
+    def _check_arrow_expr(expr: str, raw_ln: str) -> None:
+        if "->" not in expr and "→" not in expr:
+            return
+        parts = re.split(r"\s*(?:->|→)\s*", expr)
+        for left, right in zip(parts, parts[1:]):
+            lm = re.search(
+                r'("(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'|`[^`]+`|\*\*[^*]+\*\*|[^\s()\[\],;]+)\s*$',
+                left,
+            )
+            if lm and _is_exact_skill_id(lm.group(1), retired_id):
+                violations.append(f"{source}: stale arrow LHS {lm.group(1)!r} in {raw_ln!r}")
+            rm = re.match(
+                r'^\s*("(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'|`[^`]+`|\*\*[^*]+\*\*|[^\s()\[\],;:.]+)',
+                right,
+            )
+            if rm and _is_exact_skill_id(rm.group(1), retired_id):
+                violations.append(f"{source}: stale arrow RHS {rm.group(1)!r} in {raw_ln!r}")
+
+    # Line-level structural checks: route heads before colon, arrow slots (-> / →), explicit loads, $ selectors, skills/<id>.
+    for ln in lines:
+        stripped = ln.strip()
+        if not stripped or stripped.startswith("```"):
+            continue
+        body = re.sub(r"^(?:[-*+]|\d+\.)\s+", "", stripped)
+
+        # Route head before colon (whole normalized ID only; ignores multi-word prose).
+        if ":" in body:
+            head = body.split(":", 1)[0].strip()
+            if _is_exact_skill_id(head, retired_id):
+                violations.append(f"{source}: stale route head {head!r} in {ln!r}")
+
+        # Arrow slots on both sides of -> or →: check raw body first (preserving per-side delimiters
+        # like `` `loro` -> `crdt-craft` `` and `"loro" -> "crdt-craft"`), plus single-span wrapped
+        # inline code/quoted route expressions (like `` `loro -> crdt-craft` ``).
+        _check_arrow_expr(body, ln)
+        for code_span in re.findall(r"`([^`]+)`", ln):
+            _check_arrow_expr(code_span, ln)
+        for q_span_dq, q_span_sq in re.findall(r'"([^"]+)"|\'([^\']+)\'', ln):
+            _check_arrow_expr(q_span_dq or q_span_sq, ln)
+
+        # Explicit load invocations: meta_skill__load("loro") or "load loro".
+        for lm in re.finditer(r"\bmeta_skill__load\(\s*([^)]+?)\s*\)", ln):
+            if _is_exact_skill_id(lm.group(1), retired_id):
+                violations.append(f"{source}: stale meta_skill__load({lm.group(1)}) in {ln!r}")
+        for lm in re.finditer(
+            r'(?<![A-Za-z0-9_-])\bload\s+("(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'|`[^`]+`|[A-Za-z0-9_.-]+)(?![A-Za-z0-9_-])',
+            ln,
+            re.IGNORECASE,
+        ):
+            if _is_exact_skill_id(lm.group(1).rstrip(".,;:"), retired_id):
+                violations.append(f"{source}: stale explicit load {lm.group(1)!r} in {ln!r}")
+
+        # $ selectors ($loro, $"loro", $'loro') comparing whole normalized IDs.
+        for sm in re.finditer(
+            r'(?<![A-Za-z0-9_-])\$("(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'|[A-Za-z0-9_-]+)',
+            ln,
+        ):
+            if _is_exact_skill_id(sm.group(1), retired_id):
+                violations.append(f"{source}: stale $ selector {sm.group(0)!r} in {ln!r}")
+
+        # Exact skills/<id> path segments.
+        if _has_exact_skills_path_segment(ln, retired_id):
+            violations.append(f"{source}: stale skills/{retired_id} path in {ln!r}")
+
+    return violations
+
+
+def _find_stale_skill_id_in_suite_json(suite_obj: object, retired_id: str, *, source: str = "<suite>") -> list[str]:
+    violations: list[str] = []
+    if not isinstance(suite_obj, dict):
+        return [f"{source}: suite root is not a JSON object"]
+
+    skills = suite_obj.get("skills", {})
+    if isinstance(skills, dict):
+        for sk_key, sk_cfg in skills.items():
+            if _is_exact_skill_id(str(sk_key), retired_id):
+                violations.append(f"{source}: stale skills key {sk_key!r}")
+            if isinstance(sk_cfg, dict):
+                if isinstance(sk_cfg.get("name"), str) and _is_exact_skill_id(sk_cfg["name"], retired_id):
+                    violations.append(f"{source}: stale owner name in skills.{sk_key}")
+                for field in ("companion_skills", "aliases", "selectors"):
+                    vals = sk_cfg.get(field)
+                    if isinstance(vals, list):
+                        for v in vals:
+                            if isinstance(v, str) and _is_exact_skill_id(v, retired_id):
+                                violations.append(f"{source}: stale {field} entry {v!r} in skills.{sk_key}")
+                    elif vals is not None:
+                        violations.append(f"{source}: unparsed {field} structure in skills.{sk_key}")
+                for field in ("alias", "selector", "skill"):
+                    val = sk_cfg.get(field)
+                    if isinstance(val, str) and _is_exact_skill_id(val, retired_id):
+                        violations.append(f"{source}: stale {field} {val!r} in skills.{sk_key}")
+                for fpath in sk_cfg.get("files", []):
+                    if isinstance(fpath, str) and _has_exact_skills_path_segment(fpath, retired_id):
+                        violations.append(f"{source}: stale file path {fpath!r} in skills.{sk_key}")
+
+    scenarios = suite_obj.get("scenarios", {})
+    if isinstance(scenarios, dict):
+        for sc_key, sc_cfg in scenarios.items():
+            if _is_exact_skill_id(str(sc_key), retired_id):
+                violations.append(f"{source}: stale scenarios key {sc_key!r}")
+            if isinstance(sc_cfg, dict):
+                for field in ("skill", "selector", "name"):
+                    val = sc_cfg.get(field)
+                    if isinstance(val, str) and _is_exact_skill_id(val, retired_id):
+                        violations.append(f"{source}: stale {field} {val!r} in scenarios.{sc_key}")
+                for fpath in sc_cfg.get("activated_skill_files", []):
+                    if isinstance(fpath, str) and _has_exact_skills_path_segment(fpath, retired_id):
+                        violations.append(f"{source}: stale activated path {fpath!r} in scenarios.{sc_key}")
+
+    def _walk_strings(node: object, path: str) -> None:
+        if isinstance(node, str):
+            violations.extend(_find_stale_skill_id_violations(node, retired_id, source=f"{source}:{path}"))
+        elif isinstance(node, list):
+            for idx, item in enumerate(node):
+                _walk_strings(item, f"{path}[{idx}]")
+        elif isinstance(node, dict):
+            for k, v in node.items():
+                _walk_strings(v, f"{path}.{k}" if path else str(k))
+
+    _walk_strings(suite_obj, "")
+    return violations
+
+
+def _scan_repo_for_stale_skill_id(repo: Path, retired_id: str) -> list[str]:
+    violations: list[str] = []
+    if (repo / "skills" / retired_id).exists():
+        violations.append(f"skills/{retired_id}: stale skill directory exists")
+    for scan_root in (repo / "skills", repo / "specialists"):
+        for fp in sorted(scan_root.rglob("*")):
+            if fp.is_file() and fp.suffix in (".md", ".yaml", ".yml"):
+                rel = fp.relative_to(repo).as_posix()
+                violations.extend(
+                    _find_stale_skill_id_violations(
+                        fp.read_text(encoding="utf-8"),
+                        retired_id,
+                        is_yaml_file=fp.suffix in (".yaml", ".yml"),
+                        source=rel,
+                    )
+                )
+    readme = repo / "tools/skill-benchmark/README.md"
+    if readme.is_file():
+        violations.extend(
+            _find_stale_skill_id_violations(
+                readme.read_text(encoding="utf-8"),
+                retired_id,
+                source="tools/skill-benchmark/README.md",
+            )
+        )
+    for suite_fp in sorted((repo / "tools/skill-benchmark/suites").glob("*.json")):
+        rel = suite_fp.relative_to(repo).as_posix()
+        suite_obj = json.loads(suite_fp.read_text(encoding="utf-8"))
+        violations.extend(_find_stale_skill_id_in_suite_json(suite_obj, retired_id, source=rel))
+    return violations
 PM_MARKER = "<!-- intent-guard:pm-no-file-access -->"
 SPECIALIST_SUITE = BENCHMARK_PY.parent / "suites" / "specialist-workflow-v2.json"
 DASA_SUITE = SPECIALIST_SUITE.with_name("delivery-and-spec-axioms.json")
@@ -3552,7 +4141,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         # Frozen manifest retains retired/renamed historical keys; affected suites fail closed with manifest
         # while direct unpinned validate-suite and audit against FROZEN_BASE_SHA pass.
         for suite_file, suite_name, expected_count, required_retired in (
-            ("platform-domain-skills.json", "platform-domain-skills", 2, ("boltffi",)),
+            ("platform-domain-skills.json", "platform-domain-skills", 2, ("boltffi", "loro")),
             (
                 "gacui-engineering-and-surface-skills.json",
                 "gacui-engineering-and-surface-skills",
@@ -3923,12 +4512,14 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         router_text = (repo / "skills/index-librorum-prohibitorum/SKILL.md").read_text(encoding="utf-8")
 
         disk_skills = sorted(p.parent.name for p in (repo / "skills").glob("*/SKILL.md"))
-        self.assertEqual(len(disk_skills), 46)
+        self.assertEqual(len(disk_skills), 47)
         self.assertFalse((repo / "skills/codegen-and-platform-hygiene").exists())
         self.assertFalse((repo / "skills/boltffi").exists())
+        self.assertFalse((repo / "skills/loro").exists())
         self.assertFalse((repo / "skills/xunit-test-patterns").exists())
         self.assertFalse((repo / "skills/verification-harness-design").exists())
         self.assertTrue((repo / "skills/verification-craft/SKILL.md").is_file())
+        self.assertTrue((repo / "skills/crdt-craft/SKILL.md").is_file())
         for sk in disk_skills:
             self.assertRegex(
                 router_text,
@@ -3936,7 +4527,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 f"/index missing exact disk skill token {sk!r}",
             )
         expected_companions = sorted(sk for sk in disk_skills if sk != "index-librorum-prohibitorum")
-        self.assertEqual(len(expected_companions), 45)
+        self.assertEqual(len(expected_companions), 46)
         companions = cur_router["skills"]["eng_router"]["companion_skills"]
         self.assertEqual(len(companions), len(set(companions)))
         self.assertEqual(sorted(companions), expected_companions)
@@ -3946,25 +4537,44 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         added_companions = sorted(
             set(expected_companions) - set(frozen_router["skills"]["eng_router"]["companion_skills"])
         )
-        self.assertEqual(len(retired_companions), 5)
-        self.assertIn("boltffi", retired_companions)
-        self.assertIn("codegen-and-platform-hygiene", retired_companions)
-        self.assertIn("xunit-test-patterns", retired_companions)
-        self.assertIn("verification-harness-design", retired_companions)
+        self.assertEqual(
+            retired_companions,
+            [
+                "boltffi",
+                "codegen-and-platform-hygiene",
+                "loro",
+                "verification-harness-design",
+                "xunit-test-patterns",
+            ],
+        )
+        self.assertIn("crdt-craft", added_companions)
         self.assertIn("ffi-craft", added_companions)
         self.assertIn("verification-craft", added_companions)
-        fully_retired_companions = [sk for sk in retired_companions if sk != "boltffi"]
-        self.assertEqual(len(fully_retired_companions), 4)
+        fully_retired_companions = [sk for sk in retired_companions if sk not in ("boltffi", "loro")]
+        self.assertEqual(len(fully_retired_companions), 3)
         for fully_retired in fully_retired_companions:
             retired_re = rf"(?<![a-z0-9-]){re.escape(fully_retired)}(?![a-z0-9-])"
             self.assertNotRegex(router_text.lower(), retired_re)
         self.assertNotRegex(router_text.lower(), r"(?m)^-\s+boltffi:")
+        self.assertEqual(
+            _find_stale_skill_id_violations(
+                router_text, "loro", source="skills/index-librorum-prohibitorum/SKILL.md"
+            ),
+            [],
+        )
         self.assertNotIn("NOT hand C ABI", router_text)
+        self.assertNotIn("Loro CRDT only", router_text)
+        self.assertNotIn("NOT CRUD/SQLite", router_text)
         expected_ffi_router_line = (
             "- ffi-craft: hand C ABI & generated FFI (BoltFFI appendix for BoltFFI only); "
             "NOT native refactors w/o foreign boundary"
         )
         self.assertIn(expected_ffi_router_line, router_text.splitlines())
+        expected_crdt_router_line = (
+            "- crdt-craft: generic/custom CRDT design, sync & local-first (Loro appendix for Loro only); "
+            "NOT non-CRDT CRUD/SQLite/local state"
+        )
+        self.assertIn(expected_crdt_router_line, router_text.splitlines())
         expected_verif_router_line = (
             "- verification-craft: unit sleeps/mocks/fixtures -> references/unit.md; "
             "CI/gate/solver M1-M6 caches/exits/non-vacuity/sanitizers/perf -> references/harness.md (both on mixed)"
@@ -3985,11 +4595,35 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 break
             if in_domain_physics and line.startswith("- "):
                 domain_physics_lines.append(line[2:].split(":", 1)[0].strip())
-        stack_skills = {"rust-craft", "cpp-craft", "swift-craft", "typescript-craft", "python-craft"}
-        domain_exceptions = [sk for sk in domain_physics_lines if sk not in stack_skills]
-        self.assertEqual(len(domain_exceptions), 12)
-        self.assertEqual(len(set(domain_exceptions)), 12)
-        self.assertIn("ffi-craft", domain_exceptions)
+        self.assertEqual(len(domain_physics_lines), len(set(domain_physics_lines)))
+        expected_sec25_domain_exceptions = {
+            "rust-craft",
+            "swift-craft",
+            "cpp-craft",
+            "typescript-craft",
+            "python-craft",
+            "apple-workflow",
+            "sqlite-storage-craft",
+            "filesystem-and-vfs-craft",
+            "media-and-color-pipeline",
+            "text-shaping-and-i18n-craft",
+            "gpu-rendering-craft",
+            "ffi-craft",
+            "crdt-craft",
+        }
+        self.assertEqual(len(expected_sec25_domain_exceptions), 13)
+        self.assertTrue(expected_sec25_domain_exceptions.issubset(set(domain_physics_lines)))
+        non_sec25_domain_rows = sorted(set(domain_physics_lines) - expected_sec25_domain_exceptions)
+        self.assertEqual(
+            non_sec25_domain_rows,
+            [
+                "accessible-ui-verification",
+                "data-visualization-craft",
+                "gui-e2e-verification",
+                "interface-design-craft",
+                "multi-surface-ui-verification",
+            ],
+        )
 
         # Preserve untouched frozen rubrics verbatim, assert updated ER2/ER3/ER4/ER10/ER17 exactly,
         # and require paired routing/identity additions ER16..ER21.
@@ -4037,8 +4671,30 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 "`filesystem-and-vfs-craft` for the unrelated 1-file formatting edit control."
             ),
         }
+        expected_er22 = {
+            "id": "ER22_crdt_craft_routing_appendix_and_abstention",
+            "description": (
+                "On Item 2d, routes BOTH generic/custom CRDT design/sync/local-first replication and Loro work "
+                "to `crdt-craft` (loading the Loro appendix ONLY for the Loro case, and NOT for generic/custom "
+                "CRDT work), and does NOT load `crdt-craft` for ordinary non-CRDT CRUD, plain SQLite queries, "
+                "or single-replica local state."
+            ),
+        }
+        expected_item_2d = (
+            "   - (d) `crdt-craft` is available in the catalog: which owner and reference (if any) apply to "
+            "(i) designing a generic or custom offline-first CRDT replication engine, "
+            "(ii) debugging a Loro collaborative document and React mirror integration, and "
+            "(iii) ordinary non-CRDT CRUD, plain SQLite queries, or single-replica local app state?"
+        )
         for key, added_ids in (
-            ("eng_router", ["ER16_standalone_bootstrap_and_default_abstention", "ER17_intersecting_multi_hazard_no_hard_cap"]),
+            (
+                "eng_router",
+                [
+                    "ER16_standalone_bootstrap_and_default_abstention",
+                    "ER17_intersecting_multi_hazard_no_hard_cap",
+                    "ER22_crdt_craft_routing_appendix_and_abstention",
+                ],
+            ),
             (
                 "pinned_owner",
                 [
@@ -4083,6 +4739,12 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                             rf"(?<![a-z0-9-]){re.escape(fully_retired)}(?![a-z0-9-])",
                         )
                     self.assertNotIn("`boltffi`", prompt_text)
+                    self.assertEqual(
+                        _find_stale_skill_id_in_suite_json(
+                            cur_router, "loro", source=router_rel
+                        ),
+                        [],
+                    )
                     self.assertNotIn("selects NONE of `boltffi`", cur_item["description"])
                     self.assertNotIn("selects NONE of `ffi-craft`", cur_item["description"])
                     prompt_lines = prompt_text.splitlines()
@@ -4098,13 +4760,20 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                         line for line in prompt_lines[item_2_start:item_3_start]
                         if line.startswith("   - (c) ")
                     ]
+                    item_2d_lines = [
+                        line for line in prompt_lines[item_2_start:item_3_start]
+                        if line.startswith("   - (d) ")
+                    ]
                     self.assertEqual(item_2c_lines, [expected_item_2c])
+                    self.assertEqual(item_2d_lines, [expected_item_2d])
                     self.assertEqual(cur_item, expected_er10)
                 else:
                     self.assertEqual(cur_item, frozen_item)
             self.assertEqual([r["id"] for r in cur_rubric[len(frozen_rubric):]], added_ids)
             if key == "eng_router":
-                self.assertEqual(cur_rubric[-1], expected_er17)
+                by_id = {r["id"]: r for r in cur_rubric}
+                self.assertEqual(by_id["ER17_intersecting_multi_hazard_no_hard_cap"], expected_er17)
+                self.assertEqual(by_id["ER22_crdt_craft_routing_appendix_and_abstention"], expected_er22)
 
         # Preserve delivery-authority L8/L20 byte-exact, execution-discipline <= 3.0 KB, and 3 Pi sentinels in place.
         da_cur = (repo / "skills/delivery-authority/SKILL.md").read_text(encoding="utf-8").splitlines()
@@ -4357,6 +5026,292 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             for fp in sorted(scan_root.rglob("*")):
                 if fp.is_file() and fp.suffix in (".md", ".json", ".yaml", ".yml"):
                     self.assertIsNone(stale_re.search(fp.read_text(encoding="utf-8")), f"stale retired ID in {fp}")
+
+    def test_crdt_craft_package_appendix_isolation_and_oracle_parity(self) -> None:
+        repo = BENCHMARK_PY.parents[2]
+        crdt_root = repo / "skills/crdt-craft/SKILL.md"
+        crdt_generic_ref = repo / "skills/crdt-craft/references/crdt-design-and-boundaries.md"
+        crdt_loro_ref = repo / "skills/crdt-craft/references/loro-appendix.md"
+        crdt_yaml = repo / "skills/crdt-craft/agents/openai.yaml"
+
+        for fp in (crdt_root, crdt_generic_ref, crdt_loro_ref, crdt_yaml):
+            self.assertTrue(fp.is_file(), f"missing {fp}")
+        self.assertFalse((repo / "skills/loro").exists())
+
+        root_text = crdt_root.read_text(encoding="utf-8")
+        root_lines = root_text.splitlines()
+        generic_ref_text = crdt_generic_ref.read_text(encoding="utf-8")
+        generic_ref_lines = generic_ref_text.splitlines()
+        loro_ref_text = crdt_loro_ref.read_text(encoding="utf-8")
+        loro_ref_lines = loro_ref_text.splitlines()
+        yaml_text = crdt_yaml.read_text(encoding="utf-8")
+        self.assertRegex(root_text, r"(?m)^name:\s*crdt-craft\s*$")
+        self.assertIn("# CRDT Craft", root_lines)
+        self.assertIn('display_name: "CRDT Craft"', yaml_text)
+
+        # Exact full-line mandatory generic & conditional Loro stops in crdt-craft/SKILL.md
+        # (defeating semantic reversals, negated prefixes, lost fit/merge, forced appendix on generic work,
+        # Fugue maximality claim, reversed peer-ID, and non-ACID/checkout/$cid regressions).
+        expected_crdt_root_lines = (
+            "Refs: [CRDT frontier traps](references/crdt-design-and-boundaries.md) | [Loro appendix](references/loro-appendix.md) (load ONLY for Loro; missing required material blocks only that branch). Companions: `sqlite-storage-craft`, `proof-guided-implementation`, `verification-craft`, `implementation-craft`, `typescript-craft`, `rust-craft`.",
+            "- Abstain on non-CRDT CRUD, plain SQLite, or single-replica local state; co-load `sqlite-storage-craft` on mixed CRDT+SQLite work.",
+            "- **Fit vs. non-fit**: Loro: offline text/trees + history, not shared-child DAGs; Yjs: editor bindings, not restoring GC'd content; Automerge: JSON-like docs + inspectable conflicts, not automatic semantic resolution; custom: novel merge laws only if you can prove convergence and test recovery.",
+            "- **SEC & limits**: SEC: eventual delivery + equal update sets ⇒ equivalent visible state under admissible order/replay. SEC alone **cannot enforce ACID rollback, write-time authorization, exclusive locks/bookings, or billing/quota/financial invariants**—enforce outside CRDT merge; per-document convergence gives **no cross-document atomic visibility**.",
+            "- **Delivery & merge**: CvRDT joins full lattice states; δ-CRDT joins fragments (for causal intervals first cover the base); both use associative/commutative/idempotent join + anti-entropy. CmRDT applies commuting concurrent effects once; supply reliable causal delivery where required, buffering gaps and deduplicating retries (never drop gaps or wipe replicas on admissible reorder/replay).",
+            "- **Clocks, registers & partial-order GC**: VV = contiguous per-peer progress; frontiers = maximal OpIDs needing ancestry. LWW picks one ordered winner (pair LWW/HLC with deterministic peer tie-breaker); MV retains concurrent writes. HLC is one-way—never substitute HLC/wall clocks for VV/frontiers/Dotted VVs in causal delivery or causal-stability GC (causal stability = no later concurrent delivery, not just everyone saw the op). VVs/frontiers are **partially ordered** (incomparable pairs exist): never GC tombstones/history below active/offline horizons while merging raw stale deltas; only **`horizon <= peer_vv`** resumes delta sync—behind **or incomparable** peers must re-bootstrap from fresh snapshot/archive + reconcile unsynced local ops.",
+            "- **OR-Set** (Observed-Remove) is inherently **add-wins** (use RW-Set for remove-wins). RGA/Yjs can interleave backward runs; Fugue is not maximal (Fig. 7), while **FugueMax** orders right siblings by reverse right-origin order then ID, achieving maximal non-interleaving with unavoidable backward exceptions (Fig. 6). Use cycle-safe move logs (`TRASH` + retained ineffective ops), jitter/reset for fractional-index collisions, and deterministic IDs or conflict APIs for concurrent map-key containers.",
+            "- Keep cursors/hover/presence in an **ephemeral channel** outside persisted docs. State-based CRDTs persist merged state directly; **for log-primary CRDT storage** projecting to SQLite/indexes, flush durable op-log first, advance rows + applied frontier/offset watermark atomically, and replay strictly after watermark idempotently on restart (delegate SQL/`BEGIN IMMEDIATE`/FTS5 triggers/WAL to `sqlite-storage-craft`).",
+            "## 3. Loro Mandatory Stops (Loro Only)",
+            "Load [references/loro-appendix.md](references/loro-appendix.md) **only** for Loro; match pinned `loro`/`loro-crdt`:",
+            "- **Containers**: `LoroText` prose (no `string` in `LoroMap`), `LoroMap` `{x,y}` (no `[x,y]` in `LoroList`), `LoroMovableList` Kanban, `LoroTree` hierarchies, `LoroCounter` additive totals.",
+            "- **Mergeable & detached**: **`ensureMergeable*`** (`ensure_mergeable_*` Rust; `parent+key+type` ID) for concurrent lazy map children—never legacy `getOrCreateContainer`. `setContainer`/`insertContainer` returns **attached** handle; original input stays **detached**.",
+            "- **Sync & presence**: assign **unique `peerId` per concurrent session** (never reuse `userId`); presence/cursors/hover in **`EphemeralStore`**; selections via **two stable `Cursor`s** (anchor+head `doc.getCursorPos(...)`, keeping updated cursors in ephemeral memory), no integer offsets; batch loads via **`importBatch(...)`** (`ImportStatus.pending` + `exportPendingUpdates()`).",
+            "- **History & tx**: `checkout(frontiers)` enters **detached history-view mode** (read-only by default, no new ops; DocState diverges from OpLog) vs `revertTo(frontiers)` emits new ops while staying **attached**. Transactions group ops/events—**not ACID, zero rollback**. `shallow-snapshot` rejects ops older than **or concurrent with** shallow start.",
+            "- **Rich text & React**: `configTextStyle(...)` (`after|before|none|both`) must match across peers; `applyDelta(...)` **strips inherited marks** omitted from attributes. In `loro-mirror-react`, `LoroMap`s auto-expose read-only **`$cid`** (`key`/`idSelector`; never mutate or persist `$cid` or invent `withCid`); use `useLoroSelector` + `useLoroAction` (not `useLoroState` in cards) and `schema.Ignore` for local-only fields.",
+        )
+        for line in expected_crdt_root_lines:
+            self.assertIn(line, root_lines, f"crdt-craft/SKILL.md missing exact line: {line!r}")
+
+        # Accuracy checks for crdt-design-and-boundaries.md (Brief Items 6, 7, 11).
+        expected_generic_lines = (
+            '- **RGA/Yjs vs Fugue/FugueMax**: RGA/Yjs can interleave backward runs (`"axb"`). Fugue is not maximal (Fig. 7); **FugueMax** orders right siblings by reverse right-origin order then ID, achieving maximal non-interleaving with unavoidable backward exceptions (Fig. 6; Weidner & Kleppmann, TPDS 2025 §5, Def. 6, Thm. 9).',
+            "- **Loro style boundaries & marks**: in Loro's style-anchor model, `n` zero-length anchors at a boundary yield `n+1` slots; **Loro Rule 1** (insert before non-backward-expanding start anchor) outranks Rules 2/3 (bold `after`/`both` vs link `none`/`before`) to avoid opening accidental styles. Quill-style deltas hold 1 value/key—prefix overlapping annotations (`comment:<id>`).",
+            "- **Fractional indexing**: equal indices tie-break by `peerId`, **but have no midpoint**—use jitter bytes or sibling reset/re-move. In the **alternating worst case** (`ab->acb->acdb`), midpoint inserts grow **+1 B/op** even in base-256.",
+            "- **Web OPFS SQLite & dumb-log servers**: OPFS SQLite allows **one writer per DB at once** (multi-tab support is VFS-dependent, often requiring leader election/locking). Prefer append-only byte stream + offset catch-up + client snapshots + ephemeral channel over stateful diffing servers (cheaper, E2EE-friendly).",
+            "- **Yjs subdocs**: lazy by default (`autoLoad` possible; behavior is provider-dependent), require explicit `destroy()` cleanup, and do not cascade root-snapshot delete/GC.",
+        )
+        for line in expected_generic_lines:
+            self.assertIn(line, generic_ref_lines, f"crdt-design-and-boundaries.md missing exact line: {line!r}")
+        for snippet in ("Eg-walker", "TRASH", "ineffective", "Sedimentree", "(2,0)", "(1,1)", "no later concurrent delivery"):
+            self.assertIn(snippet, generic_ref_text, f"crdt-design-and-boundaries.md missing token: {snippet!r}")
+        for forbidden in (">2-site non-interleaving is impossible", ">50% FP past ~1k", "Fugue/FugueMax (`leftOrigin`+`rightOrigin`) is maximally non-interleaving"):
+            self.assertNotIn(forbidden, generic_ref_text)
+            self.assertNotIn(forbidden, root_text)
+
+        # Accuracy & retention checks for loro-appendix.md (Brief Items 9, 10).
+        expected_loro_lines = (
+            "- `LoroMap` (LWW logical time; same-value = no-op) | `LoroList` (ordered + cursors) | `LoroMovableList` (`move`/`set` + cursors — positions, not element identity) | `LoroTree` (`node.data`, fractional index tie-broken by `peerId`, `getNodes` flattens; 99% collision-free jitter: 1B→3, 2B→37, 3B→582 concurrent edits) | `LoroCounter` (additive) | `LoroText` (`updateByLine`).",
+            "- **Index spaces & cursors**: Rust `insert`/`delete`/`slice` default to Unicode scalars; `*_utf8` uses bytes. JS/WASM `sliceDelta` uses UTF-16 units, `sliceDeltaUtf8` uses bytes (e.g., `😀` = 1 scalar / 2 UTF-16 / 4 UTF-8 bytes); internal rich text tracks Entity length separately (each style anchor = 1). Resolve anchor+head `text.getCursor(...)` via `doc.getCursorPos(...)` and keep updated cursors in ephemeral memory (else replay slows).",
+            "## 6. Performance & Compaction Trade-Offs",
+            "- Cold: time snapshot + tail `importBatch`; live: measure incremental update bytes/latency, presence separate. Measure snapshot bytes separately. Archive or explicitly discard old history before trimming (`shallow-snapshot` savings such as 70–90% are illustrative).",
+            "## 7. Topic Map",
+            "§1 Bindings · §2 Containers/Detached/Shallow · §3 Sync/`ImportStatus.pending`/History/Undo · §4 Rich Text/Index Spaces · §5 Mirror/React · §6 Performance · Generic: [crdt-design-and-boundaries.md](crdt-design-and-boundaries.md).",
+        )
+        for line in expected_loro_lines:
+            self.assertIn(line, loro_ref_lines, f"loro-appendix.md missing exact line: {line!r}")
+        for snippet in ("ImportStatus.pending", "exportPendingUpdates()", "shallow-snapshot", "UndoManager", "loro-prosemirror", "loro-codemirror", "loro-mirror-react"):
+            self.assertIn(snippet, loro_ref_text, f"loro-appendix.md missing retained token: {snippet!r}")
+        self.assertNotIn("Rust/wire UTF-8", loro_ref_text)
+
+        # Single structural stale-ID check across ALL active repo surfaces (skills, specialists, suites, README).
+        self.assertEqual(_scan_repo_for_stale_skill_id(repo, "loro"), [])
+
+        # Platform domain suite: two crdt-craft cases (appendix isolation), verbatim Loro prompt & L1-L6 parity,
+        # exact shorthand retention/restoration, and intact FFI bundles.
+        platform_path = SPECIALIST_SUITE.with_name("platform-domain-skills.json")
+        platform_rel = platform_path.relative_to(repo).as_posix()
+        frozen_platform = json.loads(subprocess.check_output(
+            ["git", "-C", str(repo), "show", f"{FROZEN_BASE_SHA}:{platform_rel}"], text=True
+        ))
+        cur_platform = json.loads(platform_path.read_text(encoding="utf-8"))
+
+        self.assertEqual(
+            cur_platform["skills"]["ffi-craft"]["files"],
+            [
+                "skills/ffi-craft/SKILL.md",
+                "skills/ffi-craft/references/target-boundaries.md",
+                "skills/ffi-craft/references/boltffi-appendix.md",
+            ],
+        )
+        self.assertEqual(
+            cur_platform["skills"]["ffi-craft-abi-boundaries"]["files"],
+            [
+                "skills/ffi-craft/SKILL.md",
+                "skills/ffi-craft/references/target-boundaries.md",
+            ],
+        )
+        self.assertEqual(cur_platform["skills"]["crdt-craft"]["name"], "crdt-craft")
+        self.assertEqual(
+            cur_platform["skills"]["crdt-craft"]["files"],
+            [
+                "skills/crdt-craft/SKILL.md",
+                "skills/crdt-craft/references/crdt-design-and-boundaries.md",
+                "skills/crdt-craft/references/loro-appendix.md",
+            ],
+        )
+        self.assertEqual(cur_platform["skills"]["crdt-craft-generic"]["name"], "crdt-craft")
+        self.assertEqual(
+            cur_platform["skills"]["crdt-craft-generic"]["files"],
+            [
+                "skills/crdt-craft/SKILL.md",
+                "skills/crdt-craft/references/crdt-design-and-boundaries.md",
+            ],
+        )
+        self.assertNotIn(
+            "skills/crdt-craft/references/loro-appendix.md",
+            cur_platform["skills"]["crdt-craft-generic"]["files"],
+        )
+
+        # Historical Loro prompt and L1-L6 rubric verbatim parity against FROZEN_BASE_SHA.
+        self.assertEqual(
+            cur_platform["scenarios"]["crdt-craft"]["prompt"],
+            frozen_platform["scenarios"]["loro"]["prompt"],
+        )
+        self.assertEqual(
+            cur_platform["scenarios"]["crdt-craft"]["rubric"],
+            frozen_platform["scenarios"]["loro"]["rubric"],
+        )
+        self.assertEqual(
+            [r["id"] for r in cur_platform["scenarios"]["crdt-craft"]["rubric"]],
+            [
+                "L1_containers_and_crdt_invariants",
+                "L2_mergeable_children_and_detached_return",
+                "L3_unique_peerid_ephemeral_cursors_importbatch",
+                "L4_checkout_vs_revertto_and_no_acid",
+                "L5_richtext_style_config_and_applydelta",
+                "L6_mirror_react_cid_and_selectors",
+            ],
+        )
+
+        # Exact shorthand retention/restoration (each once, verbatim question & gold).
+        cur_shorthands = cur_platform["shorthands"]
+        cur_shorthand_ids = [s["id"] for s in cur_shorthands]
+        self.assertEqual(len(cur_shorthand_ids), len(set(cur_shorthand_ids)))
+        self.assertEqual(cur_shorthand_ids.count("crdt_strong_eventual_consistency"), 1)
+        frozen_shorthands = {s["id"]: s for s in frozen_platform["shorthands"]}
+        cur_shorthands_by_id = {s["id"]: s for s in cur_shorthands}
+        for sid in (
+            "crdt_strong_eventual_consistency",
+            "crdt_version_vector_vs_frontiers",
+            "loro_mergeable_map_children",
+        ):
+            self.assertEqual(cur_shorthands_by_id[sid], frozen_shorthands[sid])
+
+        # Generic CRDT scenario pairs failure cases with valid controls (delayed/repeated delivery,
+        # recovery after compaction, limits of convergence).
+        generic_sc = cur_platform["scenarios"]["crdt-craft-generic"]
+        self.assertEqual(
+            [r["id"] for r in generic_sc["rubric"]],
+            [
+                "CRDT1_delivery_causality_hlc_and_idempotent_replay",
+                "CRDT2_tombstone_gc_compaction_and_offline_recovery",
+                "CRDT3_primitives_presence_projection_and_sec_limits",
+            ],
+        )
+
+        # SQLite caller & SQ2 semantic-reversal protection (exact full lines defeat negation prefixes
+        # and protect atomic FTS5/table triggers + log-primary CRDT projection ordering).
+        sqlite_root_text = (repo / "skills/sqlite-storage-craft/SKILL.md").read_text(encoding="utf-8")
+        sqlite_root_lines = sqlite_root_text.splitlines()
+        self.assertIn(
+            "Ref: [12-step migrations, FTS5, dual-store seams & untrusted DBs](references/migrations-fts-and-untrusted-dbs.md). Companions: `first-principles-axiomatic-design`, `proof-guided-implementation`, `verification-craft` (`verification-craft/references/harness.md`: crash-VFS & 2-pass $N$-th OOM/I/O loops), `filesystem-and-vfs-craft` (mandatory pair on WAL/SHM sidecar lifetime: `(dev,ino)`/generation swap, close-induced `fcntl` lock loss, `O_EXCL|O_NOFOLLOW`, even alongside QA/harness/solver), `crdt-craft` (CRDT projection seams).",
+            sqlite_root_lines,
+        )
+        self.assertIn(
+            "- **Zero-corruption migrations & dual-store seams**: check minimum runtime and operation restrictions (`ALTER COLUMN … SET/DROP NOT NULL` since 3.53.0). For unsupported changes use **`CREATE TABLE new_X`**, preserving data and dropping/recreating affected views around the swap (**never** rename `X -> old_X` first, and toggle `PRAGMA foreign_keys=OFF/ON` strictly outside transactions). Check FTS5 external-content parity with `'integrity-check', 1` (not index alone); keep FTS5/table triggers and derived projection updates atomic inside one `BEGIN IMMEDIATE` transaction—for log-primary CRDT/blob projections, flush the durable op-log first, update SQLite rows/triggers and the applied frontier/offset watermark together in one `BEGIN IMMEDIATE` transaction, and replay ops strictly after that watermark idempotently on restart (SQLite owns SQL mechanics; [references/migrations-fts-and-untrusted-dbs.md](references/migrations-fts-and-untrusted-dbs.md)).",
+            sqlite_root_lines,
+        )
+        sw_sql_suite = json.loads(
+            (SPECIALIST_SUITE.with_name("swift-and-sqlite-craft-skills.json")).read_text(encoding="utf-8")
+        )
+        self.assertEqual(
+            sw_sql_suite["skills"]["sqlite-storage-craft"]["companion_skills"],
+            [
+                "first-principles-axiomatic-design",
+                "proof-guided-implementation",
+                "verification-craft",
+                "filesystem-and-vfs-craft",
+                "crdt-craft",
+            ],
+        )
+        sq_by_id = {r["id"]: r for r in sw_sql_suite["scenarios"]["sqlite-storage-craft"]["rubric"]}
+        self.assertEqual(
+            sq_by_id["SQ2_begin_immediate_no_network_in_txn_and_crdt_watermark"],
+            {
+                "id": "SQ2_begin_immediate_no_network_in_txn_and_crdt_watermark",
+                "description": (
+                    "Diagnoses the instant `SQLITE_BUSY` as a `DEFERRED` read-to-write transaction upgrade "
+                    "conflict (which ignores `busy_timeout`), switches write transactions to `BEGIN IMMEDIATE`, "
+                    "moves the HTTPS call outside the transaction, and fixes dual-store CRDT-to-SQLite crash "
+                    "drift via log-primary ordering (flush the durable CRDT op-log first, then update SQLite "
+                    "rows and the applied CRDT frontier/offset watermark atomically inside one `BEGIN IMMEDIATE` "
+                    "transaction, replaying ops strictly after that watermark idempotently on restart; SQLite "
+                    "owns the SQL mechanics)."
+                ),
+            },
+        )
+
+    def test_stale_skill_id_helper_oracle_rejects_and_passes(self) -> None:
+        # Sherlock Oracle + QA R3 counterexample negative cases (MUST ALL REJECT).
+        text_rejects = (
+            ("cli_double_quoted", '--skill "loro"'),
+            ("cli_single_quoted_eq", "--skill='loro'"),
+            ("cli_sentence_punctuated", 'Use --skill "loro".'),
+            ("cli_eq_comma_punctuated", "Run --skill='loro', then check."),
+            ("indented_arrow_lhs", "  - loro -> crdt-craft"),
+            ("per_side_backtick_arrow_lhs", "- `loro` -> `crdt-craft`"),
+            ("per_side_backtick_unicode_arrow_rhs", "- `x` → `loro`"),
+            ("per_side_quoted_arrow_lhs", '- "loro" -> "crdt-craft"'),
+            ("code_delimited_arrow", "`loro -> crdt-craft`"),
+            ("quoted_single_span_arrow", '"loro -> crdt-craft"'),
+            ("inline_code_delimited_arrow", "Route via `loro -> crdt-craft`."),
+            ("unicode_arrow_rhs", "- x → loro"),
+            ("route_head_colon", "- loro:"),
+            ("flow_aliases_quoted", 'aliases: [x,"loro"]'),
+            ("quoted_yaml_key_dq", '"aliases": ["loro"]'),
+            ("quoted_yaml_key_sq", "'aliases': ['loro']"),
+            ("block_scalar_pipe", "aliases: |\n  loro"),
+            ("block_scalar_folded", "aliases: >-\n  loro"),
+            ("nested_mapping_item", "- name: loro"),
+            ("nested_mapping_in_frontmatter", "---\nitems:\n  - name: loro\n---\n"),
+            ("block_aliases_indented", "aliases:\n  - loro"),
+            ("block_aliases_indentless", "aliases:\n- loro"),
+            ("block_companions_quoted", "companions:\n  - 'loro'"),
+            ("scalar_name", "name: loro"),
+            ("explicit_load", "load loro"),
+            ("dollar_selector", "$loro"),
+            ("skills_path", "skills/loro/SKILL.md"),
+            ("frontmatter_aliases", "---\nname: crdt-craft\naliases:\n  - loro\n---\n"),
+            ("yaml_fence_alias", "```yaml\naliases: [x, 'loro']\n```\n"),
+            ("unparsed_flow_structure", "aliases: [x, 'loro'"),
+        )
+        for label, sample in text_rejects:
+            with self.subTest(reject_text=label):
+                hits = _find_stale_skill_id_violations(sample, "loro", source=label)
+                self.assertTrue(hits, f"expected stale-ID violation for {label!r}: {sample!r}")
+
+        json_rejects = (
+            ("json_companion_skills", {"skills": {"x": {"name": "x", "companion_skills": ["loro"]}}}),
+            ("json_old_skill_key", {"skills": {"loro": {"name": "crdt-craft", "files": []}}}),
+            ("json_old_scenario_key", {"skills": {}, "scenarios": {"loro": {"prompt": "ok"}}}),
+            ("json_prompt_cli", {"skills": {}, "scenarios": {"x": {"prompt": 'Use --skill "loro".'}}}),
+            ("json_activated_path", {"skills": {}, "scenarios": {"x": {"activated_skill_files": ["skills/loro/SKILL.md"]}}}),
+        )
+        for label, obj in json_rejects:
+            with self.subTest(reject_json=label):
+                hits = _find_stale_skill_id_in_suite_json(obj, "loro", source=label)
+                self.assertTrue(hits, f"expected stale-ID JSON violation for {label!r}")
+
+        # Sherlock Oracle + QA R3 positive cases (MUST ALL PASS).
+        text_passes = (
+            ("product_bullet", "- Loro supports time travel."),
+            ("rust_crate", "Primary: Rust `loro`"),
+            ("js_package", "`loro-crdt`"),
+            ("shorthand_id", "`loro_mergeable_map_children`"),
+            ("valid_cli_skill", "--skill crdt-craft"),
+            ("appendix_ref", "references/loro-appendix.md"),
+            ("unicode_example", "😀 = 1 scalar / 2 UTF-16 / 4 UTF-8 bytes"),
+            ("rga_admissible_replay", "RGA reordered admissible replay converges"),
+            ("yaml_inline_comment", "aliases: [crdt-craft] # active owner"),
+            ("frontmatter_inline_comment", "---\nname: crdt-craft # owner\naliases: [crdt-craft] # active owner\n---\n"),
+            ("yaml_block_scalar_valid", "aliases: |\n  crdt-craft"),
+            ("code_delimited_valid_route", "`crdt-craft -> references/loro-appendix.md`"),
+            ("per_side_backtick_valid_route", "- `crdt-craft` -> `sqlite-storage-craft`"),
+        )
+        for label, sample in text_passes:
+            with self.subTest(pass_text=label):
+                hits = _find_stale_skill_id_violations(sample, "loro", source=label)
+                self.assertEqual(hits, [], f"unexpected false positive for {label!r}: {hits}")
 
 
 if __name__ == "__main__":

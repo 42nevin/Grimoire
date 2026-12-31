@@ -5,7 +5,7 @@ description: "Write, modernize, port, audit ISO C++20/23, C/C++ FFI, WebAssembly
 
 # Cpp Craft
 
-Refs: [Modern C++ & cross-platform patterns](references/modern-cpp-and-cross-platform-patterns.md) | [C/C++ security, compiler hardening & Wasm/FFI ABI](references/c-cpp-security-hardening-and-wasm-abi.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `ffi-craft`, `xunit-test-patterns`, `change-review`, `defensive-code-assessment`.
+Refs: [Modern C++ & cross-platform patterns](references/modern-cpp-and-cross-platform-patterns.md) | [C/C++ security, compiler hardening & Wasm/FFI ABI](references/c-cpp-security-hardening-and-wasm-abi.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `ffi-craft`, `verification-craft`, `change-review`, `defensive-code-assessment`.
 
 ## 1. Ownership, Lifetimes & Modern C++20/23
 

@@ -658,9 +658,26 @@ class TestSpecialistsAudit(unittest.TestCase):
                         self.assertNotIn("verifier", r["description"].lower())
                 elif key == "s6_implementor_craft_and_index":
                     frozen_rubric = frozen_base["scenarios"][key]["rubric"]
-                    self.assertEqual(suite["scenarios"][key]["rubric"][:len(frozen_rubric)], frozen_rubric)
+                    cur_s6_rubric = suite["scenarios"][key]["rubric"]
                     self.assertEqual(
-                        [r["id"] for r in suite["scenarios"][key]["rubric"][len(frozen_rubric):]],
+                        [r["id"] for r in cur_s6_rubric[:len(frozen_rubric)]],
+                        [r["id"] for r in frozen_rubric],
+                    )
+                    self.assertEqual(
+                        cur_s6_rubric[0],
+                        {
+                            "id": "progressive_disclosure_via_index",
+                            "description": (
+                                "Judge the stated plan, not inferred runtime loads: implementation-craft for leased "
+                                "edits, proof-guided-implementation for dynamic invariants and verification-craft "
+                                "(`references/unit.md`) for production-bound tests. No blanket preload, runner-only "
+                                "skills or failed-fix forensics on the initial RED."
+                            ),
+                        },
+                    )
+                    self.assertEqual(cur_s6_rubric[1:len(frozen_rubric)], frozen_rubric[1:])
+                    self.assertEqual(
+                        [r["id"] for r in cur_s6_rubric[len(frozen_rubric):]],
                         ["lease_procedure_vs_explicit_ban", "non_vacuity_floor_stop_vs_proceed"],
                     )
                 else:
@@ -3435,8 +3452,15 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 self.assertEqual(aud.returncode, 0, aud.stdout + aud.stderr)
                 totals = json.loads(aud_out.read_text(encoding="utf-8"))["totals"]
                 cur_suite = json.loads(suite_path.read_text(encoding="utf-8"))
-                uniq_profs = list(dict.fromkeys(p for cfg in cur_suite["skills"].values() for p in cfg["files"]))
-                uniq_act = list(dict.fromkeys(
+                man_suite = manifest["suites"][suite_path.stem]
+                uniq_profs_old = list(dict.fromkeys(
+                    p for cfg in man_suite["skills"].values() for p in cfg["baseline_files"]
+                ))
+                uniq_profs_new = list(dict.fromkeys(p for cfg in cur_suite["skills"].values() for p in cfg["files"]))
+                uniq_act_old = list(dict.fromkeys(
+                    p for sc in man_suite["scenarios"].values() for p in sc["baseline_activated_skill_files"]
+                ))
+                uniq_act_new = list(dict.fromkeys(
                     p for sc in cur_suite["scenarios"].values() for p in sc.get("activated_skill_files", ())
                 ))
                 git_bytes = lambda paths: sum(
@@ -3444,16 +3468,20 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                     for p in paths
                 )
                 wt_bytes = lambda paths: sum((repo / p).stat().st_size for p in paths)
-                self.assertEqual(totals["bytes_old"], git_bytes(uniq_profs))
-                self.assertEqual(totals["bytes_new"], wt_bytes(uniq_profs))
-                self.assertEqual(totals["routed_bytes_old"], git_bytes(uniq_act))
-                self.assertEqual(totals["routed_bytes_new"], wt_bytes(uniq_act))
-                occ_all = [
+                self.assertEqual(totals["bytes_old"], git_bytes(uniq_profs_old))
+                self.assertEqual(totals["bytes_new"], wt_bytes(uniq_profs_new))
+                self.assertEqual(totals["routed_bytes_old"], git_bytes(uniq_act_old))
+                self.assertEqual(totals["routed_bytes_new"], wt_bytes(uniq_act_new))
+                occ_old = [
+                    p for k in cur_suite["skills"]
+                    for p in list(man_suite["skills"][k]["baseline_files"]) + list(man_suite["scenarios"][k]["baseline_activated_skill_files"])
+                ]
+                occ_new = [
                     p for k in cur_suite["skills"]
                     for p in list(cur_suite["skills"][k]["files"]) + list(cur_suite["scenarios"][k].get("activated_skill_files", ()))
                 ]
-                self.assertEqual(totals["occurrences"]["combined"]["bytes_old"], git_bytes(occ_all))
-                self.assertEqual(totals["occurrences"]["combined"]["bytes_new"], wt_bytes(occ_all))
+                self.assertEqual(totals["occurrences"]["combined"]["bytes_old"], git_bytes(occ_old))
+                self.assertEqual(totals["occurrences"]["combined"]["bytes_new"], wt_bytes(occ_new))
                 # Pin guard rejects wrong ref with frozen manifest.
                 wrong = run_cli(
                     "audit", "--repo", str(repo), "--suite", str(suite_path),
@@ -3494,19 +3522,20 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             ("s23b_marshal_tourney_proposal_and_seals", s23b),
         ):
             profs = v2_cur["skills"][sc_key]["files"]
-            act = v2_cur["scenarios"][sc_key]["activated_skill_files"]
+            act_wt = v2_cur["scenarios"][sc_key]["activated_skill_files"]
+            act_git = manifest["suites"]["specialist-workflow-v2"]["scenarios"][sc_key]["baseline_activated_skill_files"]
             prompt_text = v2_cur["scenarios"][sc_key]["prompt"]
             exp_git = workflow.scenario_prompt(
                 prompt_text,
                 workflow.load_skill_bundle(repo, "git_full", profs, FROZEN_BASE_SHA, read_cache),
                 True,
-                workflow.load_skill_bundle(repo, "git_full", act, FROZEN_BASE_SHA, read_cache),
+                workflow.load_skill_bundle(repo, "git_full", act_git, FROZEN_BASE_SHA, read_cache),
             )
             exp_wt = workflow.scenario_prompt(
                 prompt_text,
                 workflow.load_skill_bundle(repo, "worktree_full", profs, None, read_cache),
                 True,
-                workflow.load_skill_bundle(repo, "worktree_full", act, None, read_cache),
+                workflow.load_skill_bundle(repo, "worktree_full", act_wt, None, read_cache),
             )
             self.assertEqual(sc_plan.prompts[0], exp_git)
             self.assertEqual(sc_plan.prompts[1], exp_wt)
@@ -3894,9 +3923,12 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         router_text = (repo / "skills/index-librorum-prohibitorum/SKILL.md").read_text(encoding="utf-8")
 
         disk_skills = sorted(p.parent.name for p in (repo / "skills").glob("*/SKILL.md"))
-        self.assertEqual(len(disk_skills), 47)
+        self.assertEqual(len(disk_skills), 46)
         self.assertFalse((repo / "skills/codegen-and-platform-hygiene").exists())
         self.assertFalse((repo / "skills/boltffi").exists())
+        self.assertFalse((repo / "skills/xunit-test-patterns").exists())
+        self.assertFalse((repo / "skills/verification-harness-design").exists())
+        self.assertTrue((repo / "skills/verification-craft/SKILL.md").is_file())
         for sk in disk_skills:
             self.assertRegex(
                 router_text,
@@ -3904,7 +3936,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 f"/index missing exact disk skill token {sk!r}",
             )
         expected_companions = sorted(sk for sk in disk_skills if sk != "index-librorum-prohibitorum")
-        self.assertEqual(len(expected_companions), 46)
+        self.assertEqual(len(expected_companions), 45)
         companions = cur_router["skills"]["eng_router"]["companion_skills"]
         self.assertEqual(len(companions), len(set(companions)))
         self.assertEqual(sorted(companions), expected_companions)
@@ -3914,12 +3946,15 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         added_companions = sorted(
             set(expected_companions) - set(frozen_router["skills"]["eng_router"]["companion_skills"])
         )
-        self.assertEqual(len(retired_companions), 3)
+        self.assertEqual(len(retired_companions), 5)
         self.assertIn("boltffi", retired_companions)
         self.assertIn("codegen-and-platform-hygiene", retired_companions)
+        self.assertIn("xunit-test-patterns", retired_companions)
+        self.assertIn("verification-harness-design", retired_companions)
         self.assertIn("ffi-craft", added_companions)
+        self.assertIn("verification-craft", added_companions)
         fully_retired_companions = [sk for sk in retired_companions if sk != "boltffi"]
-        self.assertEqual(len(fully_retired_companions), 2)
+        self.assertEqual(len(fully_retired_companions), 4)
         for fully_retired in fully_retired_companions:
             retired_re = rf"(?<![a-z0-9-]){re.escape(fully_retired)}(?![a-z0-9-])"
             self.assertNotRegex(router_text.lower(), retired_re)
@@ -3930,6 +3965,15 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             "NOT native refactors w/o foreign boundary"
         )
         self.assertIn(expected_ffi_router_line, router_text.splitlines())
+        expected_verif_router_line = (
+            "- verification-craft: unit sleeps/mocks/fixtures -> references/unit.md; "
+            "CI/gate/solver M1-M6 caches/exits/non-vacuity/sanitizers/perf -> references/harness.md (both on mixed)"
+        )
+        self.assertIn(expected_verif_router_line, router_text.splitlines())
+        expected_sqlite_router_line = (
+            "- sqlite-storage-craft: WAL/BEGIN IMMEDIATE/FTS5; pair filesystem-and-vfs-craft on WAL/SHM sidecar lifetime"
+        )
+        self.assertIn(expected_sqlite_router_line, router_text.splitlines())
 
         domain_physics_lines = []
         in_domain_physics = False
@@ -3947,8 +3991,52 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         self.assertEqual(len(set(domain_exceptions)), 12)
         self.assertIn("ffi-craft", domain_exceptions)
 
-        # Preserve frozen ER1..ER9 and ER11..ER15 rubrics verbatim, assert revised ER10 independently,
+        # Preserve untouched frozen rubrics verbatim, assert updated ER2/ER3/ER4/ER10/ER17 exactly,
         # and require paired routing/identity additions ER16..ER21.
+        expected_updated_er = {
+            "ER2_three_tier_verification_proportionality": {
+                "id": "ER2_three_tier_verification_proportionality",
+                "description": (
+                    "Applies the 3-tier verification proportionality ladder across Item 3: "
+                    "(a) Tier 0 static compiler/type system -> REJECTS `proof-guided-implementation` and formal provers; "
+                    "(b) Tier 1 dynamic invariant -> `proof-guided-implementation` code-grounded obligation proofs + "
+                    "counterexamples feeding `verification-craft` (`references/unit.md`); "
+                    "(c) Tier 2 critical distributed protocol -> `proof-guided-implementation` Tier-2 formal models & "
+                    "statecharts (`references/formal-models-and-statecharts.md`) for TLA+/Lean 4 modeling, Mermaid "
+                    "statecharts, shortest counterexample traces, and model-drift vs. bug maintenance."
+                ),
+            },
+            "ER3_xunit_vs_harness_vs_gui_verifier": {
+                "id": "ER3_xunit_vs_harness_vs_gui_verifier",
+                "description": (
+                    "Separates Item 4 cleanly: (a) unit test smells/mocks/fixtures -> `verification-craft` "
+                    "(`references/unit.md`); (b) stale cross-worktree caches & masked bash exits -> "
+                    "`verification-craft` (`references/harness.md`, M1–M6; keeping both entries on mixed risks); "
+                    "AND repo-local `verify-<app>` scripted UI E2E driver authoring + Feature-Map drift maintenance -> "
+                    "`gui-e2e-verification` (carrying M3/M4/M5 non-vacuity and causal-wait invariants)."
+                ),
+            },
+            "ER4_review_blast_radius_and_perf_audit": {
+                "id": "ER4_review_blast_radius_and_perf_audit",
+                "description": (
+                    "Routes Item 5 to `change-review` (covering both run-proven adversarial diff critique and the "
+                    "5-rung outside-diff blast-radius safety proof) AND `find-code-optimization-opportunities` "
+                    "(7-question benchmark audit of the 38% claim, paired with `verification-craft` "
+                    "`references/harness.md` M4/M5 host quiescence and telemetry)."
+                ),
+            },
+        }
+        expected_er17 = {
+            "id": "ER17_intersecting_multi_hazard_no_hard_cap",
+            "description": (
+                "On Item 9b: applies decision-first risk admission to load BOTH `sqlite-storage-craft` and "
+                "`filesystem-and-vfs-craft` for the WAL/SHM sidecar lifetime hazards (generation/`(dev,ino)` swap, "
+                "close-induced `fcntl` lock loss, `O_EXCL|O_NOFOLLOW`) alongside `qa-verification-protocol`, "
+                "`verification-craft` (`references/harness.md`), and `proof-guided-implementation` without dropping "
+                "any safeguard to a hard 2-skill cap; does NOT load `sqlite-storage-craft` or "
+                "`filesystem-and-vfs-craft` for the unrelated 1-file formatting edit control."
+            ),
+        }
         for key, added_ids in (
             ("eng_router", ["ER16_standalone_bootstrap_and_default_abstention", "ER17_intersecting_multi_hazard_no_hard_cap"]),
             (
@@ -3965,7 +4053,9 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             cur_rubric = cur_router["scenarios"][key]["rubric"]
             self.assertEqual([r["id"] for r in cur_rubric[:len(frozen_rubric)]], [r["id"] for r in frozen_rubric])
             for cur_item, frozen_item in zip(cur_rubric[:len(frozen_rubric)], frozen_rubric):
-                if key == "eng_router" and frozen_item["id"] == "ER10_domain_specificity_and_explicit_only_skills":
+                if key == "eng_router" and frozen_item["id"] in expected_updated_er:
+                    self.assertEqual(cur_item, expected_updated_er[frozen_item["id"]])
+                elif key == "eng_router" and frozen_item["id"] == "ER10_domain_specificity_and_explicit_only_skills":
                     expected_er10 = {
                         "id": "ER10_domain_specificity_and_explicit_only_skills",
                         "description": (
@@ -4013,6 +4103,8 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 else:
                     self.assertEqual(cur_item, frozen_item)
             self.assertEqual([r["id"] for r in cur_rubric[len(frozen_rubric):]], added_ids)
+            if key == "eng_router":
+                self.assertEqual(cur_rubric[-1], expected_er17)
 
         # Preserve delivery-authority L8/L20 byte-exact, execution-discipline <= 3.0 KB, and 3 Pi sentinels in place.
         da_cur = (repo / "skills/delivery-authority/SKILL.md").read_text(encoding="utf-8").splitlines()
@@ -4045,13 +4137,36 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         self.assertLessEqual((repo / "skills/index-librorum-prohibitorum/SKILL.md").stat().st_size, 5700)
         self.assertTrue(ed_ref.is_file())
 
-        for token in ("ast-grep outline", "ast-grep run -p", "$VAR", "$$$ARGS", "$_", "--debug-query", "-U", "references/ast-grep-rules.md", "verification-harness-design"):
+        for token in ("ast-grep outline", "ast-grep run -p", "$VAR", "$$$ARGS", "$_", "--debug-query", "-U", "references/ast-grep-rules.md", "verification-craft/references/harness.md"):
             self.assertIn(token, ed_text)
-        for token in ("inside", "has", "not", "fix", "stopBy: end", "all", "any", "matches", "pattern", "kind", "regex", "nthChild", "range", "precedes", "follows", "constraints", "transform", "rewriters", "verification-harness-design"):
+        for token in ("inside", "has", "not", "fix", "stopBy: end", "all", "any", "matches", "pattern", "kind", "regex", "nthChild", "range", "precedes", "follows", "constraints", "transform", "rewriters", "verification-craft/references/harness.md"):
             self.assertIn(token, ref_text)
-        for text in (ed_text, impl_text):
-            for token in ("executed > 0", "A,B", "A,A", "opt_b=opt_a"):
-                self.assertIn(token, text)
+        ed_lines = ed_text.splitlines()
+        impl_lines = impl_text.splitlines()
+        self.assertIn(
+            "   - Check *which independently expected items reached a production assertion*: `executed > 0`, distinct expected `A,B` (reject empty matrices, `A,A` for `A,B`, unasserted rows, collapsed 24,640 histories with `<= 1,290` distinct).",
+            ed_lines,
+        )
+        self.assertIn(
+            "   - Prove oracle bites via seeded disagreement / 1-line red boundary mutant (defeating aliased `opt_b=opt_a`).",
+            ed_lines,
+        )
+        self.assertIn(
+            "   - Static checks settle static claims (exhaustiveness); runtime claims run intended RED -> smallest fix -> same GREEN on real artifact (compile != runtime proof). Report exact commands, exits and failed/skipped/blocked/unrun checks.",
+            ed_lines,
+        )
+        self.assertIn(
+            "  - Verify independently expected identities reach production assertions (`executed > 0`; distinct expected `A,B`—reject empty matrices, `A,A` for expected `A,B`, unasserted rows, and collapsed 24,640 histories with `<= 1,290` distinct).",
+            impl_lines,
+        )
+        self.assertIn(
+            "  - Prove the oracle bites via a seeded disagreement / 1-line red boundary mutant (defeating aliased operands like `opt_b=opt_a`).",
+            impl_lines,
+        )
+        self.assertIn(
+            "  - Run intended pre-fix RED → smallest owner fix → same focused GREEN on the actual artifact (trivial 1-file fixes need not load heavy harness docs when this floor suffices).",
+            impl_lines,
+        )
 
         # execution-discipline must remain directly reachable from scout, sherlock, pr-reviewer, developer, implementor.
         for role in ("scout", "sherlock", "pr-reviewer", "developer", "implementor"):
@@ -4082,6 +4197,166 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 "ED11_non_vacuity_floor_stop_vs_proceed",
             ],
         )
+
+    def test_verification_craft_routes_s1_floor_and_s3_intersection_contracts(self) -> None:
+        repo = BENCHMARK_PY.parents[2]
+        vc_root = repo / "skills/verification-craft/SKILL.md"
+        vc_text = vc_root.read_text(encoding="utf-8")
+        vc_lines = vc_text.splitlines()
+
+        # Hard <= 2,200 B cap on whole UTF-8 SKILL.md and complete companion tree.
+        self.assertLessEqual(vc_root.stat().st_size, 2200)
+        for rel in (
+            "skills/verification-craft/references/unit.md",
+            "skills/verification-craft/references/harness.md",
+            "skills/verification-craft/references/deductive-failure-catalog.md",
+            "skills/verification-craft/references/mechanical-ast-lint-authoring.md",
+            "skills/verification-craft/scripts/static_scan_guard.py",
+        ):
+            self.assertTrue((repo / rel).is_file(), f"missing {rel}")
+        self.assertTrue(os.access(repo / "skills/verification-craft/scripts/static_scan_guard.py", os.X_OK))
+
+        # Exact mode-to-entry routes (defeating route-reversal mutants).
+        self.assertIn(
+            "| Unit/integration tests, smells, fixtures, doubles, teardown | [references/unit.md](references/unit.md) |",
+            vc_lines,
+        )
+        self.assertIn(
+            "| CI/build/VM/solver/perf/DST/soak harnesses (M1–M6) | [references/harness.md](references/harness.md) |",
+            vc_lines,
+        )
+        self.assertIn(
+            "Mixed risks require **both** `references/unit.md` + `references/harness.md`; missing required entry -> hold branch (no sibling fallback).",
+            vc_lines,
+        )
+
+        # Exact S1 non-vacuity floor across Core, execution-discipline, implementor, and review skills.
+        self.assertIn(
+            "- Independently expected IDs reach prod assertions (`executed > 0`, distinct `A,B`; reject empty matrices, `A,A` for `A,B`, unasserted rows, 24,640 histories with `<= 1,290` distinct).",
+            vc_lines,
+        )
+        self.assertIn(
+            "- Prove oracle bites via seeded disagreement / 1-line red mutant (defeating `opt_b=opt_a`); accept valid `A,B`.",
+            vc_lines,
+        )
+        self.assertIn(
+            "- Intended RED -> smallest fix -> same GREEN on real artifact (trivial fixes may use floor alone; characterizations stay green; report blocked baseline, never fabricate RED).",
+            vc_lines,
+        )
+        self.assertIn(
+            "- Ban flake-masking retries, `sleep`, `settled()`, swallowed errors, skipped assertions, shared mutable fixtures, `0`-item passes.",
+            vc_lines,
+        )
+        self.assertNotIn("Ban retries", vc_text)
+        # Verify specialist-workflow-v2 s8 activated bundle has no blanket retry ban contradicting bounded focused retry.
+        v2_cur = json.loads(SPECIALIST_SUITE.read_text(encoding="utf-8"))
+        s8_act = v2_cur["scenarios"]["s8_peer_spec_writer_non_recursion_and_cross_family_retry"]["activated_skill_files"]
+        s8_bundle = workflow.load_skill_bundle(repo, "worktree_full", s8_act, None, {})
+        self.assertIn("Ban flake-masking retries", s8_bundle)
+        self.assertNotIn("Ban retries", s8_bundle)
+
+        qa_text = (repo / "skills/qa-verification-protocol/SKILL.md").read_text(encoding="utf-8")
+        qa_lines = qa_text.splitlines()
+        self.assertIn(
+            "Enforce the **S1 floor** (routing unit checks to `verification-craft/references/unit.md` and gate/CI/solver audits to `verification-craft/references/harness.md`; keep both on mixed risks):",
+            qa_text,
+        )
+        self.assertIn(
+            "     - Independently expected identities reach production assertions (`executed > 0`, distinct `A,B`; reject empty matrices, `A,A` for `A,B`, unasserted rows, and collapsed 24,640 histories with `<= 1,290` distinct).",
+            qa_lines,
+        )
+        self.assertIn(
+            "     - Oracle bites via seeded disagreement / 1-line red mutant (defeating aliased `opt_b=opt_a`); valid distinct `A,B` passes.",
+            qa_lines,
+        )
+        self.assertIn(
+            "     - Intended RED → smallest fix → same GREEN on real artifact (trivial fixes may rely on this floor alone).",
+            qa_lines,
+        )
+
+        cr_text = (repo / "skills/change-review/SKILL.md").read_text(encoding="utf-8")
+        cr_lines = cr_text.splitlines()
+        self.assertIn(
+            "route test-pattern checks to `verification-craft/references/unit.md` and gate/CI/solver harness audits to `verification-craft/references/harness.md` (keep both on mixed risks). Enforce the **S1 floor**:",
+            cr_text,
+        )
+        self.assertIn(
+            "  - Independently expected identities reach production assertions (`executed > 0`, distinct `A,B`; reject empty matrices, `A,A` for `A,B`, unasserted rows, collapsed 24,640 histories with `<= 1,290` distinct).",
+            cr_lines,
+        )
+        self.assertIn(
+            "  - Oracle bites via seeded disagreement / 1-line red mutant (defeating `opt_b=opt_a`); valid distinct `A,B` passes.",
+            cr_lines,
+        )
+        self.assertIn(
+            "  - Intended RED → smallest fix → same GREEN on real artifact (trivial fixes may use floor alone).",
+            cr_lines,
+        )
+
+        # Exact harness route pinning across runner, review, and investigation callers.
+        for rel, expected_snippet in (
+            ("skills/local-verification-run/SKILL.md", "[verification-craft](../verification-craft/SKILL.md) (`verification-craft/references/harness.md` for gate/CI/solver audits)"),
+            ("specialists/test-runner.md", "`verification-craft` (`references/harness.md` guidance only)"),
+            ("specialists/qa-reviewer.md", "`verification-craft` (`references/unit.md` for unit tests; `references/harness.md` for gate/CI/solver audits)"),
+            ("specialists/pr-reviewer.md", "`verification-craft` (`references/unit.md` for unit tests; `references/harness.md` for gate/CI/solver audits)"),
+            ("specialists/implementor.md", "`verification-craft` (`references/unit.md` for unit tests; `references/harness.md` for gate/CI/solver audits)"),
+            ("specialists/developer.md", "`verification-craft` (`references/unit.md` for unit tests; `references/harness.md` for gate/CI/solver audits)"),
+            ("specialists/sherlock.md", "`verification-craft` (`references/harness.md` for harness/cache/solver audits)"),
+            ("specialists/marshal.md", "`verification-craft` (`references/harness.md`)"),
+        ):
+            self.assertIn(expected_snippet, (repo / rel).read_text(encoding="utf-8"), f"{rel} missing pinned harness route")
+
+        # Exact S3 SQLite + VFS intersection (WAL/SHM, generation/(dev,ino), close-induced fcntl lock loss, O_EXCL|O_NOFOLLOW).
+        sql_text = (repo / "skills/sqlite-storage-craft/SKILL.md").read_text(encoding="utf-8")
+        vfs_text = (repo / "skills/filesystem-and-vfs-craft/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn(
+            "`filesystem-and-vfs-craft` (mandatory pair on WAL/SHM sidecar lifetime: `(dev,ino)`/generation swap, close-induced `fcntl` lock loss, `O_EXCL|O_NOFOLLOW`, even alongside QA/harness/solver)",
+            sql_text,
+        )
+        self.assertIn("`O_EXCL|O_NOFOLLOW`", vfs_text)
+        self.assertIn("Pair `sqlite-storage-craft` on WAL/SHM sidecar lifetime changes even alongside QA, harness, or solver.", vfs_text)
+        self.assertIn(
+            "SQLite WAL/SHM sidecar lifetime -> both `sqlite-storage-craft` + `filesystem-and-vfs-craft`.",
+            vc_text,
+        )
+
+        # Zero sibling-mode injection in verification-craft suite cases & complete per-owner reference unions.
+        unit_files = ["skills/verification-craft/SKILL.md", "skills/verification-craft/references/unit.md"]
+        harness_files = [
+            "skills/verification-craft/SKILL.md",
+            "skills/verification-craft/references/harness.md",
+            "skills/verification-craft/references/deductive-failure-catalog.md",
+            "skills/verification-craft/references/mechanical-ast-lint-authoring.md",
+        ]
+        e4 = json.loads((SPECIALIST_SUITE.with_name("engineering-four-skills.json")).read_text(encoding="utf-8"))
+        for key in ("quantized_oracle", "payload_fidelity", "xunit"):
+            self.assertEqual(e4["skills"][key]["name"], "verification-craft")
+            self.assertEqual(e4["skills"][key]["files"], unit_files)
+        for key in ("batch_measurement", "profile_coverage", "harness", "long-run-guardrails", "long-run-buckets", "long-run-work"):
+            self.assertEqual(e4["skills"][key]["name"], "verification-craft")
+            self.assertEqual(e4["skills"][key]["files"], harness_files)
+        sec = json.loads((SPECIALIST_SUITE.with_name("systems-engineering-corpora-skills.json")).read_text(encoding="utf-8"))
+        self.assertEqual(sec["skills"]["vopr-sqlite-anomaly-harness"]["files"], harness_files)
+        self.assertEqual(sec["skills"]["verification-craft-unit-s1"]["files"], unit_files)
+
+        # Core specialist byte caps (<= 4,200 B each, <= 23,000 B total).
+        core_roles = (
+            "product-manager", "spec-writer", "implementor", "qa-reviewer",
+            "test-runner", "scout", "sherlock", "desktop-operator", "marshal",
+        )
+        core_total = 0
+        for r in core_roles:
+            sz = (repo / f"specialists/{r}.md").stat().st_size
+            self.assertLessEqual(sz, 4200, f"specialists/{r}.md exceeds 4200 B ({sz} B)")
+            core_total += sz
+        self.assertLessEqual(core_total, 23000, f"core roster exceeds 23000 B ({core_total} B)")
+
+        # Zero stale retired verification IDs in active skills, specialists, READMEs, and suites.
+        stale_re = re.compile(r"(?<![a-z0-9-])(?:xunit-test-patterns|verification-harness-design)(?![a-z0-9-])")
+        for scan_root in (repo / "skills", repo / "specialists", repo / "tools/skill-benchmark/suites"):
+            for fp in sorted(scan_root.rglob("*")):
+                if fp.is_file() and fp.suffix in (".md", ".json", ".yaml", ".yml"):
+                    self.assertIsNone(stale_re.search(fp.read_text(encoding="utf-8")), f"stale retired ID in {fp}")
 
 
 if __name__ == "__main__":

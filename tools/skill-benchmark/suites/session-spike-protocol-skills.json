@@ -19,7 +19,7 @@
         "skills/spec-workflow/references/seat.md"
       ],
       "companion_skills": [
-        "verification-harness-design"
+        "verification-craft"
       ]
     },
     "closed_book_compatibility": {
@@ -33,7 +33,7 @@
         "first-principles-axiomatic-design",
         "gemini-visual-launch",
         "empirical-root-cause-spike",
-        "verification-harness-design",
+        "verification-craft",
         "local-verification-run",
         "qa-verification-protocol"
       ]
@@ -99,7 +99,7 @@
         "first-principles-axiomatic-design",
         "gemini-visual-launch",
         "empirical-root-cause-spike",
-        "verification-harness-design",
+        "verification-craft",
         "local-verification-run",
         "qa-verification-protocol"
       ]

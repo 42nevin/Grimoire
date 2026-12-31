@@ -7,7 +7,7 @@ description: "Run standalone top-level blind multi-family architecture Tourneys 
 
 Top-level **`marshal`** (peer to `product-manager`) runs standalone blind multi-family architectural competitions directly with Principal—decoupled from PM's Debate/execution loop. Marshal is sole **non-competing Examiner & synthesizer** (entering as Government only in a paused narrow Nested Constitutional Debate). Zero prod repo/Git edits, formal Spec authoring, or delivery dispatch.
 
-Refs & companions (hold if required skill missing): [prototype-tourney.md](references/prototype-tourney.md) (Prototype mode) | [seat.md](references/seat.md) (seats) | [gemini-visual-launch](../gemini-visual-launch/SKILL.md) (external seats) | `first-principles-axiomatic-design` | `empirical-root-cause-spike` | `verification-harness-design`, `local-verification-run`, `qa-verification-protocol` (Prototype mode).
+Refs & companions (hold if required skill missing): [prototype-tourney.md](references/prototype-tourney.md) (Prototype mode) | [seat.md](references/seat.md) (seats) | [gemini-visual-launch](../gemini-visual-launch/SKILL.md) (external seats) | `first-principles-axiomatic-design` | `empirical-root-cause-spike` | `verification-craft/references/harness.md`, `local-verification-run`, `qa-verification-protocol` (Prototype mode).
 
 ## 1. Two Modes (Principal-Approved Pre-Launch)
 
@@ -23,7 +23,7 @@ Refs & companions (hold if required skill missing): [prototype-tourney.md](refer
 
 ## 3. Commit-Before-Read, Closed-Book Audit & `N×(N-1)` Critique
 
-- Before freeze reconcile all mandatory cases/outcomes against the pinned contract; restore omissions for every seat. Pin source and assumptions too. Apply `verification-harness-design` M5 to sampling/comparisons.
+- Before freeze reconcile all mandatory cases/outcomes against the pinned contract; restore omissions for every seat. Pin source and assumptions too. Apply `verification-craft/references/harness.md` M5 to sampling/comparisons.
 - **Round 1 (Blind Drafts)**: freeze identical neutral closed-book brief (`00–0N`, SHA-256 manifest, zero private paths or solution advocacy). Pre-seal audit native seats via `ws.agent.readConversation(id, { includeToolCalls: true })`: `0` off-allowlist note reads, `0` repo/file/shell reads, `1` return-note write. Seal `(seat, participant ID, verified binding, note ID, rev, full SHA-256 content digest—not Git)` before reveal; external seats require full-note verification (winning claim, settlement, canonical report + full SHA-256 marker, consumed Marshal wake). Leaks or post-seal edits invalidate the stage.
 - **Round 2 (`N×(N-1)` 1-on-1 Peer-Only Default)**: for `N = 3`, run **`6` isolated blind sessions** (`1→2, 1→3, 2→1, 2→3, 3→1, 3→2`; Principal may opt into 3-way reveal). Strip vendor/model/seat/agent IDs (`Peer Candidate Draft <8-hex-sha>`), state equal-peer framing, and pass **only** common brief/addenda + **one** peer's sealed draft (+ prototype results)—**never the reviewer's own draft or 3rd seat**. Prototype Tourney requires Hard Gate #1 **before Round 2** (Hard Gates #1/#2 apply to **Prototype Tourney only**).
 - **Rounds (`<= 2` default)**: Round 3 is **forbidden by default** (max `1` on explicit Principal waiver for concrete fixable defects).

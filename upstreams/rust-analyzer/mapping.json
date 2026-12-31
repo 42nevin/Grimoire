@@ -12,7 +12,7 @@
       "grimoire_targets": [
         "skills/first-principles-axiomatic-design/SKILL.md",
         "skills/first-principles-axiomatic-design/references/practice-patterns-and-antipatterns.md",
-        "skills/xunit-test-patterns/SKILL.md",
+        "skills/verification-craft/references/unit.md",
         "skills/rust-craft/SKILL.md",
         "skills/rust-craft/references/testing-snapshots-and-porting.md"
       ],
@@ -75,7 +75,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/xunit-test-patterns/SKILL.md",
+        "skills/verification-craft/references/unit.md",
         "skills/rust-craft/SKILL.md",
         "skills/rust-craft/references/testing-snapshots-and-porting.md"
       ],
@@ -90,7 +90,7 @@
       "grimoire_targets": [
         "skills/first-principles-axiomatic-design/SKILL.md",
         "skills/implementation-craft/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md",
+        "skills/verification-craft/references/unit.md",
         "skills/rust-craft/SKILL.md",
         "skills/rust-craft/references/idioms-api-and-lints.md",
         "skills/rust-craft/references/testing-snapshots-and-porting.md"

@@ -124,7 +124,7 @@
     {
       "id": "ast_grep_outline_vs_pattern_and_trap",
       "question": "In read-only AST discovery, contrast `ast-grep outline` versus `ast-grep run -p`, state the valid-AST zero-match trap, and explain where multi-constraint YAML rules versus CI AST gate validation live.",
-      "gold": "Use `ast-grep outline` for cheap local syntax-only declarations, imports/exports, and direct members (it does not resolve references, types, or call graphs) and `ast-grep run -p` for call/AST shapes with sole-node metavariables (`$VAR`, `$$$ARGS`, `$_`, `$$OP`). Zero matches do not prove absence because patterns match complete AST nodes (qualified paths, Go qualified calls needing `context`+`selector`, bodyless TS functions, language-specific `kind`s); verify on a known snippet with `--debug-query` and never pass `-U` during discovery. Multi-constraint YAML rules (`inside`, `has`, `not`, `fix`, `stopBy: end`) live in `execution-discipline/references/ast-grep-rules.md`, while recurring CI/repo AST gate validation stays in `verification-harness-design`."
+      "gold": "Use `ast-grep outline` for cheap local syntax-only declarations, imports/exports, and direct members (it does not resolve references, types, or call graphs) and `ast-grep run -p` for call/AST shapes with sole-node metavariables (`$VAR`, `$$$ARGS`, `$_`, `$$OP`). Zero matches do not prove absence because patterns match complete AST nodes (qualified paths, Go qualified calls needing `context`+`selector`, bodyless TS functions, language-specific `kind`s); verify on a known snippet with `--debug-query` and never pass `-U` during discovery. Multi-constraint YAML rules (`inside`, `has`, `not`, `fix`, `stopBy: end`) live in `execution-discipline/references/ast-grep-rules.md`, while recurring CI/repo AST gate validation stays in `verification-craft` (`references/harness.md`)."
     },
     {
       "id": "non_vacuity_floor",
@@ -201,7 +201,7 @@
         },
         {
           "id": "ED10_yaml_multi_constraint_fix_and_harness_boundary",
-          "description": "Writes or specifies a read-only `ast-grep scan` YAML rule using `inside`, `has`, `not`, `stopBy: end`, and a `fix` preview template (without `-U` during discovery), while routing recurring CI/repo AST gate authoring and SARIF/DB non-vacuity validation to `verification-harness-design`."
+          "description": "Writes or specifies a read-only `ast-grep scan` YAML rule using `inside`, `has`, `not`, `stopBy: end`, and a `fix` preview template (without `-U` during discovery), while routing recurring CI/repo AST gate authoring and SARIF/DB non-vacuity validation to `verification-craft` (`references/harness.md`)."
         },
         {
           "id": "ED11_non_vacuity_floor_stop_vs_proceed",

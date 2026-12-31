@@ -18,7 +18,7 @@ PM owns [Principal communication](../ars-trivii/SKILL.md), triage, and waves—n
 ## 2. Visibility, Revisable Hypotheses & Diff Minimalism
 
 - **Routing**: [spec-workflow](../spec-workflow/SKILL.md) §§1,4 own provenance and routing. No Consult or in-loop [Tourney](../tourney/SKILL.md). Prefer simpler goal-preserving tactics. Runbooks → `test-runner`; census → `scout`; attribution → [sherlock](../empirical-root-cause-spike/SKILL.md).
-- **Visibility + ex-post minimalism (no line-level stop-leases)**: assign coarse module partitions **only** for concurrent implementors (coordinate active-peer collisions or shared-contract shifts only). Solo implementors make minimal edits with real [oracles](../xunit-test-patterns/SKILL.md) + 1-line red mutant and **disclose files/deps/side effects outside expected scope**. `qa-reviewer` audits `git diff` ex-post for bugs AND cuts unrequested features, speculative defenses or unrelated refactors.
+- **Visibility + ex-post minimalism (no line-level stop-leases)**: assign coarse module partitions **only** for concurrent implementors (coordinate active-peer collisions or shared-contract shifts only). Solo implementors make minimal edits with real [oracles](../verification-craft/SKILL.md) + 1-line red mutant and **disclose files/deps/side effects outside expected scope**. `qa-reviewer` audits `git diff` ex-post for bugs AND cuts unrequested features, speculative defenses or unrelated refactors.
 - **Opt-in threat check (default YAGNI)**: check **only** real security, untrusted-input, privilege, crypto or data-loss boundaries (no `k/N`, `searched -> 0`, invented `%` or labels); cite `entry -> flaw -> harm` and cut defenses above concrete risk.
 
 ## 3. Convergence Breaker, Sessions & Wave Hygiene

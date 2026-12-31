@@ -24,4 +24,4 @@
 - **Bucket latency trace (M5)**: warmups `30,20`, calibration `8,10,12` → frozen baseline `10 ms`. `[21,20,21]` resets at `20` (`== 2x` does not trip); `[21,22]` aborts at `22` persisting both records; `[21, 25(partial)]` does not trip; Phase B `[30,20,8]`, `[10]` (`< 2` post-cal full buckets), `0 ms` baseline, or competing-VM dirty host → `Inconclusive`, refuse tail.
 - **Stage-0 work-count trace (M5)**: independent reset fixtures at `24/48/96/192` + exact output oracle (`a,b,c`) + inner visits `W(n) > 0` + adjacent bound `W(2n) <= 2W(n)+2` (linear control passes; quadratic rescan mutant fails). Under ceiling `40` + oracle `a,b,c`: `40` and `32` (`a,b,c`) pass; `28` (`a,c`), `32` (`a,b,c,c`), and `41` (`a,b,c`) fail.
 
-Routing: `first-principles-axiomatic-design` | `proof-guided-implementation` | `xunit-test-patterns`.
+Routing: [references/harness.md](../references/harness.md) | [references/unit.md](../references/unit.md) | `first-principles-axiomatic-design` | `proof-guided-implementation`.

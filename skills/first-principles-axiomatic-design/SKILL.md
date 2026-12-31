@@ -5,7 +5,7 @@ description: "Apply first principles, Occam's razor, and Suh's Axiomatic Design 
 
 # First-Principles Axiomatic Design
 
-Combine **First-Principles reduction**, **Occam's razor**, and **Suh Axiom 1 (`FR = [A] DP`) + Axiom 2 (`I -> 0`)** (Axiom 1 > razor; never Axiom 1 alone). Companions: `proof-guided-implementation` | `verification-harness-design` | `xunit-test-patterns`.
+Combine **First-Principles reduction**, **Occam's razor**, and **Suh Axiom 1 (`FR = [A] DP`) + Axiom 2 (`I -> 0`)** (Axiom 1 > razor; never Axiom 1 alone). Companions: `proof-guided-implementation` | `verification-craft`.
 
 **Settled private contracts**: update owning type and migrate every caller exhaustively; show how the ambiguous case becomes unrepresentable; give one concrete success **and** one specific failing input + expected error (e.g. malformed date → invalid format), not “test invalid data”. Stop at the real boundary—no signature contest, matrix paperwork or remote-call policy for in-process type changes.
 

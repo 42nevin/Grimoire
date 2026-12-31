@@ -11,7 +11,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/implementation-craft/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md",
+        "skills/verification-craft/references/unit.md",
         "skills/rust-craft/SKILL.md",
         "skills/rust-craft/references/idioms-api-and-lints.md",
         "skills/rust-craft/references/testing-snapshots-and-porting.md"

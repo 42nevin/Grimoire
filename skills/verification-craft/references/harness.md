@@ -1,11 +1,6 @@
----
-name: verification-harness-design
-description: "Design and audit build/test harnesses, sanitizer/fuzz/mutation matrices, deterministic simulators, anomaly/crash fault-injection loops, user-flow verifiers, caches, native/VM runners, and autonomous verification loops."
----
+# Verification Harness Design (M1–M6)
 
-# Verification Harness Design
-
-Audit `Run(T, E, τ, R) -> Pass | Fail | Inconclusive` across tree, env, concurrency/crashes and control loop; match controls to hazards (no soak or watchdog gates on an ordinary focused test). [Failure catalog](references/deductive-failure-catalog.md) | `first-principles-axiomatic-design` | `proof-guided-implementation` | `xunit-test-patterns`.
+Audit `Run(T, E, τ, R) -> Pass | Fail | Inconclusive` across tree, env, concurrency/crashes, and control loop; match controls to hazards (no soak or watchdog gates on an ordinary focused test). [Failure catalog](../references/deductive-failure-catalog.md) | [Unit test craft](../references/unit.md) | `first-principles-axiomatic-design` | `proof-guided-implementation`.
 
 ## M1. Total Input Closure & Positive Allowlists
 - Hash a **positive env allowlist** (never denylist) + exact compiler, runtime and OS-SDK fingerprints; fail closed on unknown build-override prefixes.
@@ -19,7 +14,7 @@ Audit `Run(T, E, τ, R) -> Pass | Fail | Inconclusive` across tree, env, concurr
 - Fail closed on uncategorized non-doc files; mutate indirect deps (`build.rs`, `include_bytes!`, shaders, manifests, fixtures) to check cache invalidation.
 - Require `executed_test_count > 0` and passing SUT-PID-bound oracles per required target—**any enumerator, audit or report script inspecting `0` items must exit non-zero**. Enforce `set -euo pipefail`, split `local x` from `x=$(cmd)` to preserve exit codes, reap children, stream to `<log>.unfinished` + atomic rename, fail on missing terminal summary or trailing leak/sanitizer dumps, diff scheduling-sensitive goldens byte-for-byte, and reuse verdicts only on matching `(binary, dynamic assets, env, OS/SDK)`.
 - **Coverage meta-tests, sanitizers, property/fuzz & mutation**: `gcov`/coverage builds meta-test the *suite* (MC/DC `testcase` boundary/bitmask probes + 3-mode `ALWAYS`/`NEVER` parity)—always re-run on the **as-delivered release binary**, **opt-on vs opt-off** differential parity, and debug-allocator poison/sentinels. Split incompatible native sanitizers into separate lanes (`ASan+UBSan -fno-sanitize-recover=all`, `TSan`, Clang `MSan`). Run property shrinking (`roundtrip`/`idempotence`/`invariant`/`differential`), coverage-guided fuzzing (`libFuzzer`/`AFL++`/`cargo-fuzz`/`Atheris` + dicts) and mutation testing (`mewt`/`cargo-mutants`: classify survivors as equivalent, missing assertion or bug).
-- **Mechanical AST/SAST gates**: turn recurring defects or security sinks into test-first `semgrep`, `ast-grep` or CodeQL rules with positive + near-miss negative fixtures and non-vacuous DB/SARIF checks via [scripts/static_scan_guard.py](scripts/static_scan_guard.py) ([references/mechanical-ast-lint-authoring.md](references/mechanical-ast-lint-authoring.md)).
+- **Mechanical AST/SAST gates**: turn recurring defects or security sinks into test-first `semgrep`, `ast-grep` or CodeQL rules with positive + near-miss negative fixtures and non-vacuous DB/SARIF checks via [../scripts/static_scan_guard.py](../scripts/static_scan_guard.py) ([../references/mechanical-ast-lint-authoring.md](../references/mechanical-ast-lint-authoring.md)).
 - **App/service verifiers**: *ready* = usable from empty data dir (migrations/seeds done, not port ping); drive real entrypoints via semantic handles; verify `--dry-run` file/net/git touches; kill **only** owned PIDs/PGIDs (never by name) so proofs survive; mark stand-in env steps `unverified`.
 
 ## M4. Temporal-Causal Invariants, DST & Anomaly Loops

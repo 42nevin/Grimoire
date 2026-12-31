@@ -173,7 +173,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Vlpp TEST_FILE/TEST_CATEGORY/TEST_CASE/TEST_ASSERT/TEST_ERROR macro reference; general test structure and assertion discipline covered by xunit-test-patterns."
     },
@@ -186,7 +186,7 @@
       "grimoire_targets": [
         "skills/implementation-craft/SKILL.md",
         "skills/local-verification-run/SKILL.md",
-        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-craft/references/harness.md",
         "skills/cpp-craft/SKILL.md",
         "skills/typescript-craft/SKILL.md",
         "skills/typescript-craft/references/wasm-dom-harnesses-and-sharp-edges.md"
@@ -318,7 +318,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/local-verification-run/SKILL.md",
-        "skills/verification-harness-design/SKILL.md"
+        "skills/verification-craft/references/harness.md"
       ],
       "rationale": "Atomic Execute.log.unfinished sentinel monitoring, fail-fast /C missing-summary crash detection, post-summary Debug CRT memory-leak dump hard-failure gate, and scoped file-filter retention; distilled into local-verification-run and verification-harness-design."
     },
@@ -344,7 +344,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/local-verification-run/SKILL.md",
-        "skills/verification-harness-design/SKILL.md"
+        "skills/verification-craft/references/harness.md"
       ],
       "rationale": "PowerShell MSBuild wrapper writing to Build.log.unfinished and atomically renaming to Build.log on completion; atomic .unfinished sentinel pattern distilled into local-verification-run and verification-harness-design."
     },
@@ -356,7 +356,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/local-verification-run/SKILL.md",
-        "skills/verification-harness-design/SKILL.md",
+        "skills/verification-craft/references/harness.md",
         "skills/multi-surface-ui-verification/SKILL.md"
       ],
       "rationale": "Execution wrapper appending post-run Debug CRT memory-leak output into Execute.log.unfinished before atomic rename to Execute.log, plus unredirected -Interactive console inheritance for TUI targets; distilled into local-verification-run, verification-harness-design, and multi-surface-ui-verification."
@@ -660,7 +660,7 @@
       "grimoire_targets": [
         "skills/multi-surface-ui-verification/SKILL.md",
         "skills/implementation-craft/SKILL.md",
-        "skills/verification-harness-design/SKILL.md"
+        "skills/verification-craft/references/harness.md"
       ],
       "rationale": "110+ verification refinements: geometry-before-screenshots, positive visible bounds inside realized viewport, non-vacuous single-change UI frames, per-frame control/UIA re-acquisition, keeping slow reads outside timed touch/double-click gestures, repeated 0-diff compiler determinism runs, and scheduling-sensitive snapshot byte parity; distilled into multi-surface-ui-verification, codegen-and-platform-hygiene, and verification-harness-design."
     },

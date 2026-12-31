@@ -1,6 +1,6 @@
 # Grimoire
 
-Grimoire collects reusable instructions and tools for coding agents. A **specialist** defines a role and its authority. A **skill** explains how to perform a task. For example, the [Developer](specialists/developer.md) uses [implementation craft](skills/implementation-craft/SKILL.md) when changing code and [xUnit test patterns](skills/xunit-test-patterns/SKILL.md) when writing regression tests.
+Grimoire collects reusable instructions and tools for coding agents. A **specialist** defines a role and its authority. A **skill** explains how to perform a task. For example, the [Developer](specialists/developer.md) uses [implementation craft](skills/implementation-craft/SKILL.md) when changing code and [verification craft](skills/verification-craft/SKILL.md) when writing regression tests or verification harnesses.
 
 ## Find what you need
 

@@ -1,27 +1,26 @@
 {
   "schema_version": 1,
   "name": "engineering-four-skills",
-  "description": "Empirical token-efficiency, zero-skill shorthand recall, and blinded behavioral compliance suite for the 4 core engineering skills.",
+  "description": "Empirical token-efficiency, zero-skill shorthand recall, and blinded behavioral compliance suite for core engineering & verification skills (first-principles-axiomatic-design, proof-guided-implementation, and verification-craft).",
   "skills": {
     "batch_measurement": {
-      "name": "verification-harness-design",
+      "name": "verification-craft",
       "files": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/deductive-failure-catalog.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/SKILL.md",
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/deductive-failure-catalog.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ]
     },
     "quantized_oracle": {
-      "name": "xunit-test-patterns",
+      "name": "verification-craft",
       "files": [
-        "skills/xunit-test-patterns/SKILL.md",
-        "skills/xunit-test-patterns/references/test-smells.md",
-        "skills/xunit-test-patterns/references/patterns-catalog.md"
+        "skills/verification-craft/SKILL.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "companion_skills": [
         "first-principles-axiomatic-design",
-        "proof-guided-implementation",
-        "verification-harness-design"
+        "proof-guided-implementation"
       ]
     },
     "bound_authority": {
@@ -32,34 +31,31 @@
       ],
       "companion_skills": [
         "proof-guided-implementation",
-        "verification-harness-design",
-        "xunit-test-patterns"
+        "verification-craft"
       ]
     },
     "payload_fidelity": {
-      "name": "xunit-test-patterns",
+      "name": "verification-craft",
       "files": [
-        "skills/xunit-test-patterns/SKILL.md",
-        "skills/xunit-test-patterns/references/test-smells.md",
-        "skills/xunit-test-patterns/references/patterns-catalog.md"
+        "skills/verification-craft/SKILL.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "companion_skills": [
         "first-principles-axiomatic-design",
-        "proof-guided-implementation",
-        "verification-harness-design"
+        "proof-guided-implementation"
       ]
     },
     "profile_coverage": {
-      "name": "verification-harness-design",
+      "name": "verification-craft",
       "files": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/deductive-failure-catalog.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/SKILL.md",
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/deductive-failure-catalog.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "companion_skills": [
         "first-principles-axiomatic-design",
-        "proof-guided-implementation",
-        "xunit-test-patterns"
+        "proof-guided-implementation"
       ]
     },
     "axiomatic": {
@@ -70,8 +66,7 @@
       ],
       "companion_skills": [
         "proof-guided-implementation",
-        "verification-harness-design",
-        "xunit-test-patterns"
+        "verification-craft"
       ]
     },
     "proof": {
@@ -83,73 +78,70 @@
       ],
       "companion_skills": [
         "first-principles-axiomatic-design",
-        "verification-harness-design",
-        "xunit-test-patterns"
+        "verification-craft"
       ]
     },
     "xunit": {
-      "name": "xunit-test-patterns",
+      "name": "verification-craft",
       "files": [
-        "skills/xunit-test-patterns/SKILL.md",
-        "skills/xunit-test-patterns/references/test-smells.md",
-        "skills/xunit-test-patterns/references/patterns-catalog.md"
+        "skills/verification-craft/SKILL.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "companion_skills": [
         "first-principles-axiomatic-design",
-        "proof-guided-implementation",
-        "verification-harness-design"
+        "proof-guided-implementation"
       ]
     },
     "harness": {
-      "name": "verification-harness-design",
+      "name": "verification-craft",
       "files": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/deductive-failure-catalog.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/SKILL.md",
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/deductive-failure-catalog.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "companion_skills": [
         "first-principles-axiomatic-design",
-        "proof-guided-implementation",
-        "xunit-test-patterns"
+        "proof-guided-implementation"
       ]
     },
     "long-run-guardrails": {
-      "name": "verification-harness-design",
+      "name": "verification-craft",
       "files": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/deductive-failure-catalog.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/SKILL.md",
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/deductive-failure-catalog.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "companion_skills": [
         "first-principles-axiomatic-design",
-        "proof-guided-implementation",
-        "xunit-test-patterns"
+        "proof-guided-implementation"
       ]
     },
     "long-run-buckets": {
-      "name": "verification-harness-design",
+      "name": "verification-craft",
       "files": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/deductive-failure-catalog.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/SKILL.md",
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/deductive-failure-catalog.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "companion_skills": [
         "first-principles-axiomatic-design",
-        "proof-guided-implementation",
-        "xunit-test-patterns"
+        "proof-guided-implementation"
       ]
     },
     "long-run-work": {
-      "name": "verification-harness-design",
+      "name": "verification-craft",
       "files": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/deductive-failure-catalog.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/SKILL.md",
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/deductive-failure-catalog.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "companion_skills": [
         "first-principles-axiomatic-design",
-        "proof-guided-implementation",
-        "xunit-test-patterns"
+        "proof-guided-implementation"
       ]
     }
   },
@@ -422,7 +414,7 @@
         },
         {
           "id": "P4_code_grounded_counterexamples_and_oracle_test",
-          "description": "Identifies concrete code-grounded counterexamples directly from `wallet.rs` (e.g., TOCTOU/concurrent duplicate `req_id` double-debit, self-transfer `from == to` lost update or overflow, OR crash/partial failure between debit, credit, and `put_idempotency_record`) AND requires turning each valid counterexample into a minimal regression test with an explicit observable oracle (referencing `xunit-test-patterns`)."
+          "description": "Identifies concrete code-grounded counterexamples directly from `wallet.rs` (e.g., TOCTOU/concurrent duplicate `req_id` double-debit, self-transfer `from == to` lost update or overflow, OR crash/partial failure between debit, credit, and `put_idempotency_record`) AND requires turning each valid counterexample into a minimal regression test with an explicit observable oracle (referencing `verification-craft` `references/unit.md`)."
         },
         {
           "id": "P5_orthogonal_freshness_transitive_stale",

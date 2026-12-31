@@ -5,7 +5,7 @@ description: "Run local non-GUI gates, slow suites and settled CLI/VM runbooks; 
 
 # Local Verification Run
 
-`test-runner`: authorized non-GUI gates only (`0` source/test/script/Git edits). Write logs, TSV, and receipts only in `$TMPDIR` or authorized untracked `records/`. Companions: [verification-harness-design](../verification-harness-design/SKILL.md) | [gui-e2e-verification](../gui-e2e-verification/SKILL.md). Campaigns: enforce [delivery-authority](../delivery-authority/SKILL.md) §1 at launch and teardown.
+`test-runner`: authorized non-GUI gates only (`0` source/test/script/Git edits). Write logs, TSV, and receipts only in `$TMPDIR` or authorized untracked `records/`. Companions: [verification-craft](../verification-craft/SKILL.md) (`verification-craft/references/harness.md` for gate/CI/solver audits) | [gui-e2e-verification](../gui-e2e-verification/SKILL.md). Campaigns: enforce [delivery-authority](../delivery-authority/SKILL.md) §1 at launch and teardown.
 
 - **Split & pre-check**: `implementor` runs fast RED→GREEN tests; `test-runner` runs heavy suites, multi-step CLI/VM runbooks and Prototype Tourney serial benches. Pin cmd, worktree and `HEAD`/tree; verify `MANIFEST`/`SHA256SUMS` only where repo or Tourney contract defines them; reuse `EVIDENCE_LEDGER.json` only on matching same-SHA proof.
 - Opt-in (preview/undo): [cacheWarmScript](assets/config.json.in) + [cache](assets/warm.py.in); [tiers](assets/verify.sh.in).

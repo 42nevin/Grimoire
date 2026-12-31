@@ -11,7 +11,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/swift-craft/references/concurrency-interop-and-testing.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Test organization, bug metadata traits, and documentation conventions covered by swift-craft testing reference and xunit-test-patterns."
     },
@@ -23,7 +23,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/swift-craft/references/concurrency-interop-and-testing.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Test organization, bug metadata traits, and documentation conventions covered by swift-craft testing reference and xunit-test-patterns."
     },
@@ -35,7 +35,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/swift-craft/references/concurrency-interop-and-testing.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Test organization, bug metadata traits, and documentation conventions covered by swift-craft testing reference and xunit-test-patterns."
     },
@@ -59,7 +59,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/swift-craft/references/concurrency-interop-and-testing.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Test organization, bug metadata traits, and documentation conventions covered by swift-craft testing reference and xunit-test-patterns."
     },
@@ -83,7 +83,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/swift-craft/references/concurrency-interop-and-testing.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Test organization, bug metadata traits, and documentation conventions covered by swift-craft testing reference and xunit-test-patterns."
     },

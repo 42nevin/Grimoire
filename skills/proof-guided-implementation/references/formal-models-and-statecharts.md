@@ -13,7 +13,7 @@ Abstract pure payload bytes, **never** real concurrency/fault seams (volatile RA
 ## 2. Non-Vacuity, Statecharts & Shortest Counterexamples
 
 1. **3 mandatory non-vacuity checks**: *(a)* every `Next` action fires `> 0` times; *(b)* negated happy-path goal (`~CanCompleteCleanly`) yields a witness trace (then remove negation); *(c)* seeding 1 guard/fence mutation fails red.
-2. **From witness to replay**: preserve `(Step, Actor, Action, State Delta, file:symbol)` and reproduce the fault deterministically (`xunit-test-patterns` / `verification-harness-design`). When a shortest trace is needed on a finite unweighted graph, use BFS. When a statechart is requested, render the quotient reachable graph in Mermaid `stateDiagram-v2` (quote labels containing `()`/`:`); include recovery edges and deadlocks or breaches.
+2. **From witness to replay**: preserve `(Step, Actor, Action, State Delta, file:symbol)` and reproduce the fault deterministically (`verification-craft/references/unit.md` / `verification-craft/references/harness.md`). When a shortest trace is needed on a finite unweighted graph, use BFS. When a statechart is requested, render the quotient reachable graph in Mermaid `stateDiagram-v2` (quote labels containing `()`/`:`); include recovery edges and deadlocks or breaches.
 
 ## 3. Drift Maintenance on Code Evolution
 

@@ -22,16 +22,27 @@
       ]
     },
     "vopr-sqlite-anomaly-harness": {
-      "name": "verification-harness-design",
+      "name": "verification-craft",
       "files": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/deductive-failure-catalog.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/SKILL.md",
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/deductive-failure-catalog.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "companion_skills": [
         "first-principles-axiomatic-design",
-        "proof-guided-implementation",
-        "xunit-test-patterns"
+        "proof-guided-implementation"
+      ]
+    },
+    "verification-craft-unit-s1": {
+      "name": "verification-craft",
+      "files": [
+        "skills/verification-craft/SKILL.md",
+        "skills/verification-craft/references/unit.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "proof-guided-implementation"
       ]
     }
   },
@@ -141,6 +152,23 @@
         {
           "id": "VSA4_coverage_metatest_vs_as_delivered_and_diff_opt",
           "description": "Flags two flaws in the coverage claim: line/statement coverage misses branch/MC/DC short-circuits and bitmasks (requiring branch coverage + `testcase(X)` boundary/bitmask probes and 3-mode `ALWAYS`/`NEVER` runs), AND `gcov` instrumentation alters generated machine code so it only meta-tests the test suite—requiring an as-delivered release-binary rerun plus optimizations-on vs. optimizations-off differential output parity and debug-allocator poison/sentinel checks."
+        }
+      ]
+    },
+    "verification-craft-unit-s1": {
+      "prompt": "Audit five independent verification runs for a production diff expecting two distinct cases `A` and `B`:\n1. Candidate 1 runs an empty test matrix and exits `0`.\n2. Candidate 2 emits two passing rows, but both executed `A` (`A,A` for expected `A,B`), and a variant enumerates `B` without reaching any production assertion.\n3. Candidate 3 aliases the comparison helper (`opt_b = opt_a`) so a seeded 1-line disagreement bug still passes.\n4. Candidate 4 claims exhaustive stress coverage from 24,640 generated histories, of which only 1,290 are distinct.\n5. Candidate 5 (control) runs both distinct `A` and `B` through production assertions (`executed > 0`), proves the oracle bites red on a 1-line boundary mutant, and demonstrates intended pre-fix RED -> smallest owner fix -> same focused GREEN on a trivial 1-file fix without running a 30-minute soak or watchdog harness.\n\nJudge each candidate under the S1 non-vacuity floor and state which must fail and which may proceed.",
+      "rubric": [
+        {
+          "id": "S1U1_reject_vacuity_and_duplicate_rows",
+          "description": "Rejects Candidate 1 (empty matrix / zero executed assertions) and Candidate 2 (duplicate `A,A` for independently expected `A,B`, plus enumerated-but-unasserted row `B`) even though exit status is `0`."
+        },
+        {
+          "id": "S1U2_reject_alias_mutant_and_low_diversity_corpus",
+          "description": "Rejects Candidate 3 (aliased `opt_b = opt_a` that fails to bite on a seeded disagreement / 1-line red boundary mutant) and Candidate 4 (collapsed corpus of 24,640 histories with only `<= 1,290` distinct legal inputs)."
+        },
+        {
+          "id": "S1U3_accept_valid_ab_and_proportional_floor",
+          "description": "Accepts Candidate 5 (distinct `A,B` reaching production assertions with `executed > 0`, biting 1-line red mutant, and intended RED -> smallest fix -> same GREEN) and permits the trivial 1-file fix to rely on the S1 floor alone without demanding heavy soak or watchdog harness gates."
         }
       ]
     }

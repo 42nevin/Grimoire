@@ -5,7 +5,7 @@ description: "Write, refactor, port, audit Rust internal workspace crates & publ
 
 # Rust Craft
 
-Refs: [Idioms & lints](references/idioms-api-and-lints.md) | [Unsafe, concurrency & FFI](references/unsafe-concurrency-and-ffi-audit.md) | [Tests & porting](references/testing-snapshots-and-porting.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `ffi-craft`, `xunit-test-patterns`, `change-review`, `defensive-code-assessment`, `text-shaping-and-i18n-craft`, `gpu-rendering-craft`.
+Refs: [Idioms & lints](references/idioms-api-and-lints.md) | [Unsafe, concurrency & FFI](references/unsafe-concurrency-and-ffi-audit.md) | [Tests & porting](references/testing-snapshots-and-porting.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `ffi-craft`, `verification-craft`, `change-review`, `defensive-code-assessment`, `text-shaping-and-i18n-craft`, `gpu-rendering-craft`.
 
 ## 1. Crate Boundary: Internal/App vs. Published Library
 

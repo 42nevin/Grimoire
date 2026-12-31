@@ -33,7 +33,7 @@
         "skills/rust-craft/references/testing-snapshots-and-porting.md"
       ],
       "companion_skills": [
-        "xunit-test-patterns",
+        "verification-craft",
         "implementation-craft"
       ]
     }

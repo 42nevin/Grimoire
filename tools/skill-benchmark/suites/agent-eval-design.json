@@ -10,8 +10,7 @@
         "skills/agent-eval-design/references/containerized-task-and-judge-contracts.md"
       ],
       "companion_skills": [
-        "verification-harness-design",
-        "xunit-test-patterns",
+        "verification-craft",
         "find-code-optimization-opportunities"
       ]
     }

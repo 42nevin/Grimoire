@@ -1,6 +1,6 @@
 # `ast-grep` Discovery & Multi-Constraint YAML Rule Reference
 
-Use `ast-grep` strictly **read-only during discovery** (`outline`, `run -p`, `scan --rule` / `--inline-rules` without `-U` or `--update-all`). YAML `fix` rules preview syntactic replacements during `scan` without writing files; do not promote discovery previews directly to semantic edits, and apply rewrites only during an explicitly authorized edit. Keep recurring CI/repository AST lint authoring and non-vacuity checks in `verification-harness-design`.
+Use `ast-grep` strictly **read-only during discovery** (`outline`, `run -p`, `scan --rule` / `--inline-rules` without `-U` or `--update-all`). YAML `fix` rules preview syntactic replacements during `scan` without writing files; do not promote discovery previews directly to semantic edits, and apply rewrites only during an explicitly authorized edit. Keep recurring CI/repository AST lint authoring and non-vacuity checks in `verification-craft/references/harness.md` and `verification-craft/references/mechanical-ast-lint-authoring.md`.
 
 ## 1. `ast-grep outline` (Declarations, Imports, Exports, Direct Members)
 

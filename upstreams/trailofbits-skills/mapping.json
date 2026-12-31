@@ -433,8 +433,8 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL, Semgrep, SARIF, fuzzing, and mutation-testing workflow guidance covered in verification-harness-design."
     },
@@ -445,8 +445,8 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL, Semgrep, SARIF, fuzzing, and mutation-testing workflow guidance covered in verification-harness-design."
     },
@@ -535,8 +535,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL & SARIF non-vacuity checks (extracted_file_count > 0 verification against 0-source DBs, explicit .qls suite selection over default suite, Apple Silicon arm64e tracer exit-137 workaround, and SARIF provenance dedup) distilled into verification-harness-design."
     },
@@ -547,8 +547,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL & SARIF non-vacuity checks (extracted_file_count > 0 verification against 0-source DBs, explicit .qls suite selection over default suite, Apple Silicon arm64e tracer exit-137 workaround, and SARIF provenance dedup) distilled into verification-harness-design."
     },
@@ -559,8 +559,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL & SARIF non-vacuity checks (extracted_file_count > 0 verification against 0-source DBs, explicit .qls suite selection over default suite, Apple Silicon arm64e tracer exit-137 workaround, and SARIF provenance dedup) distilled into verification-harness-design."
     },
@@ -571,8 +571,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL & SARIF non-vacuity checks (extracted_file_count > 0 verification against 0-source DBs, explicit .qls suite selection over default suite, Apple Silicon arm64e tracer exit-137 workaround, and SARIF provenance dedup) distilled into verification-harness-design."
     },
@@ -583,8 +583,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL & SARIF non-vacuity checks (extracted_file_count > 0 verification against 0-source DBs, explicit .qls suite selection over default suite, Apple Silicon arm64e tracer exit-137 workaround, and SARIF provenance dedup) distilled into verification-harness-design."
     },
@@ -595,8 +595,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL & SARIF non-vacuity checks (extracted_file_count > 0 verification against 0-source DBs, explicit .qls suite selection over default suite, Apple Silicon arm64e tracer exit-137 workaround, and SARIF provenance dedup) distilled into verification-harness-design."
     },
@@ -607,8 +607,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL & SARIF non-vacuity checks (extracted_file_count > 0 verification against 0-source DBs, explicit .qls suite selection over default suite, Apple Silicon arm64e tracer exit-137 workaround, and SARIF provenance dedup) distilled into verification-harness-design."
     },
@@ -619,8 +619,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL & SARIF non-vacuity checks (extracted_file_count > 0 verification against 0-source DBs, explicit .qls suite selection over default suite, Apple Silicon arm64e tracer exit-137 workaround, and SARIF provenance dedup) distilled into verification-harness-design."
     },
@@ -631,8 +631,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL & SARIF non-vacuity checks (extracted_file_count > 0 verification against 0-source DBs, explicit .qls suite selection over default suite, Apple Silicon arm64e tracer exit-137 workaround, and SARIF provenance dedup) distilled into verification-harness-design."
     },
@@ -643,8 +643,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL & SARIF non-vacuity checks (extracted_file_count > 0 verification against 0-source DBs, explicit .qls suite selection over default suite, Apple Silicon arm64e tracer exit-137 workaround, and SARIF provenance dedup) distilled into verification-harness-design."
     },
@@ -655,8 +655,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL & SARIF non-vacuity checks (extracted_file_count > 0 verification against 0-source DBs, explicit .qls suite selection over default suite, Apple Silicon arm64e tracer exit-137 workaround, and SARIF provenance dedup) distilled into verification-harness-design."
     },
@@ -667,8 +667,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL & SARIF non-vacuity checks (extracted_file_count > 0 verification against 0-source DBs, explicit .qls suite selection over default suite, Apple Silicon arm64e tracer exit-137 workaround, and SARIF provenance dedup) distilled into verification-harness-design."
     },
@@ -679,8 +679,8 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL, Semgrep, SARIF, fuzzing, and mutation-testing workflow guidance covered in verification-harness-design."
     },
@@ -691,8 +691,8 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL, Semgrep, SARIF, fuzzing, and mutation-testing workflow guidance covered in verification-harness-design."
     },
@@ -703,8 +703,8 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL, Semgrep, SARIF, fuzzing, and mutation-testing workflow guidance covered in verification-harness-design."
     },
@@ -2034,8 +2034,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled mutation-testing compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -2046,8 +2046,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled mutation-testing compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -2058,8 +2058,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled mutation-testing compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -2070,8 +2070,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled mutation-testing compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -2082,8 +2082,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled mutation-testing compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -2094,8 +2094,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled mutation-testing compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -2106,8 +2106,8 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL, Semgrep, SARIF, fuzzing, and mutation-testing workflow guidance covered in verification-harness-design."
     },
@@ -2118,8 +2118,8 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL, Semgrep, SARIF, fuzzing, and mutation-testing workflow guidance covered in verification-harness-design."
     },
@@ -2130,8 +2130,8 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL, Semgrep, SARIF, fuzzing, and mutation-testing workflow guidance covered in verification-harness-design."
     },
@@ -2250,8 +2250,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled property-based-testing compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -2262,8 +2262,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled property-based-testing compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -2274,8 +2274,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled property-based-testing compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -2286,8 +2286,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled property-based-testing compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -2298,8 +2298,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled property-based-testing compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -2355,8 +2355,8 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL, Semgrep, SARIF, fuzzing, and mutation-testing workflow guidance covered in verification-harness-design."
     },
@@ -2433,8 +2433,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "Test-first AST rule authoring & variant porting (paired ruleid: + near-miss ok: fixtures, banning todoruleid:/todook: and generic regex fallback, AST dump inspection, mode: taint over pattern-not-inside approximations, and <50% FP variant cap) distilled into verification-harness-design."
     },
@@ -2445,8 +2445,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "Test-first AST rule authoring & variant porting (paired ruleid: + near-miss ok: fixtures, banning todoruleid:/todook: and generic regex fallback, AST dump inspection, mode: taint over pattern-not-inside approximations, and <50% FP variant cap) distilled into verification-harness-design."
     },
@@ -2457,8 +2457,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "Test-first AST rule authoring & variant porting (paired ruleid: + near-miss ok: fixtures, banning todoruleid:/todook: and generic regex fallback, AST dump inspection, mode: taint over pattern-not-inside approximations, and <50% FP variant cap) distilled into verification-harness-design."
     },
@@ -2469,8 +2469,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "Test-first AST rule authoring & variant porting (paired ruleid: + near-miss ok: fixtures, banning todoruleid:/todook: and generic regex fallback, AST dump inspection, mode: taint over pattern-not-inside approximations, and <50% FP variant cap) distilled into verification-harness-design."
     },
@@ -2481,8 +2481,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "Test-first AST rule authoring & variant porting (paired ruleid: + near-miss ok: fixtures, banning todoruleid:/todook: and generic regex fallback, AST dump inspection, mode: taint over pattern-not-inside approximations, and <50% FP variant cap) distilled into verification-harness-design."
     },
@@ -2493,8 +2493,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "Test-first AST rule authoring & variant porting (paired ruleid: + near-miss ok: fixtures, banning todoruleid:/todook: and generic regex fallback, AST dump inspection, mode: taint over pattern-not-inside approximations, and <50% FP variant cap) distilled into verification-harness-design."
     },
@@ -2505,8 +2505,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "Test-first AST rule authoring & variant porting (paired ruleid: + near-miss ok: fixtures, banning todoruleid:/todook: and generic regex fallback, AST dump inspection, mode: taint over pattern-not-inside approximations, and <50% FP variant cap) distilled into verification-harness-design."
     },
@@ -2517,8 +2517,8 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL, Semgrep, SARIF, fuzzing, and mutation-testing workflow guidance covered in verification-harness-design."
     },
@@ -3644,8 +3644,8 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "Companion helper/template for `codeql` covered by portable workflow rules in skills/verification-harness-design/SKILL.md, skills/verification-harness-design/references/mechanical-ast-lint-authoring.md."
     },
@@ -3656,8 +3656,8 @@
       "disposition": "distilled_into",
       "priority": "P1",
       "grimoire_targets": [
-        "skills/verification-harness-design/scripts/static_scan_guard.py",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/scripts/static_scan_guard.py",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "Fail-closed CodeQL database quality gate checking finalised flag, baseline LoC, non-toolchain src.zip count, and extractor error ratios."
     },
@@ -3668,8 +3668,8 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "Companion helper/template for `codeql` covered by portable workflow rules in skills/verification-harness-design/SKILL.md, skills/verification-harness-design/references/mechanical-ast-lint-authoring.md."
     },
@@ -3680,8 +3680,8 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "Companion helper/template for `codeql` covered by portable workflow rules in skills/verification-harness-design/SKILL.md, skills/verification-harness-design/references/mechanical-ast-lint-authoring.md."
     },
@@ -3692,8 +3692,8 @@
       "disposition": "distilled_into",
       "priority": "P1",
       "grimoire_targets": [
-        "skills/verification-harness-design/scripts/static_scan_guard.py",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/scripts/static_scan_guard.py",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL .qls query-suite non-vacuity verifier ensuring >= 1 .ql query resolves before analysis."
     },
@@ -4440,10 +4440,10 @@
       "disposition": "distilled_into",
       "priority": "P1",
       "grimoire_targets": [
-        "skills/verification-harness-design/scripts/static_scan_guard.py",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/scripts/static_scan_guard.py",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
-      "rationale": "SARIF 2.1.0 \u00a73.27.10 rule-inherited severity resolver and full-POSIX-path location fingerprinter."
+      "rationale": "SARIF 2.1.0 §3.27.10 rule-inherited severity resolver and full-POSIX-path location fingerprinter."
     },
     "helper:second-opinion-references-codex-review-schema.json": {
       "kind": "helper",
@@ -4473,8 +4473,8 @@
       "disposition": "distilled_into",
       "priority": "P1",
       "grimoire_targets": [
-        "skills/verification-harness-design/scripts/static_scan_guard.py",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/scripts/static_scan_guard.py",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "Non-vacuous SARIF merger excluding failed scan shards, deduplicating on full POSIX paths, and cross-checking Semgrep JSON parity."
     },
@@ -4485,8 +4485,8 @@
       "disposition": "distilled_into",
       "priority": "P1",
       "grimoire_targets": [
-        "skills/verification-harness-design/scripts/static_scan_guard.py",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/scripts/static_scan_guard.py",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "Semgrep >1 MB oversized source silent-skip check integrated into static_scan_guard.py semgrep-oversized."
     },
@@ -5411,7 +5411,7 @@
         "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
         "skills/defensive-code-assessment/SKILL.md",
         "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
-        "skills/verification-harness-design/SKILL.md"
+        "skills/verification-craft/references/harness.md"
       ],
       "rationale": "Partitioned C/C++ 10-question / 56-class memory, integer, format, padding, TOCTOU, and shared-struct invariant audit into cpp-craft, and cross-language location-partitioned coverage, no-recalled-CVE-clearing, and zero-item non-zero exit laws into defensive-code-assessment and verification-harness-design."
     },
@@ -6295,8 +6295,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "Test-first AST rule authoring & variant porting (paired ruleid: + near-miss ok: fixtures, banning todoruleid:/todook: and generic regex fallback, AST dump inspection, mode: taint over pattern-not-inside approximations, and <50% FP variant cap) distilled into verification-harness-design."
     },
@@ -6307,8 +6307,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md",
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md",
         "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md"
       ],
       "rationale": "Distilled testing-handbook-skills compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
@@ -6332,8 +6332,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md",
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md",
         "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md"
       ],
       "rationale": "Distilled testing-handbook-skills compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
@@ -6366,8 +6366,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md",
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md",
         "skills/python-craft/SKILL.md"
       ],
       "rationale": "Distilled testing-handbook-skills compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
@@ -6422,7 +6422,7 @@
         "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md",
         "skills/defensive-code-assessment/SKILL.md",
         "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md",
-        "skills/verification-harness-design/SKILL.md"
+        "skills/verification-craft/references/harness.md"
       ],
       "rationale": "Partitioned C/C++ 10-question / 56-class memory, integer, format, padding, TOCTOU, and shared-struct invariant audit into cpp-craft, and cross-language location-partitioned coverage, no-recalled-CVE-clearing, and zero-item non-zero exit laws into defensive-code-assessment and verification-harness-design."
     },
@@ -6442,8 +6442,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md",
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md",
         "skills/rust-craft/SKILL.md"
       ],
       "rationale": "Distilled testing-handbook-skills compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
@@ -6485,8 +6485,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL & SARIF non-vacuity checks (extracted_file_count > 0 verification against 0-source DBs, explicit .qls suite selection over default suite, Apple Silicon arm64e tracer exit-137 workaround, and SARIF provenance dedup) distilled into verification-harness-design."
     },
@@ -6509,8 +6509,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled testing-handbook-skills compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -6530,8 +6530,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled testing-handbook-skills compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -6642,8 +6642,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled testing-handbook-skills compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -6654,8 +6654,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled testing-handbook-skills compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -6720,8 +6720,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled testing-handbook-skills compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -6774,8 +6774,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled testing-handbook-skills compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -6786,8 +6786,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md",
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md",
         "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md"
       ],
       "rationale": "Distilled testing-handbook-skills compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
@@ -6842,8 +6842,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled mutation-testing compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -6865,8 +6865,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled testing-handbook-skills compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -6924,8 +6924,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled property-based-testing compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -7033,8 +7033,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled testing-handbook-skills compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -7045,8 +7045,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "CodeQL & SARIF non-vacuity checks (extracted_file_count > 0 verification against 0-source DBs, explicit .qls suite selection over default suite, Apple Silicon arm64e tracer exit-137 workaround, and SARIF provenance dedup) distilled into verification-harness-design."
     },
@@ -7078,8 +7078,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "Test-first AST rule authoring & variant porting (paired ruleid: + near-miss ok: fixtures, banning todoruleid:/todook: and generic regex fallback, AST dump inspection, mode: taint over pattern-not-inside approximations, and <50% FP variant cap) distilled into verification-harness-design."
     },
@@ -7090,8 +7090,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "Test-first AST rule authoring & variant porting (paired ruleid: + near-miss ok: fixtures, banning todoruleid:/todook: and generic regex fallback, AST dump inspection, mode: taint over pattern-not-inside approximations, and <50% FP variant cap) distilled into verification-harness-design."
     },
@@ -7102,8 +7102,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/mechanical-ast-lint-authoring.md"
       ],
       "rationale": "Test-first AST rule authoring & variant porting (paired ruleid: + near-miss ok: fixtures, banning todoruleid:/todook: and generic regex fallback, AST dump inspection, mode: taint over pattern-not-inside approximations, and <50% FP variant cap) distilled into verification-harness-design."
     },
@@ -7196,8 +7196,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled testing-handbook-skills compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },
@@ -7334,8 +7334,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
       ],
       "rationale": "Distilled testing-handbook-skills compatible sanitizer matrix (ASan+UBSan vs TSan vs MSan), coverage-guided fuzzing, algebraic property shrinking across pure seams, and surviving-mutant triage into verification-harness-design and xunit-test-patterns."
     },

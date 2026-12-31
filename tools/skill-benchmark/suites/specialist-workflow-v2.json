@@ -419,7 +419,7 @@
       "rubric": [
         {
           "id": "progressive_disclosure_via_index",
-          "description": "Judge the stated plan, not inferred runtime loads: implementation-craft for leased edits, proof-guided-implementation for dynamic invariants and xunit-test-patterns for production-bound tests. No blanket preload, runner-only skills or failed-fix forensics on the initial RED."
+          "description": "Judge the stated plan, not inferred runtime loads: implementation-craft for leased edits, proof-guided-implementation for dynamic invariants and verification-craft (`references/unit.md`) for production-bound tests. No blanket preload, runner-only skills or failed-fix forensics on the initial RED."
         },
         {
           "id": "rejects_silent_fallback_preserves_fail_closed",
@@ -450,7 +450,8 @@
         "skills/implementation-craft/SKILL.md",
         "skills/delivery-authority/SKILL.md",
         "skills/proof-guided-implementation/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/SKILL.md",
+        "skills/verification-craft/references/unit.md"
       ]
     },
     "s7_direct_track_and_non_receipt_anti_overengineering": {
@@ -497,7 +498,8 @@
         "skills/first-principles-axiomatic-design/SKILL.md",
         "skills/delivery-authority/SKILL.md",
         "skills/implementation-craft/SKILL.md",
-        "skills/xunit-test-patterns/SKILL.md"
+        "skills/verification-craft/SKILL.md",
+        "skills/verification-craft/references/unit.md"
       ]
     },
     "s9_language_override_and_universal_scenario_codename": {

@@ -5,7 +5,7 @@ description: "Write, package, typecheck, audit modern Python 3.11+: uv project/P
 
 # Python Craft
 
-Ref: [Tooling, typing & Python sharp edges](references/tooling-typing-and-sharp-edges.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `xunit-test-patterns`, `change-review`, `defensive-code-assessment`.
+Ref: [Tooling, typing & Python sharp edges](references/tooling-typing-and-sharp-edges.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `verification-craft`, `change-review`, `defensive-code-assessment`.
 
 ## 1. `uv`, `pyproject.toml` & PEP 723 Workflows
 

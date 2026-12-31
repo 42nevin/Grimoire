@@ -14,7 +14,7 @@
         "first-principles-axiomatic-design",
         "implementation-craft",
         "ffi-craft",
-        "xunit-test-patterns",
+        "verification-craft",
         "change-review",
         "defensive-code-assessment"
       ]
@@ -30,7 +30,7 @@
         "first-principles-axiomatic-design",
         "implementation-craft",
         "ffi-craft",
-        "xunit-test-patterns",
+        "verification-craft",
         "multi-surface-ui-verification",
         "change-review",
         "defensive-code-assessment"
@@ -45,7 +45,7 @@
       "companion_skills": [
         "first-principles-axiomatic-design",
         "implementation-craft",
-        "xunit-test-patterns",
+        "verification-craft",
         "change-review",
         "defensive-code-assessment"
       ]

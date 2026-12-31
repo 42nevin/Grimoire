@@ -131,7 +131,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/references/deductive-failure-catalog.md"
+        "skills/verification-craft/references/deductive-failure-catalog.md"
       ],
       "rationale": "Compact single-line VOPR state-matrix telemetry exposing replica role, view, checkpoint/commit watermarks, journal dirty/faulty counts, and bounded pipeline occupancy; distilled into verification-harness-design."
     },
@@ -153,8 +153,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/verification-harness-design/SKILL.md",
-        "skills/verification-harness-design/references/deductive-failure-catalog.md",
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/deductive-failure-catalog.md",
         "skills/proof-guided-implementation/SKILL.md"
       ],
       "rationale": "Deterministic Simulation Testing (VOPR): stubbing clock, network, and disk behind (git_sha, seed) for time-compressed packet drop/reorder, partition, and disk-corruption fault injection paired with production assertions and replica byte-parity checkers; distilled into verification-harness-design and proof-guided-implementation."

@@ -5,7 +5,7 @@ description: "Check dynamic invariants with code-grounded obligations and counte
 
 # Proof-Guided Implementation
 
-Dynamic correctness above static types: **Tier 1** code-grounded obligation proofs + counterexamples by default; **Tier 2** machine-checked models when interleavings exceed inspection. Refs: [obligations](references/proof-obligations-and-counterexamples.md), [formal models](references/formal-models-and-statecharts.md) | `first-principles-axiomatic-design` (`FR×DP`, `I -> 0`) | `xunit-test-patterns` (oracles) | `verification-harness-design` (M1–M6).
+Dynamic correctness above static types: **Tier 1** code-grounded obligation proofs + counterexamples by default; **Tier 2** machine-checked models when interleavings exceed inspection. Refs: [obligations](references/proof-obligations-and-counterexamples.md), [formal models](references/formal-models-and-statecharts.md) | `first-principles-axiomatic-design` (`FR×DP`, `I -> 0`) | `verification-craft` (`verification-craft/references/unit.md` oracles, `verification-craft/references/harness.md` M1–M6).
 
 ## Scope & Epistemic Laws
 
@@ -18,7 +18,7 @@ Dynamic correctness above static types: **Tier 1** code-grounded obligation proo
 1. **Pre-coding obligations**: classify `REQUIRED` (AC, core contracts, integrity/security) vs `ADVISORY` upfront (note static exclusions). **Never silently downgrade `REQUIRED -> ADVISORY`** without an approved spec change.
 2. **Code-grounded argument & paired assertions**: argue from live code across all branches, non-fatal error paths, self-aliasing (`from == to`), overflows and callee contracts; enforce proven invariants via **paired positive/negative-space assertions** (e.g. pre-write & post-read) and re-verify combined diffs.
 3. **Counterexample hunt**: attack boundary crossings, TOCTOU/concurrent duplicate `req_id` races, out-of-order/post-timeout/late-after-delete retries (verifying ACID `(client_token, params_hash, mutation)` recording and same-token/different-params rejection), **`await` suspension-point reentrancy** (actor/shared state mutating between read and write), **future-cancellation drops** (buffered bytes or half-mutated state lost when a race branch drops), partial writes/crashes between multi-step mutations, pessimistic storage faults (torn sectors, reordered writes, garbage appends before `fsync`), and **compound faults during recovery**.
-4. **Counterexample → oracle test → repair**: convert every valid counterexample into a minimal explicit-oracle regression test (`xunit-test-patterns`) or deterministic seed/fault replay (`verification-harness-design`), repair in scope (never weaken requirements) and recheck.
+4. **Counterexample → oracle test → repair**: convert every valid counterexample into a minimal explicit-oracle regression test (`verification-craft/references/unit.md`) or deterministic seed/fault replay (`verification-craft/references/harness.md`), repair in scope (never weaken requirements) and recheck.
 5. **Orthogonal `Conclusion x Freshness`**:
    - `Conclusion`: `SUPPORTED | CONDITIONAL | DISPROVEN | UNPROVEN | UNSPECIFIED | NOT_REVIEWED`; `Freshness`: `CURRENT | STALE` (init: `NOT_REVIEWED / STALE`).
    - **Transitive staleness & counterexample retention**: on code, contract, assumption, env or upstream-proof change, mark affected/dependent obligations **`STALE` transitively without overwriting `Conclusion` (never reset `DISPROVEN` to `NOT_REVIEWED`) and never clear `open_counterexamples`** until proved unreachable under the unchanged contract or verified fixed on the final diff.

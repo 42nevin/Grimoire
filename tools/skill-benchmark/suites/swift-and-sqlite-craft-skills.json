@@ -12,7 +12,7 @@
       "companion_skills": [
         "first-principles-axiomatic-design",
         "implementation-craft",
-        "xunit-test-patterns",
+        "verification-craft",
         "apple-workflow",
         "ffi-craft"
       ]
@@ -26,7 +26,8 @@
       "companion_skills": [
         "first-principles-axiomatic-design",
         "proof-guided-implementation",
-        "verification-harness-design"
+        "verification-craft",
+        "filesystem-and-vfs-craft"
       ]
     }
   },

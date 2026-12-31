@@ -31,7 +31,7 @@ Required for every official benchmark wave and `T2-SPIKE` (exempting Design-Only
 ## 4. De-Seated Spikes, Paired Telemetry & `T2-SPIKE`
 
 - **De-seated `sherlock` spikes**: de-seat findings into a neutral Common Addendum before candidate distribution (`0` merged code).
-- **Paired telemetry** (per [verification-harness-design](../../verification-harness-design/SKILL.md) M5): verify `sum(sub_stages) == total` and `p95 == sorted[rank]` on raw uncompacted arrays via `python3 tools/tourney_verify.py check-paired` (never subtract marginal quantiles or drop jitter outliers).
+- **Paired telemetry** (per [verification-craft](../../verification-craft/SKILL.md) `verification-craft/references/harness.md` M5): verify `sum(sub_stages) == total` and `p95 == sorted[rank]` on raw uncompacted arrays via `python3 tools/tourney_verify.py check-paired` (never subtract marginal quantiles or drop jitter outliers).
 - **`T2-SPIKE`** (Trigger B, Principal-approved): (1) **Pre-Bench Hard Veto** (negative boundary controls before timing); (2) **Matched Diagnostic Twin** (alternating `Primary / Twin` on identical images proving speedup + `0` missed faults); (3) **Fail-Closed Falsification** (halt via `requestDiscussion` on unexecutable schedules → hashed Amendment keeping original as negative control); (4) **Bounded Pass 2** (`<= 1` in separate dir after green Pass 1).
 
 ## 5. `run-serial.sh` Skeleton

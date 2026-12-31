@@ -5,7 +5,7 @@ description: "Write, typecheck, audit TypeScript, Node.js, Browser DOM, WebAssem
 
 # TypeScript Craft
 
-Refs: [Wasm/Worker/OPFS, DOM harnesses & JS/TS sharp edges](references/wasm-dom-harnesses-and-sharp-edges.md) | [Browser layout & rendering pipeline](references/layout-and-rendering-pipeline.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `ffi-craft`, `xunit-test-patterns`, `multi-surface-ui-verification`, `change-review`, `defensive-code-assessment`, `text-shaping-and-i18n-craft`, `gpu-rendering-craft`.
+Refs: [Wasm/Worker/OPFS, DOM harnesses & JS/TS sharp edges](references/wasm-dom-harnesses-and-sharp-edges.md) | [Browser layout & rendering pipeline](references/layout-and-rendering-pipeline.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `ffi-craft`, `verification-craft`, `multi-surface-ui-verification`, `change-review`, `defensive-code-assessment`, `text-shaping-and-i18n-craft`, `gpu-rendering-craft`.
 
 ## 1. Strict Types, Boundary Parsing & Coercion Traps
 

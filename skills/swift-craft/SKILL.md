@@ -5,7 +5,7 @@ description: "Write, migrate, test, audit Swift 6 packages, services, native bri
 
 # Swift Craft
 
-Ref: [Concurrency, FFI & Swift Testing](references/concurrency-interop-and-testing.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `xunit-test-patterns`, `apple-workflow` (Apple OS/SDKs, AppKit/UIKit, Xcode, signing & Instruments), `ffi-craft` (C ABI & generated/BoltFFI bindings).
+Ref: [Concurrency, FFI & Swift Testing](references/concurrency-interop-and-testing.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `verification-craft`, `apple-workflow` (Apple OS/SDKs, AppKit/UIKit, Xcode, signing & Instruments), `ffi-craft` (C ABI & generated/BoltFFI bindings).
 
 ## 1. Swift 6 Strict Concurrency, Isolation & Reentrancy
 

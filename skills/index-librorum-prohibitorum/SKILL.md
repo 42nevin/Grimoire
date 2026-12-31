@@ -18,9 +18,8 @@ Missing/ambiguous/wrong-kind/unverified owner, entry, or tool: disclose once; op
 - implementation-craft: overrides stack: no core mock I/O; one-wave owned caller cutover; codegen/snapshots/depfiles
 - static-fact-pack: read-only how/placement, git why/tradeoffs, plain teaching
 - first-principles-axiomatic-design: FR vs C, decouple first; resolved caller-first 2-shape sketch suffices without tourney
-- proof-guided-implementation: NOT static types (0); dynamic retry/crash (1) code proof + counterexamples to xunit-test-patterns; critical only (2: distributed lock/concurrency/consensus/crash recovery/unsafe state machines) references/formal-models-and-statecharts.md: TLA+/Alloy/Lean 4/Kani, Mermaid stateDiagram-v2, shortest traces, drift vs bugs; exhausted budget -> first-principles-axiomatic-design
-- xunit-test-patterns: unit sleeps/mocks/fixtures; NOT CI harness
-- verification-harness-design: harness M1-M6 stale caches/masked exits/non-vacuity/sanitizers; perf M4/M5 quiet host + telemetry
+- proof-guided-implementation: NOT static types (0); dynamic retry/crash (1) proof+counterexamples -> verification-craft (references/unit.md); critical (2: distributed lock/concurrency/consensus/crash recovery/unsafe state machines) references/formal-models-and-statecharts.md: TLA+/Alloy/Lean 4/Kani, Mermaid stateDiagram-v2, shortest traces, drift vs bugs; exhausted -> first-principles-axiomatic-design
+- verification-craft: unit sleeps/mocks/fixtures -> references/unit.md; CI/gate/solver M1-M6 caches/exits/non-vacuity/sanitizers/perf -> references/harness.md (both on mixed)
 - local-verification-run: gate runs/TSV/receipts
 - agent-eval-design: agent benchmarks, oracle/nop, (TPR, TNR)-calibrated judges
 - runtime-forensics-recovery: capture crash/hang/leak/DWARF, unexplained runtime failure, or 1st failed fix; NOT greenfield or ordinary 1st assertion misses
@@ -37,7 +36,7 @@ Missing/ambiguous/wrong-kind/unverified owner, entry, or tool: disclose once; op
 - typescript-craft: TS/DOM layout
 - python-craft: Python async
 - apple-workflow: AppKit/signing/.app, HOME vs NSHomeDirectory()/getpwuid, NOT Mac host
-- sqlite-storage-craft: WAL/BEGIN IMMEDIATE/FTS5; pair filesystem-and-vfs-craft on sidecar lifetime
+- sqlite-storage-craft: WAL/BEGIN IMMEDIATE/FTS5; pair filesystem-and-vfs-craft on WAL/SHM sidecar lifetime
 - filesystem-and-vfs-craft: watchers/NFD-NFC/atomic rename/locks
 - ffi-craft: hand C ABI & generated FFI (BoltFFI appendix for BoltFFI only); NOT native refactors w/o foreign boundary
 - media-and-color-pipeline: timebases/codecs/HDR/OKLCH

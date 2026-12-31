@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "upstream_id": "ast-grep-agent-skill",
+  "source_url": "https://github.com/ast-grep/agent-skill.git",
+  "tracked_ref": "main",
+  "pinned_sha": "eeaf83b410a230308f611dccdb8c701c1c667e20",
+  "pinned_commit_date": "2026-12-10T11:52:48-05:00",
+  "sparse_roots": [
+    "ast-grep/skills"
+  ],
+  "exclude_prefixes": [],
+  "exclude_extensions": [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".webp",
+    ".ico",
+    ".pdf",
+    ".mp4",
+    ".mov",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".svg",
+    ".avif",
+    ".wasm",
+    ".bin",
+    ".db",
+    ".sqlite",
+    ".pyc",
+    ".o",
+    ".a",
+    ".so",
+    ".dylib",
+    ".dll",
+    ".exe",
+    ".burp",
+    ".jar",
+    ".class",
+    ".pcap"
+  ],
+  "unicode_scan": "clean",
+  "file_count": 3,
+  "total_bytes": 30985,
+  "tree_sha256": "4b557c06679c6c8ad9129281e11a5a11c46175567ef5540e0d5aa82a981c3325",
+  "files": {
+    "ast-grep/skills/ast-grep-outline/SKILL.md": {
+      "bytes": 3959,
+      "sha256": "c650acb78f40b3dee1f769f1a6248e2a28a904354203c20b11be8b78666fefbc"
+    },
+    "ast-grep/skills/ast-grep/SKILL.md": {
+      "bytes": 15931,
+      "sha256": "88b1a988c836e6ef3c226f35e2fdf7207ddeb998d2b6fb90bf335d818e2be6ed"
+    },
+    "ast-grep/skills/ast-grep/references/rule_reference.md": {
+      "bytes": 11095,
+      "sha256": "b30b0f0d0a0dbde4e7868a393335731326c440f761f14d839fb029affbd5da16"
+    }
+  },
+  "materialized": false
+}

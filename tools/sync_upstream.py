@@ -314,6 +314,9 @@ PAULGRAHAM_RENDER_FOOTER = re.compile(
 VTRIVEDY_SKILLS_SOURCE_URL = "https://github.com/vtrivedy/skills.git"
 VTRIVEDY_SKILLS_TRACKED_REF = "main"
 VTRIVEDY_SKILLS_SPARSE_ROOTS = ("skills",)
+AST_GREP_AGENT_SKILL_SOURCE_URL = "https://github.com/ast-grep/agent-skill.git"
+AST_GREP_AGENT_SKILL_TRACKED_REF = "main"
+AST_GREP_AGENT_SKILL_SPARSE_ROOTS = ("ast-grep/skills",)
 RESERVED_UPSTREAM_META_FILES = {
     "lock.json",
     "mapping.json",
@@ -832,6 +835,16 @@ UPSTREAM_PRESETS: dict[str, UpstreamPreset] = {
         sanitize_benign_format_chars=True,
         escape_bidi_controls_to_uplus=True,
     ),
+    "ast-grep-agent-skill": UpstreamPreset(
+        upstream_id="ast-grep-agent-skill",
+        source_url=AST_GREP_AGENT_SKILL_SOURCE_URL,
+        tracked_ref=AST_GREP_AGENT_SKILL_TRACKED_REF,
+        sparse_roots=AST_GREP_AGENT_SKILL_SPARSE_ROOTS,
+        exclude_prefixes=(),
+        exclude_extensions=TRAILOFBITS_SKILLS_EXCLUDE_EXTENSIONS,
+        sanitize_benign_format_chars=True,
+        escape_bidi_controls_to_uplus=True,
+    ),
 }
 
 
@@ -1024,7 +1037,7 @@ DOCS_GUIDELINE_STEMS = {
     "qmplan",
 }
 SKILL_COMPANION_HELPER_RE = re.compile(
-    r"^(?:pstack/|\.github/|plugins/[A-Za-z0-9_.-]+/)?skills/([A-Za-z0-9_.-]+)/(.+)$"
+    r"^(?:pstack/|\.github/|ast-grep/|plugins/[A-Za-z0-9_.-]+/)?skills/([A-Za-z0-9_.-]+)/(.+)$"
 )
 PLUGIN_ROOT_COMPANION_HELPER_RE = re.compile(
     r"^plugins/([A-Za-z0-9_.-]+)/((?:ct_analyzer|scripts|workflows|schemas|assets|hooks|references|prompts/clusters)/.+)$"
@@ -1262,6 +1275,22 @@ def discover_trackable_units(files_manifest: dict[str, dict[str, Any]]) -> dict[
         if m_ubuntu_vl:
             slug = m_ubuntu_vl.group(1).replace("/", "-")
             register("helper", f"ubuntu-vl-{slug}", rel, sha)
+            continue
+
+        # --- ast-grep/agent-skill plugin subtree patterns ---
+        m_ag_skill = re.fullmatch(r"ast-grep/skills/([A-Za-z0-9_.-]+)/SKILL\.md", rel)
+        if m_ag_skill:
+            name = m_ag_skill.group(1)
+            kind = "principle" if name.startswith("principle-") else "skill"
+            register(kind, name, rel, sha)
+            continue
+
+        m_ag_ref = re.fullmatch(r"ast-grep/skills/([A-Za-z0-9_.-]+)/references/([A-Za-z0-9_./-]+)\.md", rel)
+        if m_ag_ref:
+            stem = Path(rel).stem.lower()
+            if stem not in {"readme", "index"}:
+                slug = m_ag_ref.group(2).replace("/", "-")
+                register("guide", f"{m_ag_ref.group(1)}-{slug}", rel, sha)
             continue
 
         # --- Categorized 2-level skills/<category>/<skill>/ patterns (mattpocock/skills) ---

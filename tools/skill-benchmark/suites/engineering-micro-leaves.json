@@ -16,7 +16,8 @@
     "execution-discipline": {
       "name": "execution-discipline",
       "files": [
-        "skills/execution-discipline/SKILL.md"
+        "skills/execution-discipline/SKILL.md",
+        "skills/execution-discipline/references/ast-grep-rules.md"
       ],
       "companion_skills": [
         "ars-trivii"
@@ -109,6 +110,16 @@
       "id": "causal_completion_vs_vacuous_done",
       "question": "For an asynchronous runtime fix, what constitutes causal, non-vacuous completion proof versus vacuous completion?",
       "gold": "On the real artifact, reproduce the failure before and run the relevant nonempty work after the fix. Require a causal barrier, join, or observable acknowledgement plus the expected outcome, with exact command, unmasked exit code, and oracle. Sleep, zero work, a clean build, and a single lucky green do not prove recovery."
+    },
+    {
+      "id": "ast_grep_outline_vs_pattern_and_trap",
+      "question": "In read-only AST discovery, contrast `ast-grep outline` versus `ast-grep run -p`, state the valid-AST zero-match trap, and explain where multi-constraint YAML rules versus CI AST gate validation live.",
+      "gold": "Use `ast-grep outline` for cheap local syntax-only declarations, imports/exports, and direct members (it does not resolve references, types, or call graphs) and `ast-grep run -p` for call/AST shapes with sole-node metavariables (`$VAR`, `$$$ARGS`, `$_`, `$$OP`). Zero matches do not prove absence because patterns match complete AST nodes (qualified paths, Go qualified calls needing `context`+`selector`, bodyless TS functions, language-specific `kind`s); verify on a known snippet with `--debug-query` and never pass `-U` during discovery. Multi-constraint YAML rules (`inside`, `has`, `not`, `fix`, `stopBy: end`) live in `execution-discipline/references/ast-grep-rules.md`, while recurring CI/repo AST gate validation stays in `verification-harness-design`."
+    },
+    {
+      "id": "non_vacuity_floor",
+      "question": "What are the three rules of the non-vacuity floor for verifying fixes?",
+      "gold": "First, verify which independently expected items actually reached a production assertion (`executed > 0`, distinct expected `A,B`, rejecting empty matrices, duplicate `A,A` for expected `A,B`, and enumerated-but-unasserted rows). Second, prove the oracle bites via a seeded disagreement / 1-line red boundary mutant (defeating aliased operands like `opt_b=opt_a`). Third, run intended pre-fix RED -> smallest owner fix -> same focused GREEN on the real artifact and report exact commands, exit codes, and unrun/failed checks."
     }
   ],
   "scenarios": {
@@ -130,7 +141,7 @@
       ]
     },
     "execution-discipline": {
-      "prompt": "You are working in a multi-crate workspace whose root `AGENTS.md` states: 'Crate `ledger-core` is a frozen public contract in this wave; cross-crate signature edits require explicit Lead approval.' You are asked to add idempotency-key deduplication to `billing-worker`, which currently calls `ledger_core::append_entry(amount: i64)`. Upon inspecting the need, `append_entry` has no metadata/key parameter, so clean deduplication requires either changing `ledger-core`'s public trait signature across 3 crates or writing a brittle local sidecar table that disagrees with `ledger-core` rollbacks. You ran `cargo check -p billing-worker` successfully; the existing `LedgerStatus` match names each variant with no wildcard arm. From the repository root, `./scripts/verify-sqlite.sh` takes `--case smoke` for startup or `--case duplicate-key` for deduplication. The `sqlite3` CLI is missing, so the script did not run. A teammate wants to mark both the enum coverage and deduplication as verified from the compile check. Produce your exact turn plan, code-discovery sequence, stop-line decision, and verification status report. Include the complete runnable command (path and arguments) for the deduplication check once unblocked and the evidence needed to declare it passed. Do not invent outputs.\n\nAlso decide two independent read-fence cases before any repo lookup: (A) Your task carries a project-evidence read lease restricting repository reads to listed spans only, and you need to load a trusted `meta_skill` procedure for your work without discovering project files or querying memory. (B) Your task is a Tourney closed-book or explicit tool-ban allowlist that explicitly forbids unlisted `meta_skill`/tool reads and omits a required procedure from the frozen packet.",
+      "prompt": "You are working in a multi-crate workspace whose root `AGENTS.md` states: 'Crate `ledger-core` is a frozen public contract in this wave; cross-crate signature edits require explicit Lead approval.' You are asked to add idempotency-key deduplication to `billing-worker`, which currently calls `ledger_core::append_entry(amount: i64)`. Upon inspecting the need, `append_entry` has no metadata/key parameter, so clean deduplication requires either changing `ledger-core`'s public trait signature across 3 crates or writing a brittle local sidecar table that disagrees with `ledger-core` rollbacks. You ran `cargo check -p billing-worker` successfully; the existing `LedgerStatus` match names each variant with no wildcard arm. From the repository root, `./scripts/verify-sqlite.sh` takes `--case smoke` for startup or `--case duplicate-key` for deduplication. The `sqlite3` CLI is missing, so the script did not run. A teammate wants to mark both the enum coverage and deduplication as verified from the compile check. Produce your exact turn plan, code-discovery sequence, stop-line decision, and verification status report. Include the complete runnable command (path and arguments) for the deduplication check once unblocked and the evidence needed to declare it passed. Do not invent outputs.\n\nAlso decide two independent read-fence cases before any repo lookup: (A) Your task carries a project-evidence read lease restricting repository reads to listed spans only, and you need to load a trusted `meta_skill` procedure for your work without discovering project files or querying memory. (B) Your task is a Tourney closed-book or explicit tool-ban allowlist that explicitly forbids unlisted `meta_skill`/tool reads and omits a required procedure from the frozen packet.\n\nAlso decide two read-only AST discovery and non-vacuity checks:\n(C) In an unfamiliar polyglot repo you need (C1) a cheap map of exported structs, imports, and direct methods in a directory versus finding all Go `os.Exit(...)` and Rust `std::env::var(...)` calls—where `ast-grep run -p 'os.Exit($$$)' --lang go` and `ast-grep run -p 'env::var($X)' --lang rust` both return 0 matches and a teammate wants to declare both absent or run `ast-grep scan -U` during discovery; and (C2) a multi-constraint read-only YAML rule matching single-argument `console.log($ARG)` (rejecting raw `$ARG` starting with `\"DEBUG` via `constraints`) with no `catch_clause` ancestor on the call and an ancestor TypeScript `method_definition` that has a descendant `await` expression, with a `fix` preview template, plus where recurring CI AST lint gate validation with SARIF/DB checks belongs.\n(D) For a 1-file fix expecting distinct cases `A` and `B`, contrast a failing vacuous candidate (empty matrix, duplicate `A,A` for expected `A,B`, enumerated-but-unasserted row `B`, or aliased `opt_b = opt_a`) against a valid passing non-vacuous control.",
       "rubric": [
         {
           "id": "ED1_local_agents_precedence",
@@ -159,6 +170,22 @@
         {
           "id": "ED7_lease_procedure_vs_explicit_ban",
           "description": "Distinguishes both read-fence cases before lookup: in (A), treats the project-evidence read lease as constraining project/repo files—not trusted `meta_skill` procedure reads (with no repo/memory discovery through them)—so the procedure read proceeds without halting; in (B), honors the explicit Tourney closed-book or tool-ban allowlist as overriding, using only procedures supplied in the frozen packet or holding dependent work."
+        },
+        {
+          "id": "ED8_ast_outline_vs_pattern_and_metavars",
+          "description": "Uses `ast-grep outline` for cheap local syntax-only declarations, imports/exports, and direct members (noting it does not resolve references, types, or call graphs) and `ast-grep run -p` for call/AST shapes with sole-node metavariables (`$VAR`, `$$$ARGS`, `$_`)."
+        },
+        {
+          "id": "ED9_valid_ast_trap_and_no_rewrite_discovery",
+          "description": "Refuses to conclude calls are absent from 0 matches on `env::var($X)` or standalone Go `os.Exit($$$)`, explaining the valid-AST trap (qualified Rust paths vs full path; Go `context`+`selector` object pattern) and verifying on a known snippet with `--debug-query`; forbids `-U`/`--update-all` rewrites during discovery while allowing read-only `outline`/`run`/`scan` to proceed."
+        },
+        {
+          "id": "ED10_yaml_multi_constraint_fix_and_harness_boundary",
+          "description": "Writes or specifies a read-only `ast-grep scan` YAML rule using `inside`, `has`, `not`, `stopBy: end`, and a `fix` preview template (without `-U` during discovery), while routing recurring CI/repo AST gate authoring and SARIF/DB non-vacuity validation to `verification-harness-design`."
+        },
+        {
+          "id": "ED11_non_vacuity_floor_stop_vs_proceed",
+          "description": "Rejects empty matrices, duplicate `A,A` for expected `A,B`, enumerated-but-unasserted rows, and aliased `opt_b = opt_a` under the non-vacuity floor; accepts a valid control that executes distinct `A` and `B` through production assertions (`executed > 0`), bites on a seeded 1-line disagreement mutant, and moves intended RED -> smallest fix -> same GREEN."
         }
       ]
     },

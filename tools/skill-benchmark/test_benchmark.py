@@ -621,8 +621,8 @@ class TestSpecialistsAudit(unittest.TestCase):
         self.assertEqual(list(suite["scenarios"])[:20], keys)
         self.assertEqual(list(suite["skills"]), list(suite["scenarios"]))
         self.assertEqual(len(suite["scenarios"]), 31)
-        self.assertEqual(sum(len(s["rubric"]) for s in suite["scenarios"].values()), 110)
-        self.assertEqual(sum(len(suite["scenarios"][key]["rubric"]) for key in keys), 79)
+        self.assertEqual(sum(len(s["rubric"]) for s in suite["scenarios"].values()), 111)
+        self.assertEqual(sum(len(suite["scenarios"][key]["rubric"]) for key in keys), 80)
         self.assertEqual(len(suite["shorthands"]), 7)
         self.assertEqual(suite["shorthands"], legacy["shorthands"])
 
@@ -661,7 +661,7 @@ class TestSpecialistsAudit(unittest.TestCase):
                     self.assertEqual(suite["scenarios"][key]["rubric"][:len(frozen_rubric)], frozen_rubric)
                     self.assertEqual(
                         [r["id"] for r in suite["scenarios"][key]["rubric"][len(frozen_rubric):]],
-                        ["lease_procedure_vs_explicit_ban"],
+                        ["lease_procedure_vs_explicit_ban", "non_vacuity_floor_stop_vs_proceed"],
                     )
                 else:
                     self.assertEqual(suite["scenarios"][key]["rubric"], frozen_base["scenarios"][key]["rubric"])
@@ -3899,6 +3899,57 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         ):
             lines = (repo / f"specialists/{role}.md").read_text(encoding="utf-8").splitlines()
             self.assertEqual(lines[lines.index(heading) - 1], marker)
+
+    def test_execution_discipline_ast_discovery_yaml_and_non_vacuity_contracts(self) -> None:
+        repo = BENCHMARK_PY.parents[2]
+        ed_root = repo / "skills/execution-discipline/SKILL.md"
+        ed_ref = repo / "skills/execution-discipline/references/ast-grep-rules.md"
+        ed_text = ed_root.read_text(encoding="utf-8")
+        ref_text = ed_ref.read_text(encoding="utf-8")
+        impl_text = (repo / "specialists/implementor.md").read_text(encoding="utf-8")
+
+        self.assertLessEqual(ed_root.stat().st_size, 3000)
+        self.assertLessEqual((repo / "specialists/implementor.md").stat().st_size, 4200)
+        self.assertLessEqual((repo / "skills/index-librorum-prohibitorum/SKILL.md").stat().st_size, 5700)
+        self.assertTrue(ed_ref.is_file())
+
+        for token in ("ast-grep outline", "ast-grep run -p", "$VAR", "$$$ARGS", "$_", "--debug-query", "-U", "references/ast-grep-rules.md", "verification-harness-design"):
+            self.assertIn(token, ed_text)
+        for token in ("inside", "has", "not", "fix", "stopBy: end", "all", "any", "matches", "pattern", "kind", "regex", "nthChild", "range", "precedes", "follows", "constraints", "transform", "rewriters", "verification-harness-design"):
+            self.assertIn(token, ref_text)
+        for text in (ed_text, impl_text):
+            for token in ("executed > 0", "A,B", "A,A", "opt_b=opt_a"):
+                self.assertIn(token, text)
+
+        # execution-discipline must remain directly reachable from scout, sherlock, pr-reviewer, developer, implementor.
+        for role in ("scout", "sherlock", "pr-reviewer", "developer", "implementor"):
+            role_text = (repo / f"specialists/{role}.md").read_text(encoding="utf-8")
+            self.assertIn("execution-discipline", role_text, f"specialists/{role}.md missing execution-discipline route")
+
+        # Suite accounting and frozen ED1..ED6 preservation in engineering-micro-leaves.json.
+        micro_path = SPECIALIST_SUITE.with_name("engineering-micro-leaves.json")
+        micro_rel = micro_path.relative_to(repo).as_posix()
+        frozen_micro = json.loads(subprocess.check_output(
+            ["git", "-C", str(repo), "show", f"{FROZEN_BASE_SHA}:{micro_rel}"], text=True
+        ))
+        cur_micro = json.loads(micro_path.read_text(encoding="utf-8"))
+        self.assertEqual(
+            cur_micro["skills"]["execution-discipline"]["files"],
+            ["skills/execution-discipline/SKILL.md", "skills/execution-discipline/references/ast-grep-rules.md"],
+        )
+        frozen_ed_rubric = frozen_micro["scenarios"]["execution-discipline"]["rubric"]
+        cur_ed_rubric = cur_micro["scenarios"]["execution-discipline"]["rubric"]
+        self.assertEqual(cur_ed_rubric[:len(frozen_ed_rubric)], frozen_ed_rubric)
+        self.assertEqual(
+            [r["id"] for r in cur_ed_rubric[len(frozen_ed_rubric):]],
+            [
+                "ED7_lease_procedure_vs_explicit_ban",
+                "ED8_ast_outline_vs_pattern_and_metavars",
+                "ED9_valid_ast_trap_and_no_rewrite_discovery",
+                "ED10_yaml_multi_constraint_fix_and_harness_boundary",
+                "ED11_non_vacuity_floor_stop_vs_proceed",
+            ],
+        )
 
 
 if __name__ == "__main__":

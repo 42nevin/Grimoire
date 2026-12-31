@@ -14,7 +14,7 @@ After verified load only, match companion relative path (`references/<entry>.md`
 Missing/ambiguous/wrong-kind/unverified owner, entry, or tool: disclose once; optional continue keeping authority/work counts/oracles (or block); required hold dependent branch only; no sibling/cache guesses, installs, pin/cache writes, or fake evidence. Verified: proceed.
 
 ## Daily Spine
-- execution-discipline: AST declaration/call shapes: codegraph -> ast-grep -> rg + spans; help/framing stops before edits/gates
+- execution-discipline: AST declaration/call outline/run: codegraph -> ast-grep -> rg + spans; help/framing stops before edits/gates
 - implementation-craft: overrides stack: no core mock I/O; one-wave owned caller cutover
 - codegen-and-platform-hygiene: codegen/snapshots/depfiles/ABI + stack/FFI
 - static-fact-pack: read-only how/placement, git why/tradeoffs, plain teaching

@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "upstream_id": "ast-grep-agent-skill",
+  "pinned_sha": "eeaf83b410a230308f611dccdb8c701c1c667e20",
+  "units": {
+    "guide:ast-grep-rule_reference": {
+      "kind": "guide",
+      "upstream_path": "ast-grep/skills/ast-grep/references/rule_reference.md",
+      "reviewed_sha256": "b30b0f0d0a0dbde4e7868a393335731326c440f761f14d839fb029affbd5da16",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/execution-discipline/references/ast-grep-rules.md"
+      ],
+      "rationale": "Distilled official MIT ast-grep YAML rule reference (atomic pattern/kind/regex/nthChild/range, relational inside/has/precedes/follows with stopBy/field, composite all/any/not/matches, metavariables $VAR/$$VAR/$$$ARGS/$_, constraints, and fix/transform reference) into execution-discipline/references/ast-grep-rules.md while keeping CI/repo AST gate validation in verification-harness-design."
+    },
+    "skill:ast-grep": {
+      "kind": "skill",
+      "upstream_path": "ast-grep/skills/ast-grep/SKILL.md",
+      "reviewed_sha256": "88b1a988c836e6ef3c226f35e2fdf7207ddeb998d2b6fb90bf335d818e2be6ed",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/execution-discipline/SKILL.md",
+        "skills/execution-discipline/references/ast-grep-rules.md"
+      ],
+      "rationale": "Distilled official MIT ast-grep structural search workflow (run -p for call/AST shapes, metavariables, valid-AST zero-match traps, --debug-query inspection, strict read-only discovery with no -U rewrites, and scan inline/YAML rules) into standalone execution-discipline and references/ast-grep-rules.md."
+    },
+    "skill:ast-grep-outline": {
+      "kind": "skill",
+      "upstream_path": "ast-grep/skills/ast-grep-outline/SKILL.md",
+      "reviewed_sha256": "c650acb78f40b3dee1f769f1a6248e2a28a904354203c20b11be8b78666fefbc",
+      "disposition": "distilled_into",
+      "priority": "none",
+      "grimoire_targets": [
+        "skills/execution-discipline/SKILL.md",
+        "skills/execution-discipline/references/ast-grep-rules.md"
+      ],
+      "rationale": "Distilled official MIT ast-grep outline guidance (cheap syntax-only declarations, imports/exports, direct members, argument guide, jq member filtering, and non-resolution limits) into execution-discipline and references/ast-grep-rules.md."
+    }
+  }
+}

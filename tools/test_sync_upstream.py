@@ -986,6 +986,105 @@ class TestSyncUpstream(unittest.TestCase):
             },
         )
 
+    def test_ast_grep_agent_skill_preset_sparse_sync_and_unit_discovery(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            repo = self._make_grimoire_repo(root)
+            args = argparse.Namespace(
+                upstream=None,
+                source_url="https://github.com/ast-grep/agent-skill/tree/main/ast-grep/skills",
+                ref=None,
+                sparse_root=[],
+                exclude_prefix=[],
+                exclude_ext=[],
+                transport=None,
+                include_file=[],
+            )
+            uid, url, ref, roots, ex_pref, _, transport, include_files = su.resolve_sync_parameters(repo, args)
+            self.assertEqual(uid, "ast-grep-agent-skill")
+            self.assertEqual(url, su.AST_GREP_AGENT_SKILL_SOURCE_URL)
+            self.assertEqual(ref, "main")
+            self.assertEqual(roots, ("ast-grep/skills",))
+
+            preset_args = argparse.Namespace(
+                upstream="ast-grep-agent-skill",
+                source_url=None,
+                ref=None,
+                sparse_root=[],
+                exclude_prefix=[],
+                exclude_ext=[],
+                transport=None,
+                include_file=[],
+            )
+            uid2, url2, ref2, roots2, ex_pref2, _, transport2, include_files2 = su.resolve_sync_parameters(repo, preset_args)
+            self.assertEqual(uid2, "ast-grep-agent-skill")
+            self.assertEqual(url2, su.AST_GREP_AGENT_SKILL_SOURCE_URL)
+            self.assertEqual(ref2, "main")
+            self.assertEqual(roots2, ("ast-grep/skills",))
+            self.assertEqual(ex_pref2, ())
+            self.assertEqual(transport2, "git_sparse")
+            self.assertEqual(include_files2, ())
+
+            remote = root / "upstream-ast-grep-agent-skill"
+            self._write(remote, "README.md", "# excluded root readme\n")
+            self._write(
+                remote,
+                "ast-grep/skills/ast-grep/SKILL.md",
+                "---\nname: ast-grep\ndescription: Structural AST search\n---\n# ast-grep\n",
+            )
+            self._write(
+                remote,
+                "ast-grep/skills/ast-grep/references/rule_reference.md",
+                "# Rule Reference\ninside / has / not / fix\n",
+            )
+            self._write(
+                remote,
+                "ast-grep/skills/ast-grep-outline/SKILL.md",
+                "---\nname: ast-grep-outline\ndescription: Structural outline\n---\n# outline\n",
+            )
+            env = {
+                **os.environ,
+                "GIT_AUTHOR_NAME": "Test",
+                "GIT_AUTHOR_EMAIL": "test@example.com",
+                "GIT_COMMITTER_NAME": "Test",
+                "GIT_COMMITTER_EMAIL": "test@example.com",
+            }
+            subprocess.run(["git", "init", "-q", "-b", "main"], cwd=remote, env=env, check=True)
+            subprocess.run(["git", "add", "."], cwd=remote, env=env, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "init ast-grep"], cwd=remote, env=env, check=True)
+            sha = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=remote, env=env, capture_output=True, text=True, check=True
+            ).stdout.strip()
+
+            proc = run_sync_cli(
+                "sync",
+                "--repo", str(repo),
+                "--upstream", "ast-grep-agent-skill",
+                "--source-url", str(remote),
+                "--metadata-only",
+                "--allow-untriaged",
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            up_dir = repo / "upstreams/ast-grep-agent-skill"
+            lock = su.load_strict_json(up_dir / "lock.json")
+            self.assertEqual(lock["pinned_sha"], sha)
+            self.assertFalse(lock["materialized"])
+            self.assertEqual(
+                set(lock["files"].keys()),
+                {
+                    "ast-grep/skills/ast-grep/SKILL.md",
+                    "ast-grep/skills/ast-grep/references/rule_reference.md",
+                    "ast-grep/skills/ast-grep-outline/SKILL.md",
+                },
+            )
+            units = su.discover_trackable_units(lock["files"])
+            self.assertEqual(
+                set(units.keys()),
+                {"skill:ast-grep", "guide:ast-grep-rule_reference", "skill:ast-grep-outline"},
+            )
+            self._write_valid_mapping(repo, upstream_id="ast-grep-agent-skill")
+            self.assertEqual(su.verify_repo_upstreams(repo, require_present=True), [])
+
 
 if __name__ == "__main__":
     unittest.main()

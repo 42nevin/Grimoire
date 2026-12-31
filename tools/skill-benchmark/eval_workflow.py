@@ -196,7 +196,17 @@ def resolve_model(spec, aliases):
         raise InputError(f"unresolved model {spec!r}; use backend:id or a declared alias")
     if any(c.isspace() for c in model) or "\0" in model:
         raise InputError("model ID must not contain whitespace or NUL")
+    if backend == "pi_native":
+        parse_pi_native_model(model)
     return Model(backend, model)
+
+
+def parse_pi_native_model(spec):
+    provider, sep, model_id = spec.partition("/")
+    if (not sep or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", provider)
+            or provider == "eval-provider" or not model_id.strip()):
+        raise InputError(f"pi_native model {spec!r} must use provider/model_id")
+    return provider, model_id
 
 
 def git(repo, *args):
@@ -454,7 +464,15 @@ def build_plan(config):
                                                                activation_paths, activated, rendered, sha))
             scenarios.append(Scenario(key, rubric, tuple(prompts), tuple(prompt_inputs)))
 
-    base_url = cfg["base_url"] if "base_url" in cfg else os.environ.get("OPENAI_BASE_URL")
+    active_backends = {grader.backend}
+    if shorthands:
+        active_backends.update(model.backend for _, model in quiz_models)
+    if scenarios:
+        active_backends.update(arm.model.backend for arm in arms)
+    if active_backends & {"openai_http", "pi"}:
+        base_url = cfg["base_url"] if "base_url" in cfg else os.environ.get("OPENAI_BASE_URL")
+    else:
+        base_url = None
     if base_url is not None:
         nonblank(base_url, "base_url")
         url = urllib.parse.urlsplit(base_url)
@@ -607,6 +625,135 @@ class OpenAIHTTP:
 PI_FLAGS = ("--no-tools", "--no-context-files", "--no-skills", "--no-extensions", "--no-mcp",
             "--no-prompt-templates", "--no-session", "--no-approve", "--offline")
 
+PI_THINKING_LEVELS = frozenset({"off", "minimal", "low", "medium", "high", "xhigh", "max"})
+
+# Built-in Pi provider env vars: (primary_credential_vars, non_secret_companion_vars, secret_companion_vars).
+# Deliberately omits "openai" so a gateway OPENAI_API_KEY is never forwarded to pi_native:openai/...;
+# native OpenAI authenticates via auth.json instead.
+PI_PROVIDER_ENV_VARS = {
+    "anthropic": (("ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_OAUTH_TOKEN"), (), ()),
+    "azure": (("AZURE_OPENAI_API_KEY",), (
+        "AZURE_OPENAI_BASE_URL", "AZURE_OPENAI_RESOURCE_NAME",
+        "AZURE_OPENAI_API_VERSION", "AZURE_OPENAI_DEPLOYMENT_NAME_MAP",
+    ), ()),
+    "ant-ling": (("ANT_LING_API_KEY",), (), ()),
+    "google": (("GEMINI_API_KEY",), (), ()),
+    "google-vertex": (("GOOGLE_CLOUD_API_KEY",), (), ()),
+    "deepseek": (("DEEPSEEK_API_KEY",), (), ()),
+    "nvidia": (("NVIDIA_API_KEY",), (), ()),
+    "groq": (("GROQ_API_KEY",), (), ()),
+    "cerebras": (("CEREBRAS_API_KEY",), (), ()),
+    "xai": (("XAI_API_KEY",), (), ()),
+    "fireworks": (("FIREWORKS_API_KEY",), (), ()),
+    "together": (("TOGETHER_API_KEY",), (), ()),
+    "baseten": (("BASETEN_API_KEY",), (), ()),
+    "openrouter": (("OPENROUTER_API_KEY",), (), ()),
+    "vercel-ai-gateway": (("AI_GATEWAY_API_KEY",), (), ()),
+    "mistral": (("MISTRAL_API_KEY",), (), ()),
+    "minimax": (("MINIMAX_API_KEY",), (), ()),
+    "minimax-cn": (("MINIMAX_CN_API_KEY",), (), ()),
+    "moonshotai": (("MOONSHOT_API_KEY",), (), ()),
+    "moonshotai-cn": (("MOONSHOT_API_KEY",), (), ()),
+    "opencode": (("OPENCODE_API_KEY",), (), ()),
+    "opencode-go": (("OPENCODE_API_KEY",), (), ()),
+    "kimi-coding": (("KIMI_API_KEY",), (), ()),
+    "meta": (("META_API_KEY",), (), ()),
+    "zai": (("ZAI_API_KEY",), (), ()),
+    "zai-coding-cn": (("ZAI_CODING_CN_API_KEY",), (), ()),
+    "cloudflare-workers-ai": (("CLOUDFLARE_API_KEY",), ("CLOUDFLARE_ACCOUNT_ID",), ()),
+    "cloudflare-ai-gateway": (("CLOUDFLARE_API_KEY",), ("CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_GATEWAY_ID"), ()),
+    "amazon-bedrock": (("AWS_PROFILE", "AWS_ACCESS_KEY_ID", "AWS_BEARER_TOKEN_BEDROCK"),
+                       ("AWS_REGION",), ("AWS_SECRET_ACCESS_KEY",)),
+}
+
+CODEX_DISABLED_FEATURES = (
+    "shell_tool", "unified_exec", "plugins", "hooks", "apps",
+    "browser_use", "computer_use", "view_image", "image_generation",
+    "sleep_tool", "goals",
+)
+
+CODEX_EVENT_TYPES = frozenset({
+    "thread.started", "turn.started", "turn.completed", "turn.failed",
+    "item.started", "item.updated", "item.completed", "error",
+})
+
+CODEX_ERR_RATE_LIMIT_RE = re.compile(
+    r"(?im)^(?:error:\s*)?(?:HTTP(?:/\d(?:\.\d)?)?\s+429\b|status(?:\s+code)?[:=]?\s*429\b"
+    r"|429\s+too\s+many\s+requests\b|rate[_ -]limit(?:ed| exceeded| reached)\b|too\s+many\s+requests\b)"
+)
+
+CODEX_MSG_RATE_LIMIT_RE = re.compile(
+    r"(?i)(?:^(?:HTTP(?:/\d(?:\.\d)?)?\s+)?429\b|\bHTTP(?:/\d(?:\.\d)?)?\s+429\b"
+    r"|\bstatus(?:\s+code)?[:=]?\s*429\b|\b429\s+too\s+many\s+requests\b"
+    r"|\brate[_ -]limit(?:ed| exceeded| reached)\b|\btoo\s+many\s+requests\b)"
+)
+
+SUPPORTED_BACKENDS = ("openai_http", "pi", "pi_native", "codex")
+
+
+def _clean_env(control, home, extra=None):
+    env = {
+        "PATH": os.pathsep.join(str(Path(p).resolve()) for p in os.get_exec_path() if p),
+        "HOME": str(home),
+        "USERPROFILE": str(home),
+        "XDG_CONFIG_HOME": str(home / "config"),
+        "XDG_DATA_HOME": str(home / "data"),
+        "XDG_CACHE_HOME": str(home / "cache"),
+        "TMPDIR": str(control),
+    }
+    if extra:
+        env.update(extra)
+    return env
+
+
+def _write_private_text(path, text):
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.chmod(path, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            fd = None
+            handle.write(text)
+    finally:
+        if fd is not None:
+            os.close(fd)
+
+
+def _parse_pi_output(code, out, err, *, expected_provider=None, expected_model=None):
+    if code:
+        if re.search(r"(?im)^(?:error:\s*)?(?:HTTP\s+429\b|rate[_ -]limit(?:ed| exceeded| reached)\b)", err):
+            raise Retryable("pi reported a rate limit")
+        raise RunError("pi exited unsuccessfully")
+    try:
+        events = [strict_json(line) for line in out.splitlines() if line.strip()]
+    except (ValueError, RecursionError) as exc:
+        raise InvalidReply("pi emitted invalid JSON output") from exc
+    if any(not isinstance(event, dict) for event in events):
+        raise InvalidReply("pi emitted non-object JSON event")
+    endings = [event for event in events if event.get("type") == "agent_end"]
+    if len(endings) != 1:
+        raise RunError("pi did not emit a single agent_end")
+    answers = [message for message in endings[0].get("messages", []) if message.get("role") == "assistant"]
+    if len(answers) != 1:
+        raise RunError("pi did not emit a single assistant answer")
+    answer = answers[0]
+    if expected_provider is not None and answer.get("provider") != expected_provider:
+        raise RunError("pi response provider did not match requested provider")
+    if expected_model is not None and answer.get("model") != expected_model:
+        raise RunError("pi response model did not match requested model")
+    blocks = answer.get("content", [])
+    if any(not isinstance(block, dict) or block.get("type") not in {"text", "thinking"} for block in blocks):
+        raise RunError("pi response contained non-text actions")
+    if any(block["type"] == "text" and not isinstance(block.get("text"), str) for block in blocks):
+        raise InvalidReply("pi response contained malformed text block")
+    if answer.get("stopReason") == "length":
+        raise InvalidReply("pi response was truncated")
+    if answer.get("stopReason") != "stop":
+        if re.search(r"(?i)^(?:429\b|HTTP\s+429\b|rate[_ -]limit(?:ed| exceeded| reached)\b)",
+                     answer.get("errorMessage") or ""):
+            raise Retryable("pi reported a rate limit")
+        raise RunError("pi response was truncated, refused, or did not stop cleanly")
+    return "".join(block["text"] for block in blocks if block["type"] == "text")
+
 
 class ProbeProvider(BaseHTTPRequestHandler):
     def do_POST(self):
@@ -661,10 +808,7 @@ class Pi:
         (agent / "settings.json").write_text('{"retry":{"enabled":false}}', encoding="utf-8")
         # Empty keys still need a nonempty registry credential; omit Authorization at the model API
         # via openai_http instead if the endpoint rejects a placeholder bearer.
-        env = {"PATH": os.pathsep.join(str(Path(p).resolve()) for p in os.get_exec_path() if p),
-               "HOME": str(home), "USERPROFILE": str(home), "XDG_CONFIG_HOME": str(home / "config"),
-               "XDG_DATA_HOME": str(home / "data"), "XDG_CACHE_HOME": str(home / "cache"),
-               "TMPDIR": str(control), "EVAL_PROVIDER_KEY": key or "unused"}
+        env = _clean_env(control, home, {"EVAL_PROVIDER_KEY": key or "unused"})
         if schema is not None:
             prompt += "\n\nReturn one JSON document matching this schema:\n" + json.dumps(schema)
         prompt_file = control / "prompt.txt"
@@ -673,29 +817,7 @@ class Pi:
                    "--agent-dir", str(agent), "--system-prompt", SYSTEM, "--mode", "json",
                    "@" + str(prompt_file)]
         code, out, err = process(command, cwd=cwd, timeout_s=timeout_s, env=env)
-        if code:
-            if re.search(r"(?im)^(?:error:\s*)?(?:HTTP\s+429\b|rate[_ -]limit(?:ed| exceeded| reached)\b)", err):
-                raise Retryable("pi reported a rate limit")
-            raise RunError("pi exited unsuccessfully")
-        events = [strict_json(line) for line in out.splitlines() if line.strip()]
-        endings = [event for event in events if event.get("type") == "agent_end"]
-        if len(endings) != 1:
-            raise RunError("pi did not emit a single agent_end")
-        answers = [message for message in endings[0].get("messages", []) if message["role"] == "assistant"]
-        if len(answers) != 1:
-            raise RunError("pi did not emit a single assistant answer")
-        answer = answers[0]
-        blocks = answer.get("content", [])
-        if any(block["type"] not in {"text", "thinking"} for block in blocks):
-            raise RunError("pi response contained non-text actions")
-        if answer.get("stopReason") == "length":
-            raise InvalidReply("pi response was truncated")
-        if answer.get("stopReason") != "stop":
-            if re.search(r"(?i)^(?:429\b|HTTP\s+429\b|rate[_ -]limit(?:ed| exceeded| reached)\b)",
-                         answer.get("errorMessage") or ""):
-                raise Retryable("pi reported a rate limit")
-            raise RunError("pi response was truncated, refused, or did not stop cleanly")
-        return "".join(block["text"] for block in blocks if block["type"] == "text")
+        return _parse_pi_output(code, out, err)
 
     def verify(self, model, repo, timeout_s):
         canary = "AMBIENT_CONTEXT_MUST_NOT_REACH_PROVIDER"
@@ -737,6 +859,417 @@ class Pi:
         return self.launch(prompt, model, schema, cwd, self.base_url, self.key, timeout_s)
 
 
+def _parse_pi_models_table(out):
+    lines = [line.strip() for line in out.splitlines() if line.strip()]
+    header_idx = None
+    for idx, line in enumerate(lines):
+        cols = line.split()
+        if len(cols) >= 2 and cols[0] == "provider" and cols[1] == "model":
+            header_idx = idx
+            break
+    if header_idx is None:
+        raise InputError("pi --list-models did not emit a model catalog table")
+    catalog = set()
+    for line in lines[header_idx + 1:]:
+        cols = line.split()
+        if len(cols) >= 2:
+            catalog.add((cols[0], cols[1]))
+    return catalog
+
+
+class PiNative:
+    """Isolated Pi runner for built-in/OAuth providers (e.g. google-ai-ultra)."""
+
+    def __init__(self, *, source_agent_dir=None):
+        self.binary = shutil.which("pi")
+        if not self.binary or os.name != "posix":
+            raise InputError("pi_native requires an installed pi executable and POSIX process isolation")
+        if source_agent_dir is not None:
+            self.source_agent_dir = Path(source_agent_dir).expanduser()
+        elif os.environ.get("PI_CODING_AGENT_DIR"):
+            self.source_agent_dir = Path(os.environ["PI_CODING_AGENT_DIR"]).expanduser()
+        else:
+            self.source_agent_dir = Path.home() / ".pi" / "agent"
+        self._source_env = dict(os.environ)
+        self._verified_models = {}
+
+    def _resolve_auth(self, provider):
+        primary, companion, secret_companion = PI_PROVIDER_ENV_VARS.get(provider, ((), (), ()))
+        companion_env = {key: self._source_env[key] for key in companion if self._source_env.get(key)}
+        auth_file = self.source_agent_dir / "auth.json"
+        if auth_file.is_file():
+            try:
+                data = strict_json(auth_file.read_text(encoding="utf-8"))
+            except (OSError, ValueError, RecursionError):
+                raise InputError("failed to read Pi auth.json") from None
+            if not isinstance(data, dict):
+                raise InputError("Pi auth.json must be a JSON object")
+            if provider in data:
+                return {provider: data[provider]}, companion_env
+        if any(self._source_env.get(key) for key in primary):
+            forwarded = {key: self._source_env[key]
+                         for key in (*primary, *companion, *secret_companion) if self._source_env.get(key)}
+            return None, forwarded
+        raise InputError(f"pi_native provider {provider!r} has no credentials in auth.json or environment")
+
+    def validate_provider(self, provider):
+        self._resolve_auth(provider)
+
+    def _prepare_agent_env(self, control, home, agent, provider):
+        auth_subset, provider_env = self._resolve_auth(provider)
+        home.mkdir()
+        agent.mkdir(mode=0o700)
+        (agent / "settings.json").write_text('{"retry":{"enabled":false}}', encoding="utf-8")
+        if auth_subset is not None:
+            _write_private_text(agent / "auth.json", json.dumps(auth_subset))
+        return _clean_env(control, home, {"PI_CODING_AGENT_DIR": str(agent), **provider_env})
+
+    def list_provider_models(self, provider, repo, timeout_s):
+        with sandbox(repo) as tmp:
+            root = Path(tmp)
+            cwd = root / "work"
+            cwd.mkdir()
+            env = self._prepare_agent_env(root, root / "home", root / "agent", provider)
+            command = [self.binary, *PI_FLAGS, "--agent-dir", str(root / "agent"), "--list-models"]
+            code, out, _ = process(command, cwd=cwd, timeout_s=timeout_s, env=env)
+            if code:
+                raise InputError(f"pi --list-models failed for provider {provider!r}")
+            return _parse_pi_models_table(out)
+
+    def verify_model(self, model_spec, repo, timeout_s, *, catalog=None):
+        provider, model_id = parse_pi_native_model(model_spec)
+        if catalog is None:
+            catalog = self.list_provider_models(provider, repo, timeout_s)
+        if (provider, model_id) in catalog:
+            resolved = (model_id, None)
+        elif ":" in model_id:
+            base_id, _, suffix = model_id.rpartition(":")
+            if suffix in PI_THINKING_LEVELS and (provider, base_id) in catalog:
+                resolved = (base_id, suffix)
+            else:
+                raise InputError(f"pi_native model {model_spec!r} is not an exact model ID for provider {provider!r}")
+        else:
+            raise InputError(f"pi_native model {model_spec!r} is not an exact model ID for provider {provider!r}")
+        self._verified_models[model_spec] = resolved
+        return resolved
+
+    def verify(self, repo, timeout_s):
+        Pi(None).verify("isolation-probe", repo, timeout_s)
+
+    def complete(self, prompt, *, model, schema, role, timeout_s, cwd):
+        provider, raw_model_id = parse_pi_native_model(model)
+        if model in self._verified_models:
+            resolved_model, thinking = self._verified_models[model]
+        elif ":" in raw_model_id and raw_model_id.rpartition(":")[2] in PI_THINKING_LEVELS:
+            resolved_model, _, thinking = raw_model_id.rpartition(":")
+        else:
+            resolved_model, thinking = raw_model_id, None
+        control = cwd.parent
+        agent = control / "agent"
+        env = self._prepare_agent_env(control, control / "home", agent, provider)
+        if schema is not None:
+            prompt += "\n\nReturn one JSON document matching this schema:\n" + json.dumps(schema)
+        prompt_file = control / "prompt.txt"
+        prompt_file.write_text(prompt, encoding="utf-8")
+        command = [self.binary, "-p", "--provider", provider, "--model", resolved_model]
+        if thinking is not None:
+            command.extend(["--thinking", thinking])
+        command.extend([*PI_FLAGS, "--agent-dir", str(agent), "--system-prompt", SYSTEM,
+                        "--mode", "json", "@" + str(prompt_file)])
+        code, out, err = process(command, cwd=cwd, timeout_s=timeout_s, env=env)
+        return _parse_pi_output(code, out, err, expected_provider=provider, expected_model=resolved_model)
+
+
+def _extract_codex_error(event):
+    err = event.get("error")
+    if isinstance(err, dict) and isinstance(err.get("message"), str):
+        return err["message"]
+    if isinstance(event.get("message"), str):
+        return event["message"]
+    return ""
+
+
+def _parse_codex_output(code, out, err):
+    if code:
+        for line in out.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                event = strict_json(line)
+            except (ValueError, RecursionError):
+                continue
+            if isinstance(event, dict) and event.get("type") in {"turn.failed", "error"}:
+                if CODEX_MSG_RATE_LIMIT_RE.search(_extract_codex_error(event)):
+                    raise Retryable("codex reported a rate limit")
+        if CODEX_ERR_RATE_LIMIT_RE.search(err):
+            raise Retryable("codex reported a rate limit")
+        raise RunError("codex exited unsuccessfully")
+    try:
+        events = [strict_json(line) for line in out.splitlines() if line.strip()]
+    except (ValueError, RecursionError) as exc:
+        raise InvalidReply("codex emitted invalid JSON output") from exc
+    if any(not isinstance(event, dict) for event in events):
+        raise InvalidReply("codex emitted non-object JSON event")
+    thread_started = False
+    turn_started = False
+    turn_completed = False
+    started_items = {}
+    completed_items = {}
+    messages = []
+    for event in events:
+        etype = event.get("type")
+        if not isinstance(etype, str) or etype not in CODEX_EVENT_TYPES:
+            raise RunError("codex emitted unsupported event")
+        if etype in {"turn.failed", "error"}:
+            if CODEX_MSG_RATE_LIMIT_RE.search(_extract_codex_error(event)):
+                raise Retryable("codex reported a rate limit")
+            raise RunError("codex turn failed" if etype == "turn.failed" else "codex reported an error")
+        if etype == "thread.started":
+            if thread_started or turn_started or turn_completed:
+                raise RunError("codex emitted duplicate or out-of-order thread.started")
+            thread_started = True
+        elif etype == "turn.started":
+            if turn_started or turn_completed:
+                raise RunError("codex emitted duplicate or out-of-order turn.started")
+            turn_started = True
+        elif etype == "turn.completed":
+            if not turn_started or turn_completed:
+                raise RunError("codex emitted duplicate or out-of-order turn.completed")
+            if started_items.keys() - completed_items.keys():
+                raise RunError("codex left an item incomplete")
+            turn_completed = True
+        else:
+            if not turn_started or turn_completed:
+                raise RunError("codex emitted out-of-order item event")
+            item = event.get("item")
+            if not isinstance(item, dict):
+                raise RunError("codex emitted malformed item event")
+            item_id = item.get("id")
+            if not isinstance(item_id, str) or not item_id.strip():
+                raise RunError("codex emitted item without valid id")
+            item_type = item.get("type")
+            if item_type not in {"agent_message", "reasoning"}:
+                raise RunError("codex response contained non-text item")
+            if etype == "item.started":
+                if item_id in started_items or item_id in completed_items:
+                    raise RunError("codex emitted duplicate or reversed item event")
+                started_items[item_id] = item_type
+            elif etype == "item.updated":
+                if item_id not in started_items or item_id in completed_items or started_items[item_id] != item_type:
+                    raise RunError("codex emitted duplicate or reversed item event")
+            else:
+                if item_id in completed_items:
+                    raise RunError("codex emitted duplicate item.completed")
+                if item_id in started_items and started_items[item_id] != item_type:
+                    raise RunError("codex emitted mismatched item type")
+                completed_items[item_id] = item_type
+                if item_type == "agent_message":
+                    messages.append(item)
+    if not turn_completed:
+        raise RunError("codex did not emit a single turn.completed")
+    if len(messages) != 1:
+        raise RunError("codex did not emit a single agent_message")
+    text = messages[0].get("text")
+    if not isinstance(text, str) or not text.strip():
+        raise InvalidReply("codex response was empty or not text")
+    return text
+
+
+class ProbeResponsesProvider(BaseHTTPRequestHandler):
+    def do_POST(self):
+        self.connection.settimeout(1)
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        self.server.requests.append((self.path, strict_json(body)))
+        item = {"type": "message", "id": "msg_probe", "role": "assistant", "status": "completed",
+                "content": [{"type": "output_text", "text": "isolation-ok"}]}
+        ev1 = {"type": "response.output_item.done", "output_index": 0, "item": item}
+        ev2 = {"type": "response.completed", "response": {
+            "id": "resp_probe", "object": "response", "status": "completed",
+            "output": [item],
+            "usage": {"input_tokens": 1, "output_tokens": 1, "total_tokens": 2},
+        }}
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+        self.wfile.write(
+            f"event: response.output_item.done\ndata: {json.dumps(ev1)}\n\n"
+            f"event: response.completed\ndata: {json.dumps(ev2)}\n\n".encode("utf-8")
+        )
+
+    def log_message(self, *_):
+        return  # Keep local probe traffic out of run logs.
+
+
+def probe_responses_provider():
+    server = ThreadingHTTPServer(("127.0.0.1", 0), ProbeResponsesProvider)
+    server.requests = []
+    return server
+
+
+def _codex_request_exposes_tools(request):
+    if request.get("tools") not in (None, []) or request.get("functions") not in (None, []):
+        return True
+    for item in request.get("input", []):
+        if isinstance(item, dict) and (item.get("type") == "additional_tools" or item.get("tools") not in (None, [])):
+            return True
+    return False
+
+
+def _parse_codex_features_list(out):
+    states = {}
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and parts[-1] in {"true", "false"}:
+            states[parts[0]] = parts[-1] == "true"
+    return states
+
+
+class Codex:
+    """Isolated text-only Codex runner using codex exec --json, gated by offline zero-tool proof."""
+
+    def __init__(self, *, source_codex_home=None):
+        self.binary = shutil.which("codex")
+        if not self.binary or os.name != "posix":
+            raise InputError("codex requires an installed executable and POSIX process isolation")
+        if source_codex_home is not None:
+            source_home = Path(source_codex_home).expanduser()
+        elif os.environ.get("CODEX_HOME"):
+            source_home = Path(os.environ["CODEX_HOME"]).expanduser()
+        else:
+            source_home = Path.home() / ".codex"
+        auth_candidate = source_home / "auth.json"
+        self.auth_file = auth_candidate if auth_candidate.is_file() else None
+        self.auth_text = None
+        if os.environ.get("CODEX_API_KEY"):
+            self.api_key = os.environ["CODEX_API_KEY"]
+            self.api_key_env = "CODEX_API_KEY"
+            self.auth_file = None
+        elif self.auth_file is not None:
+            try:
+                raw = self.auth_file.read_text(encoding="utf-8")
+                parsed = strict_json(raw)
+            except (OSError, ValueError, RecursionError):
+                raise InputError("failed to read Codex auth.json") from None
+            if not isinstance(parsed, dict):
+                raise InputError("Codex auth.json must be a JSON object")
+            self.auth_text = raw
+            self.api_key = None
+            self.api_key_env = None
+        else:
+            raise InputError("codex requires auth.json in CODEX_HOME (~/.codex) or CODEX_API_KEY")
+
+    def launch(self, prompt, model, schema, cwd, timeout_s, *, probe_url=None):
+        control = cwd.parent
+        home = control / "home"
+        codex_home = control / "codex_home"
+        home.mkdir()
+        codex_home.mkdir(mode=0o700)
+        extra_env = {"CODEX_HOME": str(codex_home), "NO_COLOR": "1"}
+        if probe_url is not None:
+            extra_env["EVAL_PROBE_KEY"] = "probe-key"
+        elif self.api_key is not None:
+            extra_env[self.api_key_env] = self.api_key
+        elif self.auth_text is not None:
+            _write_private_text(codex_home / "auth.json", self.auth_text)
+        env = _clean_env(control, home, extra_env)
+        command = [
+            self.binary, "exec",
+            "--model", model,
+            "--cd", str(cwd),
+            "--sandbox", "read-only",
+            "--skip-git-repo-check",
+            "--ephemeral",
+            "--ignore-user-config",
+            "--ignore-rules",
+            "--no-subagents",
+            "--color", "never",
+            "--json",
+            "-c", 'approval_policy="never"',
+            "-c", "project_doc_max_bytes=0",
+            "-c", "project_doc_fallback_filenames=[]",
+            "-c", 'web_search="disabled"',
+            "-c", "mcp_servers={}",
+            "-c", "features.multi_agent=false",
+            "-c", f"developer_instructions={json.dumps(SYSTEM)}",
+        ]
+        if probe_url is not None:
+            command.extend([
+                "-c", 'model_provider="eval_probe"',
+                "-c", 'model_providers.eval_probe.name="eval_probe"',
+                "-c", f"model_providers.eval_probe.base_url={json.dumps(probe_url)}",
+                "-c", 'model_providers.eval_probe.env_key="EVAL_PROBE_KEY"',
+                "-c", 'model_providers.eval_probe.wire_api="responses"',
+            ])
+        for feature in CODEX_DISABLED_FEATURES:
+            command.extend(["--disable", feature])
+        if schema is not None:
+            schema_file = control / "schema.json"
+            schema_file.write_text(json.dumps(schema), encoding="utf-8")
+            command.extend(["--output-schema", str(schema_file)])
+        command.append("-")
+        code, out, err = process(command, cwd=cwd, timeout_s=timeout_s, stdin=prompt, env=env)
+        return _parse_codex_output(code, out, err)
+
+    def _verify_features_disabled(self, repo, timeout_s):
+        with sandbox(repo) as tmp:
+            root = Path(tmp)
+            cwd = root / "work"
+            home = root / "home"
+            codex_home = root / "codex_home"
+            for directory in (cwd, home):
+                directory.mkdir()
+            codex_home.mkdir(mode=0o700)
+            env = _clean_env(root, home, {"CODEX_HOME": str(codex_home), "NO_COLOR": "1"})
+            command = [self.binary, "-c", "features.multi_agent=false"]
+            for feature in CODEX_DISABLED_FEATURES:
+                command.extend(["--disable", feature])
+            command.extend(["features", "list"])
+            code, out, _ = process(command, cwd=cwd, timeout_s=timeout_s, env=env)
+            if code:
+                raise InputError("codex features list failed during zero-tool verification")
+            states = _parse_codex_features_list(out)
+            if not states:
+                raise InputError("codex features list did not report feature states")
+            still_enabled = sorted(f for f in (*CODEX_DISABLED_FEATURES, "multi_agent") if states.get(f))
+            if still_enabled:
+                raise InputError(
+                    "codex zero-tool verification failed: features remain enabled after --disable: "
+                    + ", ".join(still_enabled)
+                )
+
+    def verify(self, model, repo, timeout_s):
+        self._verify_features_disabled(repo, timeout_s)
+        canary = "AMBIENT_CONTEXT_MUST_NOT_REACH_PROVIDER"
+        probe = "ISOLATION_PROBE_PROMPT"
+        with sandbox(repo) as tmp, probe_responses_provider() as server:
+            root = Path(tmp)
+            cwd = root / "work"
+            cwd.mkdir()
+            (root / "AGENTS.md").write_text(canary, encoding="utf-8")
+            (cwd / "AGENTS.md").write_text(canary, encoding="utf-8")
+            host, port = server.server_address
+            endpoint = urllib.parse.urlunsplit(("http", f"{host}:{port}", "", "", ""))
+            listener = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02})
+            listener.start()
+            try:
+                answer = self.launch(probe, model, None, cwd, timeout_s, probe_url=endpoint)
+            finally:
+                server.shutdown()
+                listener.join()
+            if len(server.requests) != 1:
+                raise InputError("codex isolation probe must make exactly one provider request")
+            requested_path, request = server.requests[0]
+            if (answer != "isolation-ok" or requested_path != "/responses" or request.get("model") != model
+                    or _codex_request_exposes_tools(request) or canary in json.dumps(request)):
+                raise InputError(
+                    "codex isolation probe did not prove exact model, zero tools, and zero ambient context"
+                )
+
+    def complete(self, prompt, *, model, schema, role, timeout_s, cwd):
+        return self.launch(prompt, model, schema, cwd, timeout_s)
+
+
 def used_models(plan):
     # Labels (not backend IDs) are the stable keys consumed by the v1 report.
     return dict([(plan.grader_label, plan.grader), *plan.quiz_models,
@@ -753,24 +1286,68 @@ def prepare_backends(plan, injected):
             if not callable(getattr(backend, "complete", backend)):
                 raise InputError(f"backend {name} is not callable and has no complete method")
             continue
-        if name == "codex":
-            raise InputError("codex is unavailable: no verified zero-tool codex exec launch profile")
-        if name not in {"openai_http", "pi"}:
+        if name not in SUPPORTED_BACKENDS:
             raise InputError(f"unsupported backend: {name}")
-        if not plan.base_url:
+        if name in {"openai_http", "pi"} and not plan.base_url:
             raise InputError(f"{name} requires --base-url or OPENAI_BASE_URL")
-    if any(model.backend == "openai_http" for model in required) and "openai_http" not in registry:
-        registry["openai_http"] = OpenAIHTTP(plan.base_url)
-    if any(model.backend == "pi" for model in required) and "pi" not in registry:
-        backend = Pi(plan.base_url)
+    needs_http = any(m.backend == "openai_http" for m in required) and "openai_http" not in registry
+    needs_pi = any(m.backend == "pi" for m in required) and "pi" not in registry
+    needs_pi_native = any(m.backend == "pi_native" for m in required) and "pi_native" not in registry
+    needs_codex = any(m.backend == "codex" for m in required) and "codex" not in registry
+
+    http_backend = OpenAIHTTP(plan.base_url) if needs_http else None
+    pi_backend = Pi(plan.base_url) if needs_pi else None
+    pi_native_backend = PiNative() if needs_pi_native else None
+    if pi_native_backend is not None:
+        providers = dict.fromkeys(parse_pi_native_model(m.id)[0]
+                                  for m in required if m.backend == "pi_native")
+        for provider in providers:
+            pi_native_backend.validate_provider(provider)
+    codex_backend = Codex() if needs_codex else None
+
+    if pi_backend is not None:
         for model in required:
             if model.backend != "pi":
                 continue
             try:
-                backend.verify(model.id, plan.repo, plan.timeout_s)
+                pi_backend.verify(model.id, plan.repo, plan.timeout_s)
             except (ValueError, OSError, KeyError, TypeError, AttributeError) as exc:
                 raise InputError("pi isolation verification failed; no real calls were made") from exc
-        registry["pi"] = backend
+    elif pi_native_backend is not None:
+        try:
+            pi_native_backend.verify(plan.repo, plan.timeout_s)
+        except (ValueError, OSError, KeyError, TypeError, AttributeError) as exc:
+            raise InputError("pi isolation verification failed; no real calls were made") from exc
+
+    if pi_native_backend is not None:
+        catalogs = {}
+        for model in required:
+            if model.backend != "pi_native":
+                continue
+            provider, _ = parse_pi_native_model(model.id)
+            if provider not in catalogs:
+                catalogs[provider] = pi_native_backend.list_provider_models(provider, plan.repo, plan.timeout_s)
+            pi_native_backend.verify_model(model.id, plan.repo, plan.timeout_s, catalog=catalogs[provider])
+
+    if codex_backend is not None:
+        for model in required:
+            if model.backend != "codex":
+                continue
+            try:
+                codex_backend.verify(model.id, plan.repo, plan.timeout_s)
+            except InputError:
+                raise
+            except (ValueError, OSError, KeyError, TypeError, AttributeError) as exc:
+                raise InputError("codex isolation verification failed; no real calls were made") from exc
+
+    if http_backend is not None:
+        registry["openai_http"] = http_backend
+    if pi_backend is not None:
+        registry["pi"] = pi_backend
+    if pi_native_backend is not None:
+        registry["pi_native"] = pi_native_backend
+    if codex_backend is not None:
+        registry["codex"] = codex_backend
     return registry
 
 
@@ -1001,12 +1578,14 @@ def build_parser():
     parser.add_argument("--repo", help="explicit repository root (relative to caller)")
     parser.add_argument("--suite", help="suite JSON (relative to repo or absolute)")
     parser.add_argument("--output", help="artifact JSON (relative to repo or absolute)")
-    parser.add_argument("--grader-model", metavar="SPEC", help="backend:id or model alias")
+    parser.add_argument("--grader-model", metavar="SPEC",
+                        help="backend:id (openai_http:<id>, pi:<id>, pi_native:<provider>/<id>, codex:<id>) or alias")
     parser.add_argument("--baseline-ref", help="default git reference (suite pin, otherwise HEAD)")
     parser.add_argument("--seed", type=int, help="blinding seed (default: 20261207)")
     parser.add_argument("--max-concurrency", type=int, help="positive shared worker cap (default: 4)")
     parser.add_argument("--timeout-s", type=int, help="positive wall budget per call (default: 180)")
-    parser.add_argument("--base-url", help="versioned HTTP API root (otherwise OPENAI_BASE_URL)")
+    parser.add_argument("--base-url",
+                        help="versioned HTTP API root for openai_http/pi (otherwise OPENAI_BASE_URL; not used by pi_native/codex)")
     parser.add_argument("--experiment", dest="experiments", action="append", choices=("A", "B"),
                         help="repeatable (default: both)")
     parser.add_argument("--skill", dest="skills", action="append", help="repeatable B scenario ID")

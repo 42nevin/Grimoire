@@ -112,23 +112,78 @@ Equivalent config structure (replace the example model IDs with your approved ID
 Run with `python3 tools/skill-benchmark/eval_workflow.py --config FILE`.
 See `--help` and [workflow.json](workflow.json) for options.
 
-**Backends.** Select explicitly with `backend:id` or a configured alias.
+**Backends.** Select explicitly with `backend:id` or a configured alias. A
+single run can mix backends across `arms`, `shorthand_models`, and
+`grader_model`. The runner never silently substitutes another backend.
 
-- `openai_http` uses Chat Completions with no tools, redirects, or ambient proxy.
-  Supply the versioned API root via `--base-url` or `OPENAI_BASE_URL` and, if
-  required, set `OPENAI_API_KEY`. The endpoint must support strict JSON Schema
-  for structured replies. There is no fallback to JSON mode or prose grading.
-- `pi` uses a POSIX Pi executable and a clean, explicit OpenAI-compatible
-  streaming provider profile at the same versioned API root. It passes no-tools,
-  no-context-files, no-skills, no-extensions, no-MCP, no-template and no-session
-  flags. Before any live requests, a loopback dummy provider must observe the
-  exact model, zero tools, and just the expected system and user messages.
-  Pi receives structured output schemas in the prompt; the same strict local
-  validator applies. Endpoints requiring real credentials need `OPENAI_API_KEY`;
-  use `openai_http` for endpoints that reject Pi's placeholder bearer.
-- `codex` is refused before live requests: read-only sandboxing and ignored
-  user configuration do not prove a zero-tool launch. The runner never silently
-  substitutes another backend.
+- `openai_http:<id>` uses Chat Completions with no tools, redirects, or ambient
+  proxy. Supply the versioned API root via `--base-url` or `OPENAI_BASE_URL`
+  and, if required, set `OPENAI_API_KEY`. The endpoint must support strict JSON
+  Schema for structured replies. There is no fallback to JSON mode or prose
+  grading.
+- `pi:<id>` uses a POSIX Pi executable and a clean, explicit OpenAI-compatible
+  streaming provider profile at `--base-url` / `OPENAI_BASE_URL`. It passes
+  no-tools, no-context-files, no-skills, no-extensions, no-MCP, no-template,
+  no-session, no-approve, and offline flags. Before any live requests, a
+  loopback dummy provider must observe the exact model, zero tools, and just the
+  expected system and user messages. Pi receives structured output schemas in
+  the prompt; the same strict local validator applies. Endpoints requiring real
+  credentials need `OPENAI_API_KEY`; use `openai_http` for endpoints that reject
+  Pi's placeholder bearer.
+- `pi_native:<provider>/<id>` runs the same isolated POSIX Pi executable against
+  a built-in or OAuth Pi provider (for example `pi_native:google-ai-ultra/example-model`
+  or `pi_native:anthropic/example-model`) without requiring `--base-url`. Before
+  live requests, it verifies the Pi binary with the loopback isolation probe and
+  checks exact `(provider, model)` identity via offline `pi --list-models`
+  (rejecting fuzzy model matches and verifying returned assistant `provider`/`model`).
+  It passes the same no-tools/no-context/no-skills/no-extensions/no-MCP flags,
+  sets `PI_CODING_AGENT_DIR` and `--agent-dir` to an isolated temporary
+  directory, and supplies only the selected provider's credential (copied with
+  `0600` permissions from `PI_CODING_AGENT_DIR/auth.json` or `~/.pi/agent/auth.json`
+  without mutating the source directory, or forwarded from the provider's
+  dedicated API-key environment variable). Unused `--base-url` / `OPENAI_BASE_URL`
+  and gateway `OPENAI_API_KEY` are never forwarded to native providers (native
+  `pi_native:openai/...` uses `auth.json`).
+- `codex:<id>` runs an isolated POSIX `codex exec --json` profile without
+  requiring `--base-url`, gated by an offline zero-tool preflight proof before
+  live requests. Each call executes in an empty temporary working directory with
+  isolated `HOME` and `CODEX_HOME` (copying only `auth.json` with `0600`
+  permissions when present, or forwarding `CODEX_API_KEY`—never inheriting
+  gateway `OPENAI_BASE_URL` or `OPENAI_API_KEY`), passes `--sandbox read-only`,
+  `--skip-git-repo-check`, `--ephemeral`, `--ignore-user-config`,
+  `--ignore-rules`, `--no-subagents`, `--disable` for built-in tool/plugin/hook
+  features, `approval_policy="never"`, `project_doc_max_bytes=0`,
+  `web_search="disabled"`, `mcp_servers={}`, and `--output-schema` for
+  structured replies, delivers the prompt on stdin, and enforces a strict JSONL
+  state machine rejecting unknown/out-of-order events or any non-text item.
+  Before live requests, `codex features list` and a local loopback Responses
+  probe must prove zero disabled tool features remain enabled and zero tools
+  (top-level or `additional_tools`) or ambient context reach the wire; Codex CLI
+  builds that still expose tools fail closed before any live call.
+
+Mixed-backend example (OpenAI-compatible `pi`, isolated `codex`, and native OAuth `pi_native` in one run):
+
+```json
+{
+  "repo": ".",
+  "suite": "tools/skill-benchmark/suites/specialist-workflow-v2.json",
+  "output": "tools/skill-benchmark/results/mixed.json",
+  "base_url": "http://127.0.0.1:8080/v1",
+  "model_alias": {
+    "gateway": "pi:example-gateway/example-fast",
+    "codex_peer": "codex:example-codex-model",
+    "native_peer": "pi_native:google-ai-ultra/example-model"
+  },
+  "grader_model": "codex_peer",
+  "shorthand_models": ["gateway", "codex_peer", "native_peer"],
+  "arms": [
+    {"name": "cold_gateway", "mode": "no_skill", "model": "gateway"},
+    {"name": "worktree_gateway", "mode": "worktree_full", "model": "gateway"},
+    {"name": "worktree_codex", "mode": "worktree_full", "model": "codex_peer"},
+    {"name": "worktree_native", "mode": "worktree_full", "model": "native_peer"}
+  ]
+}
+```
 
 **Isolation and failure semantics.** The runner freezes prompts and resolves Git
 refs to commits before dispatch. Git source files come from the explicit repo

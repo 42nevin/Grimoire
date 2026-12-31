@@ -620,8 +620,8 @@ class TestSpecialistsAudit(unittest.TestCase):
         self.assertEqual(list(suite["scenarios"])[:20], keys)
         self.assertEqual(list(suite["skills"]), list(suite["scenarios"]))
         self.assertEqual(len(suite["scenarios"]), 31)
-        self.assertEqual(sum(len(s["rubric"]) for s in suite["scenarios"].values()), 109)
-        self.assertEqual(sum(len(suite["scenarios"][key]["rubric"]) for key in keys), 78)
+        self.assertEqual(sum(len(s["rubric"]) for s in suite["scenarios"].values()), 110)
+        self.assertEqual(sum(len(suite["scenarios"][key]["rubric"]) for key in keys), 79)
         self.assertEqual(len(suite["shorthands"]), 7)
         self.assertEqual(suite["shorthands"], legacy["shorthands"])
 
@@ -633,7 +633,7 @@ class TestSpecialistsAudit(unittest.TestCase):
         self.assertEqual(suite["scenarios"][s1_key]["rubric"], frozen_base["scenarios"][s1_key]["rubric"])
         self.assertEqual(suite["scenarios"][s1_key]["rubric"], legacy["scenarios"][s1_key]["rubric"])
 
-        # Exact ordered current roster and verbatim rubrics against WAVE0_BASE_SHA (except explicit s5 alias & s23 split).
+        # Exact ordered current roster and verbatim rubrics against WAVE0_BASE_SHA (plus pre-lookup lease extension on s6).
         for key in frozen_base["scenarios"]:
             with self.subTest(base_key=key):
                 if key == "s23_arena_local_approval_and_global_shift":
@@ -655,6 +655,13 @@ class TestSpecialistsAudit(unittest.TestCase):
                     )
                     for r in suite["scenarios"][key]["rubric"]:
                         self.assertNotIn("verifier", r["description"].lower())
+                elif key == "s6_implementor_craft_and_index":
+                    frozen_rubric = frozen_base["scenarios"][key]["rubric"]
+                    self.assertEqual(suite["scenarios"][key]["rubric"][:len(frozen_rubric)], frozen_rubric)
+                    self.assertEqual(
+                        [r["id"] for r in suite["scenarios"][key]["rubric"][len(frozen_rubric):]],
+                        ["lease_procedure_vs_explicit_ban"],
+                    )
                 else:
                     self.assertEqual(suite["scenarios"][key]["rubric"], frozen_base["scenarios"][key]["rubric"])
 
@@ -755,14 +762,27 @@ class TestSpecialistsAudit(unittest.TestCase):
                 cur_concat = "".join((repo / p).read_text(encoding="utf-8") for p in cur_files + cur_act)
                 old_concat = "".join((repo / p).read_text(encoding="utf-8") for p in old_files + old_act)
                 self.assertEqual(cur_concat, old_concat)
-                # 2. Independent path-split of frozen list renders byte-identical worktree_full prompt.
+                # 2. Independent path-split of frozen list renders byte-identical worktree_full prompt
+                # (preserving frozen prompt/rubric verbatim, plus administrative idle-reset extension on campaign_boundary).
                 split_profs = [p for p in old_files if p.startswith("specialists/")]
                 split_act = [p for p in old_files if p.startswith("skills/")] + old_act
                 read_cache = {}
                 expected_bundle = workflow.load_skill_bundle(repo, "worktree_full", split_profs, None, read_cache)
                 expected_act = workflow.load_skill_bundle(repo, "worktree_full", split_act, None, read_cache)
+                if key == "campaign_boundary":
+                    self.assertTrue(current["scenarios"][key]["prompt"].startswith(frozen["scenarios"][key]["prompt"]))
+                    frozen_rubric = frozen["scenarios"][key]["rubric"]
+                    self.assertEqual(current["scenarios"][key]["rubric"][:len(frozen_rubric)], frozen_rubric)
+                    self.assertEqual(
+                        [r["id"] for r in current["scenarios"][key]["rubric"][len(frozen_rubric):]],
+                        ["BC_admin_idle_reset_vs_unchanged_limits"],
+                    )
+                    prompt_text = current["scenarios"][key]["prompt"]
+                else:
+                    self.assertEqual(current["scenarios"][key]["prompt"], frozen["scenarios"][key]["prompt"])
+                    prompt_text = frozen["scenarios"][key]["prompt"]
                 expected_prompt = workflow.scenario_prompt(
-                    frozen["scenarios"][key]["prompt"], expected_bundle, True, expected_act
+                    prompt_text, expected_bundle, True, expected_act
                 )
                 plan = workflow.build_plan({
                     "repo": str(repo), "suite": str(DASA_SUITE), "output": "unused.json",
@@ -3413,10 +3433,26 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 )
                 self.assertEqual(aud.returncode, 0, aud.stdout + aud.stderr)
                 totals = json.loads(aud_out.read_text(encoding="utf-8"))["totals"]
-                self.assertEqual(totals["bytes_old"], totals["bytes_new"])
-                self.assertEqual(totals["routed_bytes_old"], totals["routed_bytes_new"])
-                self.assertEqual(totals["occurrences"]["combined"]["bytes_old"],
-                                 totals["occurrences"]["combined"]["bytes_new"])
+                cur_suite = json.loads(suite_path.read_text(encoding="utf-8"))
+                uniq_profs = list(dict.fromkeys(p for cfg in cur_suite["skills"].values() for p in cfg["files"]))
+                uniq_act = list(dict.fromkeys(
+                    p for sc in cur_suite["scenarios"].values() for p in sc.get("activated_skill_files", ())
+                ))
+                git_bytes = lambda paths: sum(
+                    len(subprocess.check_output(["git", "-C", str(repo), "show", f"{FROZEN_BASE_SHA}:{p}"]))
+                    for p in paths
+                )
+                wt_bytes = lambda paths: sum((repo / p).stat().st_size for p in paths)
+                self.assertEqual(totals["bytes_old"], git_bytes(uniq_profs))
+                self.assertEqual(totals["bytes_new"], wt_bytes(uniq_profs))
+                self.assertEqual(totals["routed_bytes_old"], git_bytes(uniq_act))
+                self.assertEqual(totals["routed_bytes_new"], wt_bytes(uniq_act))
+                occ_all = [
+                    p for k in cur_suite["skills"]
+                    for p in list(cur_suite["skills"][k]["files"]) + list(cur_suite["scenarios"][k].get("activated_skill_files", ()))
+                ]
+                self.assertEqual(totals["occurrences"]["combined"]["bytes_old"], git_bytes(occ_all))
+                self.assertEqual(totals["occurrences"]["combined"]["bytes_new"], wt_bytes(occ_all))
                 # Pin guard rejects wrong ref with frozen manifest.
                 wrong = run_cli(
                     "audit", "--repo", str(repo), "--suite", str(suite_path),
@@ -3449,8 +3485,32 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         })
         self.assertEqual(dict(plan.shas), {FROZEN_BASE_SHA: FROZEN_BASE_SHA})
         s6, s23, s23b, s24 = plan.scenarios
-        self.assertEqual(s6.prompts[0], s6.prompts[1])
-        self.assertEqual(s23.prompts[0], s23.prompts[1])
+        v2_cur = json.loads(SPECIALIST_SUITE.read_text(encoding="utf-8"))
+        read_cache = {}
+        for sc_key, sc_plan in (
+            ("s6_implementor_craft_and_index", s6),
+            ("s23_arena_local_approval_and_global_shift", s23),
+            ("s23b_marshal_tourney_proposal_and_seals", s23b),
+        ):
+            profs = v2_cur["skills"][sc_key]["files"]
+            act = v2_cur["scenarios"][sc_key]["activated_skill_files"]
+            prompt_text = v2_cur["scenarios"][sc_key]["prompt"]
+            exp_git = workflow.scenario_prompt(
+                prompt_text,
+                workflow.load_skill_bundle(repo, "git_full", profs, FROZEN_BASE_SHA, read_cache),
+                True,
+                workflow.load_skill_bundle(repo, "git_full", act, FROZEN_BASE_SHA, read_cache),
+            )
+            exp_wt = workflow.scenario_prompt(
+                prompt_text,
+                workflow.load_skill_bundle(repo, "worktree_full", profs, None, read_cache),
+                True,
+                workflow.load_skill_bundle(repo, "worktree_full", act, None, read_cache),
+            )
+            self.assertEqual(sc_plan.prompts[0], exp_git)
+            self.assertEqual(sc_plan.prompts[1], exp_wt)
+        self.assertNotEqual(s6.prompts[0], s6.prompts[1])
+        self.assertNotEqual(s23.prompts[0], s23.prompts[1])
         self.assertEqual(s23b.prompts[0], s23b.prompts[1])
         self.assertNotIn("specialists/marshal.md", s23.prompts[0])
         self.assertNotIn("specialists/product-manager.md", s23b.prompts[0])

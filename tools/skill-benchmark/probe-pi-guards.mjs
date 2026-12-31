@@ -1118,11 +1118,754 @@ async function probeRetireGuard(install) {
   await multiToon.begin(retire);
 }
 
+async function probeContendedReads(install) {
+  // Contended readback orderings: seeded prior authority, all 4 (oldWasPositive x oldFinishesFirst)
+  // conflict permutations, timestamp ties / older-zero / missing-time / unbound-late-zero,
+  // agreeing parallel reads, stale-turn isolation, and clean uncontested recovery.
+  const orange = { tokens: 520, contextWindow: 1000 };
+  const sample = (running = 0, time = new Date().toISOString()) =>
+    JSON.stringify(running ? { time, activeSubAgents: running } : { time, activeSubAgents: 0 });
+  const listWire = (rows) => JSON.stringify(JSON.stringify(rows));
+  const freshZero = async (r, offsetMs = 0) => {
+    const time = new Date(Date.now() + offsetMs).toISOString();
+    await r.run(snap, sample(0, time));
+  };
+
+  // 1. Seeded prior authority + all 4 conflict orderings for snapshot and top-level roster.
+  const baseMs = Date.now() - 500;
+  const t0 = new Date(baseMs).toISOString();
+  const t1 = new Date(baseMs + 10).toISOString();
+  const zeroSnap = sample(0, t0);
+  const snapshotFamilies = [
+    ["newer-busy", zeroSnap, sample(1, t1)],
+    ["timestamp-tie", zeroSnap, sample(1, t0)],
+    ["missing-time", zeroSnap, JSON.stringify({ activeSubAgents: 1 })],
+  ];
+  for (const [family, positive, conflict] of snapshotFamilies) {
+    for (const oldWasPositive of [true, false]) {
+      for (const oldFinishesFirst of [true, false]) {
+        const tag = `snapshot ${family} oldPos=${oldWasPositive} oldFirst=${oldFinishesFirst}`;
+        const r = await rotation(install, PM_MARKER, { usage: orange });
+        await r.start(tag);
+        // Seed prior positive authority before issuing contested reads.
+        await r.run(snap, sample(0, new Date(baseMs - 50).toISOString()));
+        const old = await r.issue(snap);
+        await r.begin(create, true); // Admission suspends seeded prior zero.
+        const current = await r.issue(snap);
+        await r.begin(create, true);
+        const oldWire = oldWasPositive ? positive : conflict;
+        const curWire = oldWasPositive ? conflict : positive;
+        if (oldFinishesFirst) {
+          await r.result(old, oldWire);
+          await r.begin(create, true); // Mid-flight: must stay blocked until sibling settles.
+          await r.result(current, curWire);
+        } else {
+          await r.result(current, curWire);
+          await r.begin(create, true); // Mid-flight: newer reply must not unlock while older is pending.
+          await r.result(old, oldWire);
+        }
+        await r.begin(create, true); // Post-conflict: positive state must not survive conflict.
+        // Clean uncontested strictly newer recovery restores create permission.
+        await freshZero(r);
+        await r.begin(create);
+        await r.begin(create, true);
+      }
+    }
+  }
+
+  const goodRows = [selfRow, nextRow];
+  const otherPm = { ...nextRow, id: C, acpSessionId: "other-pm-session", name: "Other PM" };
+  const rosterFamilies = [
+    ["empty-successor", listWire(goodRows), listWire([selfRow])],
+    ["ambiguous-successor", listWire(goodRows), listWire([selfRow, nextRow, otherPm])],
+    ["different-successor", listWire(goodRows), listWire([selfRow, otherPm])],
+  ];
+  for (const [family, positive, conflict] of rosterFamilies) {
+    for (const oldWasPositive of [true, false]) {
+      for (const oldFinishesFirst of [true, false]) {
+        for (const seeded of [true, false]) {
+          const tag = `roster ${family} seeded=${seeded} oldPos=${oldWasPositive} oldFirst=${oldFinishesFirst}`;
+          const r = await rotation(install, PM_MARKER, { usage: red });
+          await r.start(tag);
+          if (seeded) {
+            // Seed prior verified successor before overlapping conflicting reads.
+            await r.rows(top, goodRows);
+            assert.equal(r.state()?.successorId, NEXT, `seeded ${tag}`);
+          }
+          const old = await r.issue(top);
+          await r.begin(watch(NEXT), true); // Admission suspends prior authority during refresh.
+          await r.begin(retire, true);
+          const current = await r.issue(top);
+          const oldWire = oldWasPositive ? positive : conflict;
+          const curWire = oldWasPositive ? conflict : positive;
+          if (oldFinishesFirst) {
+            await r.result(old, oldWire);
+            await r.begin(watch(NEXT), true);
+            await r.begin(retire, true);
+            await r.result(current, curWire);
+          } else {
+            await r.result(current, curWire);
+            await r.begin(watch(NEXT), true);
+            await r.begin(retire, true);
+            await r.result(old, oldWire);
+          }
+          // Post-conflict: prior seeded authority MUST be fenced, not retained.
+          assert.equal(r.state()?.successorId, undefined, `post-conflict ${tag}`);
+          await r.begin(watch(NEXT), true);
+          await r.begin(retire, true);
+          // Clean uncontested recovery restores successor authority.
+          await r.rows(top, goodRows);
+          assert.equal(r.state()?.successorId, NEXT, `recovery ${tag}`);
+          await r.begin(watch(NEXT));
+          await r.begin(retire);
+        }
+      }
+    }
+  }
+
+  // 2. Agreeing parallel reads MUST succeed once all in-flight reads agree (while suspended mid-flight).
+  for (const reverseArrival of [false, true]) {
+    const rs = await rotation(install, PM_MARKER, { usage: orange });
+    await rs.start(`agreeing parallel snapshots rev=${reverseArrival}`);
+    const s1 = await rs.issue(snap);
+    const s2 = await rs.issue(snap);
+    await rs.begin(create, true);
+    const pair = reverseArrival ? [[s2, sample(0, t1)], [s1, sample(0, t0)]] : [[s1, sample(0, t0)], [s2, sample(0, t1)]];
+    await rs.result(pair[0][0], pair[0][1]);
+    await rs.begin(create, true); // Still pending sibling -> suspended mid-flight.
+    await rs.result(pair[1][0], pair[1][1]);
+    await rs.begin(create); // Both agreed on zero -> admitted!
+    await rs.begin(create, true); // Single-use still holds.
+
+    const rl = await rotation(install, PM_MARKER, { usage: red });
+    await rl.start(`agreeing parallel rosters rev=${reverseArrival}`);
+    const l1 = await rl.issue(top);
+    const l2 = await rl.issue(top);
+    await rl.begin(watch(NEXT), true);
+    const lpair = reverseArrival ? [[l2, listWire(goodRows)], [l1, listWire(goodRows)]] : [[l1, listWire(goodRows)], [l2, listWire(goodRows)]];
+    await rl.result(lpair[0][0], lpair[0][1]);
+    await rl.begin(watch(NEXT), true); // Suspended mid-flight.
+    await rl.result(lpair[1][0], lpair[1][1]);
+    assert.equal(rl.state()?.successorId, NEXT, `agreeing roster rev=${reverseArrival}`);
+    await rl.begin(watch(NEXT));
+    await rl.begin(retire);
+  }
+
+  // 3. Stale-turn contested receipts MUST be ignored and MUST NOT clobber a newer turn's fresh state.
+  const staleSnap = await rotation(install, PM_MARKER, { usage: orange });
+  await staleSnap.start("Turn 1 contested snapshots");
+  const oldS1 = await staleSnap.issue(snap);
+  const oldS2 = await staleSnap.issue(snap);
+  await staleSnap.start("Turn 2 fresh zero");
+  await freshZero(staleSnap);
+  // Late contested replies from Turn 1 arrive after Turn 2's fresh zero.
+  await staleSnap.result(oldS1, sample(1, t1));
+  await staleSnap.result(oldS2, sample(0, t0));
+  await staleSnap.begin(create); // Turn 2's fresh zero survived stale Turn 1 replies.
+  await staleSnap.begin(create, true);
+
+  const staleList = await rotation(install, PM_MARKER, { usage: red });
+  await staleList.start("Turn 1 contested rosters");
+  const oldL1 = await staleList.issue(top);
+  const oldL2 = await staleList.issue(top);
+  await staleList.start("Turn 2 fresh roster");
+  await staleList.rows(top, goodRows);
+  assert.equal(staleList.state()?.successorId, NEXT);
+  await staleList.result(oldL1, listWire([selfRow]));
+  await staleList.result(oldL2, listWire(goodRows));
+  assert.equal(staleList.state()?.successorId, NEXT);
+  await staleList.begin(watch(NEXT));
+  await staleList.begin(retire);
+
+  // 4. Sequential timestamp-tie, older-zero-after-busy, missing-time, and unbound-late-zero controls.
+  const seq = await rotation(install, PM_MARKER, { usage: orange });
+  await seq.start("sequential freshness controls");
+  const oldTs = new Date(Date.now() - 1000).toISOString();
+  await seq.run(snap, sample(2, oldTs));
+  await seq.run(snap, sample(0, oldTs)); // Equal timestamp tie after busy -> blocked.
+  await seq.begin(create, true);
+  await seq.run(snap, sample(0, new Date(Date.parse(oldTs) - 1).toISOString())); // Older than busy -> blocked.
+  await seq.begin(create, true);
+  await seq.run(snap, '{"activeSubAgents":0}'); // Missing time -> blocked.
+  await seq.begin(create, true);
+  await seq.result({ code: snap, id: "unbound-late-zero" }, sample(0)); // Uncorrelated late zero -> ignored.
+  await seq.begin(create, true);
+  await freshZero(seq); // Strictly newer uncontested zero -> allowed.
+  await seq.begin(create);
+  await seq.run(snap, sample(0, new Date(Date.now() - 50).toISOString()));
+  await seq.run(snap, sample(1, new Date().toISOString())); // Busy after zero revokes create.
+  await seq.begin(create, true);
+}
+
+async function probeRosterReconciliation(install) {
+  const orange = { tokens: 520, contextWindow: 1000 };
+  const sample = (running = 0, time = new Date().toISOString()) =>
+    JSON.stringify(running ? { time, activeSubAgents: running } : { time, activeSubAgents: 0 });
+  const listWire = (rows) => JSON.stringify(JSON.stringify(rows));
+  const freshZero = async (r) => r.run(snap, sample(0, new Date().toISOString()));
+  const rowA = nextRow;
+  const rowB = { ...nextRow, id: C, acpSessionId: "other-pm-session", name: "Standby PM B" };
+  const subagents = list('{scope:"subagents"}');
+  const ownChildren = list("{parentAgentId:" + JSON.stringify(SELF) + "}");
+  const rawTop = 'return await ws.agent.list({ scope: "top-level" });';
+  const rawSub = 'return await ws.agent.list({ scope: "subagents" });';
+  const dynamicList = 'const opts = { scope: "top-level" }; return await ws.agent.list(opts);';
+
+  // 1. Child/filtered and unproven scopes never suspend, clear, vote, or drop drain.
+  for (const childCode of [subagents, ownChildren, rawSub, dynamicList]) {
+    const r = await rotation(install, PM_MARKER, { usage: red });
+    await r.start("child scope isolation");
+    await r.rows(top, [selfRow, rowA]);
+    assert.equal(r.state()?.successorId, NEXT);
+    const pendingChild = await r.issue(childCode);
+    await r.begin(watch(NEXT)); // Child/unproven read never suspends A.
+    await r.begin(retire);
+    await r.result(pendingChild, childCode === rawSub || childCode === dynamicList ? "[]" : listWire([]));
+    assert.equal(r.state()?.successorId, NEXT);
+    await r.begin(watch(NEXT));
+    await r.begin(retire);
+
+    const d = await rotation(install, PM_MARKER, { usage: orange });
+    await d.start("child scope preserves zero");
+    await freshZero(d);
+    await d.run(childCode, childCode === rawSub || childCode === dynamicList ? "[]" : listWire([]));
+    await d.begin(create);
+    await d.begin(create, true);
+
+    // Mix child/parent read with top A across both issue and reply orders.
+    for (const childFirstIssue of [true, false]) {
+      for (const childFirstReply of [true, false]) {
+        const m = await rotation(install, PM_MARKER, { usage: red });
+        await m.start(`mix child=${childFirstIssue} reply=${childFirstReply}`);
+        await m.rows(top, [selfRow, rowA]);
+        let pChild, pTop;
+        if (childFirstIssue) {
+          pChild = await m.issue(childCode);
+          await m.begin(watch(NEXT)); // Only pending top suspends A.
+          pTop = await m.issue(top);
+          await m.begin(watch(NEXT), true);
+        } else {
+          pTop = await m.issue(top);
+          await m.begin(watch(NEXT), true);
+          pChild = await m.issue(childCode);
+          await m.begin(watch(NEXT), true);
+        }
+        const childPayload = childCode === rawSub || childCode === dynamicList ? "[]" : listWire([]);
+        if (childFirstReply) {
+          await m.result(pChild, childPayload);
+          await m.begin(watch(NEXT), true); // Top still pending.
+          await m.result(pTop, listWire([selfRow, rowA]));
+        } else {
+          await m.result(pTop, listWire([selfRow, rowA]));
+          await m.begin(watch(NEXT)); // Top settled; child never votes.
+          await m.result(pChild, childPayload);
+        }
+        assert.equal(m.state()?.successorId, NEXT);
+        await m.begin(watch(NEXT));
+        await m.begin(retire);
+      }
+    }
+  }
+
+  // 2. Validated absence vs conflict: no prior preserves zero; seeded prior conflicts; bad/mixed fences.
+  const noPriorSeq = await rotation(install, PM_MARKER, { usage: orange });
+  await noPriorSeq.start("no prior valid absence sequential");
+  await freshZero(noPriorSeq);
+  await noPriorSeq.rows(top, [selfRow]);
+  assert.equal(noPriorSeq.state(), undefined);
+  await noPriorSeq.begin(create);
+  await noPriorSeq.begin(create, true);
+
+  for (const listSettlesBeforeSnap of [true, false]) {
+    const overlap = await rotation(install, PM_MARKER, { usage: orange });
+    await overlap.start(`no prior absence overlapping zero before=${listSettlesBeforeSnap}`);
+    const pSnap = await overlap.issue(snap);
+    const pTop = await overlap.issue(top);
+    if (listSettlesBeforeSnap) {
+      await overlap.result(pTop, listWire([selfRow]));
+      await overlap.result(pSnap, sample(0, new Date().toISOString()));
+    } else {
+      await overlap.result(pSnap, sample(0, new Date().toISOString()));
+      await overlap.result(pTop, listWire([selfRow]));
+    }
+    await overlap.begin(create);
+    await overlap.begin(create, true);
+  }
+
+  const noZero = await rotation(install, PM_MARKER, { usage: orange });
+  await noZero.start("no prior absence without zero");
+  await noZero.rows(top, [selfRow]);
+  await noZero.begin(create, true);
+
+  const seededAbsent = await rotation(install, PM_MARKER, { usage: orange });
+  await seededAbsent.start("seeded A then top [self] conflicts");
+  await seededAbsent.rows(top, [selfRow, rowA]);
+  await freshZero(seededAbsent);
+  await seededAbsent.rows(top, [selfRow]);
+  assert.equal(seededAbsent.state()?.successorId, undefined);
+  await seededAbsent.begin(retire, true);
+  await seededAbsent.begin(create, true);
+
+  // Malformed arrays, ambiguity, and absent+positive conflict stay fenced even without prior seed.
+  for (const badRows of [[], [rowA], [selfRow, rowA, rowB]]) {
+    const bad = await rotation(install, PM_MARKER, { usage: orange });
+    await bad.start("bad roster fences drain");
+    await freshZero(bad);
+    await bad.rows(top, badRows);
+    await bad.begin(create, true);
+  }
+  const mixedAbsPos = await rotation(install, PM_MARKER, { usage: orange });
+  await mixedAbsPos.start("absent+positive conflict fences drain");
+  await freshZero(mixedAbsPos);
+  const mp1 = await mixedAbsPos.issue(top);
+  const mp2 = await mixedAbsPos.issue(top);
+  await mixedAbsPos.result(mp1, listWire([selfRow]));
+  await mixedAbsPos.result(mp2, listWire([selfRow, rowA]));
+  assert.equal(mixedAbsPos.state(), undefined);
+  await mixedAbsPos.begin(create, true);
+
+  // Lone non-array error remains a no-op (preserves seeded A and zero).
+  const loneErr = await rotation(install, PM_MARKER, { usage: orange });
+  await loneErr.start("lone non-array error no-op");
+  await loneErr.rows(top, [selfRow, rowA]);
+  await freshZero(loneErr);
+  await loneErr.run('return await ws.agent.list(false);', caughtWire(childCause([A])));
+  assert.equal(loneErr.state()?.successorId, NEXT);
+  await loneErr.begin(create);
+  await loneErr.begin(retire);
+
+  // 3. Unanimous mismatched B vs persisted A (list/create seed, raw/projected, single B and B+B).
+  for (const seedViaCreate of [false, true]) {
+    for (const useRaw of [false, true]) {
+      for (const parallelB of [false, true]) {
+        const listCode = useRaw ? rawTop : top;
+        const payloadB = useRaw ? JSON.stringify([selfRow, rowB]) : listWire([selfRow, rowB]);
+        const r = await rotation(install, PM_MARKER, { usage: red });
+        await r.start(`mismatch create=${seedViaCreate} raw=${useRaw} par=${parallelB}`);
+        if (seedViaCreate) {
+          await r.run(create, "ok: true\nid: " + NEXT);
+        } else {
+          await r.run(listCode, useRaw ? JSON.stringify([selfRow, rowA]) : listWire([selfRow, rowA]));
+        }
+        assert.equal(r.state()?.successorId, NEXT);
+        let replayReceipt;
+        if (parallelB) {
+          const b1 = await r.issue(listCode);
+          const b2 = await r.issue(listCode);
+          await r.begin(watch(NEXT), true);
+          await r.begin(watch(C), true);
+          await r.result(b1, payloadB);
+          await r.begin(watch(NEXT), true);
+          await r.begin(watch(C), true);
+          await r.result(b2, payloadB);
+          replayReceipt = b2;
+        } else {
+          replayReceipt = await r.issue(listCode);
+          await r.result(replayReceipt, payloadB);
+        }
+        assert.equal(r.state()?.successorId, undefined);
+        await r.begin(watch(NEXT), true);
+        await r.begin(watch(C), true);
+        await r.begin(send(NEXT), true);
+        await r.begin(send(C), true);
+        await r.begin(retire, true);
+        // Replay and reload must not restore A or B.
+        await r.result(replayReceipt, payloadB);
+        assert.equal(r.state()?.successorId, undefined);
+        const reloaded = await rotation(install, PM_MARKER, { usage: red, branch: r.fixture.branch.slice() });
+        assert.equal(reloaded.state()?.successorId, undefined);
+        await reloaded.begin(watch(NEXT), true);
+        await reloaded.begin(watch(C), true);
+        await reloaded.begin(retire, true);
+        // Recovery control: clean roster verifies B again; PM create also recovers.
+        await reloaded.rows(top, [selfRow, rowB]);
+        assert.equal(reloaded.state()?.successorId, C);
+        await reloaded.begin(watch(C));
+        await reloaded.begin(retire);
+      }
+    }
+  }
+
+  // Seeded A + mismatch B in Drain Lock also invalidates zero; fresh zero + create recovers.
+  const drainMismatch = await rotation(install, PM_MARKER, { usage: orange });
+  await drainMismatch.start("drain mismatch fences zero");
+  await drainMismatch.rows(top, [selfRow, rowA]);
+  await freshZero(drainMismatch);
+  await drainMismatch.rows(top, [selfRow, rowB]);
+  assert.equal(drainMismatch.state()?.successorId, undefined);
+  await drainMismatch.begin(create, true);
+  await drainMismatch.begin(retire, true);
+  await freshZero(drainMismatch);
+  await drainMismatch.run(create, "ok: true\nid: " + C);
+  assert.equal(drainMismatch.state()?.successorId, C);
+  await drainMismatch.begin(create, true); // Only one create per fresh zero.
+  await drainMismatch.begin(retire);
+
+  // Positive controls: unseeded B (single and B+B) and seeded A+A succeed only after all settle.
+  for (const parallel of [false, true]) {
+    const unseeded = await rotation(install, PM_MARKER, { usage: red });
+    await unseeded.start(`unseeded B par=${parallel}`);
+    if (parallel) {
+      const p1 = await unseeded.issue(top);
+      const p2 = await unseeded.issue(top);
+      await unseeded.result(p1, listWire([selfRow, rowB]));
+      await unseeded.begin(watch(C), true);
+      await unseeded.begin(retire, true);
+      await unseeded.result(p2, listWire([selfRow, rowB]));
+    } else {
+      await unseeded.rows(top, [selfRow, rowB]);
+    }
+    assert.equal(unseeded.state()?.successorId, C);
+    await unseeded.begin(watch(C));
+    await unseeded.begin(retire);
+  }
+
+  const seededAA = await rotation(install, PM_MARKER, { usage: orange });
+  await seededAA.start("seeded A+A succeeds after both settle and keeps zero");
+  await seededAA.rows(top, [selfRow, rowA]);
+  await freshZero(seededAA);
+  const a1 = await seededAA.issue(top);
+  const a2 = await seededAA.issue(top);
+  await seededAA.result(a1, listWire([selfRow, rowA]));
+  await seededAA.begin(retire, true);
+  await seededAA.result(a2, listWire([selfRow, rowA]));
+  assert.equal(seededAA.state()?.successorId, NEXT);
+  await seededAA.begin(create);
+  await seededAA.begin(create, true);
+  await seededAA.begin(retire);
+
+  // 4. Strict pre-filter row validation (status, identity, metadata, sessions, timestamps, TOON).
+  const assertMalformedRoster = async (label, makeRows, { withA = true } = {}) => {
+    // Drain Lock: fresh zero + malformed roster (and overlapping late zero) denies both creates.
+    const dz = await rotation(install, PM_MARKER, { usage: orange });
+    await dz.start(`malformed drain ${label}`);
+    await freshZero(dz);
+    await dz.rows(top, makeRows(selfRow, rowB));
+    await dz.begin(create, true);
+    await dz.begin(create, true);
+
+    const dLate = await rotation(install, PM_MARKER, { usage: orange });
+    await dLate.start(`malformed drain late zero ${label}`);
+    const pSnap = await dLate.issue(snap);
+    const pTop = await dLate.issue(top);
+    await dLate.result(pSnap, sample(0, new Date().toISOString()));
+    await dLate.result(pTop, listWire(makeRows(selfRow, rowB)));
+    await dLate.begin(create, true);
+
+    // Red alone: [S, B] does not verify B.
+    const rAlone = await rotation(install, PM_MARKER, { usage: red });
+    await rAlone.start(`malformed alone ${label}`);
+    await rAlone.rows(top, makeRows(selfRow, rowB));
+    assert.equal(rAlone.state()?.successorId, undefined, `alone ${label}`);
+    await rAlone.begin(watch(C), true);
+    await rAlone.begin(retire, true);
+
+    if (!withA) return;
+    // Red with A (unseeded and seeded prior A, plus reload check).
+    for (const seeded of [false, true]) {
+      const rA = await rotation(install, PM_MARKER, { usage: red });
+      await rA.start(`malformed withA seeded=${seeded} ${label}`);
+      if (seeded) {
+        await rA.rows(top, [selfRow, rowA]);
+        assert.equal(rA.state()?.successorId, NEXT);
+      }
+      await rA.rows(top, makeRows(selfRow, rowB, rowA));
+      assert.equal(rA.state()?.successorId, undefined, `withA seeded=${seeded} ${label}`);
+      await rA.begin(watch(NEXT), true);
+      await rA.begin(watch(C), true);
+      await rA.begin(send(NEXT), true);
+      await rA.begin(send(C), true);
+      await rA.begin(retire, true);
+      const reloaded = await rotation(install, PM_MARKER, { usage: red, branch: rA.fixture.branch.slice() });
+      assert.equal(reloaded.state()?.successorId, undefined, `reload ${label}`);
+      await reloaded.begin(watch(NEXT), true);
+      await reloaded.begin(retire, true);
+    }
+  };
+
+  const withoutKey = (obj, key) => { const copy = { ...obj }; delete copy[key]; return copy; };
+  const badStatuses = [
+    ["missing-status", withoutKey(rowB, "status")],
+    ["numeric-status", { ...rowB, status: 3 }],
+    ["null-status", { ...rowB, status: null }],
+    ["bool-status", { ...rowB, status: true }],
+    ["object-status", { ...rowB, status: {} }],
+    ["array-status", { ...rowB, status: [] }],
+    ["empty-status", { ...rowB, status: "" }],
+    ["blank-status", { ...rowB, status: "   " }],
+    ["unknown-status", { ...rowB, status: "unknown" }],
+  ];
+  for (const [label, badB] of badStatuses) {
+    await assertMalformedRoster(label, (s, _b, a) => (a ? [s, a, badB] : [s, badB]));
+    await assertMalformedRoster(
+      `unsponsored-${label}`,
+      (s, _b, a) => (a ? [s, a, { ...badB, sponsorAgentId: null }] : [s, { ...badB, sponsorAgentId: null }]),
+    );
+  }
+
+  // Bad status in parallel [S]+[S,B] and [S,A]+[S,A,B] across all 4 issue/reply orders.
+  const badStatusB = { ...rowB, status: 3 };
+  for (const oldBad of [true, false]) {
+    for (const oldFirst of [true, false]) {
+      const dz = await rotation(install, PM_MARKER, { usage: orange });
+      await dz.start(`parallel bad status drain oldBad=${oldBad} oldFirst=${oldFirst}`);
+      await freshZero(dz);
+      const l1 = await dz.issue(top);
+      const l2 = await dz.issue(top);
+      const w1 = listWire(oldBad ? [selfRow, badStatusB] : [selfRow]);
+      const w2 = listWire(oldBad ? [selfRow] : [selfRow, badStatusB]);
+      if (oldFirst) { await dz.result(l1, w1); await dz.result(l2, w2); }
+      else { await dz.result(l2, w2); await dz.result(l1, w1); }
+      await dz.begin(create, true);
+
+      const rr = await rotation(install, PM_MARKER, { usage: red });
+      await rr.start(`parallel bad status red oldBad=${oldBad} oldFirst=${oldFirst}`);
+      await rr.rows(top, [selfRow, rowA]);
+      const r1 = await rr.issue(top);
+      const r2 = await rr.issue(top);
+      const rw1 = listWire(oldBad ? [selfRow, rowA, badStatusB] : [selfRow, rowA]);
+      const rw2 = listWire(oldBad ? [selfRow, rowA] : [selfRow, rowA, badStatusB]);
+      if (oldFirst) { await rr.result(r1, rw1); await rr.result(r2, rw2); }
+      else { await rr.result(r2, rw2); await rr.result(r1, rw1); }
+      assert.equal(rr.state()?.successorId, undefined);
+      await rr.begin(watch(NEXT), true);
+      await rr.begin(retire, true);
+    }
+  }
+
+  // Confirmed row-validation bypasses across specialist, parent, sponsor, metadata, wrappers, sessions, workspace, case-IDs, timestamps.
+  const datedSelf = { ...selfRow, createdAt: "2026-12-22T08:00:00.000Z" };
+  const datedA = { ...rowA, createdAt: "2026-12-22T08:05:00.000Z" };
+  const datedB = { ...rowB, createdAt: "2026-12-22T08:06:00.000Z" };
+  const peerSw = { ...rowB, specialist: "spec-writer" };
+  const malformedCases = [
+    ["specialist-num", (s, b, a) => (a ? [s, a, { ...b, specialist: 3 }] : [s, { ...b, specialist: 3 }])],
+    ["specialist-blank", (s, b, a) => (a ? [s, a, { ...b, specialist: "  " }] : [s, { ...b, specialist: "  " }])],
+    ["specialist-obj", (s, b, a) => (a ? [s, a, { ...b, specialist: {} }] : [s, { ...b, specialist: {} }])],
+    ["parent-num", (s, b, a) => (a ? [s, a, { ...b, parentAgentId: 3 }] : [s, { ...b, parentAgentId: 3 }])],
+    ["parent-blank", (s, b, a) => (a ? [s, a, { ...b, parentAgentId: "" }] : [s, { ...b, parentAgentId: "" }])],
+    ["parent-bad-id", (s, b, a) => (a ? [s, a, { ...b, parentAgentId: "not-an-id" }] : [s, { ...b, parentAgentId: "not-an-id" }])],
+    ["parent-array", (s, b, a) => (a ? [s, a, { ...b, parentAgentId: [] }] : [s, { ...b, parentAgentId: [] }])],
+    ["meta-parent-num-null-root", (s, b, a) => (a ? [s, a, { ...b, parentAgentId: null, metadata: { parentAgentId: 3 } }] : [s, { ...b, parentAgentId: null, metadata: { parentAgentId: 3 } }])],
+    ["self-parent", (s, b, a) => (a ? [s, a, { ...b, parentAgentId: b.id }] : [s, { ...b, parentAgentId: b.id }])],
+    ["self-parent-case", (s, b, a) => (a ? [s, a, { ...b, parentAgentId: b.id.toUpperCase() }] : [s, { ...b, parentAgentId: b.id.toUpperCase() }])],
+    ["sponsor-num-cand", (s, b, a) => (a ? [s, a, { ...b, sponsorAgentId: 3 }] : [s, { ...b, sponsorAgentId: 3 }])],
+    ["sponsor-bad-cand", (s, b, a) => (a ? [s, a, { ...b, sponsorAgentId: "bad" }] : [s, { ...b, sponsorAgentId: "bad" }])],
+    ["sponsor-num-self", (s, b, a) => (a ? [{ ...s, sponsorAgentId: 3 }, a] : [{ ...s, sponsorAgentId: 3 }, b])],
+    ["metadata-num-cand", (s, b, a) => (a ? [s, a, { ...b, metadata: 3 }] : [s, { ...b, metadata: 3 }])],
+    ["metadata-num-self", (s, b, a) => (a ? [{ ...s, metadata: 3 }, a] : [{ ...s, metadata: 3 }, b])],
+    ["wrapper-id-only", (s, _b, a) => (a ? [s, a, { id: C }] : [s, { id: C }])],
+    ["wrapper-nested-agent", (s, b, a) => (a ? [s, a, { id: C, agent: b }] : [s, { id: C, agent: b }])],
+    ["session-missing", (s, b, a) => (a ? [s, a, withoutKey(b, "acpSessionId")] : [s, withoutKey(b, "acpSessionId")])],
+    ["session-null", (s, b, a) => (a ? [s, a, { ...b, acpSessionId: null }] : [s, { ...b, acpSessionId: null }])],
+    ["session-blank", (s, b, a) => (a ? [s, a, { ...b, acpSessionId: "  " }] : [s, { ...b, acpSessionId: "  " }])],
+    ["session-num", (s, b, a) => (a ? [s, a, { ...b, acpSessionId: 3 }] : [s, { ...b, acpSessionId: 3 }])],
+    ["session-copied-unsponsored", (s, b, a) => (a ? [s, a, { ...b, sponsorAgentId: null, acpSessionId: a.acpSessionId }] : [s, { ...b, acpSessionId: s.acpSessionId }])],
+    ["workspace-blank-shared", (s, b, a) => (a ? [{ ...s, workspaceId: "   " }, { ...a, workspaceId: "   " }] : [{ ...s, workspaceId: "   " }, { ...b, workspaceId: "   " }])],
+    ["peer-foreign-workspace", (s, _b, a) => (a ? [s, a, { ...peerSw, workspaceId: "elsewhere" }] : [s, { ...peerSw, workspaceId: "elsewhere" }])],
+    ["terminal-foreign-workspace", (s, b, a) => (a ? [s, a, { ...b, status: "retired", workspaceId: "elsewhere" }] : [s, { ...b, status: "retired", workspaceId: "elsewhere" }])],
+    ["peer-numeric-status", (s, _b, a) => (a ? [s, a, { ...peerSw, status: 3 }] : [s, { ...peerSw, status: 3 }])],
+    ["uuid-case-variant-self", (s, b, a) => (a ? [s, a, { ...b, id: s.id.toUpperCase() }] : [s, { ...b, id: s.id.toUpperCase() }])],
+    ["uuid-case-variant-dup", (s, b, a) => (a ? [s, a, { ...b, id: a.id.toUpperCase() }] : [s, { ...b, id: s.id.toUpperCase() }])],
+    ["createdAt-num-B", (_s, _b, a) => (a ? [datedSelf, datedA, { ...datedB, createdAt: 3 }] : [datedSelf, { ...datedB, createdAt: 3 }])],
+    ["createdAt-bad-B", (_s, _b, a) => (a ? [datedSelf, datedA, { ...datedB, createdAt: "bad" }] : [datedSelf, { ...datedB, createdAt: "bad" }])],
+    ["createdAt-feb30-B", (_s, _b, a) => (a ? [datedSelf, datedA, { ...datedB, createdAt: "2026-02-30T00:00:00.000Z" }] : [datedSelf, { ...datedB, createdAt: "2026-02-30T00:00:00.000Z" }])],
+    ["createdAt-bad-S", (_s, _b, a) => (a ? [{ ...datedSelf, createdAt: "bad" }, datedA] : [{ ...datedSelf, createdAt: "bad" }, { ...datedB, createdAt: "2026-12-16T00:00:00.000Z" }])],
+    ["createdAt-feb30-S", (_s, _b, a) => (a ? [{ ...datedSelf, createdAt: "2026-02-30T00:00:00.000Z" }, datedA] : [{ ...datedSelf, createdAt: "2026-02-30T00:00:00.000Z" }, datedB])],
+  ];
+  for (const [label, fn] of malformedCases) {
+    await assertMalformedRoster(label, fn);
+  }
+
+  // TOON array-head collapse: parentAgentId[0]: must not become null or verify B.
+  for (const toonBad of [
+    "[2]:\n  - id: " + SELF + "\n    workspaceId: test-space\n    acpSessionId: " + SID + "\n    status: active\n    metadata:\n      specialist: product-manager\n  - id: " + C + "\n    workspaceId: test-space\n    acpSessionId: other-pm-session\n    status: idle\n    parentAgentId[0]:\n    metadata:\n      specialist: product-manager",
+    "[2]:\n  - id: " + SELF + "\n    workspaceId: test-space\n    acpSessionId: " + SID + "\n    status: active\n    metadata:\n      specialist: product-manager\n  - id: " + C + "\n    workspaceId: test-space\n    acpSessionId: other-pm-session\n    status: idle\n    metadata:\n      specialist: product-manager\n      parentAgentId[0]:",
+  ]) {
+    const td = await rotation(install, PM_MARKER, { usage: orange });
+    await td.start("TOON parentAgentId[0] drain");
+    await freshZero(td);
+    await td.run(rawTop, toonBad);
+    await td.begin(create, true);
+
+    const tr = await rotation(install, PM_MARKER, { usage: red });
+    await tr.start("TOON parentAgentId[0] red");
+    await tr.rows(top, [selfRow, rowA]);
+    await tr.run(rawTop, toonBad);
+    assert.equal(tr.state()?.successorId, undefined);
+    await tr.begin(watch(NEXT), true);
+    await tr.begin(watch(C), true);
+    await tr.begin(retire, true);
+  }
+
+  // 5. Positive controls: legitimate terminal PMs, non-PM peers, general agents, valid children, timestamps, ignored aliases, recovery.
+  const validNonCandidates = [
+    ...["retired", "completed", "error", "deleted"].map((st) => [`terminal-${st}`, { ...rowB, status: st }]),
+    ["peer-spec-writer", { ...rowB, specialist: "spec-writer" }],
+    ["child-of-self", { ...rowB, parentAgentId: SELF }],
+    ["general-missing-specialist", withoutKey(rowB, "specialist")],
+    ["general-null-specialist", { ...rowB, specialist: null }],
+  ];
+  for (const [label, extra] of validNonCandidates) {
+    const dz = await rotation(install, PM_MARKER, { usage: orange });
+    await dz.start(`valid non-candidate drain ${label}`);
+    await freshZero(dz);
+    await dz.rows(top, [selfRow, extra]);
+    await dz.begin(create);
+    await dz.begin(create, true);
+
+    const ra = await rotation(install, PM_MARKER, { usage: red });
+    await ra.start(`valid non-candidate red ${label}`);
+    await ra.rows(top, [selfRow, rowA, extra]);
+    assert.equal(ra.state()?.successorId, NEXT, label);
+    await ra.begin(watch(NEXT));
+    await ra.begin(retire);
+  }
+
+  // Valid timestamps: equal-time qualifies; older excluded; sub-millisecond precision preserved.
+  const eqTime = await rotation(install, PM_MARKER, { usage: red });
+  await eqTime.start("equal-time PM qualifies");
+  await eqTime.rows(top, [datedSelf, { ...datedB, createdAt: datedSelf.createdAt }]);
+  assert.equal(eqTime.state()?.successorId, C);
+  await eqTime.begin(watch(C));
+
+  const olderExcluded = await rotation(install, PM_MARKER, { usage: orange });
+  await olderExcluded.start("valid older PM excluded preserves zero");
+  await freshZero(olderExcluded);
+  await olderExcluded.rows(top, [datedSelf, { ...datedB, createdAt: "2026-12-16T00:00:00.000Z" }]);
+  await olderExcluded.begin(create);
+  await olderExcluded.begin(create, true);
+
+  const tEarly = "2026-12-22T08:00:00.122100Z";
+  const tLate = "2026-12-22T08:00:00.122900Z";
+  const tLateShort = "2026-12-22T08:00:00.1229Z";
+  const subMsOlderRed = await rotation(install, PM_MARKER, { usage: red });
+  await subMsOlderRed.start("sub-ms older PM excluded in Red");
+  await subMsOlderRed.rows(top, [{ ...selfRow, createdAt: tLate }, { ...rowB, createdAt: tEarly }]);
+  assert.equal(subMsOlderRed.state()?.successorId, undefined);
+  await subMsOlderRed.begin(watch(C), true);
+  await subMsOlderRed.begin(retire, true);
+
+  const subMsOlderDrain = await rotation(install, PM_MARKER, { usage: orange });
+  await subMsOlderDrain.start("sub-ms older PM excluded preserves zero");
+  await freshZero(subMsOlderDrain);
+  await subMsOlderDrain.rows(top, [{ ...selfRow, createdAt: tLate }, { ...rowB, createdAt: tEarly }]);
+  await subMsOlderDrain.begin(create);
+  await subMsOlderDrain.begin(create, true);
+
+  const subMsNewer = await rotation(install, PM_MARKER, { usage: red });
+  await subMsNewer.start("sub-ms newer PM admitted");
+  await subMsNewer.rows(top, [{ ...selfRow, createdAt: tEarly }, { ...rowB, createdAt: tLate }]);
+  assert.equal(subMsNewer.state()?.successorId, C);
+  await subMsNewer.begin(watch(C));
+  await subMsNewer.begin(retire);
+
+  for (const [label, selfTime, candTime] of [
+    ["exact sub-ms tie", tLate, tLate],
+    ["trailing-zero tie short-self", tLateShort, tLate],
+    ["trailing-zero tie short-cand", tLate, tLateShort],
+  ]) {
+    const subMsTie = await rotation(install, PM_MARKER, { usage: red });
+    await subMsTie.start(label);
+    await subMsTie.rows(top, [{ ...selfRow, createdAt: selfTime }, { ...rowB, createdAt: candTime }]);
+    assert.equal(subMsTie.state()?.successorId, C, label);
+    await subMsTie.begin(watch(C));
+    await subMsTie.begin(retire);
+  }
+
+  // Canonical UUID persistence and watch/send parity across reply orders, create, and reload.
+  const hexLower = "agent-00000000-0000-4000-8000-00000000ab12";
+  const hexUpper = "agent-00000000-0000-4000-8000-00000000AB12";
+  const rowHexLower = { ...rowA, id: hexLower };
+  const rowHexUpper = { ...rowA, id: hexUpper };
+  for (const upperFirst of [false, true]) {
+    const tag = `uuid case parallel upperFirst=${upperFirst}`;
+    const r = await rotation(install, PM_MARKER, { usage: red });
+    await r.start(tag);
+    await r.rows(top, [selfRow, rowHexLower]);
+    assert.equal(r.state()?.successorId, hexLower, tag);
+    const l1 = await r.issue(top);
+    const l2 = await r.issue(top);
+    if (upperFirst) {
+      await r.result(l2, listWire([selfRow, rowHexUpper]));
+      await r.result(l1, listWire([selfRow, rowHexLower]));
+    } else {
+      await r.result(l1, listWire([selfRow, rowHexLower]));
+      await r.result(l2, listWire([selfRow, rowHexUpper]));
+    }
+    assert.equal(r.state()?.successorId, hexLower, `persisted canonical ${tag}`);
+    await r.begin(watch(hexLower));
+    await r.begin(watch(hexUpper));
+    await r.begin(send(hexLower));
+    await r.begin(send(hexUpper));
+    await r.begin(watch(C), true);
+    await r.begin(send(C), true);
+    await r.begin(retire);
+
+    const reloaded = await rotation(install, PM_MARKER, { usage: red, branch: r.fixture.branch.slice() });
+    await reloaded.start(`reload ${tag}`);
+    assert.equal(reloaded.state()?.successorId, hexLower, `reload canonical ${tag}`);
+    await reloaded.begin(watch(hexLower));
+    await reloaded.begin(watch(hexUpper));
+    await reloaded.begin(send(hexLower));
+    await reloaded.begin(send(hexUpper));
+    await reloaded.begin(watch(C), true);
+    await reloaded.begin(send(C), true);
+  }
+
+  const createUpper = await rotation(install, PM_MARKER, { usage: red });
+  await createUpper.start("create uppercase UUID persists canonical");
+  await createUpper.run(create, "ok: true\nid: " + hexUpper + "\nagentId: " + hexUpper);
+  assert.equal(createUpper.state()?.successorId, hexLower);
+  await createUpper.begin(watch(hexLower));
+  await createUpper.begin(watch(hexUpper));
+  await createUpper.begin(send(hexUpper));
+  await createUpper.begin(watch(C), true);
+
+  // Legacy/uppercase persisted journal entry canonicalizes on reload and admits both cases.
+  const legacyBranch = [{
+    type: "custom", id: "legacy-1", parentId: null, customType: "pm-rotation-state",
+    data: { version: 1, sessionId: SID, successorId: hexUpper, retireBusyStreak: 0 },
+  }];
+  const legacyReload = await rotation(install, PM_MARKER, { usage: red, branch: legacyBranch });
+  await legacyReload.start("legacy uppercase journal entry canonicalizes on reload");
+  await legacyReload.begin(watch(hexLower));
+  await legacyReload.begin(watch(hexUpper));
+  await legacyReload.begin(send(hexLower));
+  await legacyReload.begin(send(hexUpper));
+  await legacyReload.begin(watch(C), true);
+  await legacyReload.begin(retire);
+
+  const ignoredAliases = await rotation(install, PM_MARKER, { usage: red });
+  await ignoredAliases.start("contradictory aliases ignored");
+  await ignoredAliases.rows(top, [selfRow, { ...rowB, role: "spec-writer", sessionId: "bogus", topLevel: false }]);
+  assert.equal(ignoredAliases.state()?.successorId, C);
+  await ignoredAliases.begin(watch(C));
+
+  // Post-malformed-fence recovery: fresh clean roster + fresh zero restore authority.
+  const recover = await rotation(install, PM_MARKER, { usage: orange });
+  await recover.start("recovery after malformed fence");
+  await recover.rows(top, [selfRow, rowA]);
+  await freshZero(recover);
+  await recover.rows(top, [selfRow, rowA, badStatusB]);
+  assert.equal(recover.state()?.successorId, undefined);
+  await recover.begin(create, true);
+  await recover.begin(retire, true);
+  await recover.rows(top, [selfRow, rowA]);
+  assert.equal(recover.state()?.successorId, NEXT);
+  await freshZero(recover);
+  await recover.begin(create);
+  await recover.begin(create, true);
+  await recover.begin(retire);
+}
+
 async function probeRotation(install) {
   await probePm10Smoke(install);
   await probeMeter(install);
   await probeInbound(install);
   await probeGates(install);
+  await probeContendedReads(install);
+  await probeRosterReconciliation(install);
   await probeReceipts(install);
   await probeCaughtRetirement(install);
   await probeSuccessor(install);

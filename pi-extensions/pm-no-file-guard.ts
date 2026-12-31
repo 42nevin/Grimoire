@@ -424,8 +424,33 @@ const validId = (id: unknown): id is string => typeof id === "string" && AGENT_I
 const object = (value: unknown): value is Record<string, unknown> => value !== null &&
   typeof value === "object" && !Array.isArray(value);
 const nonnegativeInt = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
-const instant = (s: unknown): number => typeof s === "string" &&
-  /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/.test(s) ? Date.parse(s) : NaN;
+const canonicalId = (id: string) => id.toLowerCase();
+const nonblankString = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
+const LIVE_STATUSES = new Set([
+  "active", "idle", "running", "waiting", "blocked", "queued", "pending", "starting", "suspended",
+]);
+const TERMINAL_STATUSES = new Set(["completed", "error", "deleted", "retired"]);
+const ISO_UTC = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(?:\.(\d+))?Z$/;
+type PreciseInstant = { ms: number; sec: number; frac: string };
+function parseInstant(s: unknown): PreciseInstant | undefined {
+  if (typeof s !== "string") return undefined;
+  const match = ISO_UTC.exec(s);
+  if (!match) return undefined;
+  const [, yr, mo, dy, hr, mi, sc] = match.map(Number);
+  if (mo < 1 || mo > 12 || dy < 1 || dy > 31 || hr > 23 || mi > 59 || sc > 59) return undefined;
+  const wholeMs = Date.UTC(yr, mo - 1, dy, hr, mi, sc);
+  const utc = new Date(wholeMs);
+  if (utc.getUTCFullYear() !== yr || utc.getUTCMonth() !== mo - 1 || utc.getUTCDate() !== dy) return undefined;
+  const rawFrac = match[7] ?? "";
+  const frac = rawFrac.replace(/0+$/, "");
+  const ms = wholeMs + Number(rawFrac.slice(0, 3).padEnd(3, "0"));
+  return Number.isFinite(ms) ? { ms, sec: wholeMs / 1000, frac } : undefined;
+}
+const instant = (s: unknown): number => parseInstant(s)?.ms ?? NaN;
+function compareInstant(a: PreciseInstant, b: PreciseInstant): number {
+  if (a.sec !== b.sec) return a.sec < b.sec ? -1 : 1;
+  return a.frac === b.frac ? 0 : a.frac < b.frac ? -1 : 1;
+}
 function json(text: string): unknown {
   try { return JSON.parse(text); } catch (error) {
     if (error instanceof SyntaxError) return undefined;
@@ -610,11 +635,14 @@ function rotationState(branch: Branch, sessionId: string): RotationState {
     const { version, sessionId: id, successorId, retireBusyStreak, lastBlockers } = entry.data;
     if (id !== sessionId || version !== 1 || !nonnegativeInt(retireBusyStreak) || retireBusyStreak > 3 ||
         (successorId !== undefined && !validId(successorId))) continue;
-    if (!retireBusyStreak && lastBlockers === undefined) return { version, sessionId, successorId, retireBusyStreak };
+    const canonicalSuccessor = successorId === undefined ? undefined : canonicalId(successorId);
+    if (!retireBusyStreak && lastBlockers === undefined) {
+      return { version, sessionId, successorId: canonicalSuccessor, retireBusyStreak };
+    }
     if (retireBusyStreak && object(lastBlockers) && nonnegativeInt(lastBlockers.count) && lastBlockers.count > 0) {
       const { count, ids } = lastBlockers;
       if (ids === undefined || Array.isArray(ids) && ids.length === count && ids.every(validId) && new Set(ids).size === count) {
-        return { version, sessionId, successorId, retireBusyStreak, lastBlockers: { count, ids } };
+        return { version, sessionId, successorId: canonicalSuccessor, retireBusyStreak, lastBlockers: { count, ids } };
       }
     }
   }
@@ -649,7 +677,7 @@ function toonRecord(text: string): Record<string, unknown> | undefined {
       if (!match || match[1] in data) return;
       const [, key, raw, arrayHead] = match;
       if (arrayHead !== undefined) {
-        data[key] = null;
+        data[key] = [];
         current = null; // Skip indented table/list rows under root array fields.
       } else {
         data[key] = raw === undefined ? Object.create(null) : scalar(raw);
@@ -661,7 +689,7 @@ function toonRecord(text: string): Record<string, unknown> | undefined {
       const match = field.exec(line.slice(2));
       if (!match || match[1] in current) return;
       const [, key, raw, arrayHead] = match;
-      current[key] = arrayHead !== undefined ? null : raw === undefined ? Object.create(null) : scalar(raw);
+      current[key] = arrayHead !== undefined ? [] : raw === undefined ? Object.create(null) : scalar(raw);
     } else if (indent >= 4 && current !== data) {
       continue; // Ignore grandchild fields (e.g. created.runsOn.target) without lifting keys.
     } else {
@@ -714,9 +742,9 @@ function wireValue(event: WireResult, retireDiagnostic = false): unknown {
 
 function createId(value: unknown, sessionId: string): string | undefined {
   return object(value) && value.ok === true && validId(value.id) && value.acpSessionId !== sessionId &&
-    (value.agentId === undefined || value.agentId === value.id) &&
+    (value.agentId === undefined || (validId(value.agentId) && canonicalId(value.agentId) === canonicalId(value.id))) &&
     (value.specialist === undefined || value.specialist === "product-manager") &&
-    (value.topLevel === undefined || value.topLevel === true) ? value.id : undefined;
+    (value.topLevel === undefined || value.topLevel === true) ? canonicalId(value.id) : undefined;
 }
 
 function createSuccessor(result: unknown, sessionId: string): string | undefined {
@@ -731,27 +759,133 @@ function createSuccessor(result: unknown, sessionId: string): string | undefined
   return ids.size === 1 ? [...ids][0] : undefined;
 }
 
-function listSuccessor(value: unknown, sessionId: string): string | undefined {
-  if (!Array.isArray(value) || !value.every((row) => object(row) && validId(row.id)) ||
-      new Set(value.map((row) => row.id)).size !== value.length) return;
-  const field = (row: Record<string, unknown>, key: string) => row[key] ??
-    (object(row.metadata) ? row.metadata[key] : undefined);
-  if (value.some((row) => object(row.metadata) && ["specialist", "parentAgentId", "sponsorAgentId"].some((key) =>
-    row[key] != null && row.metadata[key] != null && row[key] !== row.metadata[key]))) return;
-  const topPm = (row: Record<string, unknown>) =>
-    field(row, "specialist") === "product-manager" && field(row, "parentAgentId") == null &&
-    typeof row.status === "string" && /^(?:active|idle|running|waiting|blocked|queued|pending|starting|suspended)$/.test(row.status);
-  const self = value.filter((row) => row.acpSessionId === sessionId);
-  if (self.length !== 1 || !topPm(self[0]) || typeof self[0].workspaceId !== "string" || !self[0].workspaceId) return;
-  const selfAt = instant(self[0].createdAt);
-  const candidates = value.filter((row) => row.id !== self[0].id && topPm(row));
-  if (candidates.some((row) => row.workspaceId !== self[0].workspaceId)) return;
-  const eligible = Number.isFinite(selfAt)
-    ? candidates.filter((row) => !(instant(row.createdAt) < selfAt))
+type ListOutcome =
+  | { kind: "successor"; id: string }
+  | { kind: "absent" }
+  | { kind: "invalid" };
+
+type ResolvedField<T> = { ok: true; value: T | undefined } | { ok: false };
+function resolveDualField<T>(
+  row: Record<string, unknown>,
+  meta: Record<string, unknown> | undefined,
+  key: string,
+  valid: (v: unknown) => v is T,
+  equal: (a: T, b: T) => boolean = (a, b) => a === b,
+): ResolvedField<T> {
+  const topVal = row[key];
+  const metaVal = meta?.[key];
+  const hasTop = topVal !== undefined && topVal !== null;
+  const hasMeta = metaVal !== undefined && metaVal !== null;
+  if (hasTop && !valid(topVal)) return { ok: false };
+  if (hasMeta && !valid(metaVal)) return { ok: false };
+  if (hasTop && hasMeta && !equal(topVal, metaVal)) return { ok: false };
+  return { ok: true, value: hasTop ? topVal : hasMeta ? metaVal : undefined };
+}
+
+function classifyListRoster(value: unknown, sessionId: string): ListOutcome {
+  if (!Array.isArray(value)) return { kind: "invalid" };
+  type ParsedRow = {
+    id: string;
+    cid: string;
+    workspaceId: string;
+    acpSessionId: string | undefined;
+    status: string;
+    createdAt: PreciseInstant | undefined;
+    specialist: string | undefined;
+    parentAgentId: string | undefined;
+    sponsorAgentId: string | undefined;
+  };
+  const seenIds = new Set<string>();
+  const parsed: ParsedRow[] = [];
+  const sameId = (a: string, b: string) => canonicalId(a) === canonicalId(b);
+  for (const row of value) {
+    if (!object(row) || !validId(row.id)) return { kind: "invalid" };
+    const cid = canonicalId(row.id);
+    if (seenIds.has(cid)) return { kind: "invalid" };
+    seenIds.add(cid);
+    if (typeof row.status !== "string" ||
+        (!LIVE_STATUSES.has(row.status) && !TERMINAL_STATUSES.has(row.status))) {
+      return { kind: "invalid" };
+    }
+    if (!nonblankString(row.workspaceId)) return { kind: "invalid" };
+    if (row.metadata !== undefined && row.metadata !== null && !object(row.metadata)) {
+      return { kind: "invalid" };
+    }
+    const meta = object(row.metadata) ? row.metadata : undefined;
+    const specialist = resolveDualField(row, meta, "specialist", nonblankString);
+    const parentAgentId = resolveDualField(row, meta, "parentAgentId", validId, sameId);
+    const sponsorAgentId = resolveDualField(row, meta, "sponsorAgentId", validId, sameId);
+    if (!specialist.ok || !parentAgentId.ok || !sponsorAgentId.ok) return { kind: "invalid" };
+    if (parentAgentId.value !== undefined && canonicalId(parentAgentId.value) === cid) {
+      return { kind: "invalid" };
+    }
+    let createdAt: PreciseInstant | undefined;
+    if (row.createdAt !== undefined) {
+      createdAt = parseInstant(row.createdAt);
+      if (!createdAt) return { kind: "invalid" };
+    }
+    let acpSessionId: string | undefined;
+    if (row.acpSessionId !== undefined && row.acpSessionId !== null) {
+      if (!nonblankString(row.acpSessionId)) return { kind: "invalid" };
+      acpSessionId = row.acpSessionId;
+    }
+    parsed.push({
+      id: row.id,
+      cid,
+      workspaceId: row.workspaceId,
+      acpSessionId,
+      status: row.status,
+      createdAt,
+      specialist: specialist.value,
+      parentAgentId: parentAgentId.value,
+      sponsorAgentId: sponsorAgentId.value,
+    });
+  }
+  const topPm = (row: ParsedRow) =>
+    row.specialist === "product-manager" && row.parentAgentId === undefined && LIVE_STATUSES.has(row.status);
+  const self = parsed.filter((row) => row.acpSessionId === sessionId);
+  if (self.length !== 1 || !topPm(self[0])) return { kind: "invalid" };
+  if (parsed.some((row) => row.workspaceId !== self[0].workspaceId)) return { kind: "invalid" };
+  const liveTopPms = parsed.filter(topPm);
+  const pmSessions = new Set<string>();
+  for (const row of liveTopPms) {
+    if (!row.acpSessionId || pmSessions.has(row.acpSessionId)) return { kind: "invalid" };
+    pmSessions.add(row.acpSessionId);
+  }
+  const selfAt = self[0].createdAt;
+  const candidates = liveTopPms.filter((row) => row.cid !== self[0].cid);
+  const eligible = selfAt !== undefined
+    ? candidates.filter((row) => !(row.createdAt !== undefined && compareInstant(row.createdAt, selfAt) < 0))
     : candidates;
-  if (eligible.length === 1) return eligible[0].id;
-  const sponsored = eligible.filter((row) => field(row, "sponsorAgentId") === self[0].id);
-  if (sponsored.length === 1) return sponsored[0].id;
+  if (eligible.length === 0) return { kind: "absent" };
+  if (eligible.length === 1) return { kind: "successor", id: eligible[0].cid };
+  const sponsored = eligible.filter(
+    (row) => row.sponsorAgentId !== undefined && canonicalId(row.sponsorAgentId) === self[0].cid,
+  );
+  return sponsored.length === 1 ? { kind: "successor", id: sponsored[0].cid } : { kind: "invalid" };
+}
+
+function isAuthoritativeRosterList(call: WorkspaceCall, strings: string[]): boolean {
+  if (call.method !== "agent.list") return false;
+  if (call.parts.length === 0) return true;
+  if (call.parts.length !== 1) return false;
+  const arg = call.parts[0];
+  if (arg === "true" || arg === "false") return true;
+  const fields = objectFields(arg, strings);
+  if (!fields) return false;
+  for (const [key, val] of fields) {
+    if (key === "scope") {
+      const scope = literalString(val, strings);
+      if (scope !== "top-level" && scope !== "all") return false;
+    } else if (key === "parentAgentId") {
+      if (val !== "null" && val !== "undefined") return false;
+    } else if (key === "includeCompleted" || key === "includeRetired") {
+      if (val !== "true" && val !== "false") return false;
+    } else {
+      return false;
+    }
+  }
+  return true;
 }
 
 function busyCause(line: string): Blockers | undefined {
@@ -796,19 +930,40 @@ export function reduceRetireReceipt(event: WireResult,
   return { busy, retired, retireBusyStreak };
 }
 
+type SnapshotFlight = {
+  sessionId: string;
+  turn: number;
+  epoch: number;
+  pending: Set<string>;
+  outcomes: Array<DrainSnapshot | "invalid">;
+};
+type ListFlight = {
+  sessionId: string;
+  turn: number;
+  pending: Set<string>;
+  outcomes: ListOutcome[];
+  sawArray: boolean;
+};
 type Receipt =
-  | { kind: "create" | "list" | "retire" }
-  | { kind: "snapshot"; sessionId: string; epoch: number };
+  | { kind: "create" | "retire" }
+  | { kind: "list"; sessionId: string; turn: number; flight: ListFlight }
+  | { kind: "snapshot"; sessionId: string; epoch: number; turn: number; flight: SnapshotFlight };
 export default function pmNoFileGuard(pi: ExtensionAPI) {
   let active = false;
   let sessionId = "";
   let drain: DrainSnapshot | undefined;
   let drainEpoch = 0;
+  let turnGeneration = 0;
+  let lastBusyAt = -Infinity;
+  let snapshotFlight: SnapshotFlight | undefined;
+  let listFlight: ListFlight | undefined;
+  let rosterFenced = false;
   const cache = new Map<string, MeterEntry>();
   const receipts = new Map<string, Receipt>();
   const invalidateDrain = () => {
     drain = undefined;
     drainEpoch++;
+    snapshotFlight = undefined;
   };
 
   function branchFor(ctx: ExtensionContext) {
@@ -816,6 +971,10 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
     if (id !== sessionId) {
       sessionId = id;
       active = false;
+      turnGeneration++;
+      lastBusyAt = -Infinity;
+      listFlight = undefined;
+      rosterFenced = false;
       invalidateDrain();
       cache.clear();
       receipts.clear();
@@ -833,6 +992,9 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
   const reject = (reason: string) => ({ block: true, reason: "[pm-no-file-guard] " + reason });
   const attach = (_event: unknown, ctx: ExtensionContext) => {
     branchFor(ctx);
+    turnGeneration++;
+    lastBusyAt = -Infinity;
+    listFlight = undefined;
     invalidateDrain();
     receipts.clear();
     active ||= isGuardedPmSession(ctx);
@@ -852,8 +1014,12 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
     const prompt = event.messageType === "user" ? event.prompt : undefined;
     active ||= isGuardedPmSession(ctx, event.systemPrompt, prompt);
     if (!active) return;
-    drainEpoch++;
+    turnGeneration++;
+    lastBusyAt = -Infinity;
+    listFlight = undefined;
+    invalidateDrain();
     drain = prompt === undefined ? undefined : inbound(prompt).snapshot;
+    if (drain && drain.running > 0) lastBusyAt = drain.sampledAt;
     syncTools();
     const sections = event.systemPromptOptions?.sections;
     if (!sections) return;
@@ -902,6 +1068,9 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
       "Product Manager is forbidden from using " + violation + " inside workspace_api. Delegate file verification and use only pure ws.git.commit after verification.");
     const { calls, indirect } = parsed;
     const topPm = (call: WorkspaceCall) => topLevelCreate(call, scan.strings);
+    const listPending = !!(listFlight && listFlight.sessionId === sessionId &&
+      listFlight.turn === turnGeneration && listFlight.pending.size > 0);
+    const verifiedSuccessorId = (rosterFenced || listPending) ? undefined : state.successorId;
     // Host shim (retire once Intent splits retireSelf({ reason? }) and checks top-level PM liveness):
     for (const call of calls) {
       if (call.method !== "agent.retire") continue;
@@ -909,7 +1078,7 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
       if (arg && validId(arg)) {
         return reject("ws.agent.retire(reason?) only soft-retires YOUR OWN session; use ws.agent.stop(childId) to retire a child agent and free its task.");
       }
-      if (!state.successorId) {
+      if (!verifiedSuccessorId) {
         return reject('ws.agent.retire() requires a verified successor PM first (create one or run standalone `return await ws.agent.list({ scope: "top-level" });`). To stop a child agent, use ws.agent.stop(childId).');
       }
     }
@@ -929,27 +1098,51 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
       if (indirect || calls.some((c) => !RED_CALLS.has(c.method) || c.method === "agent.create" && !topPm(c))) {
         return reject("Red handoff allows only retirement coordination; remove calls outside the whitelist.");
       }
-      const unverified = calls.some((c) => ["agent.send", "agent.watch"].includes(c.method) &&
-        (!state.successorId || literalString(c.parts[0] ?? "", scan.strings) !== state.successorId));
+      const unverified = calls.some((c) => {
+        if (c.method !== "agent.send" && c.method !== "agent.watch") return false;
+        const target = literalString(c.parts[0] ?? "", scan.strings);
+        return !verifiedSuccessorId || !validId(target) || canonicalId(target) !== verifiedSuccessorId;
+      });
       if (unverified && !atomicHandoff(scan, calls)) {
         return reject("Red handoff: send or watch only the verified successor from PM create or ws.agent.list().");
       }
     }
 
-    if (calls.some((c) => c.method === "agent.snapshot" || CHILD_ACTIVITY_CALLS.has(c.method))) {
+    const isStandaloneSnap = calls.length === 1 && !indirect && standaloneSnapshot(scan.executable, calls[0]);
+    if (calls.some((c) => CHILD_ACTIVITY_CALLS.has(c.method)) ||
+        (!isStandaloneSnap && calls.some((c) => c.method === "agent.snapshot"))) {
       invalidateDrain();
+    } else if (isStandaloneSnap) {
+      drain = undefined;
     }
 
     if (!toolCallId || event.parentToolCallId || !sessionId) return;
     const agentCreates = calls.filter(({ method }) => method === "agent.create");
     if (calls.some(({ method }) => method === "agent.retire")) {
       receipts.set(toolCallId, { kind: "retire" });
-    } else if (calls.length === 1 && !indirect && standaloneSnapshot(scan.executable, calls[0])) {
-      receipts.set(toolCallId, { kind: "snapshot", sessionId, epoch: drainEpoch });
+    } else if (isStandaloneSnap) {
+      if (!snapshotFlight || snapshotFlight.sessionId !== sessionId ||
+          snapshotFlight.turn !== turnGeneration || snapshotFlight.epoch !== drainEpoch ||
+          snapshotFlight.pending.size === 0) {
+        drainEpoch++;
+        snapshotFlight = { sessionId, turn: turnGeneration, epoch: drainEpoch, pending: new Set(), outcomes: [] };
+      }
+      snapshotFlight.pending.add(toolCallId);
+      receipts.set(toolCallId, {
+        kind: "snapshot", sessionId, epoch: snapshotFlight.epoch, turn: turnGeneration, flight: snapshotFlight,
+      });
     } else if (!indirect && agentCreates.length === 1 && topPm(agentCreates[0])) {
       receipts.set(toolCallId, { kind: "create" });
-    } else if (calls.length === 1 && returnsReceipt(scan.executable, calls[0]) && calls[0].method === "agent.list") {
-      receipts.set(toolCallId, { kind: "list" });
+    } else if (!indirect && calls.length === 1 && returnsReceipt(scan.executable, calls[0]) &&
+        isAuthoritativeRosterList(calls[0], scan.strings)) {
+      if (!listFlight || listFlight.sessionId !== sessionId ||
+          listFlight.turn !== turnGeneration || listFlight.pending.size === 0) {
+        listFlight = { sessionId, turn: turnGeneration, pending: new Set(), outcomes: [], sawArray: false };
+      }
+      listFlight.pending.add(toolCallId);
+      receipts.set(toolCallId, {
+        kind: "list", sessionId, turn: turnGeneration, flight: listFlight,
+      });
     }
   });
 
@@ -961,13 +1154,51 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
     receipts.delete(event.toolCallId); // A result may be replayed, but must not count twice.
     const wire = receiptWire(event);
     if (receipt.kind === "snapshot") {
-      if (receipt.sessionId !== sessionId || receipt.epoch !== drainEpoch) return;
+      if (receipt.sessionId !== sessionId || receipt.turn !== turnGeneration ||
+          receipt.epoch !== drainEpoch || receipt.flight !== snapshotFlight) {
+        return;
+      }
+      receipt.flight.pending.delete(event.toolCallId);
       const parsed = drainSnapshot(wireValue(wire));
-      if (parsed) drain = parsed;
-      else invalidateDrain();
+      if (parsed && parsed.running > 0) lastBusyAt = Math.max(lastBusyAt, parsed.sampledAt);
+      receipt.flight.outcomes.push(parsed ?? "invalid");
+      if (receipt.flight.pending.size > 0) return;
+      const outcomes = receipt.flight.outcomes;
+      snapshotFlight = undefined;
+      if (outcomes.every((o): o is DrainSnapshot => o !== "invalid" && o.running === 0 && o.sampledAt > lastBusyAt)) {
+        drain = { running: 0, sampledAt: Math.min(...outcomes.map((o) => o.sampledAt)) };
+      } else {
+        invalidateDrain();
+      }
       return;
     }
     const state = rotationState(branch, sessionId);
+    if (receipt.kind === "list") {
+      if (receipt.sessionId !== sessionId || receipt.turn !== turnGeneration || receipt.flight !== listFlight) {
+        return;
+      }
+      receipt.flight.pending.delete(event.toolCallId);
+      const rawList = wireValue(wire);
+      if (Array.isArray(rawList)) receipt.flight.sawArray = true;
+      receipt.flight.outcomes.push(classifyListRoster(rawList, sessionId));
+      if (receipt.flight.pending.size > 0) return;
+      const { outcomes, sawArray } = receipt.flight;
+      listFlight = undefined;
+      const first = outcomes[0];
+      if (first?.kind === "successor" &&
+          outcomes.every((o) => o.kind === "successor" && canonicalId(o.id) === canonicalId(first.id)) &&
+          (state.successorId === undefined || canonicalId(state.successorId) === canonicalId(first.id))) {
+        rosterFenced = false;
+        if (first.id !== state.successorId) pi.appendEntry(STATE_ENTRY, { ...state, successorId: first.id });
+      } else if (state.successorId === undefined && outcomes.every((o) => o.kind === "absent")) {
+        // Validated absence with no prior successor grants nothing and leaves drain intact.
+      } else if (outcomes.length > 1 || sawArray) {
+        rosterFenced = true;
+        invalidateDrain();
+        if (state.successorId !== undefined) pi.appendEntry(STATE_ENTRY, { ...state, successorId: undefined });
+      }
+      return;
+    }
     if (receipt.kind === "retire") {
       const { busy, retired, retireBusyStreak } = reduceRetireReceipt(wire, state);
       if (!busy && !retired) return;
@@ -980,8 +1211,10 @@ export default function pmNoFileGuard(pi: ExtensionAPI) {
       return;
     }
 
-    const result = wireValue(wire);
-    const successorId = receipt.kind === "list" ? listSuccessor(result, sessionId) : createSuccessor(result, sessionId);
-    if (successorId && successorId !== state.successorId) pi.appendEntry(STATE_ENTRY, { ...state, successorId });
+    const successorId = createSuccessor(wireValue(wire), sessionId);
+    if (successorId) {
+      rosterFenced = false;
+      if (successorId !== state.successorId) pi.appendEntry(STATE_ENTRY, { ...state, successorId });
+    }
   });
 }

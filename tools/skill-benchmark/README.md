@@ -29,7 +29,7 @@ uv run --with tiktoken python3 tools/skill-benchmark/benchmark.py audit-speciali
   --baseline HEAD
 ```
 
-Optional flags: `--forbid-regex <pattern>` (repeatable), `--forbid-file <path>` (custom denylist kept outside git), `--json <out.json>`, and for `audit-specialists`, `--max-role-reminder-tokens <N>` / `--max-total-tokens <N>`. Exits non-zero if any hygiene, `teamAgents`, or cross-link check fails.
+Optional flags: `--forbid-regex <pattern>` (repeatable), `--forbid-file <path>` (custom denylist kept outside git), `--baseline-manifest <path>` (comparison manifest tying historical `baseline_files` and `baseline_activated_skill_files` to one resolved commit SHA), `--json <out.json>`, and for `audit-specialists`, `--max-role-reminder-tokens <N>` / `--max-total-tokens <N>`. Exits non-zero if any hygiene, `teamAgents`, or cross-link check fails.
 
 Specialist audits with Pi sentinels also require Node.js with native TypeScript
 stripping. The audit loads the checkout's [Pi extensions](../../pi-extensions/)
@@ -173,16 +173,21 @@ Mixed-backend example (OpenAI-compatible `pi` and native/OAuth `pi_native` provi
 
 **Isolation and failure semantics.** The runner freezes prompts and resolves Git
 refs to commits before dispatch. Git source files come from the explicit repo
-and from `baseline_files` when present; worktree arms use `files`. Reserve
-overrides for deliberate historical comparisons; omit them for same-owner parity.
+and from `baseline_files` (or `--baseline-manifest`) when present; worktree arms
+use `files`. Reserve overrides and comparison manifests for deliberate historical
+comparisons tied to a resolved commit SHA; keep shipping suites unpinned and omit
+overrides for same-owner parity.
 Comparison arms are symmetric across `git_*` and `worktree_*`: both `git_full`
-and `worktree_full` load all selected files plus routed `activated_skill_files`
-from their own ref (failing closed before dispatch if any path is missing at the
-Git ref). Both `git_skill_only` and `worktree_skill_only` keep ordered declared
-specialist profiles except files under a `references/` directory (or only
-`SKILL.md` entries for skill suites) without routed skills. Both `git_reminder`
-and `worktree_reminder` use only the ordered single-line `roleReminder` fields,
-and `no_skill` omits both profiles and skills.
+and `worktree_full` load all selected files plus routed skill activations from
+their own ref (`baseline_activated_skill_files` when supplied for `git_full`,
+otherwise `activated_skill_files`; empty historical activation `[]` is allowed
+only for verified cold cases), validating every arm's roster against its own tree
+before dispatch (failing closed on wrong ref, missing/unsafe/duplicate paths,
+ref-before-owner ordering, or cross-section overlap). Both `git_skill_only` and
+`worktree_skill_only` keep ordered declared specialist profiles except files under
+a `references/` directory (or only `SKILL.md` entries for skill suites) without
+routed skills. Both `git_reminder` and `worktree_reminder` use only the ordered
+single-line `roleReminder` fields, and `no_skill` omits both profiles and skills.
 
 Each attempt uses an empty working directory outside the repository. Graders
 receive anonymous answers and

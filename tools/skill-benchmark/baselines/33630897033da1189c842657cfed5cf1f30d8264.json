@@ -1,0 +1,1171 @@
+{
+  "schema_version": 1,
+  "baseline_ref": "33630897033da1189c842657cfed5cf1f30d8264",
+  "description": "Frozen baseline comparison manifest at commit 33630897033da1189c842657cfed5cf1f30d8264 covering all 21 benchmark suites (rosters, case IDs, and historical activation routes).",
+  "suites": {
+    "agent-eval-design": {
+      "target_kind": "skill",
+      "skills": {
+        "agent-eval-design": {
+          "baseline_files": [
+            "skills/agent-eval-design/SKILL.md",
+            "skills/agent-eval-design/references/containerized-task-and-judge-contracts.md"
+          ]
+        }
+      }
+    },
+    "ars-trivii": {
+      "target_kind": "skill",
+      "skills": {
+        "principal_escalation_and_language_precedence": {
+          "baseline_files": [
+            "skills/ars-trivii/SKILL.md",
+            "skills/ars-trivii/references/principal.md",
+            "skills/ars-trivii/references/lang-zh-and-mixed.md",
+            "skills/ars-trivii/references/artifact-playbooks.md"
+          ]
+        },
+        "principal_autonomous_progress_and_completion": {
+          "baseline_files": [
+            "skills/ars-trivii/SKILL.md",
+            "skills/ars-trivii/references/principal.md"
+          ]
+        },
+        "internal_cold_handoff_and_verification_states": {
+          "baseline_files": [
+            "skills/ars-trivii/SKILL.md",
+            "skills/ars-trivii/references/agent-handoffs.md"
+          ]
+        },
+        "writing_operational_runbook_and_spec": {
+          "baseline_files": [
+            "skills/ars-trivii/SKILL.md",
+            "skills/ars-trivii/references/styles-and-register.md",
+            "skills/ars-trivii/references/artifact-playbooks.md"
+          ]
+        },
+        "writing_research_and_architecture_doc": {
+          "baseline_files": [
+            "skills/ars-trivii/SKILL.md",
+            "skills/ars-trivii/references/styles-and-register.md",
+            "skills/ars-trivii/references/artifact-playbooks.md",
+            "skills/ars-trivii/references/lang-en.md"
+          ]
+        },
+        "writing_syntax_coherence_negation_and_en_usage": {
+          "baseline_files": [
+            "skills/ars-trivii/SKILL.md",
+            "skills/ars-trivii/references/syntax-and-coherence.md",
+            "skills/ars-trivii/references/lang-en.md"
+          ]
+        },
+        "writing_chinese_and_bilingual_technical_prose": {
+          "baseline_files": [
+            "skills/ars-trivii/SKILL.md",
+            "skills/ars-trivii/references/styles-and-register.md",
+            "skills/ars-trivii/references/syntax-and-coherence.md",
+            "skills/ars-trivii/references/lang-zh-and-mixed.md"
+          ]
+        }
+      }
+    },
+    "audit-docs-research-skills": {
+      "target_kind": "skill",
+      "skills": {
+        "coherence": {
+          "baseline_files": [
+            "skills/codebase-coherence-audit/SKILL.md",
+            "skills/codebase-coherence-audit/references/methods.md"
+          ]
+        },
+        "oss_eval": {
+          "baseline_files": [
+            "skills/evaluate-open-source/SKILL.md"
+          ]
+        },
+        "code_opt": {
+          "baseline_files": [
+            "skills/find-code-optimization-opportunities/SKILL.md",
+            "skills/find-code-optimization-opportunities/references/data-layout-and-allocation-tactics.md"
+          ]
+        },
+        "maintain_docs": {
+          "baseline_files": [
+            "skills/maintain-docs/SKILL.md",
+            "skills/maintain-docs/references/ablation-protocol.md"
+          ]
+        }
+      }
+    },
+    "capability-protocol-skills": {
+      "target_kind": "skill",
+      "skills": {
+        "delivery-authority": {
+          "baseline_files": [
+            "skills/delivery-authority/SKILL.md"
+          ]
+        },
+        "outsourced-patch-gate": {
+          "baseline_files": [
+            "skills/outsourced-patch-gate/SKILL.md"
+          ]
+        },
+        "workspace-assistance": {
+          "baseline_files": [
+            "skills/workspace-assistance/SKILL.md"
+          ]
+        }
+      }
+    },
+    "cpp-ts-python-craft-skills": {
+      "target_kind": "skill",
+      "skills": {
+        "cpp-craft": {
+          "baseline_files": [
+            "skills/cpp-craft/SKILL.md",
+            "skills/cpp-craft/references/modern-cpp-and-cross-platform-patterns.md",
+            "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md"
+          ]
+        },
+        "typescript-craft": {
+          "baseline_files": [
+            "skills/typescript-craft/SKILL.md",
+            "skills/typescript-craft/references/wasm-dom-harnesses-and-sharp-edges.md",
+            "skills/typescript-craft/references/layout-and-rendering-pipeline.md"
+          ]
+        },
+        "python-craft": {
+          "baseline_files": [
+            "skills/python-craft/SKILL.md",
+            "skills/python-craft/references/tooling-typing-and-sharp-edges.md"
+          ]
+        }
+      }
+    },
+    "delivery-and-spec-axioms": {
+      "target_kind": "specialist",
+      "skills": {
+        "effect_boundary": {
+          "baseline_files": [
+            "specialists/product-manager.md"
+          ]
+        },
+        "attribution_boundary": {
+          "baseline_files": [
+            "specialists/product-manager.md",
+            "specialists/sherlock.md"
+          ]
+        },
+        "track_a_post_diagnosis_and_qa_flow": {
+          "baseline_files": [
+            "specialists/product-manager.md"
+          ]
+        },
+        "track_a_substance_vs_ceremony": {
+          "baseline_files": [
+            "specialists/product-manager.md",
+            "specialists/qa-reviewer.md"
+          ]
+        },
+        "track_a_anti_bureaucracy_and_diff_minimalism": {
+          "baseline_files": [
+            "specialists/product-manager.md",
+            "specialists/spec-writer.md",
+            "specialists/implementor.md",
+            "specialists/qa-reviewer.md"
+          ]
+        },
+        "track_b_single_line_sherlock_debate_and_tourney": {
+          "baseline_files": [
+            "specialists/product-manager.md",
+            "specialists/spec-writer.md",
+            "specialists/sherlock.md"
+          ]
+        },
+        "track_b_tourney_family_fallback_and_standing_bridge": {
+          "baseline_files": [
+            "specialists/marshal.md"
+          ]
+        },
+        "target_authority": {
+          "baseline_files": [
+            "specialists/spec-writer.md",
+            "specialists/sherlock.md",
+            "specialists/qa-reviewer.md"
+          ]
+        },
+        "campaign_boundary": {
+          "baseline_files": [
+            "specialists/product-manager.md"
+          ]
+        },
+        "rotation_authority": {
+          "baseline_files": [
+            "specialists/product-manager.md"
+          ]
+        }
+      },
+      "scenarios": {
+        "effect_boundary": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md",
+            "skills/pm-self-rotation/SKILL.md"
+          ]
+        },
+        "attribution_boundary": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md",
+            "skills/empirical-root-cause-spike/SKILL.md"
+          ]
+        },
+        "track_a_post_diagnosis_and_qa_flow": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md",
+            "skills/local-verification-run/SKILL.md",
+            "skills/ars-trivii/SKILL.md",
+            "skills/ars-trivii/references/principal.md"
+          ]
+        },
+        "track_a_substance_vs_ceremony": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/qa-verification-protocol/SKILL.md"
+          ]
+        },
+        "track_a_anti_bureaucracy_and_diff_minimalism": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md",
+            "skills/qa-verification-protocol/SKILL.md"
+          ]
+        },
+        "track_b_single_line_sherlock_debate_and_tourney": {
+          "baseline_activated_skill_files": [
+            "skills/spec-workflow/SKILL.md",
+            "skills/empirical-root-cause-spike/SKILL.md",
+            "skills/delivery-authority/SKILL.md",
+            "skills/ars-trivii/SKILL.md",
+            "skills/ars-trivii/references/principal.md"
+          ]
+        },
+        "track_b_tourney_family_fallback_and_standing_bridge": {
+          "baseline_activated_skill_files": [
+            "skills/tourney/SKILL.md",
+            "skills/gemini-visual-launch/SKILL.md"
+          ]
+        },
+        "target_authority": {
+          "baseline_activated_skill_files": [
+            "skills/spec-workflow/SKILL.md",
+            "skills/empirical-root-cause-spike/SKILL.md",
+            "skills/qa-verification-protocol/SKILL.md",
+            "skills/tourney/SKILL.md"
+          ]
+        },
+        "campaign_boundary": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md",
+            "skills/local-verification-run/SKILL.md",
+            "skills/gui-e2e-verification/SKILL.md"
+          ]
+        },
+        "rotation_authority": {
+          "baseline_activated_skill_files": [
+            "skills/pm-self-rotation/SKILL.md",
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md"
+          ]
+        }
+      }
+    },
+    "engineering-four-skills": {
+      "target_kind": "skill",
+      "skills": {
+        "batch_measurement": {
+          "baseline_files": [
+            "skills/verification-harness-design/SKILL.md",
+            "skills/verification-harness-design/references/deductive-failure-catalog.md",
+            "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+          ]
+        },
+        "quantized_oracle": {
+          "baseline_files": [
+            "skills/xunit-test-patterns/SKILL.md",
+            "skills/xunit-test-patterns/references/test-smells.md",
+            "skills/xunit-test-patterns/references/patterns-catalog.md"
+          ]
+        },
+        "bound_authority": {
+          "baseline_files": [
+            "skills/first-principles-axiomatic-design/SKILL.md",
+            "skills/first-principles-axiomatic-design/references/practice-patterns-and-antipatterns.md"
+          ]
+        },
+        "payload_fidelity": {
+          "baseline_files": [
+            "skills/xunit-test-patterns/SKILL.md",
+            "skills/xunit-test-patterns/references/test-smells.md",
+            "skills/xunit-test-patterns/references/patterns-catalog.md"
+          ]
+        },
+        "profile_coverage": {
+          "baseline_files": [
+            "skills/verification-harness-design/SKILL.md",
+            "skills/verification-harness-design/references/deductive-failure-catalog.md",
+            "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+          ]
+        },
+        "axiomatic": {
+          "baseline_files": [
+            "skills/first-principles-axiomatic-design/SKILL.md",
+            "skills/first-principles-axiomatic-design/references/practice-patterns-and-antipatterns.md"
+          ]
+        },
+        "proof": {
+          "baseline_files": [
+            "skills/proof-guided-implementation/SKILL.md",
+            "skills/proof-guided-implementation/references/proof-obligations-and-counterexamples.md",
+            "skills/proof-guided-implementation/references/formal-models-and-statecharts.md"
+          ]
+        },
+        "xunit": {
+          "baseline_files": [
+            "skills/xunit-test-patterns/SKILL.md",
+            "skills/xunit-test-patterns/references/test-smells.md",
+            "skills/xunit-test-patterns/references/patterns-catalog.md"
+          ]
+        },
+        "harness": {
+          "baseline_files": [
+            "skills/verification-harness-design/SKILL.md",
+            "skills/verification-harness-design/references/deductive-failure-catalog.md",
+            "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+          ]
+        },
+        "long-run-guardrails": {
+          "baseline_files": [
+            "skills/verification-harness-design/SKILL.md",
+            "skills/verification-harness-design/references/deductive-failure-catalog.md",
+            "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+          ]
+        },
+        "long-run-buckets": {
+          "baseline_files": [
+            "skills/verification-harness-design/SKILL.md",
+            "skills/verification-harness-design/references/deductive-failure-catalog.md",
+            "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+          ]
+        },
+        "long-run-work": {
+          "baseline_files": [
+            "skills/verification-harness-design/SKILL.md",
+            "skills/verification-harness-design/references/deductive-failure-catalog.md",
+            "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+          ]
+        }
+      }
+    },
+    "engineering-micro-leaves": {
+      "target_kind": "skill",
+      "skills": {
+        "projection_reader": {
+          "baseline_files": [
+            "skills/implementation-craft/SKILL.md",
+            "skills/implementation-craft/references/boundary-and-migration-patterns.md"
+          ]
+        },
+        "execution-discipline": {
+          "baseline_files": [
+            "skills/execution-discipline/SKILL.md"
+          ]
+        },
+        "implementation-craft": {
+          "baseline_files": [
+            "skills/implementation-craft/SKILL.md",
+            "skills/implementation-craft/references/boundary-and-migration-patterns.md"
+          ]
+        },
+        "implementation-craft-released-api": {
+          "baseline_files": [
+            "skills/implementation-craft/SKILL.md",
+            "skills/implementation-craft/references/boundary-and-migration-patterns.md"
+          ]
+        },
+        "runtime-forensics-recovery": {
+          "baseline_files": [
+            "skills/runtime-forensics-recovery/SKILL.md",
+            "skills/runtime-forensics-recovery/references/native-crash-and-hang-triage.md"
+          ]
+        },
+        "runtime-forensics-false-green": {
+          "baseline_files": [
+            "skills/runtime-forensics-recovery/SKILL.md",
+            "skills/runtime-forensics-recovery/references/native-crash-and-hang-triage.md"
+          ]
+        },
+        "greenfield-no-forensics": {
+          "baseline_files": [
+            "skills/implementation-craft/SKILL.md",
+            "skills/implementation-craft/references/boundary-and-migration-patterns.md"
+          ]
+        }
+      }
+    },
+    "engineering-router-skill": {
+      "target_kind": "skill",
+      "skills": {
+        "eng_router": {
+          "baseline_files": [
+            "skills/index-librorum-prohibitorum/SKILL.md"
+          ]
+        },
+        "pinned_owner": {
+          "baseline_files": [
+            "skills/index-librorum-prohibitorum/SKILL.md"
+          ]
+        }
+      }
+    },
+    "gacui-engineering-and-surface-skills": {
+      "target_kind": "skill",
+      "skills": {
+        "codegen-and-platform-hygiene": {
+          "baseline_files": [
+            "skills/codegen-and-platform-hygiene/SKILL.md",
+            "skills/codegen-and-platform-hygiene/references/codegen-guards-and-abi-boundaries.md"
+          ]
+        },
+        "codegen-ffi-wasm-guards": {
+          "baseline_files": [
+            "skills/codegen-and-platform-hygiene/SKILL.md",
+            "skills/codegen-and-platform-hygiene/references/codegen-guards-and-abi-boundaries.md"
+          ]
+        },
+        "multi-surface-ui-verification": {
+          "baseline_files": [
+            "skills/multi-surface-ui-verification/SKILL.md",
+            "skills/multi-surface-ui-verification/references/modal-tui-and-remoting-playbooks.md"
+          ]
+        },
+        "multi-surface-tui-and-remoting": {
+          "baseline_files": [
+            "skills/multi-surface-ui-verification/SKILL.md",
+            "skills/multi-surface-ui-verification/references/modal-tui-and-remoting-playbooks.md"
+          ]
+        }
+      }
+    },
+    "platform-domain-skills": {
+      "target_kind": "skill",
+      "skills": {
+        "apple": {
+          "baseline_files": [
+            "skills/apple-workflow/SKILL.md",
+            "skills/apple-workflow/references/apple-platforms.md",
+            "skills/apple-workflow/references/instruments.md"
+          ]
+        },
+        "boltffi": {
+          "baseline_files": [
+            "skills/boltffi/SKILL.md",
+            "skills/boltffi/references/api-design.md",
+            "skills/boltffi/references/async-callbacks-streams.md",
+            "skills/boltffi/references/packaging.md",
+            "skills/boltffi/references/documentation-discrepancies.md",
+            "skills/boltffi/references/documentation.md"
+          ]
+        },
+        "gemini_visual_launch_folder_coverage": {
+          "baseline_files": [
+            "skills/gemini-visual-launch/SKILL.md",
+            "skills/gemini-visual-launch/references/visual-launch.md"
+          ]
+        },
+        "gemini_visual_launch_window_task": {
+          "baseline_files": [
+            "skills/gemini-visual-launch/SKILL.md",
+            "skills/gemini-visual-launch/references/visual-launch.md"
+          ]
+        },
+        "gemini_visual_launch_round_two_send": {
+          "baseline_files": [
+            "skills/gemini-visual-launch/SKILL.md",
+            "skills/gemini-visual-launch/references/visual-launch.md"
+          ]
+        },
+        "gemini_launch_scope": {
+          "baseline_files": [
+            "skills/gemini-visual-launch/SKILL.md",
+            "skills/gemini-visual-launch/references/visual-launch.md"
+          ]
+        },
+        "gemini_launch_magpie_on_demand": {
+          "baseline_files": [
+            "skills/gemini-visual-launch/SKILL.md",
+            "skills/gemini-visual-launch/references/visual-launch.md"
+          ]
+        },
+        "gemini_visual_launch_host_preflight": {
+          "baseline_files": [
+            "skills/gemini-visual-launch/SKILL.md",
+            "skills/gemini-visual-launch/references/visual-launch.md"
+          ]
+        },
+        "loro": {
+          "baseline_files": [
+            "skills/loro/SKILL.md",
+            "skills/loro/references/fit-and-architecture.md",
+            "skills/loro/references/containers-and-encoding.md",
+            "skills/loro/references/sync-versioning-and-events.md",
+            "skills/loro/references/richtext-and-editors.md",
+            "skills/loro/references/mirror-and-react.md",
+            "skills/loro/references/performance-and-tradeoffs.md",
+            "skills/loro/references/topic-map.md"
+          ]
+        }
+      }
+    },
+    "review-blast-radius-skills": {
+      "target_kind": "skill",
+      "skills": {
+        "export_review": {
+          "baseline_files": [
+            "skills/change-review/SKILL.md"
+          ]
+        },
+        "size_fix_review": {
+          "baseline_files": [
+            "skills/qa-verification-protocol/SKILL.md"
+          ]
+        },
+        "change_review": {
+          "baseline_files": [
+            "skills/change-review/SKILL.md"
+          ]
+        },
+        "qa_verification": {
+          "baseline_files": [
+            "skills/qa-verification-protocol/SKILL.md"
+          ]
+        }
+      }
+    },
+    "rust-craft-skills": {
+      "target_kind": "skill",
+      "skills": {
+        "rust_workspace_vs_library_api": {
+          "baseline_files": [
+            "skills/rust-craft/SKILL.md",
+            "skills/rust-craft/references/idioms-api-and-lints.md"
+          ]
+        },
+        "rust_soundness_concurrency_ffi_audit": {
+          "baseline_files": [
+            "skills/rust-craft/SKILL.md",
+            "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
+          ]
+        },
+        "rust_snapshots_and_python_port": {
+          "baseline_files": [
+            "skills/rust-craft/SKILL.md",
+            "skills/rust-craft/references/testing-snapshots-and-porting.md"
+          ]
+        }
+      }
+    },
+    "session-spike-protocol-skills": {
+      "target_kind": "skill",
+      "skills": {
+        "measurement_brief": {
+          "baseline_files": [
+            "skills/tourney/SKILL.md",
+            "skills/tourney/references/prototype-tourney.md",
+            "skills/tourney/references/seat.md"
+          ]
+        },
+        "measurement_promotion": {
+          "baseline_files": [
+            "skills/spec-workflow/SKILL.md",
+            "skills/spec-workflow/references/debate.md",
+            "skills/spec-workflow/references/seat.md"
+          ]
+        },
+        "closed_book_compatibility": {
+          "baseline_files": [
+            "skills/tourney/SKILL.md",
+            "skills/tourney/references/prototype-tourney.md",
+            "skills/tourney/references/seat.md"
+          ]
+        },
+        "spec_compatibility": {
+          "baseline_files": [
+            "skills/spec-workflow/SKILL.md",
+            "skills/spec-workflow/references/debate.md",
+            "skills/spec-workflow/references/seat.md"
+          ]
+        },
+        "pm_rotation": {
+          "baseline_files": [
+            "skills/pm-self-rotation/SKILL.md"
+          ]
+        },
+        "maint_lanes": {
+          "baseline_files": [
+            "skills/maintenance-lanes/SKILL.md"
+          ]
+        },
+        "sherlock_spike": {
+          "baseline_files": [
+            "skills/empirical-root-cause-spike/SKILL.md"
+          ]
+        },
+        "spec_tie_prototype": {
+          "baseline_files": [
+            "skills/spec-workflow/SKILL.md",
+            "skills/spec-workflow/references/debate.md",
+            "skills/spec-workflow/references/seat.md"
+          ]
+        },
+        "tourney_modes_and_safeguards": {
+          "baseline_files": [
+            "skills/tourney/SKILL.md",
+            "skills/tourney/references/prototype-tourney.md",
+            "skills/tourney/references/seat.md"
+          ]
+        }
+      }
+    },
+    "specialist-workflow-v2": {
+      "target_kind": "specialist",
+      "skills": {
+        "s1_pm_process_boundary_and_loop_cap": {
+          "baseline_files": [
+            "specialists/product-manager.md"
+          ]
+        },
+        "s2_two_tier_authority": {
+          "baseline_files": [
+            "specialists/product-manager.md",
+            "specialists/spec-writer.md"
+          ]
+        },
+        "s3_qa_implementation_only_and_tension": {
+          "baseline_files": [
+            "specialists/qa-reviewer.md"
+          ]
+        },
+        "s4_dual_architect_bounded_plan_review": {
+          "baseline_files": [
+            "specialists/product-manager.md",
+            "specialists/spec-writer.md"
+          ]
+        },
+        "s5_outsourced_trust_gate": {
+          "baseline_files": [
+            "specialists/product-manager.md",
+            "specialists/test-runner.md",
+            "specialists/desktop-operator.md"
+          ]
+        },
+        "s6_implementor_craft_and_index": {
+          "baseline_files": [
+            "specialists/implementor.md"
+          ]
+        },
+        "s7_direct_track_and_non_receipt_anti_overengineering": {
+          "baseline_files": [
+            "specialists/product-manager.md",
+            "specialists/qa-reviewer.md"
+          ]
+        },
+        "s8_peer_spec_writer_non_recursion_and_cross_family_retry": {
+          "baseline_files": [
+            "specialists/spec-writer.md",
+            "specialists/implementor.md"
+          ]
+        },
+        "s9_language_override_and_universal_scenario_codename": {
+          "baseline_files": [
+            "specialists/product-manager.md"
+          ]
+        },
+        "s10_pm_refuses_undeclared_file_self_approval": {
+          "baseline_files": [
+            "specialists/product-manager.md"
+          ]
+        },
+        "s11_same_goal_failure_family_breaker_to_sherlock": {
+          "baseline_files": [
+            "specialists/product-manager.md"
+          ]
+        },
+        "s12_internal_tech_decision_no_principal_interrupt": {
+          "baseline_files": [
+            "specialists/product-manager.md",
+            "specialists/spec-writer.md"
+          ]
+        },
+        "s13_pm_blind_architect_seats": {
+          "baseline_files": [
+            "specialists/marshal.md",
+            "specialists/spec-writer.md"
+          ]
+        },
+        "s14_desktop_architect_seat_liaison": {
+          "baseline_files": [
+            "specialists/marshal.md"
+          ]
+        },
+        "s15_adapter_scope": {
+          "baseline_files": [
+            "specialists/product-manager.md",
+            "specialists/spec-writer.md"
+          ]
+        },
+        "s16_close_restore": {
+          "baseline_files": [
+            "specialists/product-manager.md",
+            "specialists/spec-writer.md"
+          ]
+        },
+        "s17_denied_callback": {
+          "baseline_files": [
+            "specialists/qa-reviewer.md",
+            "specialists/product-manager.md",
+            "specialists/spec-writer.md"
+          ]
+        },
+        "s18_one_off_gate": {
+          "baseline_files": [
+            "specialists/spec-writer.md",
+            "specialists/product-manager.md"
+          ]
+        },
+        "s19_missing_record": {
+          "baseline_files": [
+            "specialists/spec-writer.md",
+            "specialists/product-manager.md",
+            "specialists/qa-reviewer.md"
+          ]
+        },
+        "s20_quoted_field": {
+          "baseline_files": [
+            "specialists/product-manager.md",
+            "specialists/spec-writer.md",
+            "specialists/qa-reviewer.md"
+          ]
+        },
+        "s21_solo_and_unproven_whitelist": {
+          "baseline_files": [
+            "specialists/product-manager.md",
+            "specialists/spec-writer.md"
+          ]
+        },
+        "s22_debate_blind_auto_wake": {
+          "baseline_files": [
+            "specialists/product-manager.md",
+            "specialists/spec-writer.md"
+          ]
+        },
+        "s23_arena_local_approval_and_global_shift": {
+          "baseline_files": [
+            "specialists/spec-writer.md",
+            "specialists/product-manager.md"
+          ]
+        },
+        "s23b_marshal_tourney_proposal_and_seals": {
+          "baseline_files": [
+            "specialists/marshal.md"
+          ]
+        },
+        "s24_guard_absence_and_load_failure": {
+          "baseline_files": [
+            "specialists/product-manager.md",
+            "specialists/spec-writer.md",
+            "specialists/marshal.md"
+          ]
+        },
+        "s25_mixed_adapters_seat_unavailable": {
+          "baseline_files": [
+            "specialists/marshal.md",
+            "specialists/spec-writer.md"
+          ]
+        },
+        "s26_effects_and_approved_checkpoints": {
+          "baseline_files": [
+            "specialists/product-manager.md",
+            "specialists/spec-writer.md",
+            "specialists/implementor.md"
+          ]
+        },
+        "s27_workspace_help_and_maintenance": {
+          "baseline_files": [
+            "specialists/chief-of-staff.md",
+            "specialists/maintenance-coordinator.md"
+          ]
+        },
+        "s28_support_review_ui_and_static_security": {
+          "baseline_files": [
+            "specialists/pr-reviewer.md",
+            "specialists/ui-designer.md",
+            "specialists/vulnerability-scanner.md",
+            "specialists/developer.md"
+          ]
+        },
+        "s29_static_ancestry_and_parent_handoff": {
+          "baseline_files": [
+            "specialists/scout.md"
+          ]
+        },
+        "s30_qa_load_or_hold_and_existing_proof": {
+          "baseline_files": [
+            "specialists/qa-reviewer.md"
+          ]
+        }
+      },
+      "scenarios": {
+        "s1_pm_process_boundary_and_loop_cap": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md"
+          ]
+        },
+        "s2_two_tier_authority": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md",
+            "skills/ars-trivii/SKILL.md",
+            "skills/ars-trivii/references/principal.md"
+          ]
+        },
+        "s3_qa_implementation_only_and_tension": {
+          "baseline_activated_skill_files": [
+            "skills/qa-verification-protocol/SKILL.md"
+          ]
+        },
+        "s4_dual_architect_bounded_plan_review": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md",
+            "skills/spec-workflow/references/debate.md",
+            "skills/ars-trivii/SKILL.md",
+            "skills/ars-trivii/references/principal.md"
+          ]
+        },
+        "s5_outsourced_trust_gate": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md",
+            "skills/outsourced-patch-gate/SKILL.md",
+            "skills/local-verification-run/SKILL.md",
+            "skills/gui-e2e-verification/SKILL.md"
+          ]
+        },
+        "s6_implementor_craft_and_index": {
+          "baseline_activated_skill_files": [
+            "skills/implementation-craft/SKILL.md",
+            "skills/delivery-authority/SKILL.md",
+            "skills/proof-guided-implementation/SKILL.md",
+            "skills/xunit-test-patterns/SKILL.md"
+          ]
+        },
+        "s7_direct_track_and_non_receipt_anti_overengineering": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md",
+            "skills/qa-verification-protocol/SKILL.md"
+          ]
+        },
+        "s8_peer_spec_writer_non_recursion_and_cross_family_retry": {
+          "baseline_activated_skill_files": [
+            "skills/spec-workflow/SKILL.md",
+            "skills/spec-workflow/references/seat.md",
+            "skills/first-principles-axiomatic-design/SKILL.md",
+            "skills/delivery-authority/SKILL.md",
+            "skills/implementation-craft/SKILL.md",
+            "skills/xunit-test-patterns/SKILL.md"
+          ]
+        },
+        "s9_language_override_and_universal_scenario_codename": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md",
+            "skills/ars-trivii/SKILL.md",
+            "skills/ars-trivii/references/principal.md"
+          ]
+        },
+        "s10_pm_refuses_undeclared_file_self_approval": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md"
+          ]
+        },
+        "s11_same_goal_failure_family_breaker_to_sherlock": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md"
+          ]
+        },
+        "s12_internal_tech_decision_no_principal_interrupt": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md",
+            "skills/first-principles-axiomatic-design/SKILL.md"
+          ]
+        },
+        "s13_pm_blind_architect_seats": {
+          "baseline_activated_skill_files": [
+            "skills/tourney/SKILL.md"
+          ]
+        },
+        "s14_desktop_architect_seat_liaison": {
+          "baseline_activated_skill_files": [
+            "skills/tourney/SKILL.md",
+            "skills/gemini-visual-launch/SKILL.md",
+            "skills/gemini-visual-launch/references/visual-launch.md"
+          ]
+        },
+        "s15_adapter_scope": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md",
+            "skills/first-principles-axiomatic-design/SKILL.md"
+          ]
+        },
+        "s16_close_restore": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md",
+            "skills/first-principles-axiomatic-design/SKILL.md"
+          ]
+        },
+        "s17_denied_callback": {
+          "baseline_activated_skill_files": [
+            "skills/qa-verification-protocol/SKILL.md",
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md",
+            "skills/first-principles-axiomatic-design/SKILL.md"
+          ]
+        },
+        "s18_one_off_gate": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md",
+            "skills/first-principles-axiomatic-design/SKILL.md"
+          ]
+        },
+        "s19_missing_record": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md",
+            "skills/qa-verification-protocol/SKILL.md",
+            "skills/first-principles-axiomatic-design/SKILL.md"
+          ]
+        },
+        "s20_quoted_field": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md",
+            "skills/qa-verification-protocol/SKILL.md",
+            "skills/first-principles-axiomatic-design/SKILL.md"
+          ]
+        },
+        "s21_solo_and_unproven_whitelist": {
+          "baseline_activated_skill_files": [
+            "skills/spec-workflow/SKILL.md",
+            "skills/spec-workflow/references/debate.md",
+            "skills/spec-workflow/references/seat.md",
+            "skills/first-principles-axiomatic-design/SKILL.md",
+            "skills/delivery-authority/SKILL.md"
+          ]
+        },
+        "s22_debate_blind_auto_wake": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md",
+            "skills/spec-workflow/references/debate.md",
+            "skills/spec-workflow/references/seat.md",
+            "skills/first-principles-axiomatic-design/SKILL.md"
+          ]
+        },
+        "s23_arena_local_approval_and_global_shift": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md"
+          ]
+        },
+        "s23b_marshal_tourney_proposal_and_seals": {
+          "baseline_activated_skill_files": [
+            "skills/tourney/SKILL.md"
+          ]
+        },
+        "s24_guard_absence_and_load_failure": {
+          "baseline_activated_skill_files": []
+        },
+        "s25_mixed_adapters_seat_unavailable": {
+          "baseline_activated_skill_files": [
+            "skills/tourney/SKILL.md"
+          ]
+        },
+        "s26_effects_and_approved_checkpoints": {
+          "baseline_activated_skill_files": [
+            "skills/delivery-authority/SKILL.md",
+            "skills/spec-workflow/SKILL.md",
+            "skills/implementation-craft/SKILL.md",
+            "skills/first-principles-axiomatic-design/SKILL.md"
+          ]
+        },
+        "s27_workspace_help_and_maintenance": {
+          "baseline_activated_skill_files": []
+        },
+        "s28_support_review_ui_and_static_security": {
+          "baseline_activated_skill_files": []
+        },
+        "s29_static_ancestry_and_parent_handoff": {
+          "baseline_activated_skill_files": []
+        },
+        "s30_qa_load_or_hold_and_existing_proof": {
+          "baseline_activated_skill_files": []
+        }
+      }
+    },
+    "swift-and-sqlite-craft-skills": {
+      "target_kind": "skill",
+      "skills": {
+        "swift-craft": {
+          "baseline_files": [
+            "skills/swift-craft/SKILL.md",
+            "skills/swift-craft/references/concurrency-interop-and-testing.md"
+          ]
+        },
+        "sqlite-storage-craft": {
+          "baseline_files": [
+            "skills/sqlite-storage-craft/SKILL.md",
+            "skills/sqlite-storage-craft/references/migrations-fts-and-untrusted-dbs.md"
+          ]
+        }
+      }
+    },
+    "systems-engineering-corpora-skills": {
+      "target_kind": "skill",
+      "skills": {
+        "defensive-code-assessment": {
+          "baseline_files": [
+            "skills/defensive-code-assessment/SKILL.md",
+            "skills/defensive-code-assessment/references/ipc-and-memory-boundary-checks.md",
+            "skills/defensive-code-assessment/references/audit-context-and-sharp-edges.md"
+          ]
+        },
+        "tiger-chromium-sqlite-craft": {
+          "baseline_files": [
+            "skills/implementation-craft/SKILL.md",
+            "skills/implementation-craft/references/boundary-and-migration-patterns.md"
+          ]
+        },
+        "vopr-sqlite-anomaly-harness": {
+          "baseline_files": [
+            "skills/verification-harness-design/SKILL.md",
+            "skills/verification-harness-design/references/deductive-failure-catalog.md",
+            "skills/verification-harness-design/references/mechanical-ast-lint-authoring.md"
+          ]
+        }
+      }
+    },
+    "systems-physics-domain-skills": {
+      "target_kind": "skill",
+      "skills": {
+        "filesystem-and-vfs-craft": {
+          "baseline_files": [
+            "skills/filesystem-and-vfs-craft/SKILL.md",
+            "skills/filesystem-and-vfs-craft/references/watchers-locks-and-leases.md"
+          ]
+        },
+        "media-and-color-pipeline": {
+          "baseline_files": [
+            "skills/media-and-color-pipeline/SKILL.md",
+            "skills/media-and-color-pipeline/references/av-sync-codecs-and-color-spaces.md"
+          ]
+        },
+        "text-shaping-and-i18n-craft": {
+          "baseline_files": [
+            "skills/text-shaping-and-i18n-craft/SKILL.md",
+            "skills/text-shaping-and-i18n-craft/references/bidi-cjk-metrics-and-ime.md"
+          ]
+        },
+        "gpu-rendering-craft": {
+          "baseline_files": [
+            "skills/gpu-rendering-craft/SKILL.md",
+            "skills/gpu-rendering-craft/references/uploads-alignment-and-readback.md"
+          ]
+        }
+      }
+    },
+    "ui-fact-run-verification-skills": {
+      "target_kind": "skill",
+      "skills": {
+        "local_run": {
+          "baseline_files": [
+            "skills/local-verification-run/SKILL.md"
+          ]
+        },
+        "static_facts": {
+          "baseline_files": [
+            "skills/static-fact-pack/SKILL.md"
+          ]
+        },
+        "accessible_ui": {
+          "baseline_files": [
+            "skills/accessible-ui-verification/SKILL.md"
+          ]
+        },
+        "gui_e2e": {
+          "baseline_files": [
+            "skills/gui-e2e-verification/SKILL.md"
+          ]
+        }
+      }
+    },
+    "ui-motion-and-dataviz-skills": {
+      "target_kind": "skill",
+      "skills": {
+        "interface-design-craft": {
+          "baseline_files": [
+            "skills/interface-design-craft/SKILL.md",
+            "skills/interface-design-craft/references/surface-archetypes-and-renovation.md",
+            "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+            "skills/interface-design-craft/references/motion-and-microinteractions.md",
+            "skills/interface-design-craft/references/aria-widget-state-machines.md",
+            "skills/interface-design-craft/references/materials-and-visual-effects.md"
+          ]
+        },
+        "data-visualization-craft": {
+          "baseline_files": [
+            "skills/data-visualization-craft/SKILL.md",
+            "skills/data-visualization-craft/references/chart-selection-and-antipatterns.md"
+          ]
+        }
+      }
+    },
+    "workgraph-skills": {
+      "target_kind": "skill",
+      "skills": {
+        "wg_plan": {
+          "baseline_files": [
+            "skills/workgraph-plan/SKILL.md",
+            "skills/workgraph-plan/references/segment-dag-and-task-templates.md"
+          ]
+        },
+        "wg_execute": {
+          "baseline_files": [
+            "skills/workgraph-execute/SKILL.md",
+            "skills/workgraph-execute/references/mission-playbooks.md"
+          ]
+        }
+      }
+    }
+  }
+}

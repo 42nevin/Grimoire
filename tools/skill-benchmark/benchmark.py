@@ -16,11 +16,12 @@ import hashlib
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 from unittest.mock import patch
 
@@ -28,9 +29,10 @@ _TOOLS_DIR = Path(__file__).resolve().parents[1]
 if str(_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_TOOLS_DIR))
 
-from _common import discover_repo_root as _discover_repo_root, load_strict_json  # noqa: E402
+from _common import discover_repo_root as _discover_repo_root, load_strict_json, strict_json  # noqa: E402
 
 SCHEMA_VERSION = 1
+COMMIT_SHA_RE = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 DEFAULT_PORTABILITY_PATTERNS = [
     (r"/Users/[A-Za-z0-9._-]+/", "hardcoded macOS user home path"),
     (r"/home/[A-Za-z0-9._-]+/", "hardcoded Linux user home path"),
@@ -338,18 +340,661 @@ def audit_specialist_text(
     return errors
 
 
+def git_entry_state(repo: Path, ref: str, rel_path: str) -> str:
+    """Return 'regular' (100644/100755 blob), 'absent' (no entry), or 'non_regular' (120000 symlink/tree/etc.)."""
+    proc = baseline_git(repo, "ls-tree", "-z", "--full-tree", ref, "--", f":(literal){rel_path}")
+    if proc.returncode != 0:
+        raise BaselineError(f"cannot inspect {rel_path!r} at {ref}: {proc.stderr.strip()}")
+    if not proc.stdout:
+        return "absent"
+    if proc.stdout.startswith(("100644 blob ", "100755 blob ")):
+        return "regular"
+    return "non_regular"
+
+
 def git_read(repo: Path, ref: str, rel_path: str) -> str | None:
+    state = git_entry_state(repo, ref, rel_path)
+    if state == "absent":
+        return None
+    if state != "regular":
+        raise BaselineError(f"cannot read {rel_path!r} at {ref}: not a regular file")
     proc = baseline_git(repo, "cat-file", "blob", f"{ref}:{rel_path}")
     if proc.returncode == 0:
         return proc.stdout
-
-    # Only a successful tree lookup with no entry makes this a new file.
-    entry = baseline_git(repo, "ls-tree", "--full-tree", ref, "--", f":(literal){rel_path}")
-    if entry.returncode != 0:
-        raise BaselineError(f"cannot inspect {rel_path!r} at {ref}: {entry.stderr.strip()}")
-    if not entry.stdout:
-        return None
     raise BaselineError(f"cannot read {rel_path!r} at {ref}: {proc.stderr.strip()}")
+
+
+def git_regular_file_exists(repo: Path, ref: str, rel_path: str) -> bool:
+    return git_entry_state(repo, ref, rel_path) == "regular"
+
+
+def _is_skill_path(rel: object) -> bool:
+    return isinstance(rel, str) and bool(PurePosixPath(rel).parts) and PurePosixPath(rel).parts[0] == "skills"
+
+
+def has_worktree_symlink_component(repo: Path, rel: str) -> bool:
+    """Return True if any repo-relative component or leaf in worktree is a symlink (via lstat)."""
+    cur = repo.resolve()
+    for part in PurePosixPath(rel).parts:
+        cur = cur / part
+        try:
+            st = os.lstat(cur)
+        except FileNotFoundError:
+            return False
+        except OSError:
+            return True
+        if stat.S_ISLNK(st.st_mode):
+            return True
+    return False
+
+
+def is_safe_repo_rel_path(repo: Path, rel: object, *, check_worktree: bool = True) -> bool:
+    if not isinstance(rel, str) or not rel or "\0" in rel:
+        return False
+    posix = PurePosixPath(rel)
+    windows = PureWindowsPath(rel)
+    if (
+        not posix.parts
+        or posix.is_absolute()
+        or windows.drive
+        or "\\" in rel
+        or ".." in posix.parts
+        or posix.as_posix() != rel
+    ):
+        return False
+    if check_worktree:
+        if has_worktree_symlink_component(repo, rel):
+            return False
+        try:
+            resolved_repo = repo.resolve()
+            return (resolved_repo / rel).resolve().is_relative_to(resolved_repo)
+        except OSError:
+            return False
+    return True
+
+
+def is_regular_worktree_file(repo: Path, rel: object) -> bool:
+    """Return True iff rel is a safe regular file in worktree with zero symlink components."""
+    if not isinstance(rel, str) or not is_safe_repo_rel_path(repo, rel, check_worktree=True):
+        return False
+    target = repo.resolve() / rel
+    try:
+        st = os.lstat(target)
+    except OSError:
+        return False
+    return stat.S_ISREG(st.st_mode)
+
+
+def git_suites_at_ref(repo: Path, ref: str) -> dict[str, dict[str, Any]]:
+    """Load top-level suite JSONs committed under tools/skill-benchmark/suites/ at ref, keyed by suite name."""
+    proc = baseline_git(
+        repo, "ls-tree", "-z", "--full-tree", ref, "--", ":(literal)tools/skill-benchmark/suites/",
+    )
+    if proc.returncode != 0:
+        raise BaselineError(f"cannot list suites at {ref}: {proc.stderr.strip()}")
+    entries: list[tuple[str, str]] = []
+    for item in proc.stdout.split("\0"):
+        if not item or "\t" not in item:
+            continue
+        meta, path = item.split("\t", 1)
+        if not path.endswith(".json") or PurePosixPath(path).parent.as_posix() != "tools/skill-benchmark/suites":
+            continue
+        parts = meta.split(" ")
+        if len(parts) != 3 or parts[0] not in ("100644", "100755") or parts[1] != "blob":
+            continue
+        entries.append((path, parts[2]))
+    if not entries:
+        return {}
+    batch_in = "".join(f"{oid}\n" for _, oid in entries).encode("utf-8")
+    try:
+        batch = subprocess.run(
+            ["git", "-C", str(repo), "cat-file", "--batch"],
+            input=batch_in,
+            capture_output=True,
+        )
+    except OSError as exc:
+        raise BaselineError(f"cannot run Git: {exc}") from exc
+    if batch.returncode != 0:
+        raise BaselineError(f"cannot batch-read suites at {ref}: {batch.stderr.decode('utf-8', 'replace').strip()}")
+    buf = batch.stdout
+    pos = 0
+    found: dict[str, dict[str, Any]] = {}
+    for path, _ in entries:
+        nl = buf.find(b"\n", pos)
+        if nl < 0:
+            break
+        header = buf[pos:nl].decode("utf-8", "replace").split(" ")
+        pos = nl + 1
+        if len(header) < 3 or header[1] != "blob":
+            continue
+        size = int(header[2])
+        raw_bytes = buf[pos : pos + size]
+        pos += size + 1  # trailing newline after blob payload
+        try:
+            parsed = strict_json(raw_bytes.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            continue
+        if isinstance(parsed, dict) and "skills" in parsed:
+            sname = parsed.get("name") or PurePosixPath(path).stem
+            if isinstance(sname, str) and sname:
+                found[sname] = parsed
+    return found
+
+
+def load_historical_suite_at_ref(
+    repo: Path,
+    git_sha: str,
+    suite: dict[str, Any],
+    *,
+    suite_path: Path | None = None,
+    cache: dict[tuple[str, str], dict[str, Any] | None] | None = None,
+) -> dict[str, Any] | None:
+    """Resolve the authoritative historical suite JSON committed at git_sha (by path or suite name)."""
+    suite_rel: str | None = None
+    if suite_path is not None:
+        resolved_suite = suite_path.resolve()
+        resolved_repo = repo.resolve()
+        if resolved_suite.is_relative_to(resolved_repo):
+            suite_rel = resolved_suite.relative_to(resolved_repo).as_posix()
+    suite_name = suite.get("name") or (suite_path.stem if suite_path is not None else "")
+    cache_key = (git_sha, suite_rel or f"name:{suite_name}")
+    if cache is not None and cache_key in cache:
+        return cache[cache_key]
+
+    hist_suite: dict[str, Any] | None = None
+    if suite_rel is not None and git_regular_file_exists(repo, git_sha, suite_rel):
+        raw = git_read(repo, git_sha, suite_rel)
+        if raw is not None:
+            try:
+                parsed = strict_json(raw)
+                if isinstance(parsed, dict):
+                    hist_suite = parsed
+            except ValueError:
+                hist_suite = None
+    if hist_suite is None and isinstance(suite_name, str) and suite_name:
+        hist_suite = git_suites_at_ref(repo, git_sha).get(suite_name)
+
+    if cache is not None:
+        cache[cache_key] = hist_suite
+    return hist_suite
+
+
+def skill_entry_order_errors(paths: list[str] | tuple[str, ...], label: str) -> list[str]:
+    """Ensure skill references follow their owning SKILL.md entry."""
+    entries: set[str] = set()
+    errors: list[str] = []
+    for rel in paths:
+        match = ACTIVATED_SKILL_FILE.fullmatch(rel) if isinstance(rel, str) else None
+        if not match:
+            continue
+        sid = match.group(1)
+        if rel.endswith("/SKILL.md"):
+            entries.add(sid)
+        elif sid not in entries:
+            errors.append(f"{label}: {rel} must follow its SKILL.md entry")
+    return errors
+
+
+@dataclass(frozen=True)
+class BaselineOverrides:
+    pinned_ref: str | None
+    baseline_files: dict[str, tuple[str, ...]]
+    baseline_activated: dict[str, tuple[str, ...]]
+    has_explicit_manifest: bool = False
+
+
+def resolve_pinned_sha(repo: Path, ref: object, source: str) -> str:
+    if not isinstance(ref, str) or not COMMIT_SHA_RE.fullmatch(ref):
+        raise BaselineError(f"{source} must be a full commit SHA")
+    return resolve_baseline(repo, ref, source)
+
+
+def _validate_md_path_list(
+    repo: Path,
+    values: object,
+    label: str,
+    *,
+    check_worktree: bool = False,
+) -> tuple[str, ...]:
+    if not isinstance(values, list) or not values:
+        raise BaselineError(f"{label} must be a non-empty list of .md paths")
+    seen: set[str] = set()
+    out: list[str] = []
+    for rel in values:
+        if not isinstance(rel, str) or not rel.endswith(".md") or not is_safe_repo_rel_path(
+            repo, rel, check_worktree=check_worktree
+        ):
+            raise BaselineError(f"{label}: invalid or unsafe .md path {rel!r}")
+        if rel in seen:
+            raise BaselineError(f"{label}: duplicate path {rel!r}")
+        seen.add(rel)
+        out.append(rel)
+    return tuple(out)
+
+
+def _validate_raw_activation_list(values: object, label: str) -> tuple[str, ...]:
+    if not isinstance(values, list) or any(not isinstance(item, str) for item in values):
+        raise BaselineError(f"{label} must be a list of repository-relative skill paths")
+    return tuple(values)
+
+
+def resolve_baseline_overrides(
+    repo: Path,
+    suite: dict[str, Any],
+    *,
+    suite_path: Path | None = None,
+    manifest_path: Path | None = None,
+) -> BaselineOverrides:
+    target_kind = suite.get("target_kind", "skill")
+    suite_skills = suite.get("skills", {})
+    suite_scenarios = suite.get("scenarios", {})
+    if not isinstance(suite_skills, dict):
+        raise BaselineError("suite 'skills' must be an object")
+    if suite_scenarios is None:
+        suite_scenarios = {}
+    if not isinstance(suite_scenarios, dict):
+        raise BaselineError("suite 'scenarios' must be an object")
+
+    pinned_ref: str | None = None
+    if "baseline_ref" in suite:
+        pinned_ref = resolve_pinned_sha(repo, suite["baseline_ref"], "suite baseline_ref")
+
+    baseline_files: dict[str, tuple[str, ...]] = {}
+    baseline_activated: dict[str, tuple[str, ...]] = {}
+
+    for sk, cfg in suite_skills.items():
+        if isinstance(cfg, dict) and "baseline_files" in cfg:
+            baseline_files[sk] = _validate_md_path_list(
+                repo, cfg["baseline_files"], f"skill {sk!r} baseline_files", check_worktree=False
+            )
+
+    inline_activated = False
+    for sk, sc in suite_scenarios.items():
+        if isinstance(sc, dict) and "baseline_activated_skill_files" in sc:
+            if target_kind != "specialist":
+                raise BaselineError(f"scenario {sk!r}: baseline_activated_skill_files require a specialist suite")
+            baseline_activated[sk] = _validate_raw_activation_list(
+                sc["baseline_activated_skill_files"], f"scenario {sk!r} baseline_activated_skill_files"
+            )
+            inline_activated = True
+
+    has_manifest = False
+    if manifest_path is not None:
+        has_manifest = True
+        try:
+            manifest = load_strict_json(manifest_path)
+        except (OSError, ValueError) as exc:
+            raise BaselineError(f"cannot load baseline manifest {manifest_path}: {exc}") from exc
+        if not isinstance(manifest, dict):
+            raise BaselineError("baseline manifest must be a JSON object")
+        unknown_top = sorted(set(manifest) - {"schema_version", "baseline_ref", "description", "suites"})
+        if unknown_top:
+            raise BaselineError(f"baseline manifest has unknown key(s): {', '.join(unknown_top)}")
+        if manifest.get("schema_version") != SCHEMA_VERSION:
+            raise BaselineError(
+                f"baseline manifest requires schema_version={SCHEMA_VERSION}, got {manifest.get('schema_version')!r}"
+            )
+        manifest_sha = resolve_pinned_sha(repo, manifest.get("baseline_ref"), "baseline manifest baseline_ref")
+        if pinned_ref is not None and manifest_sha != pinned_ref:
+            raise BaselineError(
+                f"baseline manifest baseline_ref {manifest_sha} conflicts with suite baseline_ref {pinned_ref}"
+            )
+        pinned_ref = manifest_sha
+
+        suites_map = manifest.get("suites")
+        if not isinstance(suites_map, dict) or not suites_map:
+            raise BaselineError("baseline manifest 'suites' must be a non-empty object")
+        suite_name = suite.get("name") or (suite_path.stem if suite_path is not None else "")
+        known_git_suites = set(git_suites_at_ref(repo, manifest_sha))
+        if suite_path is not None:
+            hist_at_path = load_historical_suite_at_ref(repo, manifest_sha, suite, suite_path=suite_path)
+            if isinstance(hist_at_path, dict):
+                hist_name = hist_at_path.get("name") or suite_path.stem
+                if isinstance(hist_name, str) and hist_name:
+                    known_git_suites.add(hist_name)
+        if known_git_suites:
+            unknown_suites = sorted(k for k in suites_map if k not in known_git_suites)
+        else:
+            unknown_suites = sorted(k for k in suites_map if k != suite_name)
+        if unknown_suites:
+            raise BaselineError(
+                f"baseline manifest contains unknown suite(s) at {manifest_sha}: {', '.join(unknown_suites)}"
+            )
+        if not isinstance(suite_name, str) or suite_name not in suites_map:
+            raise BaselineError(f"baseline manifest has no entry for suite {suite_name!r}")
+        entry = suites_map[suite_name]
+        if not isinstance(entry, dict):
+            raise BaselineError(f"baseline manifest entry for {suite_name!r} must be an object")
+        unknown_entry = sorted(set(entry) - {"target_kind", "skills", "scenarios"})
+        if unknown_entry:
+            raise BaselineError(
+                f"baseline manifest entry {suite_name!r} has unknown key(s): {', '.join(unknown_entry)}"
+            )
+        if "target_kind" in entry and entry["target_kind"] != target_kind:
+            raise BaselineError(
+                f"baseline manifest target_kind {entry['target_kind']!r} != suite target_kind {target_kind!r}"
+            )
+
+        manifest_skills = entry.get("skills", {})
+        if not isinstance(manifest_skills, dict):
+            raise BaselineError(f"baseline manifest {suite_name!r}.skills must be an object")
+        for sk, scfg in manifest_skills.items():
+            if sk not in suite_skills:
+                raise BaselineError(f"baseline manifest references unknown skill {sk!r} for suite {suite_name!r}")
+            if not isinstance(scfg, dict) or set(scfg) != {"baseline_files"}:
+                raise BaselineError(
+                    f"baseline manifest {suite_name!r}.skills.{sk} must contain only 'baseline_files'"
+                )
+            bfiles = _validate_md_path_list(
+                repo,
+                scfg["baseline_files"],
+                f"baseline manifest {suite_name!r}.skills.{sk}.baseline_files",
+                check_worktree=False,
+            )
+            if sk in baseline_files and baseline_files[sk] != bfiles:
+                raise BaselineError(f"conflicting baseline_files for {sk!r} between suite and baseline manifest")
+            baseline_files[sk] = bfiles
+
+        manifest_scenarios = entry.get("scenarios", {})
+        if not isinstance(manifest_scenarios, dict):
+            raise BaselineError(f"baseline manifest {suite_name!r}.scenarios must be an object")
+        if manifest_scenarios and target_kind != "specialist":
+            raise BaselineError(
+                f"baseline manifest {suite_name!r}.scenarios requires a specialist suite"
+            )
+        for sk, sccfg in manifest_scenarios.items():
+            if sk not in suite_scenarios:
+                raise BaselineError(f"baseline manifest references unknown scenario {sk!r} for suite {suite_name!r}")
+            if not isinstance(sccfg, dict) or set(sccfg) != {"baseline_activated_skill_files"}:
+                raise BaselineError(
+                    f"baseline manifest {suite_name!r}.scenarios.{sk} must contain only 'baseline_activated_skill_files'"
+                )
+            bact = _validate_raw_activation_list(
+                sccfg["baseline_activated_skill_files"],
+                f"baseline manifest {suite_name!r}.scenarios.{sk}.baseline_activated_skill_files",
+            )
+            if sk in baseline_activated and baseline_activated[sk] != bact:
+                raise BaselineError(
+                    f"conflicting baseline_activated_skill_files for {sk!r} between suite and baseline manifest"
+                )
+            baseline_activated[sk] = bact
+
+    if inline_activated and pinned_ref is None:
+        raise BaselineError("inline baseline_activated_skill_files require suite baseline_ref tied to a resolved SHA")
+
+    return BaselineOverrides(
+        pinned_ref=pinned_ref,
+        baseline_files=baseline_files,
+        baseline_activated=baseline_activated,
+        has_explicit_manifest=has_manifest,
+    )
+
+
+def is_verified_historical_cold_case(
+    hist_suite: dict[str, Any] | None,
+    scenario_key: str,
+    git_sha: str,
+    baseline_files: list[str] | tuple[str, ...],
+) -> tuple[bool, str]:
+    """Allow historical no-activation strictly from Git evidence at git_sha (never worktree)."""
+    if any(_is_skill_path(rel) for rel in baseline_files):
+        return False, f"scenario {scenario_key!r} loads skill files in baseline_files at {git_sha}"
+    if not isinstance(hist_suite, dict):
+        return False, f"no committed historical suite found at {git_sha} to verify cold case {scenario_key!r}"
+
+    hist_scenarios = hist_suite.get("scenarios")
+    hist_skills = hist_suite.get("skills")
+    if not isinstance(hist_scenarios, dict) or scenario_key not in hist_scenarios:
+        return False, f"scenario {scenario_key!r} did not exist in historical suite at {git_sha}"
+
+    hist_sc = hist_scenarios[scenario_key]
+    if isinstance(hist_sc, dict) and hist_sc.get("activated_skill_files"):
+        return False, f"scenario {scenario_key!r} had activated_skill_files at {git_sha}"
+    if isinstance(hist_skills, dict) and isinstance(hist_skills.get(scenario_key), dict):
+        hist_files = hist_skills[scenario_key].get("files", [])
+        if isinstance(hist_files, list) and any(_is_skill_path(rel) for rel in hist_files):
+            return False, f"scenario {scenario_key!r} preloaded skill files at {git_sha}"
+    return True, ""
+
+
+def validate_worktree_roster(
+    repo: Path,
+    suite: dict[str, Any],
+    *,
+    selected_keys: list[str] | tuple[str, ...] | None = None,
+    check_files_exist: bool = True,
+    check_activated_exist: bool = True,
+    require_md_files: bool = True,
+) -> list[str]:
+    """Unified worktree roster validation shared by validate-suite, cmd_audit, and build_plan."""
+    errors: list[str] = []
+    target_kind = suite.get("target_kind", "skill")
+    skills = suite.get("skills", {})
+    scenarios = suite.get("scenarios", {})
+    if not isinstance(skills, dict) or not skills:
+        return ["'skills' must be a non-empty object"]
+    if scenarios is None:
+        scenarios = {}
+    keys = list(selected_keys) if selected_keys is not None else list(skills)
+
+    for sk in keys:
+        cfg = skills.get(sk)
+        if not isinstance(cfg, dict):
+            errors.append(f"skill '{sk}': must be an object")
+            continue
+        files = cfg.get("files")
+        if not isinstance(files, list) or not files:
+            errors.append(f"skill '{sk}': missing 'files'")
+            files = []
+        else:
+            if require_md_files and target_kind == "skill" and (
+                not isinstance(files[0], str) or not files[0].endswith("SKILL.md")
+            ):
+                errors.append(f"skill '{sk}': first file must be SKILL.md")
+            seen: set[str] = set()
+            for rel in files:
+                if not isinstance(rel, str) or not is_safe_repo_rel_path(
+                    repo, rel, check_worktree=check_files_exist
+                ):
+                    errors.append(f"skill '{sk}': unsafe repository path {rel!r}")
+                    continue
+                if target_kind == "specialist":
+                    if require_md_files and not rel.endswith(".md"):
+                        errors.append(f"skill '{sk}': specialist files must end with .md")
+                    if _is_skill_path(rel):
+                        errors.append(
+                            f"skill '{sk}': specialist files must be actor-only (cannot include skill file {rel!r})"
+                        )
+                if rel in seen:
+                    errors.append(f"skill '{sk}': duplicate file {rel}")
+                seen.add(rel)
+                if check_files_exist and not is_regular_worktree_file(repo, rel):
+                    errors.append(f"skill '{sk}': missing or non-regular file {rel}")
+            if target_kind == "skill":
+                errors.extend(skill_entry_order_errors(files, f"skill '{sk}' files"))
+
+        if isinstance(scenarios, dict) and sk in scenarios and isinstance(scenarios[sk], dict):
+            sc = scenarios[sk]
+            if "activated_skill_files" in sc:
+                if target_kind != "specialist":
+                    errors.append(f"scenario '{sk}': activated_skill_files require a specialist suite")
+                else:
+                    act = sc["activated_skill_files"]
+                    errors.extend(
+                        activated_skill_errors(
+                            repo, act, sk, git_ref=None, check_exists=check_activated_exist
+                        )
+                    )
+                    if isinstance(act, (list, tuple)) and files:
+                        overlap = sorted(set(act) & set(files))
+                        if overlap:
+                            errors.append(
+                                f"scenario '{sk}': activated_skill_files overlaps files: {', '.join(overlap)}"
+                            )
+    return errors
+
+
+def validate_baseline_rosters(
+    repo: Path,
+    suite: dict[str, Any],
+    overrides: BaselineOverrides,
+    git_sha: str,
+    *,
+    suite_path: Path | None = None,
+    selected_keys: list[str] | tuple[str, ...] | None = None,
+    check_fallback_git_exists: bool = False,
+) -> list[str]:
+    """Validate effective baseline_files and baseline_activated_skill_files against git_sha."""
+    errors: list[str] = []
+    target_kind = suite.get("target_kind", "skill")
+    suite_skills = suite.get("skills", {})
+    suite_scenarios = suite.get("scenarios", {})
+    if not isinstance(suite_scenarios, dict):
+        suite_scenarios = {}
+    keys = list(selected_keys) if selected_keys is not None else list(suite_skills)
+
+    suite_cache: dict[tuple[str, str], dict[str, Any] | None] = {}
+    hist_suite = load_historical_suite_at_ref(repo, git_sha, suite, suite_path=suite_path, cache=suite_cache)
+    hist_skills = hist_suite.get("skills", {}) if isinstance(hist_suite, dict) else {}
+    hist_scenarios = hist_suite.get("scenarios", {}) if isinstance(hist_suite, dict) else {}
+
+    is_pinned = overrides.pinned_ref is not None
+    # Preserve legacy NEW accounting only when genuinely absent in pin-only (no-manifest, no-hist-suite)
+    # or unpinned offline audits; present non-regular entries (e.g. 120000 symlinks) ALWAYS fail closed.
+    allow_absent_fallback = (
+        (not overrides.has_explicit_manifest)
+        and (not check_fallback_git_exists)
+        and (not is_pinned or hist_suite is None)
+    )
+
+    for sk in keys:
+        cur_files = tuple(suite_skills.get(sk, {}).get("files", ()))
+        has_bfiles_override = sk in overrides.baseline_files
+        eff_bfiles = overrides.baseline_files[sk] if has_bfiles_override else cur_files
+
+        if target_kind == "specialist":
+            for rel in eff_bfiles:
+                if _is_skill_path(rel):
+                    errors.append(
+                        f"skill '{sk}': specialist baseline_files must be actor-only (cannot include skill file {rel!r})"
+                    )
+
+        check_files_at_sha = has_bfiles_override or check_fallback_git_exists or is_pinned
+        if check_files_at_sha:
+            if target_kind == "skill" and eff_bfiles:
+                if not eff_bfiles[0].endswith("SKILL.md"):
+                    errors.append(f"skill '{sk}': baseline_files first file must be SKILL.md")
+                errors.extend(skill_entry_order_errors(eff_bfiles, f"skill '{sk}' baseline_files"))
+            for rel in eff_bfiles:
+                if not is_safe_repo_rel_path(repo, rel, check_worktree=False):
+                    errors.append(f"{sk}: baseline_files unsafe path {rel!r}")
+                    continue
+                state = git_entry_state(repo, git_sha, rel)
+                if state == "non_regular" or (state == "absent" and (has_bfiles_override or not allow_absent_fallback)):
+                    errors.append(f"{sk}: baseline_files {rel} is not a regular file at {git_sha}")
+            if (has_bfiles_override or is_pinned) and isinstance(hist_suite, dict):
+                if not isinstance(hist_skills, dict) or sk not in hist_skills:
+                    errors.append(f"skill '{sk}': did not exist in historical suite at {git_sha}")
+                else:
+                    raw_hist_files = hist_skills[sk].get("files", [])
+                    if isinstance(raw_hist_files, list):
+                        expected_hist_files = tuple(
+                            p for p in raw_hist_files
+                            if isinstance(p, str) and (target_kind != "specialist" or not _is_skill_path(p))
+                        )
+                        if expected_hist_files and tuple(eff_bfiles) != expected_hist_files:
+                            errors.append(
+                                f"skill '{sk}': baseline_files does not match historical suite at {git_sha}"
+                            )
+        else:
+            # Even in unpinned fallback audits, never silently treat a present non-regular Git entry as NEW.
+            for rel in eff_bfiles:
+                if is_safe_repo_rel_path(repo, rel, check_worktree=False) and git_entry_state(repo, git_sha, rel) == "non_regular":
+                    errors.append(f"{sk}: baseline_files {rel} is not a regular file at {git_sha}")
+
+        if target_kind != "specialist":
+            if sk in overrides.baseline_activated:
+                errors.append(f"scenario '{sk}': baseline_activated_skill_files require a specialist suite")
+            continue
+
+        has_bact_override = sk in overrides.baseline_activated
+        cur_sc = suite_scenarios.get(sk)
+        if has_bact_override:
+            eff_bact = overrides.baseline_activated[sk]
+        elif isinstance(cur_sc, dict) and isinstance(cur_sc.get("activated_skill_files"), (list, tuple)):
+            eff_bact = tuple(cur_sc["activated_skill_files"])
+        else:
+            eff_bact = ()
+
+        # Always enforce disjoint effective actor and activated rosters (explicit override AND fallback).
+        if eff_bact and eff_bfiles:
+            overlap = sorted(set(eff_bact) & set(eff_bfiles))
+            if overlap:
+                errors.append(
+                    f"scenario '{sk}': effective baseline_activated_skill_files overlaps baseline_files: {', '.join(overlap)}"
+                )
+
+        check_act_at_sha = has_bact_override or is_pinned
+        if check_act_at_sha:
+            if not eff_bact:
+                if has_bact_override or isinstance(hist_suite, dict):
+                    ok, reason = is_verified_historical_cold_case(hist_suite, sk, git_sha, eff_bfiles)
+                    if not ok:
+                        errors.append(
+                            f"scenario '{sk}': historical no-activation allowed only for verified cold cases ({reason})"
+                        )
+            else:
+                if has_bact_override or not allow_absent_fallback:
+                    errors.extend(
+                        activated_skill_errors(
+                            repo,
+                            eff_bact,
+                            f"{sk} baseline_activated_skill_files",
+                            git_ref=git_sha,
+                            allow_empty=False,
+                        )
+                    )
+                else:
+                    # Pin-only with no manifest and no committed hist_suite: reject non-regular Git entries
+                    # (e.g. 120000 symlinks) and syntax/order bugs without rejecting genuinely absent NEW skills.
+                    errors.extend(
+                        activated_skill_errors(
+                            repo,
+                            eff_bact,
+                            f"{sk} baseline_activated_skill_files",
+                            git_ref=None,
+                            allow_empty=False,
+                            check_exists=False,
+                        )
+                    )
+                    for rel in eff_bact:
+                        if is_safe_repo_rel_path(repo, rel, check_worktree=False) and git_entry_state(repo, git_sha, rel) == "non_regular":
+                            errors.append(f"{sk} baseline_activated_skill_files: {rel} is not a regular file at {git_sha}")
+                if isinstance(hist_suite, dict):
+                    if not isinstance(hist_scenarios, dict) or sk not in hist_scenarios:
+                        errors.append(f"scenario '{sk}': did not exist in historical suite at {git_sha}")
+                    else:
+                        hist_sc = hist_scenarios[sk]
+                        if isinstance(hist_sc, dict) and "activated_skill_files" in hist_sc:
+                            expected_hist_act = tuple(hist_sc["activated_skill_files"])
+                        else:
+                            raw_hf = hist_skills.get(sk, {}).get("files", []) if isinstance(hist_skills, dict) else []
+                            expected_hist_act = tuple(p for p in raw_hf if _is_skill_path(p))
+                        if not expected_hist_act:
+                            errors.append(
+                                f"scenario '{sk}': cannot heat historically cold case at {git_sha}"
+                            )
+                        elif tuple(eff_bact) != expected_hist_act:
+                            errors.append(
+                                f"scenario '{sk}': baseline_activated_skill_files does not match historical suite at {git_sha}"
+                            )
+        elif eff_bact:
+            # Unpinned fallback audit: reject present non-regular Git entries (e.g. 120000 symlinks).
+            for rel in eff_bact:
+                if is_safe_repo_rel_path(repo, rel, check_worktree=False) and git_entry_state(repo, git_sha, rel) == "non_regular":
+                    errors.append(f"{sk} baseline_activated_skill_files: {rel} is not a regular file at {git_sha}")
+
+    return errors
 
 
 def load_suite(path: Path) -> dict[str, Any]:
@@ -562,16 +1207,44 @@ def audit_skill_companion_tree(
     return errors
 
 
-def activated_skill_errors(repo: Path, paths: object, label: str) -> list[str]:
-    """Validate an explicitly ordered activation, without discovering extra prompt inputs."""
-    if not isinstance(paths, (list, tuple)) or not paths:
+def activated_skill_errors(
+    repo: Path,
+    paths: object,
+    label: str,
+    *,
+    git_ref: str | None = None,
+    allow_empty: bool = False,
+    check_exists: bool = True,
+) -> list[str]:
+    """Validate an explicitly ordered activation against its own tree, without discovering extra prompt inputs."""
+    if not isinstance(paths, (list, tuple)):
         return [f"{label}: activated_skill_files must be a non-empty ordered list"]
-    seen, entries, errors = set(), set(), []
+    if not paths:
+        return [] if allow_empty else [f"{label}: activated_skill_files must be a non-empty ordered list"]
+    seen: set[str] = set()
+    entries: set[str] = set()
+    errors: list[str] = []
     for rel in paths:
-        match = ACTIVATED_SKILL_FILE.fullmatch(rel) if isinstance(rel, str) else None
-        if not match or not (repo / rel).resolve().is_relative_to(repo) or not (repo / rel).is_file():
+        if not isinstance(rel, str) or not is_safe_repo_rel_path(
+            repo, rel, check_worktree=(check_exists and git_ref is None)
+        ):
+            errors.append(f"{label}: invalid or unsafe activated skill file {rel!r}")
+            continue
+        match = ACTIVATED_SKILL_FILE.fullmatch(rel)
+        if not match:
             errors.append(f"{label}: invalid or missing activated skill file {rel!r}")
             continue
+        if check_exists:
+            if git_ref is None:
+                exists = is_regular_worktree_file(repo, rel)
+            else:
+                exists = git_regular_file_exists(repo, git_ref, rel)
+            if not exists:
+                if git_ref is None:
+                    errors.append(f"{label}: invalid or missing activated skill file {rel!r}")
+                else:
+                    errors.append(f"{label}: {rel} is not a regular file at {git_ref}")
+                continue
         sid = match.group(1)
         if rel in seen:
             errors.append(f"{label}: duplicate activated skill file {rel}")
@@ -677,21 +1350,23 @@ def cmd_validate_suite(args: argparse.Namespace) -> int:
     skills = suite.get("skills", {})
     if not isinstance(skills, dict) or not skills:
         errors.append("'skills' must be a non-empty object")
-    for key, cfg in skills.items():
-        files = cfg.get("files", [])
-        if not files:
-            errors.append(f"skill '{key}': missing 'files'")
-        elif target_kind == "skill" and not files[0].endswith("SKILL.md"):
-            errors.append(f"skill '{key}': first file must be SKILL.md")
-        elif target_kind == "specialist" and any(not f.endswith(".md") for f in files):
-            errors.append(f"skill '{key}': specialist files must end with .md")
-        for rel in files:
-            if not (repo / rel).is_file():
-                errors.append(f"skill '{key}': missing file {rel}")
-        if "baseline_files" in cfg:
-            bfiles = cfg.get("baseline_files")
-            if not isinstance(bfiles, list) or not bfiles or any(not isinstance(f, str) or not f.endswith(".md") for f in bfiles):
-                errors.append(f"skill '{key}': baseline_files must be a non-empty list of .md paths")
+    else:
+        errors.extend(
+            validate_worktree_roster(
+                repo, suite, check_files_exist=True, check_activated_exist=True, require_md_files=True
+            )
+        )
+        for key, cfg in skills.items():
+            if isinstance(cfg, dict) and "baseline_files" in cfg:
+                bfiles = cfg.get("baseline_files")
+                if not isinstance(bfiles, list) or not bfiles or any(not isinstance(f, str) or not f.endswith(".md") for f in bfiles):
+                    errors.append(f"skill '{key}': baseline_files must be a non-empty list of .md paths")
+                elif target_kind == "specialist":
+                    for rel in bfiles:
+                        if _is_skill_path(rel):
+                            errors.append(
+                                f"skill '{key}': specialist baseline_files must be actor-only (cannot include skill file {rel!r})"
+                            )
 
     seen_shorthands: set[str] = set()
     for item in suite.get("shorthands", []):
@@ -703,15 +1378,19 @@ def cmd_validate_suite(args: argparse.Namespace) -> int:
             errors.append(f"shorthand '{sid}' missing question or gold")
 
     scenarios = suite.get("scenarios", {})
+    has_inline_baseline_act = False
     for sk, sc in scenarios.items():
         if sk not in skills:
             errors.append(f"scenario '{sk}' not declared in 'skills'")
+            if "activated_skill_files" in sc:
+                if target_kind != "specialist":
+                    errors.append(f"scenario '{sk}': activated_skill_files require a specialist suite")
+                else:
+                    errors.extend(activated_skill_errors(repo, sc["activated_skill_files"], sk))
         if not sc.get("prompt"):
             errors.append(f"scenario '{sk}' missing prompt")
-        if "activated_skill_files" in sc:
-            if target_kind != "specialist":
-                errors.append(f"scenario '{sk}': activated_skill_files require a specialist suite")
-            errors.extend(activated_skill_errors(repo, sc["activated_skill_files"], sk))
+        if "baseline_activated_skill_files" in sc:
+            has_inline_baseline_act = True
         rubric = sc.get("rubric", [])
         if not rubric:
             errors.append(f"scenario '{sk}' has empty rubric")
@@ -721,6 +1400,21 @@ def cmd_validate_suite(args: argparse.Namespace) -> int:
             if not cid or cid in seen_cids or not r.get("description"):
                 errors.append(f"scenario '{sk}': invalid or duplicate rubric item {cid!r}")
             seen_cids.add(cid)
+
+    manifest_path = Path(args.baseline_manifest).resolve() if getattr(args, "baseline_manifest", None) else None
+    if manifest_path is not None or "baseline_ref" in suite or has_inline_baseline_act:
+        try:
+            overrides = resolve_baseline_overrides(
+                repo, suite, suite_path=suite_path, manifest_path=manifest_path
+            )
+            if overrides.pinned_ref is not None:
+                errors.extend(
+                    validate_baseline_rosters(
+                        repo, suite, overrides, overrides.pinned_ref, suite_path=suite_path
+                    )
+                )
+        except BaselineError as exc:
+            errors.append(str(exc))
 
     if suite_path.name == CAPABILITY_SUITE.name and not errors:
         errors.extend(capability_inventory_errors(repo, suite))
@@ -740,14 +1434,32 @@ def cmd_validate_suite(args: argparse.Namespace) -> int:
 
 def cmd_audit(args: argparse.Namespace) -> int:
     repo = discover_repo_root(args.repo)
-    suite = load_suite(Path(args.suite).resolve())
+    suite_path = Path(args.suite).resolve()
+    suite = load_suite(suite_path)
+    manifest_path = Path(args.baseline_manifest).resolve() if getattr(args, "baseline_manifest", None) else None
+    if manifest_path is not None and args.baseline is None:
+        raise BaselineError("--baseline-manifest requires --baseline")
+
     baseline = None
+    overrides = BaselineOverrides(pinned_ref=None, baseline_files={}, baseline_activated={}, has_explicit_manifest=False)
     if args.baseline is not None:
         baseline = resolve_baseline(repo, args.baseline, "--baseline")
         if "baseline_ref" in suite:
             pinned = resolve_baseline(repo, suite["baseline_ref"], "suite baseline_ref")
             if baseline != pinned:
                 raise BaselineError(f"--baseline resolves to {baseline}, but suite baseline_ref requires {pinned}")
+        overrides = resolve_baseline_overrides(
+            repo, suite, suite_path=suite_path, manifest_path=manifest_path
+        )
+        if overrides.pinned_ref is not None and baseline != overrides.pinned_ref:
+            raise BaselineError(
+                f"--baseline resolves to {baseline}, but baseline manifest requires {overrides.pinned_ref}"
+            )
+        roster_errors = validate_baseline_rosters(
+            repo, suite, overrides, baseline, suite_path=suite_path
+        )
+        if roster_errors:
+            raise BaselineError("; ".join(roster_errors))
     tok = Tokenizer()
     forbid = load_forbid_patterns(args.forbid_regex or [], args.forbid_file)
     prose_forbid = [(re.compile(pat), desc) for pat, desc in SPECIALIST_PROSE_PORTABILITY_PATTERNS]
@@ -759,13 +1471,78 @@ def cmd_audit(args: argparse.Namespace) -> int:
     routed_metrics: list[FileMetric] = []
     hygiene_errors = (
         capability_inventory_errors(repo, suite)
-        if Path(args.suite).name == CAPABILITY_SUITE.name else []
+        if suite_path.name == CAPABILITY_SUITE.name else []
     )
+    hygiene_errors.extend(
+        validate_worktree_roster(
+            repo, suite, check_files_exist=True, check_activated_exist=True, require_md_files=True
+        )
+    )
+    if target_kind == "specialist" and baseline is None:
+        for sk, cfg in suite["skills"].items():
+            if isinstance(cfg, dict) and isinstance(cfg.get("baseline_files"), list):
+                for rel in cfg["baseline_files"]:
+                    if _is_skill_path(rel):
+                        hygiene_errors.append(
+                            f"skill '{sk}': specialist baseline_files must be actor-only (cannot include skill file {rel!r})"
+                        )
     cross_link_errors: list[str] = []
     seen_specialist_rels: set[str] = set()
     seen_routed_rels: set[str] = set()
     seen_companion_skills: set[str] = set()
     measured_by_rel: dict[str, FileMetric] = {}
+    baseline_cache: dict[tuple[str, bool], tuple[int, int, int, int, int] | None] = {}
+
+    def read_baseline_stats(rel: str, is_entry: bool) -> tuple[int, int, int, int, int] | None:
+        if baseline is None:
+            return None
+        ck = (rel, is_entry)
+        if ck not in baseline_cache:
+            old_text = git_read(repo, baseline, rel)
+            if old_text is None:
+                baseline_cache[ck] = None
+            else:
+                o_o2, o_cl = tok.count(old_text)
+                o_b = len(old_text.encode("utf-8"))
+                o_l = old_text.count("\n")
+                fm_o2 = tok.count(split_frontmatter(old_text)[0])[0] if is_entry else 0
+                baseline_cache[ck] = (o_o2, o_cl, o_b, o_l, fm_o2)
+        return baseline_cache[ck]
+
+    scenarios = suite.get("scenarios", {})
+    uses_explicit_baseline_map = baseline is not None and (
+        overrides.has_explicit_manifest
+        or "baseline_ref" in suite
+        or bool(overrides.baseline_activated)
+    )
+    eff_bfiles: dict[str, tuple[str, ...]] = {}
+    eff_bact: dict[str, tuple[str, ...]] = {}
+    baseline_unique_files: list[str] = []
+    baseline_unique_files_set: set[str] = set()
+    baseline_unique_routed: list[str] = []
+    baseline_unique_routed_set: set[str] = set()
+    if baseline is not None:
+        for sk, cfg in suite["skills"].items():
+            bf = overrides.baseline_files.get(sk, tuple(cfg.get("files", ())))
+            eff_bfiles[sk] = bf
+            for rel in bf:
+                if rel not in baseline_unique_files_set:
+                    baseline_unique_files_set.add(rel)
+                    baseline_unique_files.append(rel)
+        if target_kind == "specialist" and isinstance(scenarios, dict):
+            for sk in suite["skills"]:
+                if sk in overrides.baseline_activated:
+                    ba = overrides.baseline_activated[sk]
+                else:
+                    sc = scenarios.get(sk)
+                    raw_act = sc.get("activated_skill_files") if isinstance(sc, dict) else None
+                    ba = tuple(p for p in raw_act if isinstance(p, str)) if isinstance(raw_act, (list, tuple)) else ()
+                eff_bact[sk] = ba
+                for rel in ba:
+                    if rel not in baseline_unique_files_set and rel not in baseline_unique_routed_set:
+                        baseline_unique_routed_set.add(rel)
+                        baseline_unique_routed.append(rel)
+
     suite_files_by_skill: dict[str, list[str]] = {}
     if target_kind == "skill":
         for _cfg in suite["skills"].values():
@@ -777,7 +1554,11 @@ def cmd_audit(args: argparse.Namespace) -> int:
     for sk, cfg in suite["skills"].items():
         skill_name = cfg["name"]
         companions = cfg.get("companion_skills", [])
-        bfiles = cfg.get("baseline_files", [])
+        bfiles = overrides.baseline_files.get(sk, tuple(cfg.get("baseline_files", ())))
+        has_skill_bfiles_override = (
+            target_kind == "skill" and baseline is not None and sk in overrides.baseline_files
+        )
+        skill_bfiles_set = set(bfiles) if has_skill_bfiles_override else None
         for idx, rel in enumerate(cfg["files"]):
             if target_kind == "specialist" and rel in seen_specialist_rels:
                 continue
@@ -785,8 +1566,7 @@ def cmd_audit(args: argparse.Namespace) -> int:
                 seen_specialist_rels.add(rel)
 
             abs_p = repo / rel
-            if not abs_p.is_file():
-                hygiene_errors.append(f"Missing file: {rel}")
+            if not is_regular_worktree_file(repo, rel):
                 continue
             new_text = abs_p.read_text(encoding="utf-8")
             is_entry = rel.endswith("SKILL.md") or target_kind == "specialist"
@@ -794,20 +1574,23 @@ def cmd_audit(args: argparse.Namespace) -> int:
             fm_new, _ = split_frontmatter(new_text) if is_entry else ("", new_text)
             fm_n_o2 = tok.count(fm_new)[0] if is_entry else 0
 
-            # Pinned workflow baseline_files describe whole scenario rosters, not 1:1 profiles.
-            baseline_rel = (bfiles[idx] if target_kind == "specialist" and not suite.get("baseline_ref")
-                            and idx < len(bfiles) else rel)
             fm_old_o2: int | None = None
             o_o2 = o_cl = o_b = o_l = None
             if baseline is not None:
-                old_text = git_read(repo, baseline, baseline_rel)
-                if old_text is not None:
-                    o_o2, o_cl = tok.count(old_text)
-                    o_b = len(old_text.encode("utf-8"))
-                    o_l = old_text.count("\n")
-                    if is_entry:
-                        fm_old, _ = split_frontmatter(old_text)
-                        fm_old_o2 = tok.count(fm_old)[0]
+                if target_kind == "specialist" and uses_explicit_baseline_map:
+                    stats = read_baseline_stats(rel, is_entry) if rel in baseline_unique_files_set else None
+                elif has_skill_bfiles_override:
+                    stats = read_baseline_stats(rel, is_entry) if (skill_bfiles_set and rel in skill_bfiles_set) else None
+                else:
+                    # Legacy unpinned specialist baseline_files map 1:1 by index when present.
+                    baseline_rel = (
+                        bfiles[idx]
+                        if target_kind == "specialist" and not suite.get("baseline_ref") and idx < len(bfiles)
+                        else rel
+                    )
+                    stats = read_baseline_stats(baseline_rel, is_entry)
+                if stats is not None:
+                    o_o2, o_cl, o_b, o_l, fm_old_o2 = stats
 
             metric = FileMetric(
                 rel_path=rel,
@@ -858,27 +1641,78 @@ def cmd_audit(args: argparse.Namespace) -> int:
                     if m:
                         hygiene_errors.append(f"{rel}:{line_no}: matched {desc} ({m.group(0)!r})")
 
+        if has_skill_bfiles_override:
+            cur_set = set(cfg["files"])
+            for old_rel in bfiles:
+                if old_rel in cur_set:
+                    continue
+                is_old_entry = old_rel.endswith("SKILL.md")
+                stats = read_baseline_stats(old_rel, is_old_entry)
+                if stats is not None:
+                    o_o2, o_cl, o_b, o_l, fm_old_o2 = stats
+                    metrics.append(
+                        FileMetric(
+                            rel_path=f"{old_rel} (REMOVED)",
+                            skill_key=sk,
+                            is_entrypoint=is_old_entry,
+                            new_o2=0,
+                            new_cl=0,
+                            new_bytes=0,
+                            new_lines=0,
+                            fm_new_o2=0,
+                            old_o2=o_o2,
+                            old_cl=o_cl,
+                            old_bytes=o_b,
+                            old_lines=o_l,
+                            fm_old_o2=fm_old_o2,
+                        )
+                    )
+
         if target_kind == "skill" and skill_name not in seen_companion_skills:
             seen_companion_skills.add(skill_name)
             hygiene_errors.extend(
                 audit_skill_companion_tree(repo, skill_name, suite_files_by_skill.get(skill_name, cfg["files"]), forbid)
             )
 
-    scenarios = suite.get("scenarios", {})
+    if target_kind == "specialist" and uses_explicit_baseline_map:
+        for old_rel in baseline_unique_files:
+            if old_rel in seen_specialist_rels:
+                continue
+            stats = read_baseline_stats(old_rel, True)
+            if stats is not None:
+                o_o2, o_cl, o_b, o_l, fm_old_o2 = stats
+                metrics.append(
+                    FileMetric(
+                        rel_path=f"{old_rel} (REMOVED)",
+                        skill_key="__baseline__",
+                        is_entrypoint=True,
+                        new_o2=0,
+                        new_cl=0,
+                        new_bytes=0,
+                        new_lines=0,
+                        fm_new_o2=0,
+                        old_o2=o_o2,
+                        old_cl=o_cl,
+                        old_bytes=o_b,
+                        old_lines=o_l,
+                        fm_old_o2=fm_old_o2,
+                    )
+                )
+
     if target_kind == "specialist" and isinstance(scenarios, dict):
+        script_pat, script_desc = prose_forbid[0]
         for sk, sc in scenarios.items():
             if not isinstance(sc, dict) or "activated_skill_files" not in sc:
                 continue
             act_paths = sc["activated_skill_files"]
-            hygiene_errors.extend(activated_skill_errors(repo, act_paths, sk))
             if not isinstance(act_paths, (list, tuple)):
                 continue
             for rel in act_paths:
                 if not isinstance(rel, str) or rel in seen_routed_rels or rel in seen_specialist_rels:
                     continue
-                abs_p = repo / rel
-                if not abs_p.is_file():
+                if not is_regular_worktree_file(repo, rel):
                     continue
+                abs_p = repo / rel
                 seen_routed_rels.add(rel)
                 new_text = abs_p.read_text(encoding="utf-8")
                 is_entry = rel.endswith("SKILL.md")
@@ -888,14 +1722,10 @@ def cmd_audit(args: argparse.Namespace) -> int:
                 fm_old_o2 = None
                 o_o2 = o_cl = o_b = o_l = None
                 if baseline is not None:
-                    old_text = git_read(repo, baseline, rel)
-                    if old_text is not None:
-                        o_o2, o_cl = tok.count(old_text)
-                        o_b = len(old_text.encode("utf-8"))
-                        o_l = old_text.count("\n")
-                        if is_entry:
-                            fm_old, _ = split_frontmatter(old_text)
-                            fm_old_o2 = tok.count(fm_old)[0]
+                    if not uses_explicit_baseline_map or rel in baseline_unique_routed_set:
+                        stats = read_baseline_stats(rel, is_entry)
+                        if stats is not None:
+                            o_o2, o_cl, o_b, o_l, fm_old_o2 = stats
                 metric = FileMetric(
                     rel_path=rel,
                     skill_key=sk,
@@ -918,11 +1748,45 @@ def cmd_audit(args: argparse.Namespace) -> int:
                         m = pat.search(line)
                         if m:
                             hygiene_errors.append(f"{rel}:{line_no}: matched {desc} ({m.group(0)!r})")
+                    for m in script_pat.finditer(line):
+                        if not _is_bundled_skill_companion_script(repo, rel, m.group(0)):
+                            hygiene_errors.append(f"{rel}:{line_no}: matched {script_desc} ({m.group(0)!r})")
+                            break
 
-    def sum_occurrences(paths_list: list[str]) -> dict[str, int | None]:
+        if uses_explicit_baseline_map:
+            for old_rel in baseline_unique_routed:
+                if old_rel in seen_routed_rels or old_rel in seen_specialist_rels:
+                    continue
+                is_old_entry = old_rel.endswith("SKILL.md")
+                stats = read_baseline_stats(old_rel, is_old_entry)
+                if stats is not None:
+                    o_o2, o_cl, o_b, o_l, fm_old_o2 = stats
+                    routed_metrics.append(
+                        FileMetric(
+                            rel_path=f"{old_rel} (REMOVED)",
+                            skill_key="__baseline__",
+                            is_entrypoint=is_old_entry,
+                            new_o2=0,
+                            new_cl=0,
+                            new_bytes=0,
+                            new_lines=0,
+                            fm_new_o2=0,
+                            old_o2=o_o2,
+                            old_cl=o_cl,
+                            old_bytes=o_b,
+                            old_lines=o_l,
+                            fm_old_o2=fm_old_o2,
+                        )
+                    )
+
+    def sum_occurrences(
+        new_paths: list[str],
+        old_paths: list[str] | None = None,
+    ) -> dict[str, int | None]:
         occ_n_o2 = occ_n_cl = occ_n_b = occ_o_o2 = occ_o_b = 0
         occ_count = 0
-        for rel in paths_list:
+        occ_count_old = 0
+        for rel in new_paths:
             m = measured_by_rel.get(rel)
             if m is None:
                 continue
@@ -930,11 +1794,16 @@ def cmd_audit(args: argparse.Namespace) -> int:
             occ_n_o2 += m.new_o2
             occ_n_cl += m.new_cl
             occ_n_b += m.new_bytes
-            if baseline is not None and m.old_o2 is not None and m.old_bytes is not None:
-                occ_o_o2 += m.old_o2
-                occ_o_b += m.old_bytes
+        if baseline is not None:
+            for rel in (old_paths if old_paths is not None else new_paths):
+                stats = read_baseline_stats(rel, rel.endswith("SKILL.md") or target_kind == "specialist")
+                if stats is not None:
+                    occ_count_old += 1
+                    occ_o_o2 += stats[0]
+                    occ_o_b += stats[2]
         return {
             "count": occ_count,
+            "count_old": occ_count_old if baseline is not None else None,
             "o200k_new": occ_n_o2,
             "o200k_old": occ_o_o2 if baseline is not None else None,
             "cl100k_new": occ_n_cl,
@@ -943,16 +1812,28 @@ def cmd_audit(args: argparse.Namespace) -> int:
         }
 
     file_occ_paths: list[str] = []
+    file_occ_paths_old: list[str] = []
     routed_occ_paths: list[str] = []
+    routed_occ_paths_old: list[str] = []
     for sk, cfg in suite["skills"].items():
         file_occ_paths.extend(cfg.get("files", []))
+        if baseline is not None:
+            file_occ_paths_old.extend(eff_bfiles.get(sk, ()))
         if target_kind == "specialist" and isinstance(scenarios, dict):
             sc = scenarios.get(sk)
             if isinstance(sc, dict) and isinstance(sc.get("activated_skill_files"), (list, tuple)):
                 routed_occ_paths.extend(p for p in sc["activated_skill_files"] if isinstance(p, str))
-    occ_files = sum_occurrences(file_occ_paths)
-    occ_routed = sum_occurrences(routed_occ_paths)
-    occ_combined = sum_occurrences(file_occ_paths + routed_occ_paths)
+            if baseline is not None:
+                routed_occ_paths_old.extend(eff_bact.get(sk, ()))
+    occ_files = sum_occurrences(file_occ_paths, file_occ_paths_old if baseline is not None else None)
+    occ_routed = sum_occurrences(routed_occ_paths, routed_occ_paths_old if baseline is not None else None)
+    occ_combined = sum_occurrences(
+        file_occ_paths + routed_occ_paths,
+        (file_occ_paths_old + routed_occ_paths_old) if baseline is not None else None,
+    )
+
+    active_metrics_count = sum(1 for m in metrics if not m.rel_path.endswith(" (REMOVED)"))
+    active_routed_count = sum(1 for m in routed_metrics if not m.rel_path.endswith(" (REMOVED)"))
 
     # Print table
     has_base = baseline is not None
@@ -1012,7 +1893,7 @@ def cmd_audit(args: argparse.Namespace) -> int:
     if has_base:
         print("-" * 136)
         print(
-            f"{f'TOTAL ({len(metrics)} files)':<82} {tot_o_o2:>6} {tot_n_o2:>6} {fmt_pct(tot_n_o2, tot_o_o2):>7} "
+            f"{f'TOTAL ({active_metrics_count} files)':<82} {tot_o_o2:>6} {tot_n_o2:>6} {fmt_pct(tot_n_o2, tot_o_o2):>7} "
             f"{tot_n_cl:>6} {tot_o_b:>7} {tot_n_b:>7} {tot_n_l:>5}"
         )
         print(f"{'  - Frontmatter (subset of entry; host-dependent)':<82} {fm_o:>6} {fm_n:>6} {fmt_pct(fm_n, fm_o):>7}")
@@ -1020,7 +1901,7 @@ def cmd_audit(args: argparse.Namespace) -> int:
         print(f"{'  - On-demand references/':<82} {ref_o:>6} {ref_n:>6} {fmt_pct(ref_n, ref_o):>7}")
     else:
         print("-" * 112)
-        print(f"{f'TOTAL ({len(metrics)} files)':<82} {tot_n_o2:>6} {tot_n_cl:>6} {tot_n_b:>7} {tot_n_l:>5}")
+        print(f"{f'TOTAL ({active_metrics_count} files)':<82} {tot_n_o2:>6} {tot_n_cl:>6} {tot_n_b:>7} {tot_n_l:>5}")
         print(f"{'  - Frontmatter (subset of entry; host-dependent)':<82} {fm_n:>6}")
         print(f"{entry_label:<82} {sk_n:>6}")
         print(f"{'  - On-demand references/':<82} {ref_n:>6}")
@@ -1036,7 +1917,7 @@ def cmd_audit(args: argparse.Namespace) -> int:
             rt_o_o2 += m.old_o2
             rt_o_b += m.old_bytes
 
-    comb_files = len(metrics) + len(routed_metrics)
+    comb_files = active_metrics_count + active_routed_count
     comb_n_o2 = tot_n_o2 + rt_n_o2
     comb_n_cl = tot_n_cl + rt_n_cl
     comb_n_b = tot_n_b + rt_n_b
@@ -1070,7 +1951,7 @@ def cmd_audit(args: argparse.Namespace) -> int:
         if has_base:
             print("-" * 136)
             print(
-                f"{f'ROUTED UNIQUE ({len(routed_metrics)} files)':<82} {rt_o_o2:>6} {rt_n_o2:>6} {fmt_pct(rt_n_o2, rt_o_o2):>7} "
+                f"{f'ROUTED UNIQUE ({active_routed_count} files)':<82} {rt_o_o2:>6} {rt_n_o2:>6} {fmt_pct(rt_n_o2, rt_o_o2):>7} "
                 f"{rt_n_cl:>6} {rt_o_b:>7} {rt_n_b:>7} {rt_n_l:>5}"
             )
             print(
@@ -1079,10 +1960,10 @@ def cmd_audit(args: argparse.Namespace) -> int:
             )
         else:
             print("-" * 112)
-            print(f"{f'ROUTED UNIQUE ({len(routed_metrics)} files)':<82} {rt_n_o2:>6} {rt_n_cl:>6} {rt_n_b:>7} {rt_n_l:>5}")
+            print(f"{f'ROUTED UNIQUE ({active_routed_count} files)':<82} {rt_n_o2:>6} {rt_n_cl:>6} {rt_n_b:>7} {rt_n_l:>5}")
             print(f"{f'COMBINED UNIQUE ({comb_files} files)':<82} {comb_n_o2:>6} {comb_n_cl:>6} {comb_n_b:>7} {comb_n_l:>5}")
 
-    if target_kind == "specialist" and (routed_metrics or occ_files["count"] != len(metrics)):
+    if target_kind == "specialist" and (routed_metrics or occ_files["count"] != active_metrics_count):
         print(
             f"\nPER-CASE OCCURRENCES: "
             f"files={occ_files['count']} ({occ_files['bytes_new']} B, {occ_files['o200k_new']} o200k, {occ_files['cl100k_new']} cl100k) | "
@@ -1099,7 +1980,7 @@ def cmd_audit(args: argparse.Namespace) -> int:
 
     if args.json:
         totals_payload: dict[str, Any] = {
-            "files": len(metrics),
+            "files": active_metrics_count,
             "o200k_new": tot_n_o2,
             "o200k_old": tot_o_o2 if has_base else None,
             "cl100k_new": tot_n_cl,
@@ -1123,7 +2004,7 @@ def cmd_audit(args: argparse.Namespace) -> int:
         if target_kind == "specialist":
             totals_payload.update(
                 {
-                    "routed_files": len(routed_metrics),
+                    "routed_files": active_routed_count,
                     "routed_o200k_new": rt_n_o2,
                     "routed_o200k_old": rt_o_o2 if has_base else None,
                     "routed_cl100k_new": rt_n_cl,
@@ -1477,6 +2358,7 @@ def build_parser() -> argparse.ArgumentParser:
     pa.add_argument("--suite", required=True, help="Path to suite JSON file.")
     pa.add_argument("--repo", default=None, help="Repository root (default: auto-detected git root).")
     pa.add_argument("--baseline", default=None, help="Git ref to diff token counts against (e.g. HEAD or a commit SHA).")
+    pa.add_argument("--baseline-manifest", default=None, help="Optional comparison manifest JSON tying historical rosters/activations to one resolved SHA.")
     pa.add_argument("--forbid-regex", action="append", default=[], help="Additional forbidden regex pattern (repeatable).")
     pa.add_argument("--forbid-file", default=None, help="Optional newline-delimited file of forbidden regex patterns.")
     pa.add_argument("--json", default=None, help="Optional path to emit structured JSON audit output.")
@@ -1501,6 +2383,7 @@ def build_parser() -> argparse.ArgumentParser:
     pv = sub.add_parser("validate-suite", help="Validate a benchmark suite JSON file.")
     pv.add_argument("--suite", required=True, help="Path to suite JSON file.")
     pv.add_argument("--repo", default=None, help="Repository root (default: auto-detected git root).")
+    pv.add_argument("--baseline-manifest", default=None, help="Optional comparison manifest JSON to validate alongside the suite.")
     pv.set_defaults(func=cmd_validate_suite)
 
     pr = sub.add_parser("report", help="Render Markdown summary tables from an eval_workflow.py JSON result.")

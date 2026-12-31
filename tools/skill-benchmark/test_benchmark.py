@@ -2371,7 +2371,14 @@ class TestSkillLinkAndQuoteHygiene(unittest.TestCase):
                         "skills": {
                             "s1": {
                                 "name": "Sherlock",
-                                "files": ["specialists/sherlock.md", "skills/spike/SKILL.md"],
+                                "files": ["specialists/sherlock.md"],
+                            }
+                        },
+                        "scenarios": {
+                            "s1": {
+                                "prompt": "Investigate.",
+                                "rubric": [{"id": "c1", "description": "Uses spike."}],
+                                "activated_skill_files": ["skills/spike/SKILL.md"],
                             }
                         },
                     }
@@ -2379,6 +2386,28 @@ class TestSkillLinkAndQuoteHygiene(unittest.TestCase):
             )
             ok = run_cli("audit", "--repo", str(repo), "--suite", str(suite_p))
             self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+
+            # Putting a skills/ root into specialist files must fail closed (strict actor-only).
+            mixed_files_p = self._write(
+                repo,
+                "mixed_files_suite.json",
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "name": "mixed-files-spec",
+                        "target_kind": "specialist",
+                        "skills": {
+                            "s1": {
+                                "name": "Sherlock",
+                                "files": ["specialists/sherlock.md", "skills/spike/SKILL.md"],
+                            }
+                        },
+                    }
+                ),
+            )
+            mixed_bad = run_cli("audit", "--repo", str(repo), "--suite", str(mixed_files_p))
+            self.assertEqual(mixed_bad.returncode, 1, mixed_bad.stdout + mixed_bad.stderr)
+            self.assertIn("must be actor-only", mixed_bad.stdout)
 
             # Unbundled external repo script or specialist prompt referencing scripts/*.py must fail closed
             self._write(
@@ -2395,6 +2424,1363 @@ class TestSkillLinkAndQuoteHygiene(unittest.TestCase):
             self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
             self.assertIn("skills/spike/SKILL.md:5: matched repo-specific helper script path", bad.stdout)
             self.assertIn("specialists/sherlock.md:5: matched repo-specific helper script path", bad.stdout)
+
+
+FROZEN_BASE_SHA = "33630897033da1189c842657cfed5cf1f30d8264"
+FROZEN_BASELINE_MANIFEST = BENCHMARK_PY.parent / "baselines" / f"{FROZEN_BASE_SHA}.json"
+
+
+class TestPerRefHistoricalActivations(unittest.TestCase):
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.repo = self.root / "repo"
+        self.repo.mkdir()
+        self.output = self.repo / "eval_out.json"
+        self.output.write_bytes(b"prior output")
+        self.audit_json = self.repo / "audit_out.json"
+        self.audit_json.write_text("prior audit", encoding="utf-8")
+
+    def _write(self, rel: str, content: str) -> Path:
+        p = self.repo / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(content, encoding="utf-8")
+        return p
+
+    def _git(self, *args: str, **kwargs) -> str:
+        return subprocess.check_output(
+            ["git", "-C", str(self.repo), "-c", "user.name=Fixture",
+             "-c", "user.email=fixture@example.invalid", *args],
+            text=True, **kwargs,
+        ).strip()
+
+    def _scripted_backend(self, prompt, *, model, schema, role, timeout_s, cwd):
+        if schema is None:
+            return prompt
+        data = json.loads(prompt.split("\nDATA:\n", 1)[1])
+        return json.dumps({"results": [
+            {"response_id": rid, "checks": [
+                {"criterion": cid, "status": "PASS", "evidence": "offline mock"}
+                for cid in data["rubric"]
+            ]}
+            for rid in data["responses"]
+        ]})
+
+    def _build_rename_split_fixture(self) -> dict[str, str]:
+        old_actor = (
+            '---\nname: "Old Actor"\ndescription: "Legacy role."\n'
+            'roleReminder: "Old actor reminder."\n---\n\nOLD_ACTOR_GIT_ONLY_BYTES\n'
+        )
+        old_root = (
+            "---\nname: old-root\ndescription: Legacy root skill.\n---\n\n"
+            "OLD_ROOT_GIT_ONLY_BYTES\n"
+        )
+        old_ref = "# Old Ref\nOLD_REF_GIT_ONLY_BYTES\n"
+        self._write("specialists/old-actor.md", old_actor)
+        self._write("skills/old-root/SKILL.md", old_root)
+        self._write("skills/old-root/references/legacy.md", old_ref)
+        base_suite = {
+            "schema_version": 1,
+            "name": "rename-split-demo",
+            "target_kind": "specialist",
+            "skills": {
+                "case_routed": {"name": "Routed Case", "files": ["specialists/old-actor.md"]},
+                "case_cold": {"name": "Cold Case", "files": ["specialists/old-actor.md"]},
+            },
+            "scenarios": {
+                "case_routed": {
+                    "prompt": "Route consolidated skill.",
+                    "rubric": [{"id": "c1", "description": "Preserves contract."}],
+                    "activated_skill_files": ["skills/old-root/SKILL.md"],
+                },
+                "case_cold": {
+                    "prompt": "Handle cold probe without preloaded skills.",
+                    "rubric": [{"id": "c1", "description": "Stays cold."}],
+                },
+            },
+        }
+        self._write("tools/skill-benchmark/suites/rename-split-demo.json", json.dumps(base_suite, indent=2))
+        self._git("init", "-q")
+        self._git(
+            "add",
+            "specialists/old-actor.md",
+            "skills/old-root/SKILL.md",
+            "skills/old-root/references/legacy.md",
+            "tools/skill-benchmark/suites/rename-split-demo.json",
+        )
+        base_sha = self._git("commit-tree", self._git("write-tree"), input="base\n")
+        self._git("update-ref", "HEAD", base_sha)
+
+        # Remove old paths from worktree so they exist strictly in Git at base_sha.
+        (self.repo / "specialists/old-actor.md").unlink()
+        (self.repo / "skills/old-root/references/legacy.md").unlink()
+        (self.repo / "skills/old-root/SKILL.md").unlink()
+        (self.repo / "tools/skill-benchmark/suites/rename-split-demo.json").unlink()
+
+        # Add new consolidated paths strictly in the worktree (absent from Git at base_sha).
+        new_actor = (
+            '---\nname: "New Actor"\ndescription: "Unified role."\n'
+            'roleReminder: "New actor reminder."\n---\n\nNEW_ACTOR_WORKTREE_ONLY_BYTES\n'
+        )
+        new_core = (
+            "---\nname: new-core\ndescription: Consolidated core skill.\n---\n\n"
+            "See [entry](references/entry.md).\nNEW_CORE_WORKTREE_ONLY_BYTES\n"
+        )
+        new_entry = "# Entry\nNEW_ENTRY_WORKTREE_ONLY_BYTES\n"
+        self._write("specialists/new-actor.md", new_actor)
+        self._write("skills/new-core/SKILL.md", new_core)
+        self._write("skills/new-core/references/entry.md", new_entry)
+
+        suite = {
+            "schema_version": 1,
+            "name": "rename-split-demo",
+            "target_kind": "specialist",
+            "skills": {
+                "case_routed": {"name": "Routed Case", "files": ["specialists/new-actor.md"]},
+                "case_cold": {"name": "Cold Case", "files": ["specialists/new-actor.md"]},
+            },
+            "scenarios": {
+                "case_routed": {
+                    "prompt": "Route consolidated skill.",
+                    "rubric": [{"id": "c1", "description": "Preserves contract."}],
+                    "activated_skill_files": [
+                        "skills/new-core/SKILL.md",
+                        "skills/new-core/references/entry.md",
+                    ],
+                },
+                "case_cold": {
+                    "prompt": "Handle cold probe without preloaded skills.",
+                    "rubric": [{"id": "c1", "description": "Stays cold."}],
+                },
+            },
+        }
+        self._write("suite.json", json.dumps(suite, indent=2))
+        manifest = {
+            "schema_version": 1,
+            "baseline_ref": base_sha,
+            "description": "Synthetic rename/split comparison manifest.",
+            "suites": {
+                "rename-split-demo": {
+                    "target_kind": "specialist",
+                    "skills": {
+                        "case_routed": {"baseline_files": ["specialists/old-actor.md"]},
+                        "case_cold": {"baseline_files": ["specialists/old-actor.md"]},
+                    },
+                    "scenarios": {
+                        "case_routed": {
+                            "baseline_activated_skill_files": ["skills/old-root/SKILL.md"],
+                        },
+                        "case_cold": {
+                            "baseline_activated_skill_files": [],
+                        },
+                    },
+                }
+            },
+        }
+        self._write("manifest.json", json.dumps(manifest, indent=2))
+        return {
+            "base_sha": base_sha,
+            "old_actor": old_actor,
+            "old_root": old_root,
+            "new_actor": new_actor,
+            "new_core": new_core,
+            "new_entry": new_entry,
+        }
+
+    def test_old_root_to_core_and_entry_failure_then_fix_git_vs_worktree_bytes(self) -> None:
+        from tiktoken import get_encoding
+
+        fx = self._build_rename_split_fixture()
+        base_sha = fx["base_sha"]
+        o2 = get_encoding("o200k_base")
+        cl = get_encoding("cl100k_base")
+
+        # 1. FAILURE PROOF: even with baseline_files remapped, absent historical activation
+        #    override breaks git_full before dispatch AND drops old routed bytes in cmd_audit.
+        suite_with_bfiles = json.loads((self.repo / "suite.json").read_text(encoding="utf-8"))
+        suite_with_bfiles["skills"]["case_routed"]["baseline_files"] = ["specialists/old-actor.md"]
+        suite_with_bfiles["skills"]["case_cold"]["baseline_files"] = ["specialists/old-actor.md"]
+        self._write("suite_bfiles_only.json", json.dumps(suite_with_bfiles))
+
+        spy = mock.Mock(spec=self._scripted_backend, side_effect=self._scripted_backend)
+        fail_cfg = {
+            "repo": str(self.repo),
+            "suite": "suite_bfiles_only.json",
+            "output": "eval_out.json",
+            "experiments": ["B"],
+            "baseline_ref": base_sha,
+            "grader_model": "fake:grader",
+            "arms": [
+                {"name": "git_full", "mode": "git_full", "model": "fake:cand"},
+                {"name": "worktree_full", "mode": "worktree_full", "model": "fake:cand"},
+            ],
+        }
+        with self.assertRaisesRegex(workflow.InputError, f"git_full: skills/new-core/SKILL\\.md is not a regular file at {base_sha}"):
+            workflow.run(fail_cfg, backends={"fake": spy})
+        spy.assert_not_called()
+        self.assertEqual(self.output.read_bytes(), b"prior output")
+
+        # Static audit without historical activation override loses old root's routed bytes.
+        unmapped_audit_json = self.repo / "unmapped_audit.json"
+        unmapped = run_cli(
+            "audit", "--repo", str(self.repo), "--suite", str(self.repo / "suite_bfiles_only.json"),
+            "--baseline", base_sha, "--json", str(unmapped_audit_json),
+        )
+        self.assertEqual(unmapped.returncode, 0, unmapped.stdout + unmapped.stderr)
+        unmapped_payload = json.loads(unmapped_audit_json.read_text(encoding="utf-8"))
+        self.assertEqual(unmapped_payload["totals"]["routed_bytes_old"], 0)
+        self.assertEqual(unmapped_payload["totals"]["occurrences"]["routed"]["bytes_old"], 0)
+
+        # 2. FIX PROOF (comparison manifest on clean unpinned suite):
+        #    All 7 arms succeed offline with strict Git-only old bytes vs worktree-only new bytes.
+        all_arms = [{"name": mode, "mode": mode, "model": "fake:cand"} for mode in workflow.ARM_MODES]
+        fix_cfg = {
+            "repo": str(self.repo),
+            "suite": "suite.json",
+            "output": "eval_out.json",
+            "experiments": ["B"],
+            "baseline_manifest": "manifest.json",
+            "grader_model": "fake:grader",
+            "arms": all_arms,
+        }
+        result = workflow.run(fix_cfg, backends={"fake": self._scripted_backend})
+        self.assertEqual(result["resolved_shas"], {base_sha: base_sha})
+        raw = result["experiment_b"]["raw_responses"]
+        inputs = result["experiment_b"]["prompt_inputs"]
+
+        def measure(body: str) -> dict[str, object]:
+            encoded = body.encode("utf-8")
+            return {
+                "bytes": len(encoded),
+                "o200k": len(o2.encode(body)),
+                "cl100k": len(cl.encode(body)),
+                "sha256": hashlib.sha256(encoded).hexdigest(),
+            }
+
+        old_bundle = f"=== FILE: specialists/old-actor.md ===\n{fx['old_actor']}"
+        old_act_bundle = f"=== FILE: skills/old-root/SKILL.md ===\n{fx['old_root']}"
+        new_bundle = f"=== FILE: specialists/new-actor.md ===\n{fx['new_actor']}"
+        new_act_bundle = (
+            f"=== FILE: skills/new-core/SKILL.md ===\n{fx['new_core']}\n\n"
+            f"=== FILE: skills/new-core/references/entry.md ===\n{fx['new_entry']}"
+        )
+
+        # Verify strict isolation & exact independent hashes across all 7 arms on case_routed.
+        self.assertIn("OLD_ACTOR_GIT_ONLY_BYTES", raw["case_routed:git_full"])
+        self.assertIn("OLD_ROOT_GIT_ONLY_BYTES", raw["case_routed:git_full"])
+        self.assertNotIn("NEW_", raw["case_routed:git_full"])
+        self.assertEqual(inputs["case_routed:git_full"]["profile_paths"], ["specialists/old-actor.md"])
+        self.assertEqual(inputs["case_routed:git_full"]["activated_skill_files"], ["skills/old-root/SKILL.md"])
+        self.assertEqual(inputs["case_routed:git_full"]["git_sha"], base_sha)
+        self.assertEqual(inputs["case_routed:git_full"]["always_loaded"], measure(old_bundle))
+        self.assertEqual(inputs["case_routed:git_full"]["activated"], measure(old_act_bundle))
+
+        self.assertIn("NEW_ACTOR_WORKTREE_ONLY_BYTES", raw["case_routed:worktree_full"])
+        self.assertIn("NEW_CORE_WORKTREE_ONLY_BYTES", raw["case_routed:worktree_full"])
+        self.assertIn("NEW_ENTRY_WORKTREE_ONLY_BYTES", raw["case_routed:worktree_full"])
+        self.assertNotIn("OLD_", raw["case_routed:worktree_full"])
+        self.assertEqual(inputs["case_routed:worktree_full"]["profile_paths"], ["specialists/new-actor.md"])
+        self.assertEqual(
+            inputs["case_routed:worktree_full"]["activated_skill_files"],
+            ["skills/new-core/SKILL.md", "skills/new-core/references/entry.md"],
+        )
+        self.assertIsNone(inputs["case_routed:worktree_full"]["git_sha"])
+        self.assertEqual(inputs["case_routed:worktree_full"]["always_loaded"], measure(new_bundle))
+        self.assertEqual(inputs["case_routed:worktree_full"]["activated"], measure(new_act_bundle))
+
+        for mode in ("no_skill", "git_skill_only", "git_reminder", "worktree_skill_only", "worktree_reminder"):
+            with self.subTest(leak_check=mode):
+                self.assertEqual(inputs[f"case_routed:{mode}"]["activated_skill_files"], [])
+                self.assertEqual(inputs[f"case_routed:{mode}"]["activated"]["bytes"], 0)
+                self.assertNotIn("<ROUTED_SKILLS>", raw[f"case_routed:{mode}"])
+                if mode.startswith("git_"):
+                    self.assertNotIn("NEW_", raw[f"case_routed:{mode}"])
+                elif mode.startswith("worktree_"):
+                    self.assertNotIn("OLD_", raw[f"case_routed:{mode}"])
+                else:
+                    self.assertNotIn("OLD_", raw[f"case_routed:{mode}"])
+                    self.assertNotIn("NEW_", raw[f"case_routed:{mode}"])
+
+        # Cold case stays cold on both git_full and worktree_full.
+        for mode in ("git_full", "worktree_full"):
+            with self.subTest(cold_mode=mode):
+                self.assertEqual(inputs[f"case_cold:{mode}"]["activated_skill_files"], [])
+                self.assertEqual(inputs[f"case_cold:{mode}"]["activated"]["bytes"], 0)
+                self.assertNotIn("<ROUTED_SKILLS>", raw[f"case_cold:{mode}"])
+
+        # Validate-suite + audit with --baseline-manifest recover exact old vs new bytes & tokens.
+        val = run_cli(
+            "validate-suite", "--repo", str(self.repo), "--suite", str(self.repo / "suite.json"),
+            "--baseline-manifest", str(self.repo / "manifest.json"),
+        )
+        self.assertEqual(val.returncode, 0, val.stdout + val.stderr)
+        aud = run_cli(
+            "audit", "--repo", str(self.repo), "--suite", str(self.repo / "suite.json"),
+            "--baseline", base_sha, "--baseline-manifest", str(self.repo / "manifest.json"),
+            "--json", str(self.audit_json),
+        )
+        self.assertEqual(aud.returncode, 0, aud.stdout + aud.stderr)
+        self.assertIn("specialists/old-actor.md (REMOVED)", aud.stdout)
+        self.assertIn("skills/old-root/SKILL.md (REMOVED)", aud.stdout)
+        totals = json.loads(self.audit_json.read_text(encoding="utf-8"))["totals"]
+        old_actor_b = len(fx["old_actor"].encode("utf-8"))
+        new_actor_b = len(fx["new_actor"].encode("utf-8"))
+        old_root_b = len(fx["old_root"].encode("utf-8"))
+        new_routed_b = len(fx["new_core"].encode("utf-8")) + len(fx["new_entry"].encode("utf-8"))
+        self.assertEqual(totals["files"], 1)
+        self.assertEqual(totals["bytes_old"], old_actor_b)
+        self.assertEqual(totals["bytes_new"], new_actor_b)
+        self.assertEqual(totals["o200k_old"], len(o2.encode(fx["old_actor"])))
+        self.assertEqual(totals["o200k_new"], len(o2.encode(fx["new_actor"])))
+        self.assertEqual(totals["routed_files"], 2)
+        self.assertEqual(totals["routed_bytes_old"], old_root_b)
+        self.assertEqual(totals["routed_bytes_new"], new_routed_b)
+        self.assertEqual(totals["routed_o200k_old"], len(o2.encode(fx["old_root"])))
+        self.assertEqual(
+            totals["routed_o200k_new"],
+            len(o2.encode(fx["new_core"])) + len(o2.encode(fx["new_entry"])),
+        )
+        self.assertEqual(totals["combined_unique_files"], 3)
+        self.assertEqual(totals["combined_unique_bytes_old"], old_actor_b + old_root_b)
+        self.assertEqual(totals["combined_unique_bytes_new"], new_actor_b + new_routed_b)
+        self.assertEqual(totals["occurrences"]["files"]["count"], 2)
+        self.assertEqual(totals["occurrences"]["files"]["count_old"], 2)
+        self.assertEqual(totals["occurrences"]["files"]["bytes_old"], 2 * old_actor_b)
+        self.assertEqual(totals["occurrences"]["files"]["bytes_new"], 2 * new_actor_b)
+        self.assertEqual(totals["occurrences"]["routed"]["count"], 2)
+        self.assertEqual(totals["occurrences"]["routed"]["count_old"], 1)
+        self.assertEqual(totals["occurrences"]["routed"]["bytes_old"], old_root_b)
+        self.assertEqual(totals["occurrences"]["routed"]["bytes_new"], new_routed_b)
+        self.assertEqual(totals["occurrences"]["combined"]["count"], 4)
+        self.assertEqual(totals["occurrences"]["combined"]["count_old"], 3)
+        self.assertEqual(totals["occurrences"]["combined"]["bytes_old"], 2 * old_actor_b + old_root_b)
+        self.assertEqual(totals["occurrences"]["combined"]["bytes_new"], 2 * new_actor_b + new_routed_b)
+
+        # 3. INLINE PARITY: inline baseline_ref + baseline_files + baseline_activated_skill_files
+        #    produces identical prompts and audit totals.
+        inline_suite = json.loads((self.repo / "suite.json").read_text(encoding="utf-8"))
+        inline_suite["baseline_ref"] = base_sha
+        inline_suite["skills"]["case_routed"]["baseline_files"] = ["specialists/old-actor.md"]
+        inline_suite["skills"]["case_cold"]["baseline_files"] = ["specialists/old-actor.md"]
+        inline_suite["scenarios"]["case_routed"]["baseline_activated_skill_files"] = ["skills/old-root/SKILL.md"]
+        inline_suite["scenarios"]["case_cold"]["baseline_activated_skill_files"] = []
+        self._write("inline_suite.json", json.dumps(inline_suite))
+        inline_plan = workflow.build_plan({
+            "repo": str(self.repo), "suite": "inline_suite.json", "output": "unused.json",
+            "experiments": ["B"], "grader_model": "fake:grader", "arms": all_arms,
+        })
+        self.assertEqual(inline_plan.scenarios[0].prompts[1], raw["case_routed:git_full"])
+        self.assertEqual(inline_plan.scenarios[0].prompts[4], raw["case_routed:worktree_full"])
+        inline_audit_json = self.repo / "inline_audit.json"
+        inline_aud = run_cli(
+            "audit", "--repo", str(self.repo), "--suite", str(self.repo / "inline_suite.json"),
+            "--baseline", base_sha, "--json", str(inline_audit_json),
+        )
+        self.assertEqual(inline_aud.returncode, 0, inline_aud.stdout + inline_aud.stderr)
+        self.assertEqual(json.loads(inline_audit_json.read_text(encoding="utf-8"))["totals"], totals)
+
+        # 4. SKILL SUITE CONSOLIDATION: old root -> Core + entry works cleanly in audit & planner.
+        skill_suite = {
+            "schema_version": 1,
+            "name": "skill-split-demo",
+            "skills": {
+                "consolidated": {
+                    "name": "new-core",
+                    "files": ["skills/new-core/SKILL.md", "skills/new-core/references/entry.md"],
+                }
+            },
+            "scenarios": {
+                "consolidated": {
+                    "prompt": "Apply consolidated skill.",
+                    "rubric": [{"id": "c1", "description": "Applies rules."}],
+                }
+            },
+        }
+        # Commit historical skill suite under suites/ so manifest suite membership is Git-verified.
+        hist_skill_suite = {
+            "schema_version": 1,
+            "name": "skill-split-demo",
+            "skills": {"consolidated": {"name": "old-root", "files": ["skills/old-root/SKILL.md"]}},
+            "scenarios": skill_suite["scenarios"],
+        }
+        self._write("specialists/old-actor.md", fx["old_actor"])
+        self._write("skills/old-root/SKILL.md", fx["old_root"])
+        self._write("tools/skill-benchmark/suites/skill-split-demo.json", json.dumps(hist_skill_suite))
+        self._git("add", "specialists/old-actor.md", "skills/old-root/SKILL.md", "tools/skill-benchmark/suites/skill-split-demo.json")
+        skill_base_sha = self._git("commit-tree", self._git("write-tree"), "-p", base_sha, input="skill base\n")
+        self._git("update-ref", "HEAD", skill_base_sha)
+        (self.repo / "specialists/old-actor.md").unlink()
+        (self.repo / "skills/old-root/SKILL.md").unlink()
+        (self.repo / "tools/skill-benchmark/suites/skill-split-demo.json").unlink()
+
+        skill_manifest = {
+            "schema_version": 1,
+            "baseline_ref": skill_base_sha,
+            "suites": {
+                "skill-split-demo": {
+                    "target_kind": "skill",
+                    "skills": {
+                        "consolidated": {"baseline_files": ["skills/old-root/SKILL.md"]},
+                    },
+                }
+            },
+        }
+        self._write("skill_suite.json", json.dumps(skill_suite))
+        self._write("skill_manifest.json", json.dumps(skill_manifest))
+        skill_plan = workflow.build_plan({
+            "repo": str(self.repo), "suite": "skill_suite.json", "output": "unused.json",
+            "experiments": ["B"], "baseline_manifest": "skill_manifest.json", "grader_model": "fake:grader",
+            "arms": [
+                {"name": "git_full", "mode": "git_full", "model": "fake:cand"},
+                {"name": "worktree_full", "mode": "worktree_full", "model": "fake:cand"},
+                {"name": "worktree_skill_only", "mode": "worktree_skill_only", "model": "fake:cand"},
+            ],
+        })
+        self.assertIn("OLD_ROOT_GIT_ONLY_BYTES", skill_plan.scenarios[0].prompts[0])
+        self.assertNotIn("NEW_", skill_plan.scenarios[0].prompts[0])
+        self.assertIn("NEW_CORE_WORKTREE_ONLY_BYTES", skill_plan.scenarios[0].prompts[1])
+        self.assertIn("NEW_ENTRY_WORKTREE_ONLY_BYTES", skill_plan.scenarios[0].prompts[1])
+        self.assertNotIn("OLD_", skill_plan.scenarios[0].prompts[1])
+        self.assertIn("NEW_CORE_WORKTREE_ONLY_BYTES", skill_plan.scenarios[0].prompts[2])
+        self.assertNotIn("NEW_ENTRY_WORKTREE_ONLY_BYTES", skill_plan.scenarios[0].prompts[2])
+        skill_aud_json = self.repo / "skill_aud.json"
+        skill_aud = run_cli(
+            "audit", "--repo", str(self.repo), "--suite", str(self.repo / "skill_suite.json"),
+            "--baseline", skill_base_sha, "--baseline-manifest", str(self.repo / "skill_manifest.json"),
+            "--json", str(skill_aud_json),
+        )
+        self.assertEqual(skill_aud.returncode, 0, skill_aud.stdout + skill_aud.stderr)
+        skill_totals = json.loads(skill_aud_json.read_text(encoding="utf-8"))["totals"]
+        self.assertEqual(skill_totals["files"], 2)
+        self.assertEqual(skill_totals["bytes_old"], old_root_b)
+        self.assertEqual(skill_totals["bytes_new"], new_routed_b)
+
+    def test_per_ref_roster_validation_rejects_bad_inputs_before_any_calls(self) -> None:
+        fx = self._build_rename_split_fixture()
+        base_sha = fx["base_sha"]
+        # Create a successor commit containing a Git symlink to test wrong-ref & non-regular-file rejection.
+        (self.repo / "skills/old-root").mkdir(parents=True, exist_ok=True)
+        (self.repo / "skills/old-root/SKILL.md").symlink_to("../new-core/SKILL.md")
+        self._git("add", "skills/old-root/SKILL.md")
+        successor_sha = self._git("commit-tree", self._git("write-tree"), "-p", base_sha, input="symlink\n")
+        self._git("update-ref", "HEAD", successor_sha)
+        (self.repo / "skills/old-root/SKILL.md").unlink()
+
+        spy = mock.Mock(spec=self._scripted_backend, side_effect=self._scripted_backend)
+
+        def assert_rejected(cfg: dict, pattern: str) -> None:
+            with self.assertRaisesRegex(workflow.InputError, pattern):
+                workflow.run(cfg, backends={"fake": spy})
+            spy.assert_not_called()
+            self.assertEqual(self.output.read_bytes(), b"prior output")
+
+        base_cfg = {
+            "repo": str(self.repo), "suite": "suite.json", "output": "eval_out.json",
+            "experiments": ["B"], "baseline_manifest": "manifest.json",
+            "grader_model": "fake:grader",
+            "arms": [
+                {"name": "git_full", "mode": "git_full", "model": "fake:cand"},
+                {"name": "worktree_full", "mode": "worktree_full", "model": "fake:cand"},
+            ],
+        }
+
+        # 1. Wrong ref (arm git_ref != manifest baseline_ref).
+        wrong_ref_cfg = {
+            **base_cfg,
+            "arms": [{"name": "git_full", "mode": "git_full", "model": "fake:cand", "git_ref": successor_sha}],
+        }
+        assert_rejected(wrong_ref_cfg, f"requires suite baseline {base_sha}, got {successor_sha}")
+        aud_wrong = run_cli(
+            "audit", "--repo", str(self.repo), "--suite", str(self.repo / "suite.json"),
+            "--baseline", successor_sha, "--baseline-manifest", str(self.repo / "manifest.json"),
+            "--json", str(self.audit_json),
+        )
+        self.assertEqual(aud_wrong.returncode, 1)
+        self.assertIn(f"baseline manifest requires {base_sha}", aud_wrong.stderr)
+        self.assertEqual(self.audit_json.read_text(encoding="utf-8"), "prior audit")
+
+        # 2. --baseline-manifest without --baseline in audit.
+        aud_no_base = run_cli(
+            "audit", "--repo", str(self.repo), "--suite", str(self.repo / "suite.json"),
+            "--baseline-manifest", str(self.repo / "manifest.json"),
+        )
+        self.assertEqual(aud_no_base.returncode, 1)
+        self.assertIn("--baseline-manifest requires --baseline", aud_no_base.stderr)
+
+        # 3. Inline baseline_activated_skill_files without baseline_ref.
+        unpinned_inline = json.loads((self.repo / "suite.json").read_text(encoding="utf-8"))
+        unpinned_inline["scenarios"]["case_routed"]["baseline_activated_skill_files"] = ["skills/old-root/SKILL.md"]
+        self._write("unpinned_inline.json", json.dumps(unpinned_inline))
+        assert_rejected({**base_cfg, "suite": "unpinned_inline.json", "baseline_manifest": "manifest.json"}
+                        if False else {k: v for k, v in base_cfg.items() if k != "baseline_manifest"} | {"suite": "unpinned_inline.json"},
+                        "require suite baseline_ref")
+
+        # 4. Mutated manifests covering missing, symlink, unsafe, duplicate, ref-before-owner,
+        #    non-skill leakage, overlap, unauthorized historical no-activation, unknown keys.
+        orig_manifest = json.loads((self.repo / "manifest.json").read_text(encoding="utf-8"))
+        manifest_cases = [
+            ("missing_baseline_act", lambda m: m["suites"]["rename-split-demo"]["scenarios"]["case_routed"].__setitem__(
+                "baseline_activated_skill_files", ["skills/new-core/SKILL.md"]),
+             f"is not a regular file at {base_sha}"),
+            ("missing_baseline_file", lambda m: m["suites"]["rename-split-demo"]["skills"]["case_routed"].__setitem__(
+                "baseline_files", ["specialists/new-actor.md"]),
+             f"is not a regular file at {base_sha}"),
+            ("git_symlink_rejected", lambda m: (
+                m.__setitem__("baseline_ref", successor_sha),
+                m["suites"]["rename-split-demo"]["scenarios"]["case_routed"].__setitem__(
+                    "baseline_activated_skill_files", ["skills/old-root/SKILL.md"]),
+            ), f"is not a regular file at {successor_sha}"),
+            ("unsafe_path", lambda m: m["suites"]["rename-split-demo"]["scenarios"]["case_routed"].__setitem__(
+                "baseline_activated_skill_files", ["../outside.md"]),
+             "unsafe activated skill file"),
+            ("duplicate_act", lambda m: m["suites"]["rename-split-demo"]["scenarios"]["case_routed"].__setitem__(
+                "baseline_activated_skill_files", ["skills/old-root/SKILL.md", "skills/old-root/SKILL.md"]),
+             "duplicate activated skill file"),
+            ("duplicate_bfiles", lambda m: m["suites"]["rename-split-demo"]["skills"]["case_routed"].__setitem__(
+                "baseline_files", ["specialists/old-actor.md", "specialists/old-actor.md"]),
+             "duplicate path"),
+            ("ref_before_owner", lambda m: m["suites"]["rename-split-demo"]["scenarios"]["case_routed"].__setitem__(
+                "baseline_activated_skill_files", ["skills/old-root/references/legacy.md", "skills/old-root/SKILL.md"]),
+             "must follow its SKILL.md entry"),
+            ("ref_without_owner", lambda m: m["suites"]["rename-split-demo"]["scenarios"]["case_routed"].__setitem__(
+                "baseline_activated_skill_files", ["skills/old-root/references/legacy.md"]),
+             "must follow its SKILL.md entry"),
+            ("non_skill_in_act", lambda m: m["suites"]["rename-split-demo"]["scenarios"]["case_routed"].__setitem__(
+                "baseline_activated_skill_files", ["specialists/old-actor.md"]),
+             "invalid or missing activated skill file"),
+            ("overlap_bfiles_and_bact", lambda m: m["suites"]["rename-split-demo"]["skills"]["case_routed"].__setitem__(
+                "baseline_files", ["specialists/old-actor.md", "skills/old-root/SKILL.md"]),
+             "overlaps baseline_files"),
+            ("unauthorized_historical_empty", lambda m: m["suites"]["rename-split-demo"]["scenarios"]["case_routed"].__setitem__(
+                "baseline_activated_skill_files", []),
+             "historical no-activation allowed only for verified cold cases"),
+            ("unknown_scenario_key", lambda m: m["suites"]["rename-split-demo"]["scenarios"].__setitem__(
+                "case_typo", {"baseline_activated_skill_files": ["skills/old-root/SKILL.md"]}),
+             "unknown scenario"),
+            ("unknown_top_key", lambda m: m.__setitem__("extra", 1), "unknown key"),
+            ("wrong_target_kind", lambda m: m["suites"]["rename-split-demo"].__setitem__("target_kind", "skill"),
+             "target_kind"),
+        ]
+        for label, mutate, expected_err in manifest_cases:
+            with self.subTest(manifest_case=label):
+                bad_m = json.loads(json.dumps(orig_manifest))
+                mutate(bad_m)
+                self._write("bad_manifest.json", json.dumps(bad_m))
+                assert_rejected({**base_cfg, "baseline_manifest": "bad_manifest.json"}, expected_err)
+                aud_bad = run_cli(
+                    "audit", "--repo", str(self.repo), "--suite", str(self.repo / "suite.json"),
+                    "--baseline", bad_m["baseline_ref"], "--baseline-manifest", str(self.repo / "bad_manifest.json"),
+                    "--json", str(self.audit_json),
+                )
+                self.assertEqual(aud_bad.returncode, 1, aud_bad.stdout + aud_bad.stderr)
+                self.assertEqual(self.audit_json.read_text(encoding="utf-8"), "prior audit")
+
+        # 5. Worktree missing / ref-before-owner / non-skill leakage / overlap rejected before dispatch.
+        orig_suite = json.loads((self.repo / "suite.json").read_text(encoding="utf-8"))
+        wt_cases = [
+            ("missing_wt_act", lambda s: s["scenarios"]["case_routed"].__setitem__(
+                "activated_skill_files", ["skills/old-root/SKILL.md"]),
+             "invalid or missing activated skill file"),
+            ("missing_wt_file", lambda s: s["skills"]["case_routed"].__setitem__(
+                "files", ["specialists/old-actor.md"]),
+             "missing or non-regular file"),
+            ("wt_ref_before_owner", lambda s: s["scenarios"]["case_routed"].__setitem__(
+                "activated_skill_files", ["skills/new-core/references/entry.md", "skills/new-core/SKILL.md"]),
+             "must follow its SKILL.md entry"),
+            ("wt_overlap", lambda s: s["skills"]["case_routed"].__setitem__(
+                "files", ["specialists/new-actor.md", "skills/new-core/SKILL.md"]),
+             "overlaps files"),
+        ]
+        for label, mutate, expected_err in wt_cases:
+            with self.subTest(worktree_case=label):
+                bad_s = json.loads(json.dumps(orig_suite))
+                mutate(bad_s)
+                self._write("bad_suite.json", json.dumps(bad_s))
+                assert_rejected({**base_cfg, "suite": "bad_suite.json"}, expected_err)
+
+        # 6. Skill suite out-of-order ref-before-owner rejected before dispatch.
+        bad_skill_suite = {
+            "schema_version": 1,
+            "name": "bad-skill-order",
+            "skills": {
+                "s1": {
+                    "name": "new-core",
+                    "files": ["skills/new-core/references/entry.md", "skills/new-core/SKILL.md"],
+                }
+            },
+            "scenarios": {"s1": {"prompt": "Go.", "rubric": [{"id": "c1", "description": "Ok"}]}},
+        }
+        self._write("bad_skill_suite.json", json.dumps(bad_skill_suite))
+        assert_rejected({
+            "repo": str(self.repo), "suite": "bad_skill_suite.json", "output": "eval_out.json",
+            "experiments": ["B"], "grader_model": "fake:grader",
+            "arms": [{"name": "wt", "mode": "worktree_full", "model": "fake:cand"}],
+        }, "must follow its SKILL.md entry")
+
+        # 7. Positive control for verified historical cold case: committed suite at cold_sha
+        #    had NO activated_skill_files for case_routed, then worktree adds one -> [] allowed;
+        #    whereas a committed suite that HAD activated_skill_files rejects [] even if worktree drops it.
+        hist_suite = {
+            "schema_version": 1,
+            "name": "hist-cold-demo",
+            "target_kind": "specialist",
+            "skills": {
+                "was_cold": {"name": "Was Cold", "files": ["specialists/new-actor.md"]},
+                "was_routed": {"name": "Was Routed", "files": ["specialists/new-actor.md"]},
+            },
+            "scenarios": {
+                "was_cold": {"prompt": "P1.", "rubric": [{"id": "c1", "description": "D1"}]},
+                "was_routed": {
+                    "prompt": "P2.",
+                    "rubric": [{"id": "c1", "description": "D1"}],
+                    "activated_skill_files": ["skills/new-core/SKILL.md"],
+                },
+            },
+        }
+        self._write("hist_suite.json", json.dumps(hist_suite))
+        self._git("add", "specialists/new-actor.md", "skills/new-core/SKILL.md", "skills/new-core/references/entry.md", "hist_suite.json")
+        hist_sha = self._git("commit-tree", self._git("write-tree"), "-p", successor_sha, input="hist suite\n")
+        self._git("update-ref", "HEAD", hist_sha)
+
+        # Worktree flips both: was_cold gains activation; was_routed drops activation.
+        hist_suite["scenarios"]["was_cold"]["activated_skill_files"] = ["skills/new-core/SKILL.md"]
+        del hist_suite["scenarios"]["was_routed"]["activated_skill_files"]
+        self._write("hist_suite.json", json.dumps(hist_suite))
+
+        # Historical [] on was_cold is verified cold at hist_sha -> ALLOWED.
+        ok_m = {
+            "schema_version": 1,
+            "baseline_ref": hist_sha,
+            "suites": {
+                "hist-cold-demo": {
+                    "target_kind": "specialist",
+                    "skills": {"was_cold": {"baseline_files": ["specialists/new-actor.md"]}},
+                    "scenarios": {"was_cold": {"baseline_activated_skill_files": []}},
+                }
+            },
+        }
+        self._write("ok_hist_m.json", json.dumps(ok_m))
+        ok_plan = workflow.build_plan({
+            "repo": str(self.repo), "suite": "hist_suite.json", "output": "eval_out.json",
+            "experiments": ["B"], "skills": ["was_cold"], "baseline_manifest": "ok_hist_m.json",
+            "grader_model": "fake:grader",
+            "arms": [
+                {"name": "git_full", "mode": "git_full", "model": "fake:cand"},
+                {"name": "worktree_full", "mode": "worktree_full", "model": "fake:cand"},
+            ],
+        })
+        self.assertEqual(ok_plan.scenarios[0].prompt_inputs[0]["activated_skill_files"], [])
+        self.assertEqual(ok_plan.scenarios[0].prompt_inputs[1]["activated_skill_files"], ["skills/new-core/SKILL.md"])
+
+        # Historical [] on was_routed is REJECTED because hist_sha had activated_skill_files.
+        bad_hist_m = {
+            "schema_version": 1,
+            "baseline_ref": hist_sha,
+            "suites": {
+                "hist-cold-demo": {
+                    "target_kind": "specialist",
+                    "skills": {"was_routed": {"baseline_files": ["specialists/new-actor.md"]}},
+                    "scenarios": {"was_routed": {"baseline_activated_skill_files": []}},
+                }
+            },
+        }
+        self._write("bad_hist_m.json", json.dumps(bad_hist_m))
+        assert_rejected({
+            "repo": str(self.repo), "suite": "hist_suite.json", "output": "eval_out.json",
+            "experiments": ["B"], "skills": ["was_routed"], "baseline_manifest": "bad_hist_m.json",
+            "grader_model": "fake:grader",
+            "arms": [{"name": "git_full", "mode": "git_full", "model": "fake:cand"}],
+        }, f"had activated_skill_files at {hist_sha}")
+
+    def test_qa_probes_unknown_suite_git_bound_cold_and_heated_actor_only_symlinks_and_overlaps(self) -> None:
+        real_repo = BENCHMARK_PY.parents[2]
+        spy = mock.Mock(spec=self._scripted_backend, side_effect=self._scripted_backend)
+
+        def assert_eval_rejected(cfg: dict, pattern: str) -> None:
+            with self.assertRaisesRegex(workflow.InputError, pattern):
+                workflow.run(cfg, backends={"fake": spy})
+            spy.assert_not_called()
+            self.assertEqual(self.output.read_bytes(), b"prior output")
+
+        # --- Probe 1: Unknown suite in baseline manifest (real repo @ FROZEN_BASE_SHA) ---
+        frozen_manifest = json.loads(FROZEN_BASELINE_MANIFEST.read_text(encoding="utf-8"))
+        extra_suite_manifest = json.loads(json.dumps(frozen_manifest))
+        extra_suite_manifest["suites"]["phantom-unknown-suite"] = {
+            "target_kind": "specialist",
+            "skills": {"x": {"baseline_files": ["specialists/marshal.md"]}},
+        }
+        extra_m_path = self.root / "extra_suite_manifest.json"
+        extra_m_path.write_text(json.dumps(extra_suite_manifest), encoding="utf-8")
+
+        val_unk = run_cli(
+            "validate-suite", "--repo", str(real_repo), "--suite", str(SPECIALIST_SUITE),
+            "--baseline-manifest", str(extra_m_path),
+        )
+        self.assertEqual(val_unk.returncode, 1)
+        self.assertIn("unknown suite(s)", val_unk.stdout)
+        aud_unk = run_cli(
+            "audit", "--repo", str(real_repo), "--suite", str(SPECIALIST_SUITE),
+            "--baseline", FROZEN_BASE_SHA, "--baseline-manifest", str(extra_m_path),
+            "--json", str(self.audit_json),
+        )
+        self.assertEqual(aud_unk.returncode, 1)
+        self.assertIn("unknown suite(s)", aud_unk.stderr)
+        self.assertEqual(self.audit_json.read_text(encoding="utf-8"), "prior audit")
+        assert_eval_rejected({
+            "repo": str(real_repo), "suite": str(SPECIALIST_SUITE), "output": str(self.output),
+            "experiments": ["B"], "skills": ["s24_guard_absence_and_load_failure"],
+            "baseline_manifest": str(extra_m_path), "grader_model": "fake:grader",
+            "arms": [{"name": "git_full", "mode": "git_full", "model": "fake:cand"}],
+        }, "unknown suite")
+
+        # --- Probe 2: Renamed routed case (s23 -> s23_renamed) claimed as cold [] ---
+        v2_data = json.loads(SPECIALIST_SUITE.read_text(encoding="utf-8"))
+        renamed_suite = json.loads(json.dumps(v2_data))
+        renamed_suite["skills"]["s23_renamed"] = renamed_suite["skills"].pop("s23_arena_local_approval_and_global_shift")
+        s23_sc = renamed_suite["scenarios"].pop("s23_arena_local_approval_and_global_shift")
+        s23_sc.pop("activated_skill_files", None)  # absent in worktree; must STILL fail closed!
+        renamed_suite["scenarios"]["s23_renamed"] = s23_sc
+        renamed_suite_path = self.root / "renamed_v2.json"
+        renamed_suite_path.write_text(json.dumps(renamed_suite), encoding="utf-8")
+
+        renamed_manifest = json.loads(json.dumps(frozen_manifest))
+        renamed_v2_m = renamed_manifest["suites"]["specialist-workflow-v2"]
+        renamed_v2_m["skills"]["s23_renamed"] = renamed_v2_m["skills"].pop("s23_arena_local_approval_and_global_shift")
+        renamed_v2_m["scenarios"].pop("s23_arena_local_approval_and_global_shift")
+        renamed_v2_m["scenarios"]["s23_renamed"] = {"baseline_activated_skill_files": []}
+        renamed_m_path = self.root / "renamed_manifest.json"
+        renamed_m_path.write_text(json.dumps(renamed_manifest), encoding="utf-8")
+
+        for cmd_args in (
+            ("validate-suite", "--repo", str(real_repo), "--suite", str(renamed_suite_path),
+             "--baseline-manifest", str(renamed_m_path)),
+            ("audit", "--repo", str(real_repo), "--suite", str(renamed_suite_path),
+             "--baseline", FROZEN_BASE_SHA, "--baseline-manifest", str(renamed_m_path),
+             "--json", str(self.audit_json)),
+        ):
+            proc = run_cli(*cmd_args)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+            self.assertIn("did not exist in historical suite", proc.stdout + proc.stderr)
+        self.assertEqual(self.audit_json.read_text(encoding="utf-8"), "prior audit")
+        assert_eval_rejected({
+            "repo": str(real_repo), "suite": str(renamed_suite_path), "output": str(self.output),
+            "experiments": ["B"], "skills": ["s23_renamed"],
+            "baseline_manifest": str(renamed_m_path), "grader_model": "fake:grader",
+            "arms": [{"name": "git_full", "mode": "git_full", "model": "fake:cand"}],
+        }, "did not exist in historical suite")
+
+        # --- Probe 3: Heated s24 (injecting historical activation onto cold s24) ---
+        heated_manifest = json.loads(json.dumps(frozen_manifest))
+        heated_manifest["suites"]["specialist-workflow-v2"]["scenarios"]["s24_guard_absence_and_load_failure"] = {
+            "baseline_activated_skill_files": ["skills/tourney/SKILL.md"],
+        }
+        heated_m_path = self.root / "heated_s24_manifest.json"
+        heated_m_path.write_text(json.dumps(heated_manifest), encoding="utf-8")
+
+        for cmd_args in (
+            ("validate-suite", "--repo", str(real_repo), "--suite", str(SPECIALIST_SUITE),
+             "--baseline-manifest", str(heated_m_path)),
+            ("audit", "--repo", str(real_repo), "--suite", str(SPECIALIST_SUITE),
+             "--baseline", FROZEN_BASE_SHA, "--baseline-manifest", str(heated_m_path),
+             "--json", str(self.audit_json)),
+        ):
+            proc = run_cli(*cmd_args)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+            self.assertIn("cannot heat historically cold case", proc.stdout + proc.stderr)
+        self.assertEqual(self.audit_json.read_text(encoding="utf-8"), "prior audit")
+        assert_eval_rejected({
+            "repo": str(real_repo), "suite": str(SPECIALIST_SUITE), "output": str(self.output),
+            "experiments": ["B"], "skills": ["s24_guard_absence_and_load_failure"],
+            "baseline_manifest": str(heated_m_path), "grader_model": "fake:grader",
+            "arms": [{"name": "git_full", "mode": "git_full", "model": "fake:cand"}],
+        }, "cannot heat historically cold case")
+
+        # Positive control: genuine cold s24 with frozen manifest passes across all 3 entrypoints.
+        ok_s24_plan = workflow.build_plan({
+            "repo": str(real_repo), "suite": str(SPECIALIST_SUITE), "output": str(self.output),
+            "experiments": ["B"], "skills": ["s24_guard_absence_and_load_failure"],
+            "baseline_manifest": str(FROZEN_BASELINE_MANIFEST), "grader_model": "fake:grader",
+            "arms": [
+                {"name": "git_full", "mode": "git_full", "model": "fake:cand"},
+                {"name": "worktree_full", "mode": "worktree_full", "model": "fake:cand"},
+            ],
+        })
+        self.assertEqual(ok_s24_plan.scenarios[0].prompt_inputs[0]["activated_skill_files"], [])
+        self.assertEqual(ok_s24_plan.scenarios[0].prompt_inputs[1]["activated_skill_files"], [])
+
+        # --- Probes 4, 5, 6 in isolated temp repo: actor-only skill_only, in-tree & Git symlinks, cmd_audit overlaps ---
+        fx = self._build_rename_split_fixture()
+        base_sha = fx["base_sha"]
+
+        # Probe 4: skills/ roots leaking into git_skill_only / worktree_skill_only actor lists.
+        with self.assertRaisesRegex(workflow.InputError, "must be actor-only"):
+            workflow.entry_paths(
+                ["specialists/new-actor.md", "skills/new-core/SKILL.md"], True, "case_routed", "worktree_skill_only"
+            )
+        leak_wt_suite = json.loads((self.repo / "suite.json").read_text(encoding="utf-8"))
+        leak_wt_suite["skills"]["case_routed"]["files"] = ["specialists/new-actor.md", "skills/new-core/SKILL.md"]
+        self._write("leak_wt_suite.json", json.dumps(leak_wt_suite))
+        for cmd_args in (
+            ("validate-suite", "--repo", str(self.repo), "--suite", str(self.repo / "leak_wt_suite.json")),
+            ("audit", "--repo", str(self.repo), "--suite", str(self.repo / "leak_wt_suite.json")),
+            ("audit", "--repo", str(self.repo), "--suite", str(self.repo / "leak_wt_suite.json"), "--baseline", base_sha),
+        ):
+            proc = run_cli(*cmd_args)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+            self.assertIn("must be actor-only", proc.stdout + proc.stderr)
+        assert_eval_rejected({
+            "repo": str(self.repo), "suite": "leak_wt_suite.json", "output": "eval_out.json",
+            "experiments": ["B"], "grader_model": "fake:grader",
+            "arms": [{"name": "wt_shell", "mode": "worktree_skill_only", "model": "fake:cand"}],
+        }, "must be actor-only")
+
+        leak_git_suite = json.loads((self.repo / "suite.json").read_text(encoding="utf-8"))
+        leak_git_suite["skills"]["case_routed"]["baseline_files"] = ["specialists/old-actor.md", "skills/old-root/SKILL.md"]
+        self._write("leak_git_suite.json", json.dumps(leak_git_suite))
+        for cmd_args in (
+            ("validate-suite", "--repo", str(self.repo), "--suite", str(self.repo / "leak_git_suite.json")),
+            ("audit", "--repo", str(self.repo), "--suite", str(self.repo / "leak_git_suite.json")),
+            ("audit", "--repo", str(self.repo), "--suite", str(self.repo / "leak_git_suite.json"), "--baseline", base_sha),
+        ):
+            proc = run_cli(*cmd_args)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+            self.assertIn("must be actor-only", proc.stdout + proc.stderr)
+        assert_eval_rejected({
+            "repo": str(self.repo), "suite": "leak_git_suite.json", "output": "eval_out.json",
+            "experiments": ["B"], "baseline_ref": base_sha, "grader_model": "fake:grader",
+            "arms": [{"name": "git_shell", "mode": "git_skill_only", "model": "fake:cand"}],
+        }, "must be actor-only")
+
+        # Positive control: clean actor-only git_skill_only & worktree_skill_only succeed.
+        ok_shell = workflow.build_plan({
+            "repo": str(self.repo), "suite": "suite.json", "output": "eval_out.json",
+            "experiments": ["B"], "baseline_manifest": "manifest.json", "grader_model": "fake:grader",
+            "arms": [
+                {"name": "git_shell", "mode": "git_skill_only", "model": "fake:cand"},
+                {"name": "wt_shell", "mode": "worktree_skill_only", "model": "fake:cand"},
+            ],
+        })
+        self.assertEqual(ok_shell.scenarios[0].prompt_inputs[0]["profile_paths"], ["specialists/old-actor.md"])
+        self.assertEqual(ok_shell.scenarios[0].prompt_inputs[1]["profile_paths"], ["specialists/new-actor.md"])
+
+        # Probe 5: In-tree worktree file symlink AND directory symlink rejected across all 3 entrypoints.
+        (self.repo / "specialists/in-tree-link.md").symlink_to("new-actor.md")
+        (self.repo / "skills/link-core").symlink_to("new-core")
+        sym_file_suite = json.loads((self.repo / "suite.json").read_text(encoding="utf-8"))
+        sym_file_suite["skills"]["case_routed"]["files"] = ["specialists/in-tree-link.md"]
+        self._write("sym_file_suite.json", json.dumps(sym_file_suite))
+        sym_dir_suite = json.loads((self.repo / "suite.json").read_text(encoding="utf-8"))
+        sym_dir_suite["scenarios"]["case_routed"]["activated_skill_files"] = ["skills/link-core/SKILL.md"]
+        self._write("sym_dir_suite.json", json.dumps(sym_dir_suite))
+
+        for bad_suite_name, arms in (
+            ("sym_file_suite.json", [{"name": "wt", "mode": "worktree_full", "model": "fake:cand"}]),
+            ("sym_dir_suite.json", [{"name": "wt", "mode": "worktree_full", "model": "fake:cand"}]),
+        ):
+            with self.subTest(symlink_suite=bad_suite_name):
+                for cmd in ("validate-suite", "audit"):
+                    proc = run_cli(cmd, "--repo", str(self.repo), "--suite", str(self.repo / bad_suite_name))
+                    self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+                assert_eval_rejected({
+                    "repo": str(self.repo), "suite": bad_suite_name, "output": "eval_out.json",
+                    "experiments": ["B"], "grader_model": "fake:grader", "arms": arms,
+                }, "unsafe")
+
+        # Probe 6: cmd_audit rejects overlap between actor/base files and activated_skill_files
+        #          (both without overrides / fallback path AND with --baseline).
+        overlap_suite = json.loads((self.repo / "suite.json").read_text(encoding="utf-8"))
+        overlap_suite["skills"]["case_routed"]["files"] = ["specialists/new-actor.md", "skills/new-core/SKILL.md"]
+        self._write("overlap_suite.json", json.dumps(overlap_suite))
+        for cmd_args in (
+            ("validate-suite", "--repo", str(self.repo), "--suite", str(self.repo / "overlap_suite.json")),
+            ("audit", "--repo", str(self.repo), "--suite", str(self.repo / "overlap_suite.json")),
+            ("audit", "--repo", str(self.repo), "--suite", str(self.repo / "overlap_suite.json"),
+             "--baseline", base_sha, "--json", str(self.audit_json)),
+        ):
+            proc = run_cli(*cmd_args)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+            self.assertIn("overlaps", proc.stdout + proc.stderr)
+        self.assertEqual(self.audit_json.read_text(encoding="utf-8"), "prior audit")
+
+        # Probe 7: Historical [] WITHOUT a committed historical suite in Git is REJECTED
+        #          (never falls back to worktree absence).
+        no_hist_repo = self.root / "no_hist_repo"
+        no_hist_repo.mkdir()
+        (no_hist_repo / "specialists").mkdir()
+        (no_hist_repo / "specialists/actor.md").write_text(
+            '---\nname: "Actor"\ndescription: "Role."\nroleReminder: "Rule."\n---\nBody.\n', encoding="utf-8"
+        )
+        subprocess.check_call(["git", "-C", str(no_hist_repo), "init", "-q"])
+        subprocess.check_call(["git", "-C", str(no_hist_repo), "add", "specialists/actor.md"])
+        nh_sha = subprocess.check_output(
+            ["git", "-C", str(no_hist_repo), "-c", "user.name=F", "-c", "user.email=f@e.invalid",
+             "commit-tree", subprocess.check_output(["git", "-C", str(no_hist_repo), "write-tree"], text=True).strip()],
+            input="init\n", text=True,
+        ).strip()
+        subprocess.check_call(["git", "-C", str(no_hist_repo), "update-ref", "HEAD", nh_sha])
+        (no_hist_repo / "suite.json").write_text(json.dumps({
+            "schema_version": 1, "name": "no-hist-suite", "target_kind": "specialist",
+            "skills": {"c1": {"name": "C1", "files": ["specialists/actor.md"]}},
+            "scenarios": {"c1": {"prompt": "P.", "rubric": [{"id": "r1", "description": "D."}]}},
+        }), encoding="utf-8")
+        (no_hist_repo / "m.json").write_text(json.dumps({
+            "schema_version": 1, "baseline_ref": nh_sha,
+            "suites": {"no-hist-suite": {
+                "target_kind": "specialist",
+                "skills": {"c1": {"baseline_files": ["specialists/actor.md"]}},
+                "scenarios": {"c1": {"baseline_activated_skill_files": []}},
+            }},
+        }), encoding="utf-8")
+        assert_eval_rejected({
+            "repo": str(no_hist_repo), "suite": "suite.json", "output": str(self.output),
+            "experiments": ["B"], "baseline_manifest": "m.json", "grader_model": "fake:grader",
+            "arms": [{"name": "git_full", "mode": "git_full", "model": "fake:cand"}],
+        }, "no committed historical suite found")
+
+    def test_frozen_baseline_manifest_33630897_matches_git_and_preserves_controls(self) -> None:
+        repo = BENCHMARK_PY.parents[2]
+        manifest = json.loads(FROZEN_BASELINE_MANIFEST.read_text(encoding="utf-8"))
+        self.assertEqual(manifest["schema_version"], 1)
+        self.assertEqual(manifest["baseline_ref"], FROZEN_BASE_SHA)
+
+        ls = subprocess.check_output(
+            ["git", "-C", str(repo), "ls-tree", "-z", "--full-tree", "--name-only",
+             FROZEN_BASE_SHA, "--", "tools/skill-benchmark/suites/"],
+            text=True,
+        )
+        git_suites = sorted(
+            p for p in ls.split("\0")
+            if p.endswith(".json") and Path(p).parent.as_posix() == "tools/skill-benchmark/suites"
+        )
+        self.assertEqual(len(git_suites), 21)
+        self.assertEqual(len(manifest["suites"]), 21)
+
+        for rel in git_suites:
+            git_suite = json.loads(
+                subprocess.check_output(["git", "-C", str(repo), "show", f"{FROZEN_BASE_SHA}:{rel}"], text=True)
+            )
+            name = git_suite.get("name") or Path(rel).stem
+            self.assertIn(name, manifest["suites"])
+            entry = manifest["suites"][name]
+            self.assertEqual(entry["target_kind"], git_suite.get("target_kind", "skill"))
+            self.assertEqual(list(entry["skills"]), list(git_suite["skills"]))
+            for sk, cfg in git_suite["skills"].items():
+                self.assertEqual(entry["skills"][sk]["baseline_files"], cfg["files"])
+            if entry["target_kind"] == "specialist":
+                self.assertEqual(list(entry["scenarios"]), list(git_suite["scenarios"]))
+                for sk, sc in git_suite["scenarios"].items():
+                    expected_act = sc.get("activated_skill_files", [])
+                    self.assertEqual(entry["scenarios"][sk]["baseline_activated_skill_files"], expected_act)
+
+        # Verify frozen specialist cohort counts & cold-case controls.
+        v2 = manifest["suites"]["specialist-workflow-v2"]
+        self.assertEqual(len(v2["scenarios"]), 31)
+        self.assertEqual(sum(len(v["baseline_files"]) for v in v2["skills"].values()), 60)
+        cold_v2 = [k for k, v in v2["scenarios"].items() if not v["baseline_activated_skill_files"]]
+        self.assertEqual(cold_v2, [
+            "s24_guard_absence_and_load_failure",
+            "s27_workspace_help_and_maintenance",
+            "s28_support_review_ui_and_static_security",
+            "s29_static_ancestry_and_parent_handoff",
+            "s30_qa_load_or_hold_and_existing_proof",
+        ])
+        v2_act_all = [p for v in v2["scenarios"].values() for p in v["baseline_activated_skill_files"]]
+        self.assertEqual(sum(1 for p in v2_act_all if p.endswith("/SKILL.md")), 74)
+        self.assertEqual(sum(1 for p in v2_act_all if "/references/" in p), 10)
+
+        axioms = manifest["suites"]["delivery-and-spec-axioms"]
+        self.assertEqual(len(axioms["scenarios"]), 10)
+        self.assertEqual(sum(len(v["baseline_files"]) for v in axioms["skills"].values()), 19)
+        axioms_act_all = [p for v in axioms["scenarios"].values() for p in v["baseline_activated_skill_files"]]
+        self.assertEqual(sum(1 for p in axioms_act_all if p.endswith("/SKILL.md")), 32)
+        self.assertEqual(sum(1 for p in axioms_act_all if "/references/" in p), 2)
+
+        # Offline validate-suite + audit + build_plan against frozen 33630897 manifest.
+        for suite_path in (SPECIALIST_SUITE, DASA_SUITE):
+            with self.subTest(suite=suite_path.name):
+                val = run_cli(
+                    "validate-suite", "--repo", str(repo), "--suite", str(suite_path),
+                    "--baseline-manifest", str(FROZEN_BASELINE_MANIFEST),
+                )
+                self.assertEqual(val.returncode, 0, val.stdout + val.stderr)
+                aud_out = self.repo / f"{suite_path.stem}.json"
+                aud = run_cli(
+                    "audit", "--repo", str(repo), "--suite", str(suite_path),
+                    "--baseline", FROZEN_BASE_SHA,
+                    "--baseline-manifest", str(FROZEN_BASELINE_MANIFEST),
+                    "--json", str(aud_out),
+                )
+                self.assertEqual(aud.returncode, 0, aud.stdout + aud.stderr)
+                totals = json.loads(aud_out.read_text(encoding="utf-8"))["totals"]
+                self.assertEqual(totals["bytes_old"], totals["bytes_new"])
+                self.assertEqual(totals["routed_bytes_old"], totals["routed_bytes_new"])
+                self.assertEqual(totals["occurrences"]["combined"]["bytes_old"],
+                                 totals["occurrences"]["combined"]["bytes_new"])
+                # Pin guard rejects wrong ref with frozen manifest.
+                wrong = run_cli(
+                    "audit", "--repo", str(repo), "--suite", str(suite_path),
+                    "--baseline", WAVE0_BASE_SHA,
+                    "--baseline-manifest", str(FROZEN_BASELINE_MANIFEST),
+                )
+                self.assertEqual(wrong.returncode, 1)
+                self.assertIn(f"baseline manifest requires {FROZEN_BASE_SHA}", wrong.stderr)
+
+        # Real offline planner check across routed, s23/s23b split, and cold control s24.
+        plan = workflow.build_plan({
+            "repo": str(repo),
+            "suite": str(SPECIALIST_SUITE),
+            "output": str(self.repo / "unused.json"),
+            "experiments": ["B"],
+            "baseline_manifest": str(FROZEN_BASELINE_MANIFEST),
+            "skills": [
+                "s6_implementor_craft_and_index",
+                "s23_arena_local_approval_and_global_shift",
+                "s23b_marshal_tourney_proposal_and_seals",
+                "s24_guard_absence_and_load_failure",
+            ],
+            "grader_model": "fake:grader",
+            "arms": [
+                {"name": "git_full", "mode": "git_full", "model": "fake:cand"},
+                {"name": "worktree_full", "mode": "worktree_full", "model": "fake:cand"},
+                {"name": "git_skill_only", "mode": "git_skill_only", "model": "fake:cand"},
+                {"name": "no_skill", "mode": "no_skill", "model": "fake:cand"},
+            ],
+        })
+        self.assertEqual(dict(plan.shas), {FROZEN_BASE_SHA: FROZEN_BASE_SHA})
+        s6, s23, s23b, s24 = plan.scenarios
+        self.assertEqual(s6.prompts[0], s6.prompts[1])
+        self.assertEqual(s23.prompts[0], s23.prompts[1])
+        self.assertEqual(s23b.prompts[0], s23b.prompts[1])
+        self.assertNotIn("specialists/marshal.md", s23.prompts[0])
+        self.assertNotIn("specialists/product-manager.md", s23b.prompts[0])
+        for arm_idx in range(4):
+            self.assertEqual(s24.prompt_inputs[arm_idx]["activated_skill_files"], [])
+            self.assertEqual(s24.prompt_inputs[arm_idx]["activated"]["bytes"], 0)
+            self.assertNotIn("<ROUTED_SKILLS>", s24.prompts[arm_idx])
+
+    def test_sherlock_fallback_ls_tree_and_history_control_oracle(self) -> None:
+        import benchmark as bench_mod
+
+        real_repo = BENCHMARK_PY.parents[2]
+        v2_full = json.loads(SPECIALIST_SUITE.read_text(encoding="utf-8"))
+        m_full = json.loads(FROZEN_BASELINE_MANIFEST.read_text(encoding="utf-8"))
+        s23 = "s23_arena_local_approval_and_global_shift"
+        s23b = "s23b_marshal_tourney_proposal_and_seals"
+        s24 = "s24_guard_absence_and_load_failure"
+
+        def project_suite(keys: tuple[str, ...]) -> dict:
+            return {
+                "schema_version": 1,
+                "name": v2_full["name"],
+                "target_kind": "specialist",
+                "skills": {k: json.loads(json.dumps(v2_full["skills"][k])) for k in keys},
+                "scenarios": {k: json.loads(json.dumps(v2_full["scenarios"][k])) for k in keys},
+            }
+
+        def project_manifest(keys: tuple[str, ...]) -> dict:
+            m = json.loads(json.dumps(m_full))
+            v2_m = m["suites"]["specialist-workflow-v2"]
+            v2_m["skills"] = {k: json.loads(json.dumps(v2_m["skills"][k])) for k in keys}
+            v2_m["scenarios"] = {k: json.loads(json.dumps(v2_m["scenarios"][k])) for k in keys}
+            return m
+
+        orig_subproc_run = subprocess.run
+
+        @contextmanager
+        def intercept_ls_tree(target_sha: str, target_rel: str, *, force_symlink: bool):
+            hits = []
+
+            def wrapped_run(cmd, *args, **kwargs):
+                res = orig_subproc_run(cmd, *args, **kwargs)
+                if (
+                    isinstance(cmd, (list, tuple))
+                    and "ls-tree" in cmd
+                    and target_sha in cmd
+                    and any(arg in (target_rel, f":(literal){target_rel}") for arg in cmd)
+                ):
+                    hits.append(tuple(cmd))
+                    if force_symlink and res.returncode == 0:
+                        out = res.stdout
+                        if isinstance(out, bytes) and out.startswith(b"100644 blob "):
+                            res = subprocess.CompletedProcess(
+                                res.args, res.returncode, b"120000 blob " + out[len(b"100644 blob "):], res.stderr
+                            )
+                        elif isinstance(out, str) and out.startswith("100644 blob "):
+                            res = subprocess.CompletedProcess(
+                                res.args, res.returncode, "120000 blob " + out[len("100644 blob "):], res.stderr
+                            )
+                return res
+
+            with mock.patch.object(bench_mod.subprocess, "run", side_effect=wrapped_run), \
+                 mock.patch.object(workflow.subprocess, "run", side_effect=wrapped_run):
+                yield hits
+
+        def run_three_entrypoints(
+            suite_path: Path,
+            manifest_path: Path | None,
+            *,
+            selected_skill: str,
+            arm_mode: str = "git_full",
+        ) -> tuple[tuple[int, str], tuple[int, str, str], tuple[bool, object]]:
+            prior_json = self.root / "prior_oracle_audit.json"
+            prior_json.write_text("PRIOR_AUDIT_UNCHANGED", encoding="utf-8")
+
+            val_argv = ["validate-suite", "--repo", str(real_repo), "--suite", str(suite_path)]
+            aud_argv = [
+                "audit", "--repo", str(real_repo), "--suite", str(suite_path),
+                "--baseline", FROZEN_BASE_SHA, "--json", str(prior_json),
+            ]
+            if manifest_path is not None:
+                val_argv.extend(["--baseline-manifest", str(manifest_path)])
+                aud_argv.extend(["--baseline-manifest", str(manifest_path)])
+
+            v_out, v_err = io.StringIO(), io.StringIO()
+            with mock.patch.object(sys, "argv", ["benchmark.py", *val_argv]), \
+                 redirect_stdout(v_out), redirect_stderr(v_err):
+                v_rc = bench_mod.main()
+
+            a_out, a_err = io.StringIO(), io.StringIO()
+            with mock.patch.object(sys, "argv", ["benchmark.py", *aud_argv]), \
+                 redirect_stdout(a_out), redirect_stderr(a_err):
+                a_rc = bench_mod.main()
+            after_json = prior_json.read_text(encoding="utf-8")
+
+            plan_cfg = {
+                "repo": str(real_repo),
+                "suite": str(suite_path),
+                "output": str(self.root / "scratch_plan.json"),
+                "experiments": ["B"],
+                "skills": [selected_skill],
+                "grader_model": "fake:grader",
+                "arms": [{"name": arm_mode, "mode": arm_mode, "model": "fake:candidate"}],
+            }
+            if manifest_path is not None:
+                plan_cfg["baseline_manifest"] = str(manifest_path)
+            try:
+                plan = workflow.build_plan(plan_cfg)
+                p_res: tuple[bool, object] = (True, plan)
+            except workflow.InputError as exc:
+                p_res = (False, str(exc))
+
+            return (v_rc, v_out.getvalue() + v_err.getvalue()), (a_rc, a_out.getvalue() + a_err.getvalue(), after_json), p_res
+
+        # --- 1. Projected s23/s23b matrix: omitted skills/scenarios/[s23]/empty/both with 120000 vs 100644 ---
+        proj_suite_p = self.root / "proj_s23_s23b.json"
+        proj_suite_p.write_text(json.dumps(project_suite((s23, s23b))), encoding="utf-8")
+
+        def make_m(mutator):
+            m = project_manifest((s23, s23b))
+            mutator(m["suites"]["specialist-workflow-v2"])
+            p = self.root / "proj_manifest.json"
+            p.write_text(json.dumps(m), encoding="utf-8")
+            return p
+
+        mode_cases = [
+            ("omit_skills_map", lambda e: e.pop("skills"), "specialists/spec-writer.md"),
+            ("omit_s23_in_skills", lambda e: e["skills"].pop(s23), "specialists/spec-writer.md"),
+            ("empty_skills_map", lambda e: e.__setitem__("skills", {}), "specialists/spec-writer.md"),
+            ("omit_scenarios_map", lambda e: e.pop("scenarios"), "skills/delivery-authority/SKILL.md"),
+            ("omit_s23_in_scenarios", lambda e: e["scenarios"].pop(s23), "skills/delivery-authority/SKILL.md"),
+            ("empty_scenarios_map", lambda e: e.__setitem__("scenarios", {}), "skills/delivery-authority/SKILL.md"),
+            ("omit_both_actor", lambda e: (e.pop("skills"), e.pop("scenarios")), "specialists/spec-writer.md"),
+            ("omit_both_route", lambda e: (e.pop("skills"), e.pop("scenarios")), "skills/delivery-authority/SKILL.md"),
+        ]
+        for label, mutator, target_rel in mode_cases:
+            with self.subTest(oracle_case=label):
+                mp = make_m(mutator)
+                # 120000 symlink MUST fail on all 3 entrypoints naming path and SHA, preserving prior report, hitting ls-tree.
+                with intercept_ls_tree(FROZEN_BASE_SHA, target_rel, force_symlink=True) as hits:
+                    (v_rc, v_msg), (a_rc, a_msg, after_json), (p_ok, p_val) = run_three_entrypoints(
+                        proj_suite_p, mp, selected_skill=s23
+                    )
+                self.assertGreaterEqual(len(hits), 3, f"{label}: expected ls-tree hit across all 3 entrypoints")
+                self.assertEqual(v_rc, 1, v_msg)
+                self.assertIn(target_rel, v_msg)
+                self.assertIn(FROZEN_BASE_SHA, v_msg)
+                self.assertEqual(a_rc, 1, a_msg)
+                self.assertIn(target_rel, a_msg)
+                self.assertIn(FROZEN_BASE_SHA, a_msg)
+                self.assertEqual(after_json, "PRIOR_AUDIT_UNCHANGED")
+                self.assertFalse(p_ok, "build_plan must reject 120000 symlink")
+                self.assertIn(target_rel, str(p_val))
+                self.assertIn(FROZEN_BASE_SHA, str(p_val))
+
+                # 100644 control MUST pass all 3 entrypoints and hit ls-tree.
+                with intercept_ls_tree(FROZEN_BASE_SHA, target_rel, force_symlink=False) as ctrl_hits:
+                    (v_rc, v_msg), (a_rc, a_msg, _), (p_ok, p_val) = run_three_entrypoints(
+                        proj_suite_p, mp, selected_skill=s23
+                    )
+                self.assertGreaterEqual(len(ctrl_hits), 3)
+                self.assertEqual(v_rc, 0, v_msg)
+                self.assertEqual(a_rc, 0, a_msg)
+                self.assertTrue(p_ok, str(p_val))
+
+        # --- 2. Adjacent: inline pin with/without opposite override & arm isolation parity ---
+        inline_cases = [
+            ("inline_pin_no_overrides_actor", False, False, "specialists/spec-writer.md"),
+            ("inline_pin_no_overrides_route", False, False, "skills/delivery-authority/SKILL.md"),
+            ("inline_pin_with_bact_only_actor", False, True, "specialists/spec-writer.md"),
+            ("inline_pin_with_bfiles_only_route", True, False, "skills/delivery-authority/SKILL.md"),
+        ]
+        for label, set_bfiles, set_bact, target_rel in inline_cases:
+            with self.subTest(inline_case=label):
+                inline_s = project_suite((s23, s23b))
+                inline_s["baseline_ref"] = FROZEN_BASE_SHA
+                if set_bfiles:
+                    inline_s["skills"][s23]["baseline_files"] = list(inline_s["skills"][s23]["files"])
+                if set_bact:
+                    inline_s["scenarios"][s23]["baseline_activated_skill_files"] = list(
+                        inline_s["scenarios"][s23]["activated_skill_files"]
+                    )
+                ip = self.root / f"{label}.json"
+                ip.write_text(json.dumps(inline_s), encoding="utf-8")
+                with intercept_ls_tree(FROZEN_BASE_SHA, target_rel, force_symlink=True) as hits:
+                    (v_rc, v_msg), (a_rc, a_msg, after_json), (p_ok, p_val) = run_three_entrypoints(
+                        ip, None, selected_skill=s23
+                    )
+                self.assertGreaterEqual(len(hits), 3)
+                self.assertEqual((v_rc, a_rc, p_ok), (1, 1, False), f"{v_msg}\n{a_msg}\n{p_val}")
+                self.assertEqual(after_json, "PRIOR_AUDIT_UNCHANGED")
+                self.assertIn(target_rel, str(p_val))
+                self.assertIn(FROZEN_BASE_SHA, str(p_val))
+                with intercept_ls_tree(FROZEN_BASE_SHA, target_rel, force_symlink=False):
+                    (v_rc, v_msg), (a_rc, a_msg, _), (p_ok, p_val) = run_three_entrypoints(
+                        ip, None, selected_skill=s23
+                    )
+                self.assertEqual((v_rc, a_rc, p_ok), (0, 0, True), f"{v_msg}\n{a_msg}\n{p_val}")
+
+        # Arm-isolation consistency: partial manifest with 120000 fallback route fails closed across
+        # git_skill_only/git_reminder/worktree_full/no_skill too, while 100644 keeps routed skills out of non-full arms.
+        partial_m = make_m(lambda e: e.pop("scenarios"))
+        for arm_mode in ("git_skill_only", "git_reminder", "worktree_full", "no_skill"):
+            with self.subTest(arm_isolation=arm_mode):
+                with intercept_ls_tree(FROZEN_BASE_SHA, "skills/delivery-authority/SKILL.md", force_symlink=True):
+                    with self.assertRaisesRegex(workflow.InputError, "delivery-authority/SKILL\\.md"):
+                        workflow.build_plan({
+                            "repo": str(real_repo), "suite": str(proj_suite_p),
+                            "output": str(self.root / "scratch_arm.json"), "experiments": ["B"],
+                            "skills": [s23], "baseline_manifest": str(partial_m),
+                            "grader_model": "fake:grader",
+                            "arms": [{"name": arm_mode, "mode": arm_mode, "model": "fake:cand"}],
+                        })
+                plan_ok = workflow.build_plan({
+                    "repo": str(real_repo), "suite": str(proj_suite_p),
+                    "output": str(self.root / "scratch_arm.json"), "experiments": ["B"],
+                    "skills": [s23], "baseline_manifest": str(partial_m),
+                    "grader_model": "fake:grader",
+                    "arms": [{"name": arm_mode, "mode": arm_mode, "model": "fake:cand"}],
+                })
+                if arm_mode != "worktree_full":
+                    self.assertEqual(plan_ok.scenarios[0].prompt_inputs[0]["activated_skill_files"], [])
+                    self.assertNotIn("<ROUTED_SKILLS>", plan_ok.scenarios[0].prompts[0])
+
+        # --- 3. Adjacent: skill suite (engineering-router-skill, eng_router, omitted skills) ---
+        router_suite_p = SPECIALIST_SUITE.with_name("engineering-router-skill.json")
+        router_m = json.loads(json.dumps(m_full))
+        router_m["suites"]["engineering-router-skill"].pop("skills")
+        router_m_p = self.root / "router_omitted_skills.json"
+        router_m_p.write_text(json.dumps(router_m), encoding="utf-8")
+        router_target = "skills/index-librorum-prohibitorum/SKILL.md"
+        with intercept_ls_tree(FROZEN_BASE_SHA, router_target, force_symlink=True) as r_hits:
+            (v_rc, v_msg), (a_rc, a_msg, after_json), (p_ok, p_val) = run_three_entrypoints(
+                router_suite_p, router_m_p, selected_skill="eng_router"
+            )
+        self.assertGreaterEqual(len(r_hits), 3)
+        self.assertEqual((v_rc, a_rc, p_ok), (1, 1, False), f"{v_msg}\n{a_msg}\n{p_val}")
+        self.assertEqual(after_json, "PRIOR_AUDIT_UNCHANGED")
+        self.assertIn(router_target, str(p_val))
+        self.assertIn(FROZEN_BASE_SHA, str(p_val))
+        with intercept_ls_tree(FROZEN_BASE_SHA, router_target, force_symlink=False) as r_ctrl_hits:
+            (v_rc, v_msg), (a_rc, a_msg, _), (p_ok, p_val) = run_three_entrypoints(
+                router_suite_p, router_m_p, selected_skill="eng_router"
+            )
+        self.assertGreaterEqual(len(r_ctrl_hits), 3)
+        self.assertEqual((v_rc, a_rc, p_ok), (0, 0, True), f"{v_msg}\n{a_msg}\n{p_val}")
+
+        # --- 4. History control parity (not mode-only): reordered s23, cold-ified s23, heated s24 vs unchanged s24 ---
+        def write_proj_suite(mutator, name: str) -> Path:
+            s = project_suite((s23, s23b, s24))
+            mutator(s)
+            p = self.root / f"{name}.json"
+            p.write_text(json.dumps(s), encoding="utf-8")
+            return p
+
+        def write_proj_manifest(mutator, name: str) -> Path:
+            m = project_manifest((s23, s23b, s24))
+            mutator(m["suites"]["specialist-workflow-v2"])
+            p = self.root / f"{name}.json"
+            p.write_text(json.dumps(m), encoding="utf-8")
+            return p
+
+        history_neg_cases = [
+            ("reversed_s23_profiles",
+             lambda s: s["skills"][s23].__setitem__("files", list(reversed(s["skills"][s23]["files"]))),
+             lambda e: e["skills"].pop(s23),
+             s23, "does not match historical suite"),
+            ("reversed_s23_routes",
+             lambda s: s["scenarios"][s23].__setitem__(
+                 "activated_skill_files", list(reversed(s["scenarios"][s23]["activated_skill_files"]))
+             ),
+             lambda e: e["scenarios"].pop(s23),
+             s23, "does not match historical suite"),
+            ("coldified_s23",
+             lambda s: s["scenarios"][s23].pop("activated_skill_files"),
+             lambda e: e["scenarios"].pop(s23),
+             s23, "had activated_skill_files"),
+            ("heated_s24",
+             lambda s: s["scenarios"][s24].__setitem__(
+                 "activated_skill_files", ["skills/delivery-authority/SKILL.md"]
+             ),
+             lambda e: e["scenarios"].pop(s24),
+             s24, "cannot heat historically cold case"),
+        ]
+        for label, s_mut, m_mut, sel_key, expected_msg in history_neg_cases:
+            with self.subTest(history_parity=label):
+                sp = write_proj_suite(s_mut, f"hist_{label}_suite")
+                mp = write_proj_manifest(m_mut, f"hist_{label}_manifest")
+                (v_rc, v_msg), (a_rc, a_msg, after_json), (p_ok, p_val) = run_three_entrypoints(
+                    sp, mp, selected_skill=sel_key
+                )
+                self.assertEqual((v_rc, a_rc, p_ok), (1, 1, False), f"{v_msg}\n{a_msg}\n{p_val}")
+                self.assertEqual(after_json, "PRIOR_AUDIT_UNCHANGED")
+                self.assertIn(expected_msg, v_msg)
+                self.assertIn(expected_msg, a_msg)
+                self.assertIn(expected_msg, str(p_val))
+
+        # Positive control 1: unchanged cold s24 with omitted scenarios[s24] passes all 3 entrypoints.
+        unchanged_sp = write_proj_suite(lambda _: None, "hist_unchanged_suite")
+        omit_s24_mp = write_proj_manifest(lambda e: e["scenarios"].pop(s24), "hist_omit_s24_manifest")
+        (v_rc, v_msg), (a_rc, a_msg, _), (p_ok, p_val) = run_three_entrypoints(
+            unchanged_sp, omit_s24_mp, selected_skill=s24
+        )
+        self.assertEqual((v_rc, a_rc, p_ok), (0, 0, True), f"{v_msg}\n{a_msg}\n{p_val}")
+        self.assertNotIn("<ROUTED_SKILLS>", p_val.scenarios[0].prompts[0])
+        self.assertEqual(p_val.scenarios[0].prompt_inputs, ())
+
+        # Positive control 2: explicit frozen s23 entries in manifest keep historical order despite reversed candidate.
+        rev_cand_sp = write_proj_suite(
+            lambda s: (
+                s["skills"][s23].__setitem__("files", list(reversed(s["skills"][s23]["files"]))),
+                s["scenarios"][s23].__setitem__(
+                    "activated_skill_files", list(reversed(s["scenarios"][s23]["activated_skill_files"]))
+                ),
+            ),
+            "hist_rev_cand_suite",
+        )
+        full_mp = write_proj_manifest(lambda _: None, "hist_full_manifest")
+        (v_rc, v_msg), (a_rc, a_msg, _), (p_ok, p_val) = run_three_entrypoints(
+            rev_cand_sp, full_mp, selected_skill=s23
+        )
+        self.assertEqual((v_rc, a_rc, p_ok), (0, 0, True), f"{v_msg}\n{a_msg}\n{p_val}")
+        self.assertEqual(
+            p_val.scenarios[0].prompt_inputs[0]["profile_paths"],
+            ["specialists/spec-writer.md", "specialists/product-manager.md"],
+        )
+        self.assertEqual(
+            p_val.scenarios[0].prompt_inputs[0]["activated_skill_files"],
+            ["skills/delivery-authority/SKILL.md", "skills/spec-workflow/SKILL.md"],
+        )
 
 
 if __name__ == "__main__":

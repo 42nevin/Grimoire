@@ -37,7 +37,7 @@ REQUIRED = ("repo", "suite", "output", "grader_model")
 DEFAULTS = {"experiments": ["A", "B"], "baseline_ref": "HEAD", "seed": 20261207,
             "max_concurrency": 4, "timeout_s": 180}
 PROGRESS_INTERVAL_S = 60
-OPTIONAL = ("skills", "shorthand_models", "arms", "model_alias", "base_url")
+OPTIONAL = ("skills", "shorthand_models", "arms", "model_alias", "base_url", "baseline_manifest")
 ARM_MODES = ("no_skill", "git_full", "git_skill_only", "git_reminder",
              "worktree_full", "worktree_skill_only", "worktree_reminder")
 SYSTEM = "You are a text-only benchmark participant. Respond directly without tools or external context."
@@ -218,14 +218,11 @@ def git(repo, *args):
     return result.stdout.decode("utf-8")
 
 
-def file_paths(repo, values, label):
+def file_paths(repo, values, label, *, check_worktree=True):
+    from benchmark import is_safe_repo_rel_path
     paths = id_list(values, label)
     for rel in paths:
-        posix = PurePosixPath(rel)
-        windows = PureWindowsPath(rel)
-        if (not posix.parts or posix.is_absolute() or windows.drive or "\\" in rel
-                or ".." in posix.parts or posix.as_posix() != rel
-                or not (repo / rel).resolve().is_relative_to(repo)):
+        if not is_safe_repo_rel_path(repo, rel, check_worktree=check_worktree):
             raise InputError(f"{label}: unsafe repository path {rel!r}")
     return paths
 
@@ -235,6 +232,10 @@ def entry_paths(paths, specialist, scenario, mode):
     for rel in paths:
         path = PurePosixPath(rel)
         if specialist:
+            if path.parts and path.parts[0] == "skills":
+                raise InputError(
+                    f"{scenario} {mode}: specialist profile list must be actor-only (cannot include skill file {rel!r})"
+                )
             keep = "references" not in path.parts[:-1]
         else:
             parents = path.parts[2:-1] if path.parts[0] == "skills" else path.parts[:-1]
@@ -275,14 +276,17 @@ def extract_role_reminder(text):
 
 
 def load_skill_bundle(repo, mode, rels, sha, read_cache):
+    from benchmark import is_regular_worktree_file
     parts = []
     for rel in rels:
         key = (sha, rel)
         if key not in read_cache:
             if sha is None:
+                if not is_regular_worktree_file(repo, rel):
+                    raise InputError(f"{mode}: {rel} is not a regular file in worktree")
                 read_cache[key] = (repo / rel).read_text(encoding="utf-8")
             else:
-                entry = git(repo, "ls-tree", "-z", sha, "--", rel)
+                entry = git(repo, "ls-tree", "-z", "--full-tree", sha, "--", rel)
                 if not entry.startswith(("100644 blob ", "100755 blob ")):
                     raise InputError(f"{mode}: {rel} is not a regular file at {sha}")
                 read_cache[key] = git(repo, "show", f"{sha}:{rel}")
@@ -366,6 +370,23 @@ def build_plan(config):
     if "baseline_ref" in suite and (not isinstance(pinned_baseline, str) or
                                     not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", pinned_baseline)):
         raise InputError("suite baseline_ref must be a full commit SHA")
+    manifest_path = (repo / nonblank(cfg["baseline_manifest"], "baseline_manifest")).resolve() if "baseline_manifest" in cfg else None
+    raw_scenarios = suite.get("scenarios", {})
+    has_inline_baseline_act = isinstance(raw_scenarios, dict) and any(
+        isinstance(sc, dict) and "baseline_activated_skill_files" in sc
+        for sc in raw_scenarios.values()
+    )
+    overrides = None
+    if manifest_path is not None or "baseline_ref" in suite or has_inline_baseline_act:
+        from benchmark import BaselineError, resolve_baseline_overrides
+        try:
+            overrides = resolve_baseline_overrides(
+                repo, suite, suite_path=suite_path, manifest_path=manifest_path
+            )
+        except BaselineError as exc:
+            raise InputError(str(exc)) from exc
+        if overrides.pinned_ref is not None:
+            pinned_baseline = overrides.pinned_ref
     baseline_ref = nonblank(config.get("baseline_ref", pinned_baseline or cfg["baseline_ref"]), "baseline_ref")
     aliases = mapping(cfg.get("model_alias", {}), "model_alias")
     for label, qualified in aliases.items():
@@ -416,10 +437,23 @@ def build_plan(config):
         if not arms or not selected:
             raise InputError("Experiment B requires arms and at least one scenario")
         id_list(list(selected), "scenario ID", composite=True)
-        routed = any("activated_skill_files" in mapping(scenario_values[key], key) for key in selected)
+        from benchmark import (
+            BaselineError,
+            BaselineOverrides,
+            Tokenizer,
+            activated_skill_errors,
+            skill_entry_order_errors,
+            validate_baseline_rosters,
+            validate_worktree_roster,
+        )
+        routed = any(
+            "activated_skill_files" in mapping(scenario_values[key], key)
+            or "baseline_activated_skill_files" in mapping(scenario_values[key], key)
+            or (overrides is not None and key in overrides.baseline_activated)
+            for key in selected
+        )
         tokenizer = None
         if routed:
-            from benchmark import Tokenizer, activated_skill_errors
             if not specialist:
                 raise InputError("activated_skill_files require a specialist suite")
             tokenizer = Tokenizer()
@@ -435,18 +469,98 @@ def build_plan(config):
                     if pinned_baseline and sha != pinned_baseline:
                         raise InputError(f"{arm.name}: git arm requires suite baseline {pinned_baseline}, got {sha}")
                     shas[ref] = sha
+        has_worktree_arm = any(arm.mode.startswith("worktree_") for arm in arms)
+        has_worktree_full = any(arm.mode == "worktree_full" for arm in arms)
+        wt_errors = validate_worktree_roster(
+            repo,
+            suite,
+            selected_keys=selected,
+            check_files_exist=has_worktree_arm,
+            check_activated_exist=has_worktree_full,
+            require_md_files=False,
+        )
+        if wt_errors:
+            raise InputError("; ".join(wt_errors))
+
+        effective_overrides = overrides
+        if effective_overrides is None and shas:
+            inline_bfiles = {}
+            for key in selected:
+                sk_cfg = mapping(suite_skills.get(key), key)
+                if "baseline_files" in sk_cfg:
+                    inline_bfiles[key] = file_paths(
+                        repo, sk_cfg["baseline_files"], f"{key} baseline_files", check_worktree=False
+                    )
+            effective_overrides = BaselineOverrides(
+                pinned_ref=pinned_baseline,
+                baseline_files=inline_bfiles,
+                baseline_activated={},
+                has_explicit_manifest=False,
+            )
+        if effective_overrides is not None:
+            check_shas = list(dict.fromkeys(shas.values()))
+            if not check_shas and effective_overrides.pinned_ref is not None:
+                check_shas = [effective_overrides.pinned_ref]
+            for check_sha in check_shas:
+                try:
+                    roster_errors = validate_baseline_rosters(
+                        repo,
+                        suite,
+                        effective_overrides,
+                        check_sha,
+                        suite_path=suite_path,
+                        selected_keys=selected,
+                        check_fallback_git_exists=bool(shas),
+                    )
+                except BaselineError as exc:
+                    raise InputError(str(exc)) from exc
+                if roster_errors:
+                    raise InputError("; ".join(roster_errors))
         for key in selected:
             skill, scenario = mapping(suite_skills.get(key), key), mapping(scenario_values[key], key)
             prompt = nonblank(scenario.get("prompt"), f"{key} prompt")
             rubric = labeled_records(scenario.get("rubric"), f"{key} rubric", "description")
-            files = file_paths(repo, skill.get("files"), f"{key} files")
-            baseline_files = file_paths(repo, skill["baseline_files"], f"{key} baseline_files") if "baseline_files" in skill else files
+            files = file_paths(repo, skill.get("files"), f"{key} files", check_worktree=has_worktree_arm)
+            if not specialist:
+                order_errors = skill_entry_order_errors(files, f"{key} files")
+                if order_errors:
+                    raise InputError("; ".join(order_errors))
+            if effective_overrides is not None and key in effective_overrides.baseline_files:
+                baseline_files = effective_overrides.baseline_files[key]
+            elif "baseline_files" in skill:
+                baseline_files = file_paths(
+                    repo, skill["baseline_files"], f"{key} baseline_files", check_worktree=False
+                )
+            else:
+                baseline_files = files
+            if not specialist:
+                order_errors = skill_entry_order_errors(baseline_files, f"{key} baseline_files")
+                if order_errors:
+                    raise InputError("; ".join(order_errors))
             activated_files = ()
             if "activated_skill_files" in scenario:
-                activated_files = file_paths(repo, scenario["activated_skill_files"], f"{key} activated_skill_files")
-                errors = activated_skill_errors(repo, activated_files, key)
+                activated_files = file_paths(
+                    repo, scenario["activated_skill_files"], f"{key} activated_skill_files",
+                    check_worktree=has_worktree_full,
+                )
+                errors = activated_skill_errors(
+                    repo, activated_files, key, git_ref=None, check_exists=has_worktree_full
+                )
                 if errors:
                     raise InputError("; ".join(errors))
+                overlap = sorted(set(activated_files) & set(files))
+                if overlap:
+                    raise InputError(f"{key}: activated_skill_files overlaps files: {', '.join(overlap)}")
+            if effective_overrides is not None and key in effective_overrides.baseline_activated:
+                baseline_activated_files = effective_overrides.baseline_activated[key]
+            else:
+                baseline_activated_files = activated_files
+            if baseline_activated_files:
+                overlap = sorted(set(baseline_activated_files) & set(baseline_files))
+                if overlap:
+                    raise InputError(
+                        f"{key}: baseline_activated_skill_files overlaps baseline_files: {', '.join(overlap)}"
+                    )
             prompts, prompt_inputs = [], []
             for arm in arms:
                 sha = shas[arm.git_ref or baseline_ref] if arm.mode.startswith("git_") else None
@@ -454,7 +568,24 @@ def build_plan(config):
                 if arm.mode in ("worktree_skill_only", "git_skill_only"):
                     profile_paths = entry_paths(profile_paths, specialist, key, arm.mode)
                 bundle = load_skill_bundle(repo, arm.mode, profile_paths, sha, read_cache) if profile_paths else None
-                activation_paths = activated_files if arm.mode in ("git_full", "worktree_full") else ()
+                if arm.mode == "git_full":
+                    activation_paths = baseline_activated_files
+                elif arm.mode == "worktree_full":
+                    activation_paths = activated_files
+                else:
+                    activation_paths = ()
+                if activation_paths:
+                    try:
+                        act_errors = activated_skill_errors(
+                            repo,
+                            activation_paths,
+                            arm.mode if sha is not None else key,
+                            git_ref=sha,
+                        )
+                    except BaselineError as exc:
+                        raise InputError(str(exc)) from exc
+                    if act_errors:
+                        raise InputError("; ".join(act_errors))
                 activated = (load_skill_bundle(repo, arm.mode, activation_paths, sha, read_cache)
                              if activation_paths else None)
                 rendered = scenario_prompt(prompt, bundle, specialist, activated)
@@ -1256,6 +1387,9 @@ def build_parser():
     parser.add_argument("--grader-model", metavar="SPEC",
                         help="backend:id (openai_http:<id>, pi:<id>, pi_native:<provider>/<id>) or alias")
     parser.add_argument("--baseline-ref", help="default git reference (suite pin, otherwise HEAD)")
+    parser.add_argument("--baseline-manifest",
+                        help="comparison manifest JSON (relative to repo or absolute) tying historical "
+                             "baseline_files and baseline_activated_skill_files to one resolved SHA")
     parser.add_argument("--seed", type=int, help="blinding seed (default: 20261207)")
     parser.add_argument("--max-concurrency", type=int, help="positive shared worker cap (default: 4)")
     parser.add_argument("--timeout-s", type=int, help="positive wall budget per call (default: 180)")

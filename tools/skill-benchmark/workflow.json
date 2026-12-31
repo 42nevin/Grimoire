@@ -56,6 +56,11 @@
         "default": "HEAD",
         "minLength": 1
       },
+      "baseline_manifest": {
+        "type": "string",
+        "description": "Optional comparison manifest JSON (relative to repo or absolute) tying historical baseline_files and baseline_activated_skill_files to one resolved commit SHA.",
+        "minLength": 1
+      },
       "arms": {
         "type": "array",
         "items": {

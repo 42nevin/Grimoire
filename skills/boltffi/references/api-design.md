@@ -1,6 +1,0 @@
-# Exported API Design
-
-- **Surfaces**: `#[data]` struct/enum (copied value) | `#[data(impl)] impl T` (`&mut self` mutates in Swift, returns updated copy in Kotlin/Java/C#/TS) | `#[export] impl T` (retained Rust object: `Send + Sync`, `&self` + mutex/RwLock; `#[export(single_threaded)]` strips checks without serializing/dispatching) | `#[export] pub fn` | `#[error]` struct/enum (`Result<T, String|&'static str>` also valid; Java/C# wrap structured errors/`BoltException`).
-- **Signatures & types**: borrow `&str`/slices in, return owned `String`/`Vec<T>`; `Option<T>` = nullable, `Result<T, E>` = fallible; nested `Vec` ok, **exported generics unsupported**, sets → `Vec`, `#[skip]` hides methods, `#[boltffi::default(...)]` = ctor convenience only.
-- **Mappings** (verify language tab): Bytes → `Data | ByteArray | byte[] | Uint8Array`; `Duration` → Swift/Python `sec` float, JVM `Duration`, TS `{secs, nanos}`, C# `long` (check unit); `SystemTime` → `Date | Instant | epoch float`.
-- **Custom types & constants**: external `custom_type!`, local `#[custom_ffi] impl CustomFfiConvertible` (**`try_from_ffi` failure panics**—validate untrusted inputs in `Result` functions). Constants: global `#[export]` or associated in `impl` (non-literals emit native accessors requiring library load).

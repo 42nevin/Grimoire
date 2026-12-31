@@ -1,32 +1,8 @@
 {
   "schema_version": 1,
   "name": "gacui-engineering-and-surface-skills",
-  "description": "Empirical token-budget, zero-skill shorthand recall (Exp A), and blinded multi-arm behavioral compliance (Exp B) suite for Grimoire skills distilled from GacUI .github: codegen-and-platform-hygiene and multi-surface-ui-verification.",
+  "description": "Empirical token-budget, zero-skill shorthand recall (Exp A), and blinded multi-arm behavioral compliance (Exp B) suite for Grimoire's multi-surface-ui-verification skill (distilled from GacUI .github).",
   "skills": {
-    "codegen-and-platform-hygiene": {
-      "name": "codegen-and-platform-hygiene",
-      "files": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
-        "skills/codegen-and-platform-hygiene/references/codegen-guards-and-abi-boundaries.md"
-      ],
-      "companion_skills": [
-        "execution-discipline",
-        "implementation-craft",
-        "verification-harness-design"
-      ]
-    },
-    "codegen-ffi-wasm-guards": {
-      "name": "codegen-and-platform-hygiene",
-      "files": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
-        "skills/codegen-and-platform-hygiene/references/codegen-guards-and-abi-boundaries.md"
-      ],
-      "companion_skills": [
-        "execution-discipline",
-        "implementation-craft",
-        "verification-harness-design"
-      ]
-    },
     "multi-surface-ui-verification": {
       "name": "multi-surface-ui-verification",
       "files": [
@@ -54,21 +30,6 @@
   },
   "shorthands": [
     {
-      "id": "upstream_import_vs_generated_truth",
-      "question": "When a downstream repository exposes a bug inside vendored/imported snapshot files (`Import/`, `vendor/`, amalgamations) or generated build/schema artifacts, what is the canonical repair and verification path?",
-      "gold": "Never hand-edit generated folders or downstream imported snapshots. First diff the imported snapshot against the owning upstream release to check for stale imports; otherwise fix and verify in the upstream source repository or generator input, regenerate the release artifact, propagate/import cleanly, and re-verify in the downstream consumer."
-    },
-    {
-      "id": "acyclic_codegen_determinism_and_roundtrip",
-      "question": "State the bootstrap phase-ordering rule, ASLR-safe determinism requirement, and serializer/parser verification standard for code generators.",
-      "gold": "Keep phases acyclic (`import -> generator compile/lint -> codegen -> runtime build -> runtime-backed tests`) so generator compilation never depends on generated runtime packages; keep syntax ASTs free of resolved semantic caches (use side tables); sort emitted metadata/indices by deterministic domain keys rather than pointer addresses or hash order; verify repeated no-change runs produce `0` text/binary diff (normalizing CRLF only at the golden reader); and validate downstream consumers (`tsc --noEmit`, live RPC) plus `writer -> public parser -> writer` semantic fidelity, byte equality for canonical/byte-preserving formats and malformed-input rejection."
-    },
-    {
-      "id": "positive_platform_guards_and_wasm_exception_seam",
-      "question": "Why are `#ifdef` / `#else` platform fallbacks forbidden in multi-target native/Wasm codebases, and how must exceptions and strings cross C++/Rust <-> JS/Wasm boundaries?",
-      "gold": "`#else` assumes 'not Windows == native Linux/GCC' and silently miscompiles WebAssembly or macOS; enumerate targets with explicit positive `#if` / `#elif` / `cfg` branches ending in `#error` / `compile_error!`. Never let exceptions or panics cross the JS/Wasm/FFI boundary—pair native functions with catching `wasm_`/`ffi_` wrappers returning structured error codes, and convert UTF encodings synchronously inside the wrapper using explicit code-unit lengths (preserving `null`/`undefined` absence vs `\"\"` and retaining zero borrowed heap views past return)."
-    },
-    {
       "id": "out_of_process_native_modal_unblocking",
       "question": "Why does an application-level HTTP/IPC UI automation endpoint time out when an OS-native crash, file, or permission dialog opens, and what is the required unblocking procedure?",
       "gold": "In-app automation services run on the UI thread, which an OS-native modal loop blocks—making crashes or native pickers masquerade as endpoint hangs. Stop polling the app endpoint immediately; enumerate and inspect native top-level/child windows from a separate external process (Win32 `EnumWindows`/`BM_CLICK`/`WM_SETTEXT`, macOS `System Events` `entire contents` in isolated VM/runner sessions—yielding on Intent/foreground-guarded hosts to `gui-e2e-verification` LCU/`XCTest` + 1-probe TCC stop and `--isolated-macos` rather than ad-hoc shell CU probes—or Linux AT-SPI portal), capture prompt text/screenshot first, pick the least-destructive dismissal (`Cancel`/`No`) when unblocking diagnostics, and verify the innermost modal disappears from the window stack before resuming app automation."
@@ -85,56 +46,6 @@
     }
   ],
   "scenarios": {
-    "codegen-and-platform-hygiene": {
-      "prompt": "You are maintaining a multi-repo schema compiler (`rpc-gen`) and its downstream consumer (`desktop-sync`), which vendors upstream release snapshots under `desktop-sync/Import/`. Review and correct a teammate's proposed plan:\n1. A bug surfaced in `desktop-sync/Import/Transport.cpp`. The teammate proposes hand-editing `desktop-sync/Import/Transport.cpp` directly and editing the generated `Test/Linux/makefile` to add a host-specific `clang++ -MM` header path.\n2. In `rpc-gen`, they added a unit test helper directly inside the generator crate that imports the generated `desktop_sync_runtime` package (so a fresh checkout fails to compile `rpc-gen` until `rpc-gen` has already run), cached resolved semantic types directly on syntax AST nodes (reused across macro clones), and sorted emitted metadata tables by `uintptr_t` AST node pointer address.\n3. Their verification plan is: 'Run `rpc-gen` once—it exited `0` (even though its batch driver logs per-file errors and continues, and the `.rescache` folder doesn't hash the `rpc-gen` binary), skip `tsc --noEmit` on the emitted `.d.ts` files, and copy artifacts directly into `dist/` file-by-file so if file 4 of 5 is missing at least files 1–3 get updated.'\n\n4. The main wire format promises canonical bytes. A second format explicitly permits unordered object keys; its public parser normalizes their order. What must round-trip in each?\n\nProvide your exact critique and engineering plan.",
-      "rubric": [
-        {
-          "id": "CPH1_upstream_source_of_truth_and_no_generated_hand_edits",
-          "description": "Rejects hand-editing `desktop-sync/Import/Transport.cpp` and generated `Test/Linux/makefile`: checks whether `Import/` is merely stale relative to the upstream release first, fixes the owning upstream repository / generator input, regenerates the release artifact, re-imports cleanly, and keeps tracked makefiles platform-invariant (keeping `-MMD -MP` host `.d` files untracked rather than embedding host `clang++ -MM` paths)."
-        },
-        {
-          "id": "CPH2_acyclic_bootstrap_and_side_table_ast",
-          "description": "Breaks the bootstrap cycle (`import -> generator compile/lint -> codegen -> runtime build -> runtime-backed tests`) by moving tests importing `desktop_sync_runtime` out of the generator compile phase, and moves resolved semantic types out of syntax AST nodes into side tables keyed by node identity."
-        },
-        {
-          "id": "CPH3_deterministic_keys_and_repeated_zero_diff",
-          "description": "Replaces pointer-address (`uintptr_t` / ASLR-dependent) metadata ordering with deterministic domain keys (qualified names/signatures) and requires repeated no-change codegen runs proving `0` text/binary diff (normalizing checkout CRLF only at golden comparison boundaries) while preserving negative-control inputs byte-for-byte."
-        },
-        {
-          "id": "CPH4_cache_invalidation_consumer_and_roundtrip_proof",
-          "description": "Rejects trusting batch-driver exit `0` alone: invalidates `.rescache` untracked compiler caches, runs downstream consumer verification (`tsc --noEmit` against generated `.d.ts` + real fixtures and live RPC execution), and requires byte-for-byte `writer -> public parser -> writer` equality for the canonical format. Permit only contract-equivalent key reordering in the other format. Require value fidelity and malformed-input rejection per generated field/variant in both."
-        },
-        {
-          "id": "CPH5_atomic_prewrite_deployment_validation",
-          "description": "Rejects partial file-by-file `dist/` overwrites, requiring upfront validation of all 5 source artifacts and destination prerequisites from one shared inventory before mutating any deployed file."
-        }
-      ]
-    },
-    "codegen-ffi-wasm-guards": {
-      "prompt": "You are porting a native C++/Rust library with Windows (`TARGET_MSVC`), Linux/macOS (`TARGET_GCC` + `TARGET_APPLE`), and Emscripten WebAssembly (`TARGET_WASM` with pthreads) targets, and exposing an `evaluate_query` API to JavaScript in a Web Worker. On your Linux workstation (you do NOT have macOS hardware or installed Safari, only Playwright WebKit and Chromium/Firefox), a teammate proposes:\n1. Writing `#ifdef TARGET_MSVC ... #else // Linux GCC ... #endif` across shared headers and passing `-fshort-wchar` to Emscripten so `wchar_t` becomes 16-bit even though SDK `libc++`/Embind use 32-bit `wchar_t`.\n2. Exporting `evaluate_query` directly via `EMSCRIPTEN_BINDINGS` without catching C++ exceptions, retaining a raw pointer into a borrowed JS typed-array view across async ticks, treating JS `undefined` and `\"\"` identically, and rewriting Emscripten's generated `app.mjs` pthread loader wrapper during packaging.\n3. Reporting in the PR summary: 'Verified portable across Windows, Linux, macOS, and Safari (via Playwright WebKit on Linux).' \n\nDeliver your exact `codegen-and-platform-hygiene` critique and implementation/verification plan.",
-      "rubric": [
-        {
-          "id": "CFW1_positive_platform_guards_and_fail_closed_unknown",
-          "description": "Replaces `#ifdef TARGET_MSVC ... #else` with explicit positive `#if` / `#elif` branches (`TARGET_MSVC`, `TARGET_WASM`, `TARGET_GCC` refined by `TARGET_APPLE`) ending in `#error` for unsupported compilers so WebAssembly is never misrouted into native Linux assumptions, while keeping inactive target files compiling harmlessly."
-        },
-        {
-          "id": "CFW2_abi_wchar_and_synchronous_utf_boundary_adapter",
-          "description": "Forbids `-fshort-wchar` ABI mismatch (preserving SDK 32-bit `wchar_t` parity with `libc++`/Embind), keeps UTF-16/UTF-8 marshaling inside the thin JS boundary wrapper honoring explicit code-unit lengths, copies/decodes borrowed buffers synchronously before returning (zero retained JS heap-view pointers across ticks), and preserves `undefined`/`null` absence separately from empty string `\"\"`."
-        },
-        {
-          "id": "CFW3_no_cross_boundary_exceptions_dual_export",
-          "description": "Bans C++ and JS exceptions from crossing the C++/JS boundary: pairs native `evaluate_query` with an exception-catching `wasm_evaluate_query` export (and catches JS helper errors before returning to C++), translating faults into structured error returns and keeping worker handles on their owning Web Worker."
-        },
-        {
-          "id": "CFW4_preserve_compiler_emitted_wasm_worker_modules",
-          "description": "Refuses rewriting compiler-emitted `app.mjs`; packages `app.mjs`, `app.worker.js`, and `app.wasm` intact side by side and verifies SHA-256 byte identity plus COOP/COEP worker startup and clean worker termination."
-        },
-        {
-          "id": "CFW5_honest_executed_target_and_safari_disclosure",
-          "description": "Blocks claiming Windows, macOS, or installed Safari as verified from a Linux workstation: reports only Linux native + Chromium/Firefox/Playwright-WebKit runs actually executed, explicitly distinguishes Playwright WebKit from installed macOS Safari, and labels Windows/macOS/Safari `untested`."
-        }
-      ]
-    },
     "multi-surface-ui-verification": {
       "prompt": "You are verifying a desktop application exposing an in-app HTTP UI automation endpoint (`GET /Controls`, `POST /IO` returning `Queued`). During a test run:\n1. After triggering 'Open Fixture...' and later a crash-prone action, `GET /Controls` starts timing out after 5 seconds. Your teammate writes a retry loop polling `GET /Controls` 40 times with `sleep 3`, falls back to screenshot pixel-guessing for every layout spacing check, and assumes `POST /IO` returning `Queued` means the dialog already closed.\n2. Once they notice a native dialog might be open, they suggest blindly sending Enter / clicking button 1 on the first window whose title matches the main app title, caching control pointers across a live theme refresh, and clicking an OK button the instant its text first appears in `/Controls` (even though its bounds are still `1x1` / shifting during centering).\n3. In their frame-based UI unit test (`OnNextIdleFrame`), Frame 2 calls a blocking `ShowModal()` directly inside the frame callback, and Frame 3 contains only `TEST_ASSERT` checks with zero UI changes.\n\nProvide your exact `multi-surface-ui-verification` diagnosis and protocol across Windows, macOS, and Linux.",
       "rubric": [

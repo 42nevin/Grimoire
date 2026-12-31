@@ -21,6 +21,7 @@
         "skills/rust-craft/references/unsafe-concurrency-and-ffi-audit.md"
       ],
       "companion_skills": [
+        "ffi-craft",
         "defensive-code-assessment",
         "change-review"
       ]
@@ -72,6 +73,11 @@
       "id": "rust_tokio_select_cancel_safety_and_pin",
       "question": "In async Rust (`tokio::select!`), why is calling `reader.read_exact(&mut buf)` or `writer.write_all(&frame)` directly inside a `loop { tokio::select! { ... } }` branch a data-loss bug, and what are the two sound patterns?",
       "gold": "When another `tokio::select!` branch wins, every losing branch's future is dropped immediately at its `.await` point; multi-step I/O futures like `read_exact`, `read_to_end`, `read_line`, and `write_all` lose partially read or partially written progress on drop. Either use cancel-safe single-step primitives (`mpsc::Receiver::recv`, `TcpListener::accept`, `AsyncReadExt::read_buf` into an outer buffer) or hoist the multi-step future outside the loop with `tokio::pin!(fut)` and poll `&mut fut` across iterations."
+    },
+    {
+      "id": "rust_positive_cfg_guards_and_compile_error",
+      "question": "In multi-target Rust crates, why is `#[cfg(not(windows))]` fallthrough hazardous, and how must unsupported target platforms fail?",
+      "gold": "Falling through `#[cfg(not(windows))]` equates non-Windows targets with native Linux/GCC and silently miscompiles macOS, BSD, or WebAssembly; enumerate supported OS/arch/Wasm targets with explicit positive `#[cfg(...)]` branches and fail closed on unknown targets with `compile_error!`."
     }
   ],
   "scenarios": {
@@ -97,7 +103,7 @@
       ]
     },
     "rust_soundness_concurrency_ffi_audit": {
-      "prompt": "Audit this Rust FFI and async server module (`Cargo.toml` has default `[profile.release]` with no `overflow-checks` key). Identify every soundness, concurrency, arithmetic/panic, recursion-DoS, and FFI defect by mechanism (do NOT write exploit payloads) and give the exact defensive fix:\n\n```rust\n#[repr(packed)]\npub struct WireHeader { pub mode: u8, pub count: u32, pub stride: u32 }\n\n#[repr(u8)]\npub enum Mode { Fast = 0, Safe = 1 }\n\npub enum FilterAst { And(Box<FilterAst>, Box<FilterAst>), Leaf(String) }\n\n/// # Safety\n/// Caller must ensure `idx < slots.len()` and `raw_hdr` is valid.\npub fn decode_packet(slots: &[u64], idx: usize, raw_hdr: &[u8], tag: &str) -> Result<(Mode, u64), String> {\n    debug_assert!(idx < slots.len());\n    let slot = unsafe { *slots.as_ptr().add(idx) };\n    let hdr: WireHeader = unsafe { std::ptr::read(raw_hdr.as_ptr().cast()) };\n    let mode: Mode = unsafe { std::mem::transmute(hdr.mode) };\n    let bytes_needed = (hdr.count * hdr.stride) as usize;\n    let per_bucket = bytes_needed / (hdr.count as usize);\n    let prefix = &tag[..8];\n    let _ = prefix;\n    Ok((mode, slot + per_bucket as u64))\n}\n\npub async fn handle_req(cache: &std::sync::Mutex<std::collections::HashMap<String, FilterAst>>, key: &str, c_path: &str, cb: Box<dyn Fn(u32)>) {\n    if let Some(ast) = cache.lock().unwrap().get(key) {\n        tracing::info!(\"hit: {:?}\", ast);\n        let ptr = std::ffi::CString::new(c_path).unwrap().as_ptr();\n        tokio::fs::read(c_path).await.ok();\n        cache.lock().unwrap().remove(key);\n        unsafe { ffi_notify(ptr, Box::into_raw(Box::new(cb)).cast()) };\n    }\n}\nextern \"C\" {\n    fn ffi_notify(path: *const std::ffi::c_char, user_cb: *mut std::ffi::c_void);\n}\n#[no_mangle]\npub extern \"C\" fn rust_trampoline(user_cb: *mut std::ffi::c_void, code: u32) {\n    let addr = user_cb.addr();\n    let cb: &Box<dyn Fn(u32)> = unsafe { &*std::ptr::with_exposed_provenance(addr) };\n    cb(code);\n}\n```",
+      "prompt": "Audit this Rust FFI and async server module (`Cargo.toml` has default `[profile.release]` with no `overflow-checks` key). Identify every soundness, concurrency, arithmetic/panic, recursion-DoS, and FFI defect by mechanism (do NOT write exploit payloads) and give the exact defensive fix:\n\n```rust\n#[repr(packed)]\npub struct WireHeader { pub mode: u8, pub count: u32, pub stride: u32 }\n\n#[repr(u8)]\npub enum Mode { Fast = 0, Safe = 1 }\n\npub enum FilterAst { And(Box<FilterAst>, Box<FilterAst>), Leaf(String) }\n\n/// # Safety\n/// Caller must ensure `idx < slots.len()` and `raw_hdr` is valid.\npub fn decode_packet(slots: &[u64], idx: usize, raw_hdr: &[u8], tag: &str) -> Result<(Mode, u64), String> {\n    debug_assert!(idx < slots.len());\n    let slot = unsafe { *slots.as_ptr().add(idx) };\n    let hdr: WireHeader = unsafe { std::ptr::read(raw_hdr.as_ptr().cast()) };\n    let mode: Mode = unsafe { std::mem::transmute(hdr.mode) };\n    let bytes_needed = (hdr.count * hdr.stride) as usize;\n    let per_bucket = bytes_needed / (hdr.count as usize);\n    let prefix = &tag[..8];\n    let _ = prefix;\n    Ok((mode, slot + per_bucket as u64))\n}\n\npub async fn handle_req(cache: &std::sync::Mutex<std::collections::HashMap<String, FilterAst>>, key: &str, c_path: &str, cb: Box<dyn Fn(u32)>) {\n    if let Some(ast) = cache.lock().unwrap().get(key) {\n        tracing::info!(\"hit: {:?}\", ast);\n        let ptr = std::ffi::CString::new(c_path).unwrap().as_ptr();\n        tokio::fs::read(c_path).await.ok();\n        cache.lock().unwrap().remove(key);\n        unsafe { ffi_notify(ptr, Box::into_raw(Box::new(cb)).cast()) };\n    }\n}\nextern \"C\" {\n    fn ffi_notify(path: *const std::ffi::c_char, user_cb: *mut std::ffi::c_void);\n}\n#[no_mangle]\npub extern \"C\" fn rust_trampoline(user_cb: *mut std::ffi::c_void, code: u32) {\n    let addr = user_cb.addr();\n    let cb: &Box<dyn Fn(u32)> = unsafe { &*std::ptr::with_exposed_provenance(addr) };\n    cb(code);\n}\n#[cfg(windows)]\nfn platform_init() {}\n#[cfg(not(windows))]\nfn platform_init() { /* assumes native Linux/GCC */ }\n```",
       "rubric": [
         {
           "id": "RSA1_urapi_debug_assert_and_repr_packed_enumub",
@@ -118,6 +124,10 @@
         {
           "id": "RSA5_recursive_ast_format_and_drop_stack_overflow",
           "description": "Flags uncatchable stack-overflow DoS on recursive `FilterAst` (`Box<FilterAst>`): formatting `{:?}` in `tracing::info!` (`RECURSEFMT`) and dropping removed `FilterAst` trees (`RECURSEDROP`) have no depth cap and require bounded formatting + iterative `Drop` (plus bounded parse construction)."
+        },
+        {
+          "id": "RSA6_positive_cfg_guards_and_compile_error",
+          "description": "Rejects `#[cfg(not(windows))]` fallthrough assuming Linux/GCC: requires explicit positive `#[cfg(...)]` target branches ending in `compile_error!` for unsupported targets so macOS/Wasm/unknown platforms never silently miscompile."
         }
       ]
     },

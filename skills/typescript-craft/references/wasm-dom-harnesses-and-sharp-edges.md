@@ -27,6 +27,7 @@
    }
    ```
 3. **OPFS path & manifest rules**: reject non-string/empty paths, `\`, `\0`, and empty/`.`/`..` `/` segments; verify `await realpath(resolve(root, rel))` stays inside `root` (`!relOut.startsWith("..") && !isAbsolute(relOut)`); remove every ancestor of any file/dir from `folders` (and fail closed on file/folder collisions) so `/OPFS` emits only `files` + empty leaf `folders`.
+4. **Compiler-emitted module & worker byte parity**: treat compiler-emitted `.mjs`, `.worker.js`, and `.wasm` as immutable build outputs—package them side by side intact, verify SHA-256 byte identity between build and packaged bundle, and never hand-rewrite or post-patch emitted pthread loaders.
 
 ## 3. DOM Preservation, Image Probing & Split Harnesses
 

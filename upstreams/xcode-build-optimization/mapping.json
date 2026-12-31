@@ -10,7 +10,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/find-code-optimization-opportunities/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
@@ -23,7 +23,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
@@ -36,7 +36,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
@@ -49,7 +49,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
@@ -98,7 +98,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/find-code-optimization-opportunities/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
@@ -111,7 +111,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/find-code-optimization-opportunities/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
@@ -124,7 +124,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
@@ -137,7 +137,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
@@ -150,7 +150,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
@@ -163,7 +163,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/find-code-optimization-opportunities/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
@@ -176,7 +176,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
@@ -189,7 +189,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
@@ -202,7 +202,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
@@ -251,7 +251,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
@@ -264,7 +264,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
@@ -277,7 +277,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
@@ -290,7 +290,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
@@ -396,7 +396,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
@@ -421,7 +421,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/find-code-optimization-opportunities/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
@@ -434,7 +434,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
@@ -447,7 +447,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
@@ -472,7 +472,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],

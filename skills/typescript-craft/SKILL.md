@@ -5,7 +5,7 @@ description: "Write, typecheck, audit TypeScript, Node.js, Browser DOM, WebAssem
 
 # TypeScript Craft
 
-Refs: [Wasm/Worker/OPFS, DOM harnesses & JS/TS sharp edges](references/wasm-dom-harnesses-and-sharp-edges.md) | [Browser layout & rendering pipeline](references/layout-and-rendering-pipeline.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `codegen-and-platform-hygiene`, `xunit-test-patterns`, `multi-surface-ui-verification`, `change-review`, `defensive-code-assessment`, `text-shaping-and-i18n-craft`, `gpu-rendering-craft`.
+Refs: [Wasm/Worker/OPFS, DOM harnesses & JS/TS sharp edges](references/wasm-dom-harnesses-and-sharp-edges.md) | [Browser layout & rendering pipeline](references/layout-and-rendering-pipeline.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `ffi-craft`, `xunit-test-patterns`, `multi-surface-ui-verification`, `change-review`, `defensive-code-assessment`, `text-shaping-and-i18n-craft`, `gpu-rendering-craft`.
 
 ## 1. Strict Types, Boundary Parsing & Coercion Traps
 
@@ -22,7 +22,7 @@ Refs: [Wasm/Worker/OPFS, DOM harnesses & JS/TS sharp edges](references/wasm-dom-
 ## 3. Only on Wasm, Worker or OPFS paths
 
 - **Worker GC retention & Blob URLs**: run Emscripten/Asyncify/pthread Wasm in a dedicated `Worker` (`createModule({ mainScriptUrlOrBlob: moduleUrl })` so pthread sub-workers resolve outside `blob:`). **Keep a strong reference to `Worker` on the page** (terminating on `pagehide`)—otherwise browser GC collects unreferenced Workers mid-await during OPFS prefill or `createModule`!
-- **Heap marshaling**: normalize `null`/`undefined`/`""` and `0|1`/`boolean` in one adapter. Copy Wasm memory slices synchronously before calls return; decode UTF-16 `Uint16Array` (`ptr >>> 1`) in **bounded chunks** (e.g., `4096` units—unchunked `String.fromCharCode(...slice)` overflows the JS stack; copy `SharedArrayBuffer` views before `TextDecoder.decode`).
+- **Emitted Wasm/JS/worker integrity & heap marshaling**: preserve compiler-emitted `.mjs`, `.worker.js`, and `.wasm` **byte-for-byte**—package them intact side by side with SHA-256 parity and never rewrite compiler-emitted module or pthread-loader output. For cross-language ABI contracts, compose with `ffi-craft`; normalize `null`/`undefined`/`""` and `0|1`/`boolean` in one adapter, copy Wasm memory slices synchronously before calls return (zero retained borrowed heap views across ticks), decode UTF-16 `Uint16Array` (`ptr >>> 1`) in **bounded chunks** (e.g., `4096` units—unchunked `String.fromCharCode(...slice)` overflows the JS stack; copy `SharedArrayBuffer` views before `TextDecoder.decode`).
 - **COOP/COEP & OPFS containment**: serve threaded/`SharedArrayBuffer` Wasm with `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp`, and `Cache-Control: no-store`. Reject OPFS paths containing empty segments, `\0`, `\`, `.`, `..`, or leading `/`; verify `realpath` stays inside `rootFolder`; and prune ancestor directories so `/OPFS` manifests list only files + empty leaf folders.
 
 ## 4. DOM Reconciliation, Layout/Compositor Pipeline & Browser Harnesses

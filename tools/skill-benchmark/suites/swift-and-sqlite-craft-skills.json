@@ -12,10 +12,9 @@
       "companion_skills": [
         "first-principles-axiomatic-design",
         "implementation-craft",
-        "codegen-and-platform-hygiene",
         "xunit-test-patterns",
         "apple-workflow",
-        "boltffi"
+        "ffi-craft"
       ]
     },
     "sqlite-storage-craft": {

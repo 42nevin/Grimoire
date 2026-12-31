@@ -63,7 +63,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/first-principles-axiomatic-design/SKILL.md"
       ],
       "rationale": "Rowan lossless red-green value syntax trees and ungrammar AST codegen notes; codegen source-of-truth and lossless partial-parse invariants are covered by codegen-and-platform-hygiene and first-principles-axiomatic-design."
@@ -105,7 +105,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/implementation-craft/SKILL.md",
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/references/boundary-and-migration-patterns.md",
         "skills/rust-craft/SKILL.md",
         "skills/rust-craft/references/testing-snapshots-and-porting.md"
       ],

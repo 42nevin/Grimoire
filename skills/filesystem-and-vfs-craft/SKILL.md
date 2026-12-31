@@ -5,7 +5,7 @@ description: "Design and audit cross-platform filesystem, file-watcher, atomic-d
 
 # Filesystem and VFS Craft
 
-Ref: [Watcher synchronization, locks & FD lease state machines](references/watchers-locks-and-leases.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `codegen-and-platform-hygiene`, `sqlite-storage-craft`, `apple-workflow`.
+Ref: [Watcher synchronization, locks & FD lease state machines](references/watchers-locks-and-leases.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `sqlite-storage-craft`, `apple-workflow`.
 
 ## 1. Watcher Physics: Dirty-Subtree Hints, Not Event Streams
 

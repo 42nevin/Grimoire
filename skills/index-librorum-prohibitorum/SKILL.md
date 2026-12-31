@@ -15,8 +15,7 @@ Missing/ambiguous/wrong-kind/unverified owner, entry, or tool: disclose once; op
 
 ## Daily Spine
 - execution-discipline: AST declaration/call outline/run: codegraph -> ast-grep -> rg + spans; help/framing stops before edits/gates
-- implementation-craft: overrides stack: no core mock I/O; one-wave owned caller cutover
-- codegen-and-platform-hygiene: codegen/snapshots/depfiles/ABI + stack/FFI
+- implementation-craft: overrides stack: no core mock I/O; one-wave owned caller cutover; codegen/snapshots/depfiles
 - static-fact-pack: read-only how/placement, git why/tradeoffs, plain teaching
 - first-principles-axiomatic-design: FR vs C, decouple first; resolved caller-first 2-shape sketch suffices without tourney
 - proof-guided-implementation: NOT static types (0); dynamic retry/crash (1) code proof + counterexamples to xunit-test-patterns; critical only (2: distributed lock/concurrency/consensus/crash recovery/unsafe state machines) references/formal-models-and-statecharts.md: TLA+/Alloy/Lean 4/Kani, Mermaid stateDiagram-v2, shortest traces, drift vs bugs; exhausted budget -> first-principles-axiomatic-design
@@ -40,7 +39,7 @@ Missing/ambiguous/wrong-kind/unverified owner, entry, or tool: disclose once; op
 - apple-workflow: AppKit/signing/.app, HOME vs NSHomeDirectory()/getpwuid, NOT Mac host
 - sqlite-storage-craft: WAL/BEGIN IMMEDIATE/FTS5; pair filesystem-and-vfs-craft on sidecar lifetime
 - filesystem-and-vfs-craft: watchers/NFD-NFC/atomic rename/locks
-- boltffi: BoltFFI only; NOT hand C ABI
+- ffi-craft: hand C ABI & generated FFI (BoltFFI appendix for BoltFFI only); NOT native refactors w/o foreign boundary
 - media-and-color-pipeline: timebases/codecs/HDR/OKLCH
 - text-shaping-and-i18n-craft: UTF/graphemes/BiDi/IME
 - gpu-rendering-craft: WebGPU/Metal/shaders/sRGB

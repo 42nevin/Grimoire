@@ -50,7 +50,7 @@
         "skills/defensive-code-assessment/SKILL.md",
         "skills/defensive-code-assessment/references/ipc-and-memory-boundary-checks.md",
         "skills/implementation-craft/SKILL.md",
-        "skills/codegen-and-platform-hygiene/references/codegen-guards-and-abi-boundaries.md"
+        "skills/cpp-craft/SKILL.md"
       ],
       "rationale": "Hostile low-privilege IPC review rules: host-owned policy/origin/feature-gates and defanged basenames, ReportBadMessage + immediate return instead of CHECK crash-DoS on untrusted peers, copying writable shared memory (BigBuffer) before parsing, avoiding MakeSelfOwnedReceiver UAF against shorter-lived frame/profile hosts, checked allocation arithmetic, structured sum/element types over parallel arrays, and schema-gated [EnableIf] without unimplemented stubs or kCount sentinels; distilled across defensive-code-assessment, implementation-craft, and codegen-and-platform-hygiene."
     },
@@ -89,7 +89,7 @@
       "grimoire_targets": [
         "skills/defensive-code-assessment/SKILL.md",
         "skills/defensive-code-assessment/references/ipc-and-memory-boundary-checks.md",
-        "skills/codegen-and-platform-hygiene/references/codegen-guards-and-abi-boundaries.md"
+        "skills/cpp-craft/references/c-cpp-security-hardening-and-wasm-abi.md"
       ],
       "rationale": "Spanification and bounds-safety audit rules: replacing (T*, size), memcpy/memset, unaligned reinterpret_cast, and warning-masking std::next/std::advance with bounds-checked spans and endian value readers, subtraction-form bounds checks (len >= size - i) avoiding i + len overflow, uninitialized padding hazards on byte-span casts, and mandatory // SAFETY: comments on UNSAFE_BUFFERS; distilled into defensive-code-assessment and codegen-and-platform-hygiene."
     }

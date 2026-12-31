@@ -12,7 +12,6 @@
       "companion_skills": [
         "first-principles-axiomatic-design",
         "implementation-craft",
-        "codegen-and-platform-hygiene",
         "sqlite-storage-craft",
         "apple-workflow"
       ]

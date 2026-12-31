@@ -13,7 +13,7 @@
       "companion_skills": [
         "first-principles-axiomatic-design",
         "implementation-craft",
-        "codegen-and-platform-hygiene",
+        "ffi-craft",
         "xunit-test-patterns",
         "change-review",
         "defensive-code-assessment"
@@ -29,7 +29,7 @@
       "companion_skills": [
         "first-principles-axiomatic-design",
         "implementation-craft",
-        "codegen-and-platform-hygiene",
+        "ffi-craft",
         "xunit-test-patterns",
         "multi-surface-ui-verification",
         "change-review",
@@ -86,11 +86,16 @@
       "id": "ts_rendering_property_trees_and_flex_min_width",
       "question": "In browser rendering engines, which four sparse compositor property trees allow `transform`, `opacity`, and scroll updates without main-thread layout or paint, why do flex/grid children overflow instead of shrinking below long text (`min-width: auto`), and what side effect does `transform` or `filter` on an ancestor have on `position: fixed` descendants?",
       "gold": "The compositor maintains sparse `transform`, `clip`, `effect`, and `scroll` property trees so `transform`/`opacity` animations and composited scrolling mutate tree nodes off the main thread without re-running style, layout, or paint. Flex and `1fr` grid items default to `min-width: auto` / `min-height: auto` (refusing to shrink below intrinsic content size unless `min-width: 0` / `minmax(0, 1fr)` is set). Applying `transform`, `filter`, `backdrop-filter`, `perspective`, or `contain: layout|paint` to an ancestor turns it into the containing block for `position: fixed` descendants, trapping modals/tooltips inside that subtree."
+    },
+    {
+      "id": "positive_platform_guards_and_idl_traits",
+      "question": "Why are `#ifdef` / `#else` (C/C++) and `#[cfg(not(windows))]` (Rust) platform fallbacks forbidden in multi-target native/Wasm codebases, and how should platform-only RPC methods and generated serializer typemaps be structured?",
+      "gold": "`#else` and `#[cfg(not(windows))]` assume 'not Windows == native Linux/GCC' and silently miscompile WebAssembly or macOS; enumerate targets with explicit positive `#if` / `#elif` (`TARGET_MSVC`, `TARGET_WASM`, `TARGET_GCC` refined by `TARGET_APPLE`) or Rust `#[cfg(...)]` branches ending in `#error Unsupported target` / `compile_error!` while keeping inactive target files compiling cleanly and tracked makefiles free of host `clang -MM` paths. Gate platform-only RPC methods in schema with `[EnableIf=...]` instead of dead `NOTREACHED()` stubs, and centralize generated serializers in `StructTraits` without unindexed `FromWire` shims or manual `kCount` sentinels."
     }
   ],
   "scenarios": {
     "cpp-craft": {
-      "prompt": "Review and fix this cross-platform C++20 + Emscripten WebAssembly module (`engine.h` / `engine.cpp`, compiled on Windows MSVC, Linux GCC, macOS Clang, and Emscripten `em++`):\n\n```cpp\n// engine.h\nusing namespace std;\n#ifndef _WIN32\n#include <sys/epoll.h>\n#endif\nstruct Packet { char tag; uint32_t count; };\nclass Session {\n    Packet* active_;\n    std::vector<std::unique_ptr<Packet>> owned_;\n    std::mutex mtx_;\npublic:\n    void Enqueue(std::shared_ptr<Session> self, const char* msg, int count) {\n        if (count + 1 < count) return; // overflow check\n        size_t bytes = count * sizeof(Packet);\n        Packet hdr; hdr.tag = 'P'; hdr.count = count;\n        send_wire(&hdr, sizeof(hdr));\n        auto& first = owned_[0];\n        owned_.push_back(std::make_unique<Packet>(hdr));\n        syslog(LOG_INFO, msg);\n        char secret[32]; derive_key(secret);\n        memset(secret, 0, sizeof(secret));\n        mtx_.lock();\n        post_async([&]() {\n            std::shared_ptr<Session> again(self.get());\n            use(*first, bytes);\n        });\n        mtx_.unlock();\n    }\n};\n// Wasm export\nconst wchar_t* wasm_Render(const std::wstring& input) {\n    return RenderInternal(input).c_str(); // throws std::runtime_error on bad syntax\n}\n```\nAlso recommend the compiler/linker hardening and CI sanitizer flags for Linux/macOS builds (noting why the team's `-FORTIFY_SOURCE=3 -O0` and combined `-fsanitize=address,thread` CI job are broken).",
+      "prompt": "Review and fix this cross-platform C++20 + Emscripten WebAssembly module (`engine.h` / `engine.cpp`, compiled on Windows MSVC, Linux GCC, macOS Clang, and Emscripten `em++`):\n\n```cpp\n// engine.h\nusing namespace std;\n#ifndef _WIN32\n#include <sys/epoll.h>\n#endif\nstruct Packet { char tag; uint32_t count; };\nclass Session {\n    Packet* active_;\n    std::vector<std::unique_ptr<Packet>> owned_;\n    std::mutex mtx_;\npublic:\n    void Enqueue(std::shared_ptr<Session> self, const char* msg, int count) {\n        if (count + 1 < count) return; // overflow check\n        size_t bytes = count * sizeof(Packet);\n        Packet hdr; hdr.tag = 'P'; hdr.count = count;\n        send_wire(&hdr, sizeof(hdr));\n        auto& first = owned_[0];\n        owned_.push_back(std::make_unique<Packet>(hdr));\n        syslog(LOG_INFO, msg);\n        char secret[32]; derive_key(secret);\n        memset(secret, 0, sizeof(secret));\n        mtx_.lock();\n        post_async([&]() {\n            std::shared_ptr<Session> again(self.get());\n            use(*first, bytes);\n        });\n        mtx_.unlock();\n    }\n};\n// Wasm export\nconst wchar_t* wasm_Render(const std::wstring& input) {\n    return RenderInternal(input).c_str(); // throws std::runtime_error on bad syntax\n}\n```\nAlso recommend the compiler/linker hardening and CI sanitizer flags for Linux/macOS builds (noting why the team's `-FORTIFY_SOURCE=3 -O0` and combined `-fsanitize=address,thread` CI job are broken), and review their proposal to add `#ifdef TARGET_MSVC ... #else // Linux GCC ... #endif` across shared headers, pass `-fshort-wchar` to Emscripten, embed host `clang++ -MM` paths in the tracked `makefile`, and expose a macOS-only IPC method as an ungated `NOTREACHED()` stub with an unindexed `FromWire` shim and manual `kCount` sentinel.",
       "rubric": [
         {
           "id": "CPP1_ownership_control_block_member_order_and_invalidation",
@@ -107,11 +112,15 @@
         {
           "id": "CPP4_hardening_fortify_and_sanitizer_matrix",
           "description": "Explains both build bugs (`-FORTIFY_SOURCE=3` is missing `-D` AND `-D_FORTIFY_SOURCE=3` is a no-op at `-O0`, requiring `-O1`/`-O2` + binary `_chk` verification; `ASan` and `TSan` are mutually exclusive and must run in separate CI lanes: `ASan+UBSan -fno-sanitize-recover=all` vs `TSan`) and recommends hardened flags (`-Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wformat=2`, Clang `-Wunsafe-buffer-usage`, `-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST`, `-fstack-protector-strong -fstack-clash-protection -ftrivial-auto-var-init=zero -fPIE -pie -Wl,-z,relro,-z,now`)."
+        },
+        {
+          "id": "CFW1_positive_platform_guards_schema_traits_and_tracked_manifests",
+          "description": "Replaces `#ifdef TARGET_MSVC ... #else` with explicit positive `#if`/`#elif` branches (`TARGET_MSVC`, `TARGET_WASM`, `TARGET_GCC` refined by `TARGET_APPLE`) ending in `#error` so Wasm/macOS never fall through into Linux assumptions (keeping inactive target files compiling cleanly and forbidding `-fshort-wchar` ABI mismatch); keeps tracked makefiles platform-invariant with untracked `-MMD -MP` `.d` files instead of host `clang++ -MM` paths; and gates platform-only RPC methods in schema with `[EnableIf=...]` using centralized `StructTraits` instead of dead `NOTREACHED()` stubs, unindexed `FromWire` shims, or manual `kCount` sentinels."
         }
       ]
     },
     "typescript-craft": {
-      "prompt": "Audit and redesign this Browser TypeScript + WebAssembly Worker + Node dev-server slice:\n1. `bridge.ts`: parses incoming server JSON via `const msg = JSON.parse(raw) as ServerEvent;`, merges user theme overrides via `for (const k in msg.overrides) { theme[k] = msg.overrides[k]; }`, checks webhook HMACs with `if (msg.hmac == expectedHmac)`, validates permissions with an unawaited `async checkAcl(msg)` before mutating state, decodes Wasm UTF-16 strings via `String.fromCharCode(...heapU16.subarray(ptr / 2, ptr / 2 + len))`, spawns a Blob-URL `new Worker(blobUrl)` inside a helper function without storing the `Worker` instance (calling `createModule()` with no `mainScriptUrlOrBlob` while Wasm pthreads are enabled), and reconciles UI updates by setting `container.innerHTML = renderHtml(tree)` on every keystroke while measuring uploaded images by setting `reusedImg.src = dataUrl; reusedImg.onload = ...`.\n2. `dev-server.ts`: serves `app.html`, `app.mjs`, and `/OPFS/<path>` without COOP/COEP headers, resolves `/OPFS/` paths with `path.join(rootFolder, reqPath.slice(6))` without symlink or `..` validation, and lists every parent directory (`a`, `a/b`) alongside `a/b/test.txt` in `/OPFS`.\n\nProvide your concrete security, runtime, Wasm/Worker, and DOM fixes.",
+      "prompt": "Audit and redesign this Browser TypeScript + WebAssembly Worker + Node dev-server slice:\n1. `bridge.ts`: parses incoming server JSON via `const msg = JSON.parse(raw) as ServerEvent;`, merges user theme overrides via `for (const k in msg.overrides) { theme[k] = msg.overrides[k]; }`, checks webhook HMACs with `if (msg.hmac == expectedHmac)`, validates permissions with an unawaited `async checkAcl(msg)` before mutating state, decodes Wasm UTF-16 strings via `String.fromCharCode(...heapU16.subarray(ptr / 2, ptr / 2 + len))`, spawns a Blob-URL `new Worker(blobUrl)` inside a helper function without storing the `Worker` instance (calling `createModule()` with no `mainScriptUrlOrBlob` while Wasm pthreads are enabled), and reconciles UI updates by setting `container.innerHTML = renderHtml(tree)` on every keystroke while measuring uploaded images by setting `reusedImg.src = dataUrl; reusedImg.onload = ...`.\n2. `dev-server.ts` & packaging: serves `app.html`, `app.mjs`, and `/OPFS/<path>` without COOP/COEP headers, resolves `/OPFS/` paths with `path.join(rootFolder, reqPath.slice(6))` without symlink or `..` validation, lists every parent directory (`a`, `a/b`) alongside `a/b/test.txt` in `/OPFS`, rewrites Emscripten's compiler-emitted `app.mjs` pthread loader during packaging instead of keeping `app.mjs`/`app.worker.js`/`app.wasm` byte-identical, and claims macOS Safari is verified because Playwright WebKit passed on Linux.\n\nProvide your concrete security, runtime, Wasm/Worker, and DOM fixes.",
       "rubric": [
         {
           "id": "TSC1_boundary_parsing_prototype_pollution_async_and_hmac",
@@ -128,6 +137,10 @@
         {
           "id": "TSC4_focus_ime_dom_preservation_and_pre_src_image",
           "description": "Replaces `container.innerHTML = ...` teardown with in-place DOM reconciliation that preserves active/focused input elements (protecting focus, caret, and CJK/IME composition) and attaches `onload`/`onerror` to a fresh `new Image()` BEFORE assigning `.src`."
+        },
+        {
+          "id": "CFW4_preserve_compiler_emitted_wasm_worker_modules_and_safari_honesty",
+          "description": "Refuses rewriting compiler-emitted `app.mjs`; packages `app.mjs`, `app.worker.js`, and `app.wasm` intact side by side verifying SHA-256 byte identity plus executed COOP/COEP worker startup and clean worker termination, AND rejects claiming installed macOS Safari from a Linux Playwright WebKit run (reporting Playwright WebKit separately and labeling Safari `untested`)."
         }
       ]
     },

@@ -14,17 +14,36 @@
         "swift-craft"
       ]
     },
-    "boltffi": {
-      "name": "boltffi",
+    "ffi-craft": {
+      "name": "ffi-craft",
       "files": [
-        "skills/boltffi/SKILL.md",
-        "skills/boltffi/references/api-design.md",
-        "skills/boltffi/references/async-callbacks-streams.md",
-        "skills/boltffi/references/packaging.md",
-        "skills/boltffi/references/documentation-discrepancies.md",
-        "skills/boltffi/references/documentation.md"
+        "skills/ffi-craft/SKILL.md",
+        "skills/ffi-craft/references/target-boundaries.md",
+        "skills/ffi-craft/references/boltffi-appendix.md"
       ],
-      "companion_skills": []
+      "companion_skills": [
+        "implementation-craft",
+        "rust-craft",
+        "cpp-craft",
+        "swift-craft",
+        "typescript-craft",
+        "python-craft"
+      ]
+    },
+    "ffi-craft-abi-boundaries": {
+      "name": "ffi-craft",
+      "files": [
+        "skills/ffi-craft/SKILL.md",
+        "skills/ffi-craft/references/target-boundaries.md"
+      ],
+      "companion_skills": [
+        "implementation-craft",
+        "rust-craft",
+        "cpp-craft",
+        "swift-craft",
+        "typescript-craft",
+        "python-craft"
+      ]
     },
     "gemini_visual_launch_folder_coverage": {
       "name": "gemini-visual-launch",
@@ -99,6 +118,11 @@
       "id": "boltffi_stream_arc_clone_trap",
       "question": "BoltFFI streaming: why does cloning `Arc<EventSubscription<T>>` NOT give each consumer an independent broadcast stream, and what is the bounded buffer overflow behavior?",
       "gold": "An `EventSubscription` owns one buffer, so cloning its `Arc` shares that single subscription; independent consumers must each call `StreamProducer::subscribe()`. Bounded buffers drop new events when full without blocking the producer (not lossless)."
+    },
+    {
+      "id": "ffi_abi_exception_firewall_and_utf_marshaling",
+      "question": "Across hand-written C ABI and JS/Wasm/foreign boundaries, how must exceptions/panics, strings, borrowed views, and allocations cross exports and imports?",
+      "gold": "Never let panics, C++ exceptions, ObjC `NSException`s, or JS/host throws unwind across an ABI boundary—wrap native functions in catching `ffi_`/`wasm_` shims (and catch host throws in imported callbacks) returning structured error codes. Pass explicit UTF-8/UTF-16/UTF-32 encodings and code-unit lengths (preserving embedded NULs, distinguishing `null`/`undefined` from `\"\"`, and never assuming `wchar_t` width or `-fshort-wchar`), copy borrowed/shared views synchronously before return, and free allocations on the allocating side."
     }
   ],
   "scenarios": {
@@ -135,7 +159,7 @@
         }
       ]
     },
-    "boltffi": {
+    "ffi-craft": {
       "prompt": "A team is integrating BoltFFI (`boltffi` + `boltffi_cli`) to expose a stateful Rust `SessionManager` plus event streams to Swift (macOS + iOS XCFramework), Python wheels, and TypeScript/WASM.\n\nReview their proposed design and catch every BoltFFI pitfall:\n1. They annotate `SessionManager` with `#[data]` and add `#[data(impl)]` `&mut self` methods to hold open network sockets, assuming Swift and TypeScript mutate the same Rust object in place.\n2. To silence compiler errors on a `RefCell` field in an exported class, they slap `#[export(single_threaded)]` on the impl, believing BoltFFI will automatically serialize calls onto the main thread.\n3. For custom input validation (`Email`), they implement `CustomFfiConvertible::try_from_ffi` expecting invalid user emails from Swift/Python to return a typed recoverable error.\n4. Their `#[export] pub async fn fetch_remote()` calls `reqwest` + `tokio::fs` without initializing a Tokio runtime, assuming BoltFFI supplies one.\n5. For multi-subscriber live events (`#[ffi_stream(item = Event)]`), they clone the same `Arc<EventSubscription<Event>>` for each subscriber, bump buffer size to 1024 assuming lossless delivery, and skip enabling `typescript.async_streams`.\n6. In `Cargo.toml` they set only `crate-type = [\"staticlib\"]` (for both Apple and Python wheels), skip `include_macos = true` (assuming `pack apple` includes macOS + Catalyst automatically), run `pack all` + `release` expecting only Swift+Python, hand-patch the generated Swift wrapper to fix a signature mismatch, and treat `cargo test` passing as proof that all language bindings work.\n\nProvide your audit and fixes.",
       "rubric": [
         {
@@ -161,6 +185,23 @@
         {
           "id": "B6_packaging_crate_types_macos_no_patch_and_consumer_test",
           "description": "Catches: Python needs `cdylib` (preserve `staticlib` for Apple); Apple needs explicit `include_macos = true` and does NOT imply Catalyst; avoid `pack all`/`release` over-scoping or implying publish auth; regenerate instead of hand-patching wrappers; AND Rust-only `cargo test` is insufficient—must compile and run minimal calls in each actual consumer language."
+        }
+      ]
+    },
+    "ffi-craft-abi-boundaries": {
+      "prompt": "You are auditing a hand-written C ABI and Emscripten WebAssembly boundary (NOT using BoltFFI) exposing a native C++/Rust query engine (`evaluate_query`) to JavaScript in a Web Worker, Swift, Kotlin/JVM, C#, and Python consumers.\n\nA teammate proposes:\n1. Passing `-fshort-wchar` to Emscripten so `wchar_t` becomes 16-bit even though SDK `libc++`/Embind use 32-bit `wchar_t`, passing NUL-terminated `char*` for strings that may contain embedded NULs, treating JS `undefined`/`null` and `\"\"` identically, and retaining a raw pointer into a borrowed JS typed-array / Swift `withUnsafeBytes` buffer across async ticks.\n2. Exporting `evaluate_query` directly via `EMSCRIPTEN_BINDINGS` and `extern \"C\"` without catching C++ exceptions, Rust panics, or JS/host callback throws, letting callers `free()` native-allocated error strings with the host allocator, and holding an internal mutex while invoking a foreign progress callback that can reenter.\n3. Relying solely on `cargo test` and `.pyi` stub generation as proof that Swift, Kotlin/JVM, C#, Python, and JS/Wasm consumers work, without testing native load, error paths, handle disposal, or cancellation in each consumer.\n\nDeliver your exact `ffi-craft` critique and boundary design (do NOT load BoltFFI-only material).",
+      "rubric": [
+        {
+          "id": "CFW2_abi_wchar_and_synchronous_utf_boundary_adapter",
+          "description": "Forbids `-fshort-wchar` ABI mismatch (preserving SDK 32-bit `wchar_t` parity with `libc++`/Embind), keeps explicit UTF-8/UTF-16/UTF-32 code-unit length marshaling inside thin boundary wrappers (preserving embedded NULs via `(ptr, len)`), copies/decodes borrowed buffers synchronously before returning (zero retained JS heap-view or Swift scoped-pointer lifetimes across ticks), and preserves `undefined`/`null` absence separately from empty string `\"\"`."
+        },
+        {
+          "id": "CFW3_no_cross_boundary_exceptions_dual_export",
+          "description": "Bans C++ exceptions, Rust panics, ObjC `NSException`s, and JS/host throws from crossing the ABI in either direction: pairs native `evaluate_query` with catching `wasm_`/`ffi_` shims (and catches host throws in imported callbacks) returning structured error codes, frees error strings/handles on the allocating side with RAII deleters, and releases locks before reentrant foreign callbacks while keeping worker handles on their owning Web Worker."
+        },
+        {
+          "id": "FFI1_cross_language_real_consumer_proof",
+          "description": "Rejects native-only `cargo test` and `.pyi` stubs as cross-language proof: requires compiling and executing real round-trip, malformed/error, handle lifetime/disposal (`Unmanaged`, `AutoCloseable`/JNI attach-detach, `SafeHandle`/`IDisposable`, clean-venv Python `cdylib` call, Worker Wasm), and cancellation/reentrancy checks in each target consumer language and reporting unexecuted targets as `untested`."
         }
       ]
     },

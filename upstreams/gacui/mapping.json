@@ -83,7 +83,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/execution-discipline/SKILL.md"
       ],
       "rationale": "Canonical Project.md repository map pattern declaring build roots, ordered generator-to-consumer verification targets, protected generated/imported folders, codegen triggers, and unsupported platforms; distilled into codegen-and-platform-hygiene."
@@ -184,7 +184,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/local-verification-run/SKILL.md",
         "skills/verification-harness-design/SKILL.md",
         "skills/cpp-craft/SKILL.md",
@@ -200,7 +200,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/references/boundary-and-migration-patterns.md",
         "skills/implementation-craft/SKILL.md",
         "skills/runtime-forensics-recovery/SKILL.md",
         "skills/codebase-coherence-audit/SKILL.md",
@@ -329,8 +329,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
-        "skills/codegen-and-platform-hygiene/references/codegen-guards-and-abi-boundaries.md",
+        "skills/implementation-craft/SKILL.md",
+        "skills/implementation-craft/references/boundary-and-migration-patterns.md",
         "skills/cpp-craft/SKILL.md",
         "skills/cpp-craft/references/modern-cpp-and-cross-platform-patterns.md"
       ],
@@ -388,7 +388,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/cpp-craft/SKILL.md",
         "skills/cpp-craft/references/modern-cpp-and-cross-platform-patterns.md",
         "skills/typescript-craft/SKILL.md",
@@ -565,7 +565,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/typescript-craft/SKILL.md",
         "skills/multi-surface-ui-verification/SKILL.md"
       ],
       "rationale": "Wasm multi-target build/packaging parity (intact app.mjs/app.worker.js/app.wasm SHA-256 identity, COOP/COEP headers, OPFS fixture isolation, and Exit/Force Exit -> Reload lifecycle); distilled into codegen-and-platform-hygiene and multi-surface-ui-verification."
@@ -589,7 +589,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/multi-surface-ui-verification/SKILL.md",
-        "skills/codegen-and-platform-hygiene/SKILL.md"
+        "skills/implementation-craft/SKILL.md"
       ],
       "rationale": "Cross-platform Linux/macOS verification SOP: fix only observed verification failures, provider-scoped matrix exclusions (native touch absence never excludes GacJS/Wasm on the same OS), standalone baseline before remote protocol, and upstream CodePack release -> downstream Import propagation; distilled into multi-surface-ui-verification and codegen-and-platform-hygiene (auto-push/rebase excluded)."
     },
@@ -612,7 +612,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/references/boundary-and-migration-patterns.md",
         "skills/implementation-craft/SKILL.md",
         "skills/empirical-root-cause-spike/SKILL.md",
         "skills/local-verification-run/SKILL.md",
@@ -630,7 +630,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/implementation-craft/SKILL.md",
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/references/boundary-and-migration-patterns.md",
         "skills/multi-surface-ui-verification/SKILL.md",
         "skills/cpp-craft/SKILL.md",
         "skills/cpp-craft/references/modern-cpp-and-cross-platform-patterns.md",
@@ -659,7 +659,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/multi-surface-ui-verification/SKILL.md",
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/verification-harness-design/SKILL.md"
       ],
       "rationale": "110+ verification refinements: geometry-before-screenshots, positive visible bounds inside realized viewport, non-vacuous single-change UI frames, per-frame control/UIA re-acquisition, keeping slow reads outside timed touch/double-click gestures, repeated 0-diff compiler determinism runs, and scheduling-sensitive snapshot byte parity; distilled into multi-surface-ui-verification, codegen-and-platform-hygiene, and verification-harness-design."

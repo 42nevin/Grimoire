@@ -38,7 +38,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/swift-craft/SKILL.md",
         "skills/swift-craft/references/concurrency-interop-and-testing.md"
       ],
@@ -51,7 +51,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/swift-craft/SKILL.md",
         "skills/swift-craft/references/concurrency-interop-and-testing.md"
       ],
@@ -64,7 +64,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/swift-craft/SKILL.md",
         "skills/swift-craft/references/concurrency-interop-and-testing.md"
       ],
@@ -77,7 +77,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/swift-craft/SKILL.md",
         "skills/swift-craft/references/concurrency-interop-and-testing.md"
       ],
@@ -90,7 +90,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/swift-craft/SKILL.md",
         "skills/swift-craft/references/concurrency-interop-and-testing.md"
       ],
@@ -103,7 +103,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/swift-craft/SKILL.md",
         "skills/swift-craft/references/concurrency-interop-and-testing.md"
       ],
@@ -130,7 +130,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codegen-and-platform-hygiene/SKILL.md",
+        "skills/implementation-craft/SKILL.md",
         "skills/swift-craft/SKILL.md",
         "skills/swift-craft/references/concurrency-interop-and-testing.md"
       ],

@@ -9,7 +9,7 @@
 
 | Unit | Disposition | Priority | Grimoire Target(s) | Distillation / Exclusion Rationale |
 | --- | --- | :---: | --- | --- |
-| `CLAUDE` | `distilled_into` | `none` | `skills/implementation-craft/SKILL.md`, `skills/codegen-and-platform-hygiene/SKILL.md`, `skills/rust-craft/SKILL.md`, `skills/rust-craft/references/testing-snapshots-and-porting.md` | Treating new pub items/re-exports/Cargo deps as architectural changes, never panicking on malformed user input (stdx::never!/always! fallbacks), editing generators over generated code, narrow-first cargo test/clippy validation, and inspecting UPDATE_EXPECT diffs; distilled into public craft/codegen skills and rust-craft. |
+| `CLAUDE` | `distilled_into` | `none` | `skills/implementation-craft/SKILL.md`, `skills/implementation-craft/references/boundary-and-migration-patterns.md`, `skills/rust-craft/SKILL.md`, `skills/rust-craft/references/testing-snapshots-and-porting.md` | Treating new pub items/re-exports/Cargo deps as architectural changes, never panicking on malformed user input (stdx::never!/always! fallbacks), editing generators over generated code, narrow-first cargo test/clippy validation, and inspecting UPDATE_EXPECT diffs; distilled into public craft/codegen skills and rust-craft. |
 
 ## 2. Engineering & Execution Guidelines (1)
 
@@ -26,5 +26,5 @@
 | `book-src-contributing-guide` | `reference_only` | `none` | — | Historical background notes explicitly marked outdated by architecture.md; retained only as provenance context in the upstream lock. |
 | `book-src-contributing-lsp-extensions` | `excluded` | `none` | — | Product-specific LSP custom JSON-RPC message wire catalog for rust-analyzer editor clients; not portable across general engineering workspaces. |
 | `book-src-contributing-setup` | `excluded` | `none` | — | Project-specific local editor installation steps (`cargo xtask install`) for working on rust-analyzer itself. |
-| `book-src-contributing-syntax` | `covered_by` | `none` | `skills/codegen-and-platform-hygiene/SKILL.md`, `skills/first-principles-axiomatic-design/SKILL.md` | Rowan lossless red-green value syntax trees and ungrammar AST codegen notes; codegen source-of-truth and lossless partial-parse invariants are covered by codegen-and-platform-hygiene and first-principles-axiomatic-design. |
+| `book-src-contributing-syntax` | `covered_by` | `none` | `skills/implementation-craft/SKILL.md`, `skills/first-principles-axiomatic-design/SKILL.md` | Rowan lossless red-green value syntax trees and ungrammar AST codegen notes; codegen source-of-truth and lossless partial-parse invariants are covered by codegen-and-platform-hygiene and first-principles-axiomatic-design. |
 | `book-src-contributing-testing` | `distilled_into` | `none` | `skills/xunit-test-patterns/SKILL.md`, `skills/rust-craft/SKILL.md`, `skills/rust-craft/references/testing-snapshots-and-porting.md` | expect-test snapshot testing, UPDATE_EXPECT=1 review workflow, cursor/range fixture annotations, and stdlib-free minicore minimal fixtures; distilled into xunit-test-patterns and rust-craft. |

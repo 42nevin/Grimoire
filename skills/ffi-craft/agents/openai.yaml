@@ -1,0 +1,3 @@
+interface:
+  display_name: "FFI Craft"
+  short_description: "Design, audit, and package hand-written C ABI and generated FFI bindings"

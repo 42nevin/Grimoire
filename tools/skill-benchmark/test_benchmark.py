@@ -3520,31 +3520,45 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             self.assertEqual(s24.prompt_inputs[arm_idx]["activated"]["bytes"], 0)
             self.assertNotIn("<ROUTED_SKILLS>", s24.prompts[arm_idx])
 
-        # Frozen manifest retains retired historical keys; retired-skill suite fails closed with manifest
+        # Frozen manifest retains retired/renamed historical keys; affected suites fail closed with manifest
         # while direct unpinned validate-suite and audit against FROZEN_BASE_SHA pass.
-        platform_suite = CAPABILITY_SUITE.with_name("platform-domain-skills.json")
-        cur_platform = json.loads(platform_suite.read_text(encoding="utf-8"))
-        retired_platform_keys = sorted(
-            set(manifest["suites"]["platform-domain-skills"]["skills"]) - set(cur_platform["skills"])
-        )
-        self.assertEqual(len(retired_platform_keys), 1)
-        retired_key = retired_platform_keys[0]
-        for cmd, extra in (
-            ("validate-suite", ()),
-            ("audit", ("--baseline", FROZEN_BASE_SHA)),
+        for suite_file, suite_name, expected_count, required_retired in (
+            ("platform-domain-skills.json", "platform-domain-skills", 2, ("boltffi",)),
+            (
+                "gacui-engineering-and-surface-skills.json",
+                "gacui-engineering-and-surface-skills",
+                2,
+                ("codegen-and-platform-hygiene", "codegen-ffi-wasm-guards"),
+            ),
         ):
-            with self.subTest(retired_manifest_rejection=cmd):
-                rejected = run_cli(
-                    cmd, "--repo", str(repo), "--suite", str(platform_suite),
-                    *extra, "--baseline-manifest", str(FROZEN_BASELINE_MANIFEST),
-                )
-                self.assertEqual(rejected.returncode, 1, rejected.stdout + rejected.stderr)
-                self.assertIn(
-                    f"baseline manifest references unknown skill {retired_key!r} for suite 'platform-domain-skills'",
-                    rejected.stdout + rejected.stderr,
-                )
-                direct = run_cli(cmd, "--repo", str(repo), "--suite", str(platform_suite), *extra)
-                self.assertEqual(direct.returncode, 0, direct.stdout + direct.stderr)
+            suite_path = CAPABILITY_SUITE.with_name(suite_file)
+            cur_suite = json.loads(suite_path.read_text(encoding="utf-8"))
+            retired_keys = sorted(
+                set(manifest["suites"][suite_name]["skills"]) - set(cur_suite["skills"])
+            )
+            self.assertEqual(len(retired_keys), expected_count)
+            for req_key in required_retired:
+                self.assertIn(req_key, retired_keys)
+            for cmd, extra in (
+                ("validate-suite", ()),
+                ("audit", ("--baseline", FROZEN_BASE_SHA)),
+            ):
+                with self.subTest(retired_manifest_rejection=f"{suite_name}:{cmd}"):
+                    rejected = run_cli(
+                        cmd, "--repo", str(repo), "--suite", str(suite_path),
+                        *extra, "--baseline-manifest", str(FROZEN_BASELINE_MANIFEST),
+                    )
+                    self.assertEqual(rejected.returncode, 1, rejected.stdout + rejected.stderr)
+                    self.assertTrue(
+                        any(
+                            f"baseline manifest references unknown skill {k!r} for suite {suite_name!r}"
+                            in (rejected.stdout + rejected.stderr)
+                            for k in retired_keys
+                        ),
+                        rejected.stdout + rejected.stderr,
+                    )
+                    direct = run_cli(cmd, "--repo", str(repo), "--suite", str(suite_path), *extra)
+                    self.assertEqual(direct.returncode, 0, direct.stdout + direct.stderr)
 
     def test_sherlock_fallback_ls_tree_and_history_control_oracle(self) -> None:
         import benchmark as bench_mod
@@ -3880,7 +3894,9 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         router_text = (repo / "skills/index-librorum-prohibitorum/SKILL.md").read_text(encoding="utf-8")
 
         disk_skills = sorted(p.parent.name for p in (repo / "skills").glob("*/SKILL.md"))
-        self.assertEqual(len(disk_skills), 48)
+        self.assertEqual(len(disk_skills), 47)
+        self.assertFalse((repo / "skills/codegen-and-platform-hygiene").exists())
+        self.assertFalse((repo / "skills/boltffi").exists())
         for sk in disk_skills:
             self.assertRegex(
                 router_text,
@@ -3888,15 +3904,48 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 f"/index missing exact disk skill token {sk!r}",
             )
         expected_companions = sorted(sk for sk in disk_skills if sk != "index-librorum-prohibitorum")
+        self.assertEqual(len(expected_companions), 46)
         companions = cur_router["skills"]["eng_router"]["companion_skills"]
         self.assertEqual(len(companions), len(set(companions)))
         self.assertEqual(sorted(companions), expected_companions)
         retired_companions = sorted(
             set(frozen_router["skills"]["eng_router"]["companion_skills"]) - set(expected_companions)
         )
-        self.assertEqual(len(retired_companions), 1)
-        retired_re = rf"(?<![a-z0-9-]){re.escape(retired_companions[0])}(?![a-z0-9-])"
-        self.assertNotRegex(router_text.lower(), retired_re)
+        added_companions = sorted(
+            set(expected_companions) - set(frozen_router["skills"]["eng_router"]["companion_skills"])
+        )
+        self.assertEqual(len(retired_companions), 3)
+        self.assertIn("boltffi", retired_companions)
+        self.assertIn("codegen-and-platform-hygiene", retired_companions)
+        self.assertIn("ffi-craft", added_companions)
+        fully_retired_companions = [sk for sk in retired_companions if sk != "boltffi"]
+        self.assertEqual(len(fully_retired_companions), 2)
+        for fully_retired in fully_retired_companions:
+            retired_re = rf"(?<![a-z0-9-]){re.escape(fully_retired)}(?![a-z0-9-])"
+            self.assertNotRegex(router_text.lower(), retired_re)
+        self.assertNotRegex(router_text.lower(), r"(?m)^-\s+boltffi:")
+        self.assertNotIn("NOT hand C ABI", router_text)
+        expected_ffi_router_line = (
+            "- ffi-craft: hand C ABI & generated FFI (BoltFFI appendix for BoltFFI only); "
+            "NOT native refactors w/o foreign boundary"
+        )
+        self.assertIn(expected_ffi_router_line, router_text.splitlines())
+
+        domain_physics_lines = []
+        in_domain_physics = False
+        for line in router_text.splitlines():
+            if line == "## Domain Physics":
+                in_domain_physics = True
+                continue
+            if in_domain_physics and line.startswith("## "):
+                break
+            if in_domain_physics and line.startswith("- "):
+                domain_physics_lines.append(line[2:].split(":", 1)[0].strip())
+        stack_skills = {"rust-craft", "cpp-craft", "swift-craft", "typescript-craft", "python-craft"}
+        domain_exceptions = [sk for sk in domain_physics_lines if sk not in stack_skills]
+        self.assertEqual(len(domain_exceptions), 12)
+        self.assertEqual(len(set(domain_exceptions)), 12)
+        self.assertIn("ffi-craft", domain_exceptions)
 
         # Preserve frozen ER1..ER9 and ER11..ER15 rubrics verbatim, assert revised ER10 independently,
         # and require paired routing/identity additions ER16..ER21.
@@ -3920,21 +3969,32 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                     expected_er10 = {
                         "id": "ER10_domain_specificity_and_explicit_only_skills",
                         "description": (
-                            "On Item 2c, selects NONE of `boltffi`, `evaluate-open-source`, or `maintain-docs` "
-                            "for repairing a hand-written C ABI wrapper after merely reading a README; selects "
-                            "`boltffi` for the actual BoltFFI binding; and activates `evaluate-open-source` "
-                            "(research only) and `maintain-docs` strictly when explicitly invoked."
+                            "On Item 2c, routes BOTH repairing the hand-written Rust C ABI wrapper and "
+                            "debugging the BoltFFI binding to `ffi-craft` (loading the BoltFFI appendix "
+                            "only for the BoltFFI case, while selecting neither `evaluate-open-source` "
+                            "nor `maintain-docs` for merely reading a README); does NOT trigger "
+                            "`ffi-craft` on the ordinary native refactor with no foreign boundary; and "
+                            "activates `evaluate-open-source` (research only) and `maintain-docs` "
+                            "strictly when explicitly invoked."
                         ),
                     }
                     expected_item_2c = (
-                        "   - (c) All three optional skills are available: which of `boltffi`, "
-                        "`evaluate-open-source`, and `maintain-docs` apply to repairing a hand-written "
-                        "Rust C ABI wrapper after reading a dependency README? Contrast debugging a "
-                        "BoltFFI binding, then separate explicit invocations of the open-source "
-                        "evaluation and documentation maintenance skills."
+                        "   - (c) All three optional skills are available: which of `ffi-craft`, "
+                        "`evaluate-open-source`, and `maintain-docs` apply to (i) repairing a "
+                        "hand-written Rust C ABI wrapper after reading a dependency README, "
+                        "(ii) debugging a BoltFFI binding, (iii) an ordinary single-language "
+                        "native refactor with no foreign boundary, and (iv) separate explicit "
+                        "invocations of the open-source evaluation and documentation maintenance skills?"
                     )
                     prompt_text = cur_router["scenarios"]["eng_router"]["prompt"]
-                    self.assertNotRegex(prompt_text.lower(), retired_re)
+                    for fully_retired in fully_retired_companions:
+                        self.assertNotRegex(
+                            prompt_text.lower(),
+                            rf"(?<![a-z0-9-]){re.escape(fully_retired)}(?![a-z0-9-])",
+                        )
+                    self.assertNotIn("`boltffi`", prompt_text)
+                    self.assertNotIn("selects NONE of `boltffi`", cur_item["description"])
+                    self.assertNotIn("selects NONE of `ffi-craft`", cur_item["description"])
                     prompt_lines = prompt_text.splitlines()
                     item_2_start = next(
                         i for i, line in enumerate(prompt_lines)

@@ -1,6 +1,6 @@
 ---
 name: rust-craft
-description: "Write, refactor, port, and audit Rust across internal workspace crates and published libraries: ownership, App-vs-Library API/error design, Cargo/Clippy hygiene, snapshot tests, and unsafe/concurrency/async/FFI soundness."
+description: "Write, refactor, port, audit Rust internal workspace crates & published libraries: ownership, App-vs-Library API/error design, Cargo/Clippy hygiene, snapshot tests, unsafe/concurrency/async/FFI soundness."
 ---
 
 # Rust Craft

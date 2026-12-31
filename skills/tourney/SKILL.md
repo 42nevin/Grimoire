@@ -1,6 +1,6 @@
 ---
 name: tourney
-description: "Run standalone top-level blind multi-family architecture Tourneys (Design-Only or Prototype) under Marshal; governs family selection, closed-book sealing, N*(N-1) peer critique, escape hatches, composite audits, and PM handoff."
+description: "Run standalone top-level blind multi-family architecture Tourneys (Design-Only/Prototype) under Marshal: family selection, closed-book sealing, N*(N-1) peer critique, escape hatches, composite audits, PM handoff."
 ---
 
 # Tourney

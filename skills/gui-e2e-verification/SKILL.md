@@ -1,6 +1,6 @@
 ---
 name: gui-e2e-verification
-description: "Exercise an authorized desktop/UI artifact end to end or scaffold a repo-local user-flow verifier with identity, focus, IME, mutation readback, and surviving-evidence cleanup; stop after one host TCC denial."
+description: "Exercise authorized desktop/UI artifacts end to end or scaffold repo-local user-flow verifiers: identity, focus, IME, mutation readback, surviving-evidence cleanup; stop after one host TCC denial."
 ---
 
 # GUI E2E Verification

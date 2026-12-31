@@ -1,6 +1,6 @@
 ---
 name: cpp-craft
-description: "Write, modernize, port, and audit ISO C++20/23 and C/C++ FFI or WebAssembly modules across Clang, GCC, MSVC, and Emscripten: RAII ownership, TU/header/build hygiene, concurrency, compiler hardening, and memory/integer/secret safety."
+description: "Write, modernize, port, audit ISO C++20/23, C/C++ FFI, WebAssembly modules (Clang, GCC, MSVC, Emscripten): RAII ownership, TU/header/build hygiene, concurrency, compiler hardening, memory/integer/secret safety."
 ---
 
 # Cpp Craft

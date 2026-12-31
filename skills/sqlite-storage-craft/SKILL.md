@@ -1,6 +1,6 @@
 ---
 name: sqlite-storage-craft
-description: "Design, query, migrate, and harden SQLite and embedded durable storage: per-connection WAL/FK/timeout pragmas, BEGIN IMMEDIATE transaction locking, WAL checkpoint starvation, 12-step schema migrations, STRICT/FTS5/NGQP query plans, CRDT/dual-store seams, and untrusted database defense."
+description: "Design, query, migrate, harden SQLite/embedded durable storage: per-connection WAL/FK/timeout pragmas, BEGIN IMMEDIATE transaction locking, WAL checkpoint starvation, 12-step schema migrations, STRICT/FTS5/NGQP query plans, CRDT/dual-store seams, untrusted database defense."
 ---
 
 # SQLite Storage Craft

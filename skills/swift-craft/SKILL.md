@@ -1,6 +1,6 @@
 ---
 name: swift-craft
-description: "Write, migrate, test, and audit Swift 6 packages, services, and native bridges: strict concurrency and actor reentrancy, value/ARC/String-UTF16 safety, C/ObjC/Rust FFI lifetimes, SwiftPM hygiene, and Swift Testing vs XCTest."
+description: "Write, migrate, test, audit Swift 6 packages, services, native bridges: strict concurrency, actor reentrancy, value/ARC/String-UTF16 safety, C/ObjC/Rust FFI lifetimes, SwiftPM hygiene, Swift Testing vs XCTest."
 ---
 
 # Swift Craft

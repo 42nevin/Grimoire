@@ -1,6 +1,6 @@
 ---
 name: apple-workflow
-description: "Build, debug, profile, sign, and ship macOS, iOS/iPadOS, watchOS, tvOS, and visionOS apps: AppKit/UIKit/windowing/App Intents, Xcode & Simulator workflows, Hardened Runtime/Sandbox/Notarization, Instruments/memgraph/ETTrace, and Xcode build-speed tuning."
+description: "Build, debug, profile, sign, ship macOS/iOS/iPadOS/watchOS/tvOS/visionOS apps: AppKit/UIKit/windowing/App Intents, Xcode/Simulator workflows, Hardened Runtime/Sandbox/Notarization, Instruments/memgraph/ETTrace, Xcode build-speed tuning."
 ---
 
 # Apple Workflow

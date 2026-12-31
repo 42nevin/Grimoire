@@ -1,6 +1,6 @@
 ---
 name: python-craft
-description: "Write, package, typecheck, and audit modern Python (3.11+): uv project/PEP-723 script workflows, ruff/ty/pytest setup, mutable-default/late-binding/identity traps, and deserialization/subprocess/crypto safety."
+description: "Write, package, typecheck, audit modern Python 3.11+: uv project/PEP-723 script workflows, ruff/ty/pytest setup, mutable-default/late-binding/identity traps, deserialization/subprocess/crypto safety."
 ---
 
 # Python Craft

@@ -1,6 +1,6 @@
 ---
 name: agent-eval-design
-description: "Design, isolate, calibrate, and harden agent evaluations, task suites, deterministic state verifiers, and human-calibrated LLM rubric judges across coding, tool-use, UI, retrieval, and knowledge-work benchmarks."
+description: "Design, isolate, calibrate, harden agent evaluations, task suites, deterministic state verifiers, human-calibrated LLM rubric judges (coding, tool-use, UI, retrieval, knowledge-work benchmarks)."
 ---
 
 # Agent Eval Design

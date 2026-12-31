@@ -1,6 +1,6 @@
 ---
 name: ars-trivii
-description: "Direct exchanges with Principal (PM, Marshal, top-level sessions), cold cross-session/bridge briefs, and authored prose or human-facing copy (docs, READMEs, Specs/ADRs, RCAs, research writeups, runbooks, PRs, prompts, UI/CLI microcopy): cold-context Theory of Mind, four-state verification honesty, and orthogonal channel, style, syntax, playbook, and en/zh modules. Skip for routine subagent code, test, recon, or QA returns."
+description: "Direct Principal exchanges (PM, Marshal, top-level sessions), cold cross-session/bridge briefs, authored prose/human-facing copy (docs, READMEs, Specs/ADRs, RCAs, research writeups, runbooks, PRs, prompts, UI/CLI microcopy): cold-context Theory of Mind, four-state verification honesty, orthogonal channel, style, syntax, playbook, en/zh modules. Skip for routine subagent code/test/recon/QA returns."
 ---
 
 # Ars Trivii

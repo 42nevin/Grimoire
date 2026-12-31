@@ -1,6 +1,6 @@
 ---
 name: interface-design-craft
-description: "Design, renovate, or implement interfaces: surface & sidebar archetypes, 4D exploration, minimum-decision flows, tokens & optical geometry, choice/overlay/feedback taxonomy, zero-CLS async/empty/streaming states, tactile motion, and ARIA state machines."
+description: "Design, renovate, implement interfaces: surface/sidebar archetypes, 4D exploration, minimum-decision flows, tokens, optical geometry, choice/overlay/feedback taxonomy, zero-CLS async/empty/streaming states, tactile motion, ARIA state machines."
 ---
 
 # Interface Design Craft

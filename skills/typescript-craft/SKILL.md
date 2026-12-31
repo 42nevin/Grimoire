@@ -1,6 +1,6 @@
 ---
 name: typescript-craft
-description: "Write, typecheck, and audit TypeScript, Node.js, Browser DOM, and WebAssembly/Worker/OPFS apps: strict boundary parsing, prototype-pollution/ReDoS/async/crypto safety, Worker-hosted Wasm interop, and focus/IME-preserving DOM updates."
+description: "Write, typecheck, audit TypeScript, Node.js, Browser DOM, WebAssembly/Worker/OPFS apps: strict boundary parsing, prototype-pollution/ReDoS/async/crypto safety, Worker-hosted Wasm interop, focus/IME-preserving DOM updates."
 ---
 
 # TypeScript Craft

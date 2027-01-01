@@ -11,10 +11,7 @@ Companions: `verification-craft` (`verification-craft/references/harness.md` M1�
 
 ## 1. Decision Scope, `(Model, Harness)` Coupling & Real-Data Sourcing
 
-- **Match target band & metric to the decision**:
-  - **Capability benchmark**: target `~30–70%` pass rate so improvements have headroom without floor noise.
-  - **Regression guard**: target `~100%` pass rate on solved behaviors.
-  - **Reliability**: report **`pass@k`** ($\ge 1$ of $k$ trials pass) for human-reviewed workflows, and **`pass^k`** (all $k$ trials pass) for unattended production pipelines (`0.7^5 ≈ 17%` only for independent trials with the same 70% pass probability; otherwise measure all-pass groups directly).
+- **Match metric to the decision**: report **`pass@k`** ($\ge 1$ of $k$ trials pass) for human-reviewed workflows and **`pass^k`** (all $k$ trials pass) for unattended pipelines (`0.7^5 ≈ 17%` only for independent i.i.d. 70% trials; otherwise measure all-pass groups directly), targeting headroom on capability benchmarks (`~30–70%`) and `~100%` on regression guards.
 - **Measure the `(model, agent harness, provider pin)` tuple**: changing the agent CLI, tool gateway (native CLI vs. neutral minimal harness vs. MCP server vs. domain SDK vs. deterministic simulated user), or inference provider quantization can change scores independently of model capability. Keep harness flags identical across compared models and pin model IDs, inference providers, and container image `@sha256` digests.
 - **Seed from real failures & point-in-time cuts**:
   - **Production traces**: manually open-code `>= 30` traces before guessing causes; log the **first upstream wrong step** (`last_ok_state -> first_fail_state` transition matrix) and fix plain product/tool bugs directly instead of wrapping them in an eval.
@@ -22,7 +19,7 @@ Companions: `verification-craft` (`verification-craft/references/harness.md` M1�
 
 ## 2. Five-Part Isolation, Clean-Copy Grading & Outage Separation
 
-Align all five components ([task contract](references/containerized-task-and-judge-contracts.md#1-containerized-task-directory-contract)): **(1) `instruction.md`** (outcomes, limits, and output contract without dictating methods or leaking hidden criteria), **(2) `environment/`**, **(3) agent interface**, **(4) `tests/` verifier**, and **(5) `solution/` reference oracle**.
+Align all five components ([task contract](references/containerized-task-and-judge-contracts.md#1-containerized-task-directory-contract)): **(1) `instruction.md`** (leading canary comment; outcomes, limits, and output contract without dictating methods or leaking hidden criteria), **(2) `environment/`**, **(3) agent interface**, **(4) `tests/` verifier**, and **(5) `solution/` reference oracle**. Run static task-layout checks on demand via `python3 skills/agent-eval-design/scripts/check_eval_task_contract.py <task-dir>` ([scripts/check_eval_task_contract.py](scripts/check_eval_task_contract.py); exit `0` pass, `1` contract failure, `2` missing/malformed task dir or invalid `task.toml`—fail closed, never claim pass; zero hooks). **Static scan boundary**: passing static checks never proves live container isolation, kernel network enforcement, or bidirectional verifier behavior.
 
 - **Isolate by default**: run the solver as non-root (`agent`) with **`no-network`** (or narrow endpoint `allowlist` / date-pinned search proxy rather than drifting live websites) and run the verifier in a **separate container/process** after flushing DB WALs and service buffers. Wipe stale reward/grade files before grading; run backing mock APIs/MCP stores in a separate service container (or `root`-owned `0700` directory) so the solver cannot edit service state directly.
 - **Defend against untrusted solver code & repo hooks**:

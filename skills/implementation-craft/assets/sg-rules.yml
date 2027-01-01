@@ -1,0 +1,102 @@
+id: rust-split-compound-assert
+language: rust
+severity: warning
+message: Split compound `assert!(a && b)` into separate assertions (`assert!(a); assert!(b);`) so failures pinpoint the violated predicate.
+ignores:
+  - "**/tests/**"
+  - "**/*_test.rs"
+rule:
+  kind: macro_invocation
+  all:
+    - has:
+        field: macro
+        regex: "^(?:debug_)?assert$"
+    - has:
+        kind: token_tree
+        all:
+          - has:
+              regex: "^&&$"
+              stopBy: neighbor
+              not:
+                follows:
+                  regex: "^,$"
+                  stopBy: end
+          - not:
+              has:
+                regex: "^\\|\\|$"
+                stopBy: neighbor
+                not:
+                  follows:
+                    regex: "^,$"
+                    stopBy: end
+    - not:
+        any:
+          - inside:
+              kind: const_item
+              stopBy: end
+          - inside:
+              kind: mod_item
+              follows:
+                kind: attribute_item
+                regex: "^#\\[\\s*cfg\\s*\\(\\s*test\\s*\\)\\s*\\]$"
+                stopBy:
+                  not:
+                    kind: attribute_item
+              stopBy: end
+          - inside:
+              kind: function_item
+              follows:
+                kind: attribute_item
+                any:
+                  - regex: "^#\\[\\s*cfg\\s*\\(\\s*test\\s*\\)\\s*\\]$"
+                  - regex: "^#\\[(?:[A-Za-z0-9_]+::)*(?:test|rstest)\\b"
+                stopBy:
+                  not:
+                    kind: attribute_item
+              stopBy: end
+---
+id: c-split-compound-assert
+language: c
+severity: warning
+message: Split compound `assert(a && b)` into separate assertions (`assert(a); assert(b);`) so failures pinpoint the violated predicate.
+ignores:
+  - "**/tests/**"
+  - "**/*_test.*"
+rule:
+  pattern:
+    context: "void _() { assert($A && $B); }"
+    selector: call_expression
+constraints:
+  A:
+    not:
+      any:
+        - kind: string_literal
+        - kind: concatenated_string
+  B:
+    not:
+      any:
+        - kind: string_literal
+        - kind: concatenated_string
+---
+id: cpp-split-compound-assert
+language: cpp
+severity: warning
+message: Split compound `assert(a && b)` into separate assertions (`assert(a); assert(b);`) so failures pinpoint the violated predicate.
+ignores:
+  - "**/tests/**"
+  - "**/*_test.*"
+rule:
+  pattern:
+    context: "void _() { assert($A && $B); }"
+    selector: call_expression
+constraints:
+  A:
+    not:
+      any:
+        - kind: string_literal
+        - kind: concatenated_string
+  B:
+    not:
+      any:
+        - kind: string_literal
+        - kind: concatenated_string

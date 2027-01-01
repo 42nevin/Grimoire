@@ -1,6 +1,6 @@
 # Containerized Eval Task Contract, Anti-Shortcut Matrix & Judge Calibration
 
-Apply alongside [agent-eval-design](../SKILL.md).
+Apply alongside [agent-eval-design](../SKILL.md). Validate static directory/manifest/verifier structure on demand via `python3 skills/agent-eval-design/scripts/check_eval_task_contract.py <task-dir>` ([../scripts/check_eval_task_contract.py](../scripts/check_eval_task_contract.py); static scan only—never proves runtime isolation).
 
 ## 1. Containerized Task Directory Contract
 
@@ -8,25 +8,18 @@ Keep evaluation notes and analysis reports outside task directories so runners u
 
 | Path | Role & Isolation Contract |
 | --- | --- |
-| `task.toml` / task manifest | Stable `org/task-slug` ID, non-root `[agent] user = "agent"`, `[verifier] environment_mode = "separate"`, default `network_mode = "no-network"` (or narrow judge `allowlist`), explicit captured `artifacts` paths, and deterministic timeouts |
-| `instruction.md` | Leading canary GUID comment (`<!-- canary GUID <uuid> -->`), user-facing goal, deliverable contract, exact boundary/rounding rules, and editable-path rules—zero hidden rubric checklists or method prescriptions |
-| `environment/` | `Dockerfile` (preinstalling pinned CLI/deps before `USER agent`) or multi-service `docker-compose.yaml` (keeping DBs, search proxies, and MCP/mock servers in separate containers without host secret env references); optional sequential `steps/step-*/` milestones sharing persistent state |
-| `tests/` | Separate `tests/Dockerfile` + `tests/test.sh` (`set -euo pipefail`, pre-grade reward wipe), clean `/tests/start` snapshot (no `.git`), hidden test cases/rubrics, writing finite numeric `reward.json` + structured per-check `grade.json` (`partial_score`, `failed_check`, non-scoring `diag_` / `decoy_` checks) |
-| `solution/solve.sh` | Executable reference oracle proving validity and anchoring automated regression/regrade checks; never mounted into the solver container |
+| `task.toml` | Stable `org/task-slug` ID, non-root `[agent] user = "agent"`, `[verifier] environment_mode = "separate"`, default `network_mode = "no-network"` (or narrow `allowlist`), explicit relative captured `artifacts` paths, deterministic timeouts |
+| `instruction.md` | Leading canary GUID comment (`<!-- harbor-canary GUID <uuid> -->`), user-facing goal, deliverable contract, exact boundary/rounding and editable-path rules—zero hidden rubric checklists or method prescriptions |
+| `environment/` | `Dockerfile` (preinstalling pinned deps before non-root `USER agent`; never `COPY`/`ADD` `tests/` or `solution/`) or multi-service `docker-compose.yaml` (separate DB/proxy/MCP containers without host secret env refs or `network_mode: host`); optional `steps/step-*/` milestones |
+| `tests/` | Separate `tests/Dockerfile` + `tests/test.sh` (`set -euo pipefail`, pre-grade `rm -f` reward wipe, no `git` on solver trees, no in-process solver `import`), clean `/tests/start` snapshot (no `.git`), writing finite `reward.json` + structured `grade.json` (`partial_score`, `failed_check`, non-scoring `diag_`/`decoy_` checks) |
+| `solution/solve.sh` | Executable reference oracle proving validity and anchoring regression/regrade checks; never mounted into solver container |
 
-## 2. Common Solver Shortcut Vectors & Structural Defenses
+## 2. Unique Runtime & Image Anti-Shortcut Checks
 
-Audit fast or unexpected weak-model passes against narrow structural checks:
-
-| Shortcut Vector | Structural Defense |
-| --- | --- |
-| Reading `/tests`, `solve.sh`, answer keys, or post-cut docs | Separate verifier image, image-wide filename/value leak scan, and zero-context `instruction.md`-only run check |
-| Forging `reward.json` or mutating verifier/mock state | Separate verifier mode, pre-grade `rm -f` reward wipe, and separate compose container (or `root` `0700` dir) for mock services |
-| Python frame inspection, monkey-patching clocks/`__eq__`, or shared/GPU memory bleed | Never `import` solver code in-process; run reference and submission in separate `nobody` subprocesses (`start_new_session=True`) |
-| Symlink traversal or `.git` hook (`core.fsmonitor`) / `--skip-worktree` tampering | Reject symlinks on every copied artifact; copy allowlisted regular files onto clean `/tests/start` without `.git`; never invoke `git` on solver trees |
-| Error-string spoofing, candidate dumping, or bare number collisions | Assert valid non-error exit/schema first; parse role/unit-bound fields (`$42.10` refund vs order ID) and reject extra candidates—never bare substring match |
-| Memorized public test outputs or summary shortcuts | Seed-perturbed hidden inputs + checks on intermediate artifacts/invariants only genuine execution produces |
-| Collateral state mutation (e.g., deleting a duplicate charge instead of issuing a refund) | Open DBs `?mode=ro` and assert untouched tables/prefixes equal starting snapshots |
+Beyond static `check_eval_task_contract.py` checks, verify at build/run time:
+- **Image & prompt leak probes**: scan built solver images for leaked filenames/answer keys, and run a zero-context `instruction.md`-only probe to confirm `0.0`.
+- **Execution & state isolation**: run reference and submission out-of-process as `nobody` (`start_new_session=True`), reject Python frame inspection / clock or `__eq__` monkey-patching, open DBs `?mode=ro` to diff untouched tables against starting snapshots, and use seed-perturbed hidden inputs + intermediate-artifact invariants against memorized outputs.
+- **Role-bound parsing**: assert valid non-error exit/schema first, parse field/unit-bound values (`$42.10` refund vs order ID), and reject extra candidate dumps (never bare substring checks).
 
 ## 3. Worked scoring examples
 

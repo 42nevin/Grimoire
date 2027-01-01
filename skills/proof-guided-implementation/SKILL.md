@@ -11,7 +11,7 @@ Dynamic correctness above static types: **Tier 1** code-grounded obligation proo
 
 - **Tier-0 static exclusion (`0` obligations)**: skip obligations or formal models for compiler-enforced facts (types, `u64 >= 0`, borrow check, exhaustiveness, `const` asserts, visibility, acyclic crate deps, schema/shell flags). Target **only** dynamic invariants: state transitions, loop/queue bounds, concurrency/retry races, OOM/I/O/`SIGKILL` recovery, conservation/idempotence, auth/cache soundness.
 - **Law 1 (`green tests != proof`)**: passing tests sample paths and link via `tested_by` only, never proof support.
-- **Law 2 (`informal != machine-checked`)**: state hardware/OS/storage assumptions explicitly; claim formal verification only after a Tier-2 solver ran and passed non-vacuity checks.
+- **Law 2 (`informal != machine-checked`)**: state hardware/OS/storage assumptions and bounded solver scopes explicitly (Alloy checks only up to scope, Kani is sound only if unwinding assertions pass, TLC explores finite models); claim formal verification only after a Tier-2 solver ran and passed non-vacuity checks.
 
 ## 6-Step Tier-1 Loop & Anti-Laundering Gate
 
@@ -25,6 +25,7 @@ Dynamic correctness above static types: **Tier 1** code-grounded obligation proo
 6. **Correctness Gate & repair budget**:
    - **Gate**: PASS iff all affected `REQUIRED` obligations are `SUPPORTED + CURRENT` on final diff with `0` open counterexamples and `0` unverified material assumptions (else BLOCK merge/WIP).
    - **Anti-laundering budget**: finite repair budget (default **`3`**; tighter role/gate caps win) persisted across **interrupts, ticket renames, task splits and handoffs** (splits never reset retries). On exhaustion → **STOP** and escalate to `first-principles-axiomatic-design` or approved replanning.
+   - **Mechanical gate check**: before claiming gate `PASS` or Tier-2 verified, run `python3 skills/proof-guided-implementation/scripts/validate_obligations.py <ledger-path>` ([scripts/validate_obligations.py](scripts/validate_obligations.py); add `--previous <prev.json>` for transitions; exit `0` pass, `1` gate/contract fail, `2` malformed/missing; zero hooks). If `python3` or a structured JSON ledger is absent, keep gate `BLOCKED` and record unvalidated—never claim `PASS`.
 
 ## Tier 2: when requested or interleavings exceed inspection
 

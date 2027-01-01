@@ -1,38 +1,20 @@
-# Boundary, Seam, Assertion, and Lifecycle Patterns
+# Boundary, Seam, Assertion, and Lifecycle Appendix
 
-## 1. Core vs. Outer Adapter Seams
+Unique implementation traps complementing [implementation-craft](../SKILL.md) (see `SKILL.md` for FCIS rules, owned cutovers vs. SemVer, boundary parsing, recovery, lifecycle order, and codegen/build hygiene).
 
-| Layer | Owns | Test & Mock Rule |
-| --- | --- | --- |
-| **Functional Core** | Domain types, parent state machines (`if`s up), pure batch leaves (`for`s down), `&mut self` transitions | Direct value tests; **zero** mock-I/O traits (`MockCtrl`), bounded-path recursion, or mid-write hooks |
-| **Transactional Shell** | Atomic DB/file writes, bounded batch pacing, lease checks, storage/IPC commit | Real temp storage or deterministic simulator/VFS preserving atomic commit/rollback |
-| **Outer Adapter** | Third-party HTTP, OS/hardware, RPC (`rust-craft` seams) | Narrow outer trait; fake/stub allowed without entering core |
+## 1. Layer Test & Assertion Nuances
 
-## 2. Owned Cutover vs. Published SemVer
+- **Transactional Shell vs. Outer Adapter**: test transactional shells against real temp storage or a deterministic simulator/VFS preserving atomic commit/rollback; confine fake/stub traits (`MockCtrl`) strictly to narrow outer adapters (HTTP, OS/hardware, RPC), never core.
+- **IPC rejection & `ALWAYS`/`NEVER` coverage**: on untrusted IPC violations emit explicit protocol rejection (`ReportBadMessage` / typed `Err`) and `return` immediately; `ALWAYS(cond)` / `NEVER(cond)` trap in test builds, fold cleanly in MC/DC coverage builds, and run trivial safe fallbacks in release (never leave untested complex recovery or unannotated dead coverage branches).
 
-| API Ownership | Action | Forbidden |
-| --- | --- | --- |
-| **Repo owns all callers** | Migrate all callers + tests and delete old symbol in one wave | Internal `#[deprecated]` shims, dual flags, dead compat tests |
-| **Published external API** | Preserve signature/behavior in major series; `#[deprecated(since, note)]` at outer facade until major bump | Breaking patch/minor deletes or SemVer shims inside domain core |
+## 2. Language-Specific Teardown & Callback Traps
 
-## 3. Boundary Parse vs. `assert` vs. `ALWAYS`/`NEVER`
+- **Cross-language field destruction order**: invalidate observers on their owning sequence and drain before free—never assume one field drop order across languages or rely on drop order alone for in-flight callbacks:
+  - *C++*: ordinary members destruct in **reverse declaration order** (declare owners first, `WeakPtrFactory`/observers last).
+  - *Rust*: struct fields drop in **declaration order** *after* `Drop::drop` runs.
+- **Self-destroying callbacks & base ctors**: keep `Once` callbacks move-only; move a self-destroying `RepeatingCallback` onto the stack before calling `Run()`; never register active listeners inside a base constructor before subclass state initializes.
 
-| Case | Mechanism | Behavior | Forbidden |
-| --- | --- | --- | --- |
-| **Untrusted / lower-priv IPC** | Single-pass parse; copy shmem first; checked size math | Reject (`ReportBadMessage` / typed `Err`) + **immediate `return`** | `CHECK`/`assert`/`.unwrap()`, trusting peer origin/path/flags, unzeroed padding |
-| **Proven internal invariant** | Paired pos/neg `assert(a); assert(b);` + `const` layout asserts (pre-write & post-read) | Halts at bug origin before durable corruption (`0` UB) | Compound `assert(a && b)`, unproven `assert`, silent `Default` masks |
-| **Unproven likely invariant** | `ALWAYS(cond)` / `NEVER(cond)` + simple `return Err(...)` | Traps in test builds; folds in MC/DC builds; safe fallback in release | Untested complex recovery or unannotated dead coverage branches |
-
-## 4. Sequence, Callback & Teardown Matrix
-
-| Hazard | Rule | Anti-Pattern |
-| --- | --- | --- |
-| **Lock contention / UI stall** | Single-sequence ownership; perform I/O off-lock and lock only to swap state | Disk/net I/O under UI-shared mutex or holding locks across callbacks |
-| **Callback self-destruction** | Move-only `Once` callbacks; move self-destroying `Repeating` callback to stack before `Run()` | `RepeatingCallback` owning single-use resources or unproved raw `this` |
-| **Destructor dangling ptrs** | Invalidate observers on their owning sequence and drain before free. Ordinary C++ members destruct in reverse declaration order (owner first, `WeakPtrFactory` last); Rust struct fields drop in declaration order after any `Drop::drop` | Assuming one field order across languages or relying on order alone for in-flight callbacks |
-| **Ctor / `Stop()` / reentry** | Passive ctor; `Stop()` marks terminal → cancels waits → drains callbacks (deferred if reentrant) → closes handles; commit cursors before nested pumps & revalidate live `HEAD`/path/gen | Listeners started in base ctor, self-join deadlocks, post-callback cursor updates |
-
-## 5. Codegen, Artifact Ownership & Build Hygiene
+## 3. Codegen, Artifact Ownership & Build Hygiene
 
 | Artifact Class | Canonical Owner | Required Verification | Forbidden Shortcut |
 | --- | --- | --- | --- |

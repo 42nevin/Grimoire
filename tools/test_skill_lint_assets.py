@@ -44,6 +44,7 @@ class DeclarativeSkillLintAssetsTests(unittest.TestCase):
             SKILLS_DIR / "typescript-craft" / "assets" / "sg-rules.yml",
             SKILLS_DIR / "filesystem-and-vfs-craft" / "assets" / "sg-rules.yml",
             SKILLS_DIR / "media-and-color-pipeline" / "assets" / "sg-rules.yml",
+            SKILLS_DIR / "implementation-craft" / "assets" / "sg-rules.yml",
         ]
         for path in expected:
             self.assertTrue(path.is_file(), f"Missing asset: {path}")
@@ -59,6 +60,7 @@ class DeclarativeSkillLintAssetsTests(unittest.TestCase):
             "typescript-craft",
             "filesystem-and-vfs-craft",
             "media-and-color-pipeline",
+            "implementation-craft",
         )
         for sid in sg_skills:
             text = (SKILLS_DIR / sid / "SKILL.md").read_text(encoding="utf-8")
@@ -701,6 +703,161 @@ class DeclarativeSkillLintAssetsTests(unittest.TestCase):
                 text=True,
             )
             self.assertEqual(r_ok.returncode, 0, msg=r_ok.stdout + r_ok.stderr)
+
+    @unittest.skipIf(AST_GREP_BIN is None, "ast-grep CLI not on PATH")
+    def test_implementation_craft_compound_assert_positive_and_negative(self) -> None:
+        rule = SKILLS_DIR / "implementation-craft" / "assets" / "sg-rules.yml"
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            src = root / "src"
+            tests = root / "tests"
+            src.mkdir()
+            tests.mkdir()
+
+            # Positive violations (Rust, C, C++ — incl. #[cfg(not(test))] mod and prod headers)
+            (src / "bad.rs").write_text(
+                "#[doc = \"test helper docs\"]\n"
+                "pub fn f(a: i32, b: i32) {\n"
+                "    assert!(a > 0 && b > 0);\n"
+                "    assert!(a > 0 && b > 0, \"both positive\");\n"
+                "    debug_assert!(a == 1 && b == 2);\n"
+                "}\n"
+                "#[cfg(not(test))]\n"
+                "mod production {\n"
+                "    pub fn prod_fn(a: i32, b: i32) {\n"
+                "        assert!(a > 0 && b > 0);\n"
+                "    }\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            (src / "bad.c").write_text(
+                "#include <assert.h>\n"
+                "void f(int a, int b) {\n"
+                "    assert(a > 0 && b > 0);\n"
+                "    assert(a && b);\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            (src / "bad.h").write_text(
+                "#include <assert.h>\n"
+                "static inline void fh(int a, int b) { assert(a > 0 && b > 0); }\n",
+                encoding="utf-8",
+            )
+            (src / "bad.cc").write_text(
+                "#include <cassert>\n"
+                "void fcc(int a, int b) { assert(a > 0 && b > 0); }\n",
+                encoding="utf-8",
+            )
+            (src / "bad.cpp").write_text(
+                "#include <cassert>\n"
+                "void f(int a, int b) {\n"
+                "    assert(a > 0 && b > 0);\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            (src / "bad.hpp").write_text(
+                "#include <cassert>\n"
+                "inline void fhpp(int a, int b) { assert(a > 0 && b > 0); }\n",
+                encoding="utf-8",
+            )
+
+            # Clean controls: single predicates, mixed ||, format-arg &&, const assert,
+            # C/C++ canonical assert(cond && "message") idiom, nested fn_call(a && b),
+            # #[cfg(test)] mod AND #[cfg(test)] fn helper, #[test], _Static_assert / static_assert,
+            # tests/ & *_test.* (incl. *_test.h and *_test.hpp)
+            (src / "ok.rs").write_text(
+                "const _: () = assert!(1 > 0 && 2 > 0);\n"
+                "fn check(v: bool) -> bool { v }\n"
+                "pub fn f(a: i32, b: i32, flag: bool, s: &str) {\n"
+                "    assert!(a > 0);\n"
+                "    assert!(b > 0);\n"
+                "    debug_assert!(a == 1);\n"
+                "    assert!(s == \"a && b\");\n"
+                "    assert!(check(a > 0 && b > 0));\n"
+                "    assert!(matches!(a, 1 | 2));\n"
+                "    assert!(a > 0 || b > 0 && flag);\n"
+                "    assert!(flag, \"diag={}\", a > 0 && b > 0);\n"
+                "}\n"
+                "#[cfg(test)]\n"
+                "fn cfg_test_helper(a: i32, b: i32) {\n"
+                "    assert!(a > 0 && b > 0);\n"
+                "}\n"
+                "#[allow(dead_code)]\n"
+                "#[cfg(test)]\n"
+                "mod unit_tests {\n"
+                "    fn helper(a: i32, b: i32) {\n"
+                "        assert!(a > 0 && b > 0);\n"
+                "    }\n"
+                "}\n"
+                "#[test]\n"
+                "fn smoke() {\n"
+                "    assert!(1 == 1 && 2 == 2);\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            (src / "ok.c").write_text(
+                "#include <assert.h>\n"
+                "_Static_assert(1 && 2, \"compile time\");\n"
+                "void f(int a, int b, int c) {\n"
+                "    assert(a > 0);\n"
+                "    assert(b > 0);\n"
+                "    assert(a > 0 && \"a must be positive\");\n"
+                "    assert((a && b) || c);\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            (src / "ok.cpp").write_text(
+                "#include <cassert>\n"
+                "static_assert(1 && 2, \"compile time\");\n"
+                "void f(int a, int b, int c) {\n"
+                "    assert(a > 0);\n"
+                "    assert(a > 0 && \"a must be positive\");\n"
+                "    assert((a && b) || c);\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            # Ignored test paths & test suffixes (incl. *_test.h and *_test.hpp)
+            (tests / "integration.rs").write_text("fn t(a: i32, b: i32) { assert!(a > 0 && b > 0); }\n", encoding="utf-8")
+            (src / "foo_test.rs").write_text("fn t(a: i32, b: i32) { assert!(a > 0 && b > 0); }\n", encoding="utf-8")
+            (tests / "integration.c").write_text("void t(int a, int b) { assert(a && b); }\n", encoding="utf-8")
+            (src / "foo_test.c").write_text("void t(int a, int b) { assert(a && b); }\n", encoding="utf-8")
+            (src / "foo_test.h").write_text("static inline void th(int a, int b) { assert(a && b); }\n", encoding="utf-8")
+            (src / "foo_test.cpp").write_text("void t(int a, int b) { assert(a && b); }\n", encoding="utf-8")
+            (src / "foo_test.hpp").write_text("inline void thpp(int a, int b) { assert(a && b); }\n", encoding="utf-8")
+
+            matches = _run_ast_grep(rule, root)
+            by_file: dict[str, list[str]] = {}
+            for m in matches:
+                rel = Path(m["file"]).relative_to(root).as_posix()
+                by_file.setdefault(rel, []).append(m["ruleId"])
+
+            self.assertEqual(
+                by_file,
+                {
+                    "src/bad.rs": [
+                        "rust-split-compound-assert",
+                        "rust-split-compound-assert",
+                        "rust-split-compound-assert",
+                        "rust-split-compound-assert",
+                    ],
+                    "src/bad.c": [
+                        "c-split-compound-assert",
+                        "c-split-compound-assert",
+                    ],
+                    "src/bad.h": [
+                        "c-split-compound-assert",
+                    ],
+                    "src/bad.cc": [
+                        "cpp-split-compound-assert",
+                    ],
+                    "src/bad.cpp": [
+                        "cpp-split-compound-assert",
+                    ],
+                    "src/bad.hpp": [
+                        "cpp-split-compound-assert",
+                    ],
+                },
+            )
 
 
 if __name__ == "__main__":

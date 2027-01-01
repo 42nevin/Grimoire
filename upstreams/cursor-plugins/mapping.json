@@ -971,7 +971,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/runtime-forensics-recovery/SKILL.md",
+        "skills/empirical-root-cause-spike/references/capture.md",
         "skills/empirical-root-cause-spike/SKILL.md"
       ],
       "rationale": "Instrument/sample live hung or crashing processes (macOS sample/spindump/lldb + Linux gdb/eu-stack/perf) rather than guessing from static source; core pillar of runtime-forensics-recovery + empirical-root-cause-spike."
@@ -1042,7 +1042,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/runtime-forensics-recovery/SKILL.md",
+        "skills/empirical-root-cause-spike/references/capture.md",
         "skills/empirical-root-cause-spike/SKILL.md",
         "skills/delivery-authority/SKILL.md"
       ],
@@ -1130,7 +1130,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/implementation-craft/SKILL.md",
-        "skills/runtime-forensics-recovery/SKILL.md",
+        "skills/empirical-root-cause-spike/references/capture.md",
         "skills/empirical-root-cause-spike/SKILL.md",
         "skills/proof-guided-implementation/SKILL.md"
       ],
@@ -1252,7 +1252,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/execution-discipline/SKILL.md",
-        "skills/runtime-forensics-recovery/SKILL.md",
+        "skills/empirical-root-cause-spike/references/capture.md",
         "skills/local-verification-run/SKILL.md",
         "skills/qa-verification-protocol/SKILL.md"
       ],

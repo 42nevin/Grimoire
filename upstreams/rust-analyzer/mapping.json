@@ -25,7 +25,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/runtime-forensics-recovery/SKILL.md"
+        "skills/empirical-root-cause-spike/references/capture.md"
       ],
       "rationale": "rust-analyzer developer logging, hierarchical profiler env vars (RA_PROFILE, RA_LOG), and editor debugging instructions; repo-specific details excluded while live profiling/diagnostics are covered by runtime-forensics-recovery."
     },

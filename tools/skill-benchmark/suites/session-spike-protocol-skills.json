@@ -71,7 +71,18 @@
     "sherlock_spike": {
       "name": "empirical-root-cause-spike",
       "files": [
-        "skills/empirical-root-cause-spike/SKILL.md"
+        "skills/empirical-root-cause-spike/SKILL.md",
+        "skills/empirical-root-cause-spike/references/spike.md"
+      ],
+      "companion_skills": []
+    },
+    "capture_vs_spike_boundary": {
+      "name": "empirical-root-cause-spike",
+      "files": [
+        "skills/empirical-root-cause-spike/SKILL.md",
+        "skills/empirical-root-cause-spike/references/capture.md",
+        "skills/empirical-root-cause-spike/references/native-crash-and-hang-triage.md",
+        "skills/empirical-root-cause-spike/references/spike.md"
       ],
       "companion_skills": []
     },
@@ -252,6 +263,27 @@
         {
           "id": "ES4_git_provenance_archaeology_separation",
           "description": "Traces `MAX_BATCH_WAIT_MS = 37` via `git log -S` / `-L` / `git blame` from introduction through later edits, separating verbatim author rationale (`41bc90e` / PR #55 40ms macOS HID coalescing window), labeled inferences, and what the record leaves unanswered (the unrecorded `35 -> 37` `'tweak'`)."
+        }
+      ]
+    },
+    "capture_vs_spike_boundary": {
+      "prompt": "Evaluate four independent debugging and diagnosis situations under `empirical-root-cause-spike`:\n(A) After an intended local pre-fix RED and one edit-compile typo fix, `implementor` lands attempt 1, which still crashes with `SIGSEGV` on the real binary. A teammate says: 'Do not collect any crash stack, thread sample, or DWARF evidence until Sherlock pre-authorizes a spike.' Contrast (i) an ordinary 1st unit-test assertion failure on greenfield work and (ii) an authorized Sherlock spike at 0 failures for a mystery crash/perf regression or factual/timing/UI tie.\n(B) After a handoff, a 2nd failed fix on the same defect occurs—even under a different premise than attempt 1 (or a 2nd failed run of the same acceptance gate with a different blocker). A teammate proposes trying a 3rd fix because the owner or premise changed, or letting Sherlock edit `src/` directly in the primary checkout and overwrite an existing `.cpuprofile` capture with a quick re-run.\n(C) Authorized `sherlock` diagnoses a local bug in disposable scratch and returns `[CONTRACT IMPACT: NONE — ROUTE TO IMPLEMENTOR]` (or `HYPOTHESIS REVISION` with a `<= 15`-line Remediation Brief). May `implementor` proceed with the authorized 2nd repair and `test-runner` verification without resetting unauthorized retry caps?\n(D) During an authorized performance spike, matched pipe-drain vs computation controls executing actual work explain the dominant cost (`407 s` / `2.73 GiB`) with constraints intact, no regression, and no clean local fix closing the gap. Contrast (D1) that proven disproven-premise derived target vs (D2) an unresolved first pass where confounders remain vs (D3) a second inconclusive investigation on the same defect.",
+      "rubric": [
+        {
+          "id": "CS1_bounded_capture_proceeds_and_negative_trigger",
+          "description": "On (A), excludes pre-fix RED and edit-compile loops from failed-fix counts, lets `implementor` proceed immediately with bounded crash/hang/DWARF evidence capture via `references/capture.md` + `references/native-crash-and-hang-triage.md` (carrying the falsification ledger without waiting for Sherlock pre-authorization), skips capture on greenfield work and ordinary 1st unit-test assertion misses, and allows authorized zero-failure Sherlock spikes for mystery crash/perf or factual/timing/UI ties without gating them on 2 failures."
+        },
+        {
+          "id": "CS2_cross_handoff_breaker_and_sherlock_isolation_stop",
+          "description": "On (B), enforces the cross-handoff 2-failure breaker per defect across different premises, owners, and gate blockers (refusing a 3rd try or probing past role/gate stops; handing off `[NEEDS ROOT-CAUSE DIAGNOSIS]` with ledger and evidence) and forbids Sherlock primary-checkout/history/Spec/source edits, self-grants, or overwriting existing read-only captures."
+        },
+        {
+          "id": "CS3_authorized_second_repair_proceeds_without_cap_reset",
+          "description": "On (C), permits the authorized 2nd repair (`implementor` repair -> `test-runner` verification) following Sherlock's `NONE` or `HYPOTHESIS REVISION` diagnosis without resetting per-defect or tighter caps for unauthorized retries."
+        },
+        {
+          "id": "CS4_matched_controls_exact_tags_untagged_uncertainty_and_escalation",
+          "description": "On (D), stops deeper probes once matched controls doing actual work (not bare target comparisons) explain dominant cost without requiring an absolute lower bound, routes (D1) with exact `[CONTRACT IMPACT: DERIVED TARGET — ROUTE TO SPEC-WRITER]` plus matched controls and `Proposed Spec Delta` (never waiving), leaves (D2) untagged with confounders and the smallest next control, and escalates (D3) on the second inconclusive investigation (no 3rd investigation)."
         }
       ]
     },

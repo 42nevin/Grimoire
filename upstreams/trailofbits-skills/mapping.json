@@ -6600,8 +6600,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/runtime-forensics-recovery/SKILL.md",
-        "skills/runtime-forensics-recovery/references/native-crash-and-hang-triage.md"
+        "skills/empirical-root-cause-spike/references/capture.md",
+        "skills/empirical-root-cause-spike/references/native-crash-and-hang-triage.md"
       ],
       "rationale": "DWARF binary forensics (Mach-O .dSYM/.o debug map vs ELF/split-DWARF .dwo/.dwp, llvm-dwarfdump --verify/--uuid/--find/--name/--lookup/--debug-info=<offset> escalation, DW_AT_abstract_origin/DW_AT_specification/DW_AT_type indirection, and DW_AT_data_member_location ABI struct-layout verification) distilled into runtime-forensics-recovery."
     },

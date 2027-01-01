@@ -1,6 +1,6 @@
 # Native Crash, Hang, Leak & DWARF Triage
 
-Commands, DWARF symbol forensics, leak proof rules, and ledger for `runtime-forensics-recovery`.
+Commands, DWARF symbol forensics, leak proof rules, and ledger for `empirical-root-cause-spike` ([capture.md](capture.md)).
 
 ## 1. Cross-Platform Live & Post-Mortem Commands
 

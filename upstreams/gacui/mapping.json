@@ -202,7 +202,7 @@
       "grimoire_targets": [
         "skills/implementation-craft/references/boundary-and-migration-patterns.md",
         "skills/implementation-craft/SKILL.md",
-        "skills/runtime-forensics-recovery/SKILL.md",
+        "skills/empirical-root-cause-spike/references/capture.md",
         "skills/codebase-coherence-audit/SKILL.md",
         "skills/cpp-craft/SKILL.md",
         "skills/cpp-craft/references/modern-cpp-and-cross-platform-patterns.md",
@@ -232,8 +232,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/runtime-forensics-recovery/SKILL.md",
-        "skills/runtime-forensics-recovery/references/native-crash-and-hang-triage.md"
+        "skills/empirical-root-cause-spike/references/capture.md",
+        "skills/empirical-root-cause-spike/references/native-crash-and-hang-triage.md"
       ],
       "rationale": "PTY-backed interactive CDB/WinDbg and LLDB session discipline (one round per turn, source-line mode, bounded output filtering, explicit timeout on one-shot runs, Ctrl-C + process kill + quit teardown); complements runtime-forensics-recovery."
     },
@@ -683,7 +683,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/empirical-root-cause-spike/SKILL.md",
-        "skills/runtime-forensics-recovery/SKILL.md",
+        "skills/empirical-root-cause-spike/references/capture.md",
         "skills/delivery-authority/SKILL.md"
       ],
       "rationale": "Write-before-run proposal documentation (confirm repro -> record proposal before executing -> log why DENIED -> revert source/test edits cleanly to baseline before trying next proposal) distilled into empirical-root-cause-spike and runtime-forensics-recovery; automatic git push and unattended git rebase after every Task X excluded under delivery-authority Tier-2 Principal gate."

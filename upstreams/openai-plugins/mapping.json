@@ -868,8 +868,8 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/runtime-forensics-recovery/SKILL.md",
-        "skills/runtime-forensics-recovery/references/native-crash-and-hang-triage.md",
+        "skills/empirical-root-cause-spike/references/capture.md",
+        "skills/empirical-root-cause-spike/references/native-crash-and-hang-triage.md",
         "skills/apple-workflow/references/instruments.md"
       ],
       "rationale": "3-way split: retaining-edge deletion proof vs lazy-allocation false positives -> runtime-forensics-recovery; Simulator/macOS leaks --outputGraph/--traceTree/--groupByType memgraph workflow -> apple-workflow."
@@ -1003,7 +1003,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/runtime-forensics-recovery/SKILL.md",
+        "skills/empirical-root-cause-spike/references/capture.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
       "rationale": "3-way split: bounded action-correlated subsystem/category telemetry verified via live log capture -> runtime-forensics-recovery; OSLog Logger privacy redaction & OSSignposter intervals -> apple-workflow."

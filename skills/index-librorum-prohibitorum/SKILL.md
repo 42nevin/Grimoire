@@ -22,8 +22,7 @@ Missing/ambiguous/wrong-kind/unverified owner/entry/tool: disclose once; optiona
 - verification-craft: unit sleeps/mocks/fixtures -> references/unit.md; CI/gate/solver M1-M6 caches/exits/non-vacuity/sanitizers/perf -> references/harness.md (both on mixed)
 - local-verification-run: gate runs/TSV/receipts
 - agent-eval-design: agent benchmarks, oracle/nop, (TPR, TNR)-calibrated judges
-- runtime-forensics-recovery: capture crash/hang/leak/DWARF, unexplained runtime failure, or 1st failed fix; NOT greenfield or ordinary 1st assertion misses
-- empirical-root-cause-spike: authorized diagnosis after 2 fails/defect or gate, or factual tie; carry caps, no 3rd try/probes past stops
+- empirical-root-cause-spike: capture crash/hang/leak/DWARF/unexplained failures/1st failed fix (NOT greenfield/1st assertion miss) -> references/capture.md (+ native-crash-and-hang-triage.md); authorized spike (2 fails or 0-fail mystery/factual/timing/UI tie) -> references/spike.md
 - change-review: read-only PR diff critique (run/contract) + 5-rung outside-diff caller/schema/cache/config safety
 - qa-verification-protocol: read-only built-wave QA needs executed proof, no edits/tasks/fix dispatch
 - defensive-code-assessment: static security/CI

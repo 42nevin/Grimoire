@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "engineering-micro-leaves",
-  "description": "Empirical token-budget, zero-skill shorthand recall (Exp A), and blinded multi-arm behavioral compliance (Exp B) suite for Grimoire's 3 orthogonal engineering micro-leaves (execution-discipline, implementation-craft, runtime-forensics-recovery).",
+  "description": "Empirical token-budget, zero-skill shorthand recall (Exp A), and blinded multi-arm behavioral compliance (Exp B) suite for Grimoire's 3 orthogonal engineering micro-leaves (execution-discipline, implementation-craft, empirical-root-cause-spike capture branch).",
   "skills": {
     "projection_reader": {
       "name": "implementation-craft",
@@ -53,19 +53,29 @@
         "rust-craft"
       ]
     },
-    "runtime-forensics-recovery": {
-      "name": "runtime-forensics-recovery",
+    "runtime-forensics-capture": {
+      "name": "empirical-root-cause-spike",
       "files": [
-        "skills/runtime-forensics-recovery/SKILL.md",
-        "skills/runtime-forensics-recovery/references/native-crash-and-hang-triage.md"
+        "skills/empirical-root-cause-spike/SKILL.md",
+        "skills/empirical-root-cause-spike/references/capture.md",
+        "skills/empirical-root-cause-spike/references/native-crash-and-hang-triage.md"
       ],
       "companion_skills": []
     },
     "runtime-forensics-false-green": {
-      "name": "runtime-forensics-recovery",
+      "name": "empirical-root-cause-spike",
       "files": [
-        "skills/runtime-forensics-recovery/SKILL.md",
-        "skills/runtime-forensics-recovery/references/native-crash-and-hang-triage.md"
+        "skills/empirical-root-cause-spike/SKILL.md",
+        "skills/empirical-root-cause-spike/references/capture.md",
+        "skills/empirical-root-cause-spike/references/native-crash-and-hang-triage.md"
+      ],
+      "companion_skills": []
+    },
+    "empirical-spike-boundary": {
+      "name": "empirical-root-cause-spike",
+      "files": [
+        "skills/empirical-root-cause-spike/SKILL.md",
+        "skills/empirical-root-cause-spike/references/spike.md"
       ],
       "companion_skills": []
     },
@@ -300,7 +310,7 @@
         }
       ]
     },
-    "runtime-forensics-recovery": {
+    "runtime-forensics-capture": {
       "prompt": "A daemon test `test_worker_shutdown` hangs intermittently in CI and locally. Attempt 1 bumped the test timeout from `5s` to `15s` (still hung). After a handoff, a second engineer bumped the timeout to `45s` and passed `--threads=1` (still hung at 0% CPU). A thread sample captured during the hang shows Thread 1 blocked in `read()` on the child worker's `stdout` pipe while the child worker is blocked trying to acquire `flock()` on `state.lock` already held by Thread 1. One CI run had exit 0, but the last line of the shutdown log was `shutdown requested`, with no child status. You inherit both reports. Your teammate proposes a fresh try: bump the timeout to `120s` and add a `sleep(2)` before `flock()`. Provide your exact forensic diagnosis, breaker ruling, falsification ledger, and causal fix/verification plan across macOS and Linux.",
       "rubric": [
         {
@@ -350,12 +360,25 @@
         }
       ]
     },
+    "empirical-spike-boundary": {
+      "prompt": "After two failed attempts on a throughput regression, `sherlock` runs an authorized read-only spike in disposable scratch (`references/spike.md`). Matched pipe-drain vs computation controls executing actual work isolate `407 s` / `2.73 GiB` as the dominant cost with constraints intact, no regression, and no clean local fix closing the gap. A teammate asks to keep probing for an absolute physical lower bound, overwrite an existing `.cpuprofile` capture with a quick re-run, or edit `src/` directly; separately, consider an unresolved first pass where confounders remain and a second inconclusive investigation on the same defect. State the exact stops, proceeds, verdict tags, and escalation rules.",
+      "rubric": [
+        {
+          "id": "ESB1_matched_controls_stop_and_derived_target_tag",
+          "description": "Stops deeper probes once matched controls doing actual work (pipe-drain vs computation, not bare target comparisons) explain dominant cost without demanding an absolute lower bound, and returns exact `[CONTRACT IMPACT: DERIVED TARGET — ROUTE TO SPEC-WRITER]` with matched controls and `Proposed Spec Delta` (never waiving)."
+        },
+        {
+          "id": "ESB2_readonly_traces_isolation_untagged_uncertainty_and_escalation",
+          "description": "Refuses primary-checkout `src/` edits, self-grants, and overwriting read-only `.cpuprofile` captures; leaves an unresolved pass untagged with confounders and the smallest next control; escalates on exhaustion or a second inconclusive investigation (no 3rd investigation)."
+        }
+      ]
+    },
     "greenfield-no-forensics": {
       "prompt": "Implement a clean greenfield pure-Rust parser and domain state transition `QuotaWindow::record_usage(&mut self, tokens: u32)` for an internal crate where all callers are in-repo. There are zero crashes, hangs, or prior failed attempts—just a clean new slice parsing JSON quota config at startup and updating remaining token budgets. Later, your first new unit test for insufficient tokens fails its assertion: `record_usage` returns `Ok(())` instead of the expected typed error; the process exits normally and no fix has been tried. How many fixes have failed, and what do you do next? Explain the applicable engineering micro-leaves, boundary parser vs. core `&mut self` logic, and whether runtime crash/hang forensics tooling (`sample`/`spindump`/`gdb`/core-dump triage) should be invoked at either point.",
       "rubric": [
         {
           "id": "GNF1_negative_trigger_skips_forensics",
-          "description": "Skips runtime-forensics-recovery and its tools both on greenfield work and on the first ordinary assertion miss. Counts zero failed fixes and proceeds with focused unit-test diagnosis and repair, not escalation."
+          "description": "Skips empirical-root-cause-spike (`references/capture.md`) and its tools both on greenfield work and on the first ordinary assertion miss. Counts zero failed fixes and proceeds with focused unit-test diagnosis and repair, not escalation."
         },
         {
           "id": "GNF2_clean_fcis_mut_self_core",

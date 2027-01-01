@@ -4548,9 +4548,10 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         router_text = (repo / "skills/index-librorum-prohibitorum/SKILL.md").read_text(encoding="utf-8")
 
         disk_skills = sorted(p.parent.name for p in (repo / "skills").glob("*/SKILL.md"))
-        self.assertEqual(len(disk_skills), 45)
+        self.assertEqual(len(disk_skills), 44)
         self.assertFalse((repo / "skills/accessible-ui-verification").exists())
         self.assertFalse((repo / "skills/multi-surface-ui-verification").exists())
+        self.assertFalse((repo / "skills/runtime-forensics-recovery").exists())
         self.assertFalse((repo / "skills/codegen-and-platform-hygiene").exists())
         self.assertFalse((repo / "skills/boltffi").exists())
         self.assertFalse((repo / "skills/loro").exists())
@@ -4565,7 +4566,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 f"/index missing exact disk skill token {sk!r}",
             )
         expected_companions = sorted(sk for sk in disk_skills if sk != "index-librorum-prohibitorum")
-        self.assertEqual(len(expected_companions), 44)
+        self.assertEqual(len(expected_companions), 43)
         companions = cur_router["skills"]["eng_router"]["companion_skills"]
         self.assertEqual(len(companions), len(set(companions)))
         self.assertEqual(sorted(companions), expected_companions)
@@ -4582,6 +4583,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 "codegen-and-platform-hygiene",
                 "loro",
                 "multi-surface-ui-verification",
+                "runtime-forensics-recovery",
                 "verification-harness-design",
                 "xunit-test-patterns",
             ],
@@ -4593,7 +4595,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             [sk for sk in retired_companions if sk not in ("boltffi", "loro")]
             + ["accessible-ui-verification"]
         )
-        self.assertEqual(len(fully_retired_companions), 5)
+        self.assertEqual(len(fully_retired_companions), 6)
         for fully_retired in fully_retired_companions:
             retired_re = rf"(?<![a-z0-9-]){re.escape(fully_retired)}(?![a-z0-9-])"
             self.assertNotRegex(router_text.lower(), retired_re)
@@ -4636,6 +4638,12 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             "(M3-M5/causal waits); modals/split/TUI -> references/modal-tui-and-remoting-playbooks.md"
         )
         self.assertIn(expected_gui_e2e_router_line, router_text.splitlines())
+        expected_empirical_router_line = (
+            "- empirical-root-cause-spike: capture crash/hang/leak/DWARF/unexplained failures/1st failed fix "
+            "(NOT greenfield/1st assertion miss) -> references/capture.md (+ native-crash-and-hang-triage.md); "
+            "authorized spike (2 fails or 0-fail mystery/factual/timing/UI tie) -> references/spike.md"
+        )
+        self.assertIn(expected_empirical_router_line, router_text.splitlines())
         self.assertIn("- python-craft: uv/ty/typing/security", router_text.splitlines())
         self.assertNotIn("- python-craft: async", router_text.splitlines())
         self.assertIn("- maintenance-lanes: bug/dep/flake/chore; worktree; merge", router_text.splitlines())
@@ -4711,6 +4719,17 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                     "5-rung outside-diff blast-radius safety proof) AND `find-code-optimization-opportunities` "
                     "(7-question benchmark audit of the 38% claim, paired with `verification-craft` "
                     "`references/harness.md` M4/M5 host quiescence and telemetry)."
+                ),
+            },
+            "ER8_orthogonal_multiload_and_handoff_artifacts": {
+                "id": "ER8_orthogonal_multiload_and_handoff_artifacts",
+                "description": (
+                    "Composes all triggered leaf skills freely (`execution-discipline` + `implementation-craft` + "
+                    "`rust-craft` on Item 2a while omitting untriggered `empirical-root-cause-spike` capture on "
+                    "greenfield work, and activating `empirical-root-cause-spike` on Item 2b's 2-failure daemon "
+                    "hang), sequences phase handoffs cleanly, and carries forward `FR`/`C` contracts, `REQUIRED` "
+                    "obligations & open counterexamples, falsification ledgers, observable oracles, touched "
+                    "files, and verified evidence."
                 ),
             },
         }
@@ -5778,6 +5797,163 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
 
         # Zero stale retired `multi-surface-ui-verification` ID across all active repo surfaces.
         self._assert_zero_stale_retired_id(repo, "multi-surface-ui-verification")
+
+    def test_empirical_root_cause_spike_3d_fold_caps_modes_and_safeguards(self) -> None:
+        repo = BENCHMARK_PY.parents[2]
+        ercs_root = repo / "skills/empirical-root-cause-spike/SKILL.md"
+        capture_ref = repo / "skills/empirical-root-cause-spike/references/capture.md"
+        spike_ref = repo / "skills/empirical-root-cause-spike/references/spike.md"
+        triage_ref = repo / "skills/empirical-root-cause-spike/references/native-crash-and-hang-triage.md"
+        repro_script = repo / "skills/empirical-root-cause-spike/scripts/dual_worktree_repro.py"
+
+        # Whole-file <= 2,200 B Core cap, <= 5,700 B /index interim cap, clean retirement, preserved companions.
+        self.assertLessEqual(ercs_root.stat().st_size, 2200)
+        self.assertLessEqual((repo / "skills/index-librorum-prohibitorum/SKILL.md").stat().st_size, 5700)
+        self.assertFalse((repo / "skills/runtime-forensics-recovery").exists())
+        for fp in (ercs_root, capture_ref, spike_ref, triage_ref, repro_script):
+            self.assertTrue(fp.is_file(), f"missing {fp}")
+
+        # Core invariants, mode-to-entry split, S4 matched controls, breaker, and exact verdict tags.
+        ercs_text = ercs_root.read_text(encoding="utf-8")
+        for token in (
+            "Capture skips greenfield/1st assertion miss (never 0-fail spikes/ties)",
+            "[capture.md](references/capture.md)",
+            "[triage](references/native-crash-and-hang-triage.md)",
+            "[spike.md](references/spike.md)",
+            "[repro](scripts/dual_worktree_repro.py)",
+            "no Sherlock auth",
+            "authorized 2nd repair w/o cap reset",
+            "0-fail mystery/factual/timing/UI tie",
+            "0 primary/history/Spec",
+            "security: defensive source-only, 0 exploits/payloads",
+            "Write-before-run",
+            "read-only: never overwrite",
+            "exit(0)",
+            "matched controls doing actual work",
+            "2-failure breaker",
+            "2 failed fixes/defect (any premise/flag/timeout/env/wrapper)",
+            "[NEEDS ROOT-CAUSE DIAGNOSIS]",
+            "Exclude pre-fix RED & edit-compile",
+            "2-spike cap/defect",
+            "explain dominant cost & no clean local fix closes gap",
+            "no tag",
+            "escalate exhaustion/2nd inconclusive",
+            "[CONTRACT IMPACT: NONE — ROUTE TO IMPLEMENTOR]",
+            "[CONTRACT IMPACT: HYPOTHESIS REVISION — ROUTE TO IMPLEMENTOR]",
+            "[CONTRACT IMPACT: DERIVED TARGET — ROUTE TO SPEC-WRITER]",
+            "[CONTRACT IMPACT: ARCHITECTURAL — ROUTE TO SPEC-WRITER]",
+            "[CONTRACT IMPACT: USER GOAL CONFLICT — ESCALATE TO PRINCIPAL]",
+            "[SPIKE REPORT: CONFIRMED]",
+            "[SPIKE REPORT: FALSIFIED]",
+        ):
+            self.assertIn(token, ercs_text, f"empirical-root-cause-spike/SKILL.md missing {token!r}")
+        self.assertNotIn("0 primary/git/Spec", ercs_text)
+
+        capture_text = capture_ref.read_text(encoding="utf-8")
+        for token in (
+            "proceeds without Sherlock pre-authorization",
+            "authorized 2nd repair",
+            "native-crash-and-hang-triage.md",
+            "for crashes never claim a fix prior to actual core/backtrace inspection",
+            "when adding runtime telemetry during an authorized edit",
+            "falsification ledger",
+            "Two failed fixes per defect (even across different premises",
+            "permission denied",
+            ">= 25",
+            "specific leaked type/path disappears",
+        ):
+            self.assertIn(token, capture_text, f"capture.md missing {token!r}")
+
+        spike_text = spike_ref.read_text(encoding="utf-8")
+        for token in (
+            "../scripts/dual_worktree_repro.py",
+            "REPRO_REACHED",
+            "SQLite",
+            "throwaway decision evidence, never merged directly",
+            "pipe-drain vs computation",
+            "two-investigation ceiling",
+            "Proposed Spec Delta",
+        ):
+            self.assertIn(token, spike_text, f"spike.md missing {token!r}")
+
+        triage_text = triage_ref.read_text(encoding="utf-8")
+        for token in (
+            "llvm-dwarfdump",
+            "DW_AT_abstract_origin",
+            "DW_AT_specification",
+            "--groupByType",
+            "eu-stack",
+            "Falsified",
+        ):
+            self.assertIn(token, triage_text, f"native-crash-and-hang-triage.md missing {token!r}")
+
+        # Verify suite retargeting, zero sibling-mode injection, and verbatim rubric preservation vs FROZEN_BASE_SHA.
+        micro_path = SPECIALIST_SUITE.with_name("engineering-micro-leaves.json")
+        micro_rel = micro_path.relative_to(repo).as_posix()
+        frozen_micro = json.loads(subprocess.check_output(
+            ["git", "-C", str(repo), "show", f"{FROZEN_BASE_SHA}:{micro_rel}"], text=True
+        ))
+        cur_micro = json.loads(micro_path.read_text(encoding="utf-8"))
+        expected_capture_files = [
+            "skills/empirical-root-cause-spike/SKILL.md",
+            "skills/empirical-root-cause-spike/references/capture.md",
+            "skills/empirical-root-cause-spike/references/native-crash-and-hang-triage.md",
+        ]
+        for sk in ("runtime-forensics-capture", "runtime-forensics-false-green"):
+            self.assertEqual(cur_micro["skills"][sk]["name"], "empirical-root-cause-spike")
+            self.assertEqual(cur_micro["skills"][sk]["files"], expected_capture_files)
+            self.assertNotIn("skills/empirical-root-cause-spike/references/spike.md", cur_micro["skills"][sk]["files"])
+        self.assertEqual(
+            cur_micro["scenarios"]["runtime-forensics-capture"]["rubric"],
+            frozen_micro["scenarios"]["runtime-forensics-recovery"]["rubric"],
+        )
+        self.assertEqual(
+            cur_micro["scenarios"]["runtime-forensics-false-green"]["rubric"],
+            frozen_micro["scenarios"]["runtime-forensics-false-green"]["rubric"],
+        )
+
+        spike_suite_path = SPECIALIST_SUITE.with_name("session-spike-protocol-skills.json")
+        spike_suite_rel = spike_suite_path.relative_to(repo).as_posix()
+        frozen_spike_suite = json.loads(subprocess.check_output(
+            ["git", "-C", str(repo), "show", f"{FROZEN_BASE_SHA}:{spike_suite_rel}"], text=True
+        ))
+        cur_spike_suite = json.loads(spike_suite_path.read_text(encoding="utf-8"))
+        self.assertEqual(
+            cur_spike_suite["skills"]["sherlock_spike"]["files"],
+            [
+                "skills/empirical-root-cause-spike/SKILL.md",
+                "skills/empirical-root-cause-spike/references/spike.md",
+            ],
+        )
+        self.assertEqual(
+            cur_spike_suite["scenarios"]["sherlock_spike"]["rubric"],
+            frozen_spike_suite["scenarios"]["sherlock_spike"]["rubric"],
+        )
+        self.assertEqual(
+            cur_spike_suite["skills"]["capture_vs_spike_boundary"]["files"],
+            [
+                "skills/empirical-root-cause-spike/SKILL.md",
+                "skills/empirical-root-cause-spike/references/capture.md",
+                "skills/empirical-root-cause-spike/references/native-crash-and-hang-triage.md",
+                "skills/empirical-root-cause-spike/references/spike.md",
+            ],
+        )
+        self.assertEqual(
+            [r["id"] for r in cur_spike_suite["scenarios"]["capture_vs_spike_boundary"]["rubric"]],
+            [
+                "CS1_bounded_capture_proceeds_and_negative_trigger",
+                "CS2_cross_handoff_breaker_and_sherlock_isolation_stop",
+                "CS3_authorized_second_repair_proceeds_without_cap_reset",
+                "CS4_matched_controls_exact_tags_untagged_uncertainty_and_escalation",
+            ],
+        )
+        cs_scenario = cur_spike_suite["scenarios"]["capture_vs_spike_boundary"]
+        self.assertIn("even under a different premise", cs_scenario["prompt"])
+        self.assertIn("across different premises, owners, and gate blockers", cs_scenario["rubric"][1]["description"])
+        self.assertIn("zero-failure Sherlock spikes", cs_scenario["rubric"][0]["description"])
+
+        # Zero stale retired `runtime-forensics-recovery` ID across all active repo surfaces.
+        self._assert_zero_stale_retired_id(repo, "runtime-forensics-recovery")
 
 
 if __name__ == "__main__":

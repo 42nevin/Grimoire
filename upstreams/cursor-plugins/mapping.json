@@ -789,7 +789,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/workgraph-execute/SKILL.md",
+        "skills/workgraph/SKILL.md",
         "skills/verification-craft/references/harness.md"
       ],
       "rationale": "Checkable exit-condition autonomous loop; covered by workgraph-execute mission contracts and verification-harness-design M6 multi-revision livelock/breaker guards."
@@ -898,7 +898,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/workgraph-plan/SKILL.md",
+        "skills/workgraph/SKILL.md",
         "skills/spec-workflow/SKILL.md"
       ],
       "rationale": "Plan-only multi-PR decomposition with explicit verification gates per box; covered by workgraph-plan and spec-workflow @@@task blocks."
@@ -923,7 +923,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/pm-self-rotation/SKILL.md",
-        "skills/workgraph-execute/SKILL.md"
+        "skills/workgraph/SKILL.md"
       ],
       "rationale": "Explicit-only atomic pause checkpoint (never pausing on 'keep going', zero unauthorized push/PR, scoped wip: commit by owning lane noting broken state, disk-vs-in-head state + first resume action); distilled into pm-self-rotation and workgraph-execute."
     },
@@ -984,7 +984,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/pm-self-rotation/SKILL.md",
-        "skills/workgraph-execute/SKILL.md"
+        "skills/workgraph/SKILL.md"
       ],
       "rationale": "Resume in-flight work from git log/diff, sealed Spec notes, and workspace-scoped receipts without redoing verified slices or globbing transcripts outside the workspace, while verifying inherited claims against real artifacts; distilled into pm-self-rotation and workgraph-execute."
     },
@@ -1239,7 +1239,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/workgraph-plan/SKILL.md",
+        "skills/workgraph/SKILL.md",
         "skills/delivery-authority/SKILL.md"
       ],
       "rationale": "Phase-bounded migration convergence toward observable user/system outcomes; covered by workgraph-plan and delivery-authority DoD contracts."
@@ -1288,7 +1288,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/workgraph-plan/SKILL.md",
+        "skills/workgraph/SKILL.md",
         "skills/delivery-authority/SKILL.md"
       ],
       "rationale": "Decompose multi-step changes into independently verifiable vertical slices; covered by workgraph-plan and delivery-authority wave slicing."
@@ -1443,7 +1443,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/workgraph-plan/SKILL.md",
+        "skills/workgraph/SKILL.md",
         "skills/spec-workflow/SKILL.md"
       ],
       "rationale": "Custom auditable playbook synthesis for large cross-cutting migrations; covered by spec-workflow + workgraph-plan/workgraph-execute."
@@ -1652,7 +1652,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/local-verification-run/SKILL.md",
-        "skills/workgraph-execute/SKILL.md"
+        "skills/workgraph/SKILL.md"
       ],
       "rationale": "Append-only single-line TSV decision trail (ts, phase, decision, why, pointer-only evidence, result) with tab/newline stripping, formula-injection escaping, phase=start multi-run markers, and superseding rows; distilled into local-verification-run and workgraph-execute."
     },
@@ -1676,7 +1676,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/delivery-authority/SKILL.md",
-        "skills/workgraph-plan/SKILL.md"
+        "skills/workgraph/SKILL.md"
       ],
       "rationale": "Disjoint parallel worker fan-out and single-report drain; covered by delivery-authority disjoint file-lease waves, scout census, and workgraph-plan."
     },

@@ -4548,10 +4548,12 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         router_text = (repo / "skills/index-librorum-prohibitorum/SKILL.md").read_text(encoding="utf-8")
 
         disk_skills = sorted(p.parent.name for p in (repo / "skills").glob("*/SKILL.md"))
-        self.assertEqual(len(disk_skills), 44)
+        self.assertEqual(len(disk_skills), 43)
         self.assertFalse((repo / "skills/accessible-ui-verification").exists())
         self.assertFalse((repo / "skills/multi-surface-ui-verification").exists())
         self.assertFalse((repo / "skills/runtime-forensics-recovery").exists())
+        self.assertFalse((repo / "skills/workgraph-plan").exists())
+        self.assertFalse((repo / "skills/workgraph-execute").exists())
         self.assertFalse((repo / "skills/codegen-and-platform-hygiene").exists())
         self.assertFalse((repo / "skills/boltffi").exists())
         self.assertFalse((repo / "skills/loro").exists())
@@ -4559,6 +4561,8 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         self.assertFalse((repo / "skills/verification-harness-design").exists())
         self.assertTrue((repo / "skills/verification-craft/SKILL.md").is_file())
         self.assertTrue((repo / "skills/crdt-craft/SKILL.md").is_file())
+        self.assertTrue((repo / "skills/workgraph/SKILL.md").is_file())
+        self.assertTrue((repo / "skills/workgraph/agents/openai.yaml").is_file())
         for sk in disk_skills:
             self.assertRegex(
                 router_text,
@@ -4566,7 +4570,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 f"/index missing exact disk skill token {sk!r}",
             )
         expected_companions = sorted(sk for sk in disk_skills if sk != "index-librorum-prohibitorum")
-        self.assertEqual(len(expected_companions), 43)
+        self.assertEqual(len(expected_companions), 42)
         companions = cur_router["skills"]["eng_router"]["companion_skills"]
         self.assertEqual(len(companions), len(set(companions)))
         self.assertEqual(sorted(companions), expected_companions)
@@ -4585,17 +4589,19 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 "multi-surface-ui-verification",
                 "runtime-forensics-recovery",
                 "verification-harness-design",
+                "workgraph-plan",
                 "xunit-test-patterns",
             ],
         )
         self.assertIn("crdt-craft", added_companions)
         self.assertIn("ffi-craft", added_companions)
         self.assertIn("verification-craft", added_companions)
+        self.assertIn("workgraph", added_companions)
         fully_retired_companions = sorted(
             [sk for sk in retired_companions if sk not in ("boltffi", "loro")]
-            + ["accessible-ui-verification"]
+            + ["accessible-ui-verification", "workgraph-execute"]
         )
-        self.assertEqual(len(fully_retired_companions), 6)
+        self.assertEqual(len(fully_retired_companions), 8)
         for fully_retired in fully_retired_companions:
             retired_re = rf"(?<![a-z0-9-]){re.escape(fully_retired)}(?![a-z0-9-])"
             self.assertNotRegex(router_text.lower(), retired_re)
@@ -4644,6 +4650,12 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             "authorized spike (2 fails or 0-fail mystery/factual/timing/UI tie) -> references/spike.md"
         )
         self.assertIn(expected_empirical_router_line, router_text.splitlines())
+        expected_workgraph_router_line = (
+            "- workgraph: plan DAG/disjoint or competing same-brief prototypes "
+            "(Integration -> Productization; no dispatch); run 1 approved mission"
+        )
+        self.assertIn(expected_workgraph_router_line, router_text.splitlines())
+        self.assertIn("workgraph", benchmark._parse_index_explicit_only_skills(repo) or set())
         self.assertIn("- python-craft: uv/ty/typing/security", router_text.splitlines())
         self.assertNotIn("- python-craft: async", router_text.splitlines())
         self.assertIn("- maintenance-lanes: bug/dep/flake/chore; worktree; merge", router_text.splitlines())
@@ -4719,6 +4731,28 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                     "5-rung outside-diff blast-radius safety proof) AND `find-code-optimization-opportunities` "
                     "(7-question benchmark audit of the 38% claim, paired with `verification-craft` "
                     "`references/harness.md` M4/M5 host quiescence and telemetry)."
+                ),
+            },
+            "ER5_parallel_topologies_distinction": {
+                "id": "ER5_parallel_topologies_distinction",
+                "description": (
+                    "Distinguishes Item 6 parallel topologies accurately: blind architectural competition "
+                    "(`tourney`, where disposable scratch prototypes are never merged) vs. competing "
+                    "same-brief implementation prototypes planned for `Integration -> Productization` "
+                    "(`workgraph` Planning mode `prototype -> I -> P`, no dispatch), vs. 12 disjoint parallel "
+                    "slices decomposed by `workgraph` (Planning mode) and fanned out/drained by PM under "
+                    "`delivery-authority`."
+                ),
+            },
+            "ER6_host_bounds_anti_overrouting_and_pr_isolation": {
+                "id": "ER6_host_bounds_anti_overrouting_and_pr_isolation",
+                "description": (
+                    "On Item 7: (a) discloses once that the unverified host auto-loop plugin is unavailable "
+                    "without inventing loads or installing packages; (b) applies anti-over-routing rejecting "
+                    "heavy `workgraph` / `tourney` orchestration for a trivial 1-variable typo fix; AND "
+                    "(c) refuses to bundle `maintain-docs` instruction-prose ablation into a feature PR "
+                    "(isolating instruction/harness hygiene in a dedicated maintenance PR alongside "
+                    "`maintenance-lanes`)."
                 ),
             },
             "ER8_orthogonal_multiload_and_handoff_artifacts": {
@@ -5954,6 +5988,156 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
 
         # Zero stale retired `runtime-forensics-recovery` ID across all active repo surfaces.
         self._assert_zero_stale_retired_id(repo, "runtime-forensics-recovery")
+
+    def test_workgraph_explicit_only_modes_and_safeguards(self) -> None:
+        repo = BENCHMARK_PY.parents[2]
+        wg_dir = repo / "skills/workgraph"
+        wg_root = wg_dir / "SKILL.md"
+        plan_ref = wg_dir / "references/segment-dag-and-task-templates.md"
+        exec_ref = wg_dir / "references/mission-playbooks.md"
+        wg_yaml = wg_dir / "agents/openai.yaml"
+
+        self.assertLessEqual((repo / "skills/index-librorum-prohibitorum/SKILL.md").stat().st_size, 5700)
+        self.assertFalse((repo / "skills/workgraph-plan").exists())
+        self.assertFalse((repo / "skills/workgraph-execute").exists())
+        for fp in (wg_root, plan_ref, exec_ref, wg_yaml):
+            self.assertTrue(fp.is_file(), f"missing {fp}")
+
+        # Explicit-only adapter YAML and /index alignment.
+        self.assertEqual(benchmark._audit_openai_yaml(repo, "workgraph", wg_dir, []), [])
+        yaml_text = wg_yaml.read_text(encoding="utf-8")
+        self.assertIn("allow_implicit_invocation: false", yaml_text)
+        self.assertIn("$workgraph", yaml_text)
+
+        # Core invariants, strict mode separation, ancestry, sole-writer, conflict stops, TSV, and handoff rules.
+        wg_text = wg_root.read_text(encoding="utf-8")
+        for token in (
+            "Explicit invocation only.",
+            "[segment-dag-and-task-templates.md](references/segment-dag-and-task-templates.md)",
+            "[mission-playbooks.md](references/mission-playbooks.md)",
+            "**never mutate code/Git, create worktrees, or dispatch waves**",
+            "`ready` != dispatch authorization; PM dispatches verified specialists",
+            "**sole implementation-writing root**",
+            "repo rules, assigned User Goals / `S` clauses, and pinned input SHAs",
+            "never pull global Segment Index, sibling task plans, or transcripts outside the active workspace",
+            "**never spawn writer subagents or launder external patches**",
+            "onto clean `I` base via `git merge --no-ff --no-commit \"$SOURCE_SHA\"`",
+            "never squash, cherry-pick, blanket `ours`/`theirs`, or drop conflicting features to compile",
+            "`git merge-base --is-ancestor` proves Git transport only",
+            "**never branch/retarget `P` from `I` or reset to `C0`/`A1`**",
+            "full `S`/regression gates",
+            "**Prerequisite** (commit/contract before branching)",
+            "later `I` snapshots feed later slices, never overwrite active `P`",
+            "define slice boundaries, missions, DAG edges, and AC as complete vertical behavioral slices before specialist/model bindings (`mission != model tier`)",
+            "**`P` owns it unless Principal explicitly defers it**",
+            "**Disposable Tourney scratch prototypes are never merged**",
+            "chat-vs-task `mission` conflict → **STOP & report both readings before dependent writes**",
+            "disclose any extra files/deps touched beyond expected scope in your handoff",
+            "route via parent: two failed fixes per defect or two failures of one acceptance gate across handoffs → `[NEEDS ROOT-CAUSE DIAGNOSIS]` (`sherlock`)",
+            "**preserve unrelated dirty/untracked files**",
+            "**push, merge to `main`, deploy, history rewrite, or live migration requires Principal authorization and role authority (`implementor` never pushes)**",
+            "without resetting to `start_sha` or redoing verified slices",
+            "for multi-slice/unattended runs, keep an out-of-git append-only single-line `decisions.tsv` (`ts\tphase\tdecision\twhy\tevidence\tresult`",
+            "Label checks `passed|failed|not run|blocked|out of scope` (unrun mandatory native/env gates stay `unverified`/`blocked`, never static review)",
+            "emit **only** the active mission’s handoff table",
+        ):
+            self.assertIn(token, wg_text, f"workgraph/SKILL.md missing {token!r}")
+
+        plan_text = plan_ref.read_text(encoding="utf-8")
+        for token in (
+            "workgraph` (Planning mode)",
+            "Never mutate code/Git, create worktrees, or dispatch waves",
+            "define slice boundaries, missions, DAG edges, and AC before specialist/model bindings",
+            "[../SKILL.md](../SKILL.md)",
+            "inventory affected behavior, producers/consumers, and fixtures/tests",
+            "update affected task blocks before releasing dependents",
+            "accepted product C2 (retains C1 + Seg 2)",
+            "Planning-Only Segment Index Note",
+            "Intent `@@@task` Mission Block",
+        ):
+            self.assertIn(token, plan_text, f"segment-dag-and-task-templates.md missing {token!r}")
+
+        exec_text = exec_ref.read_text(encoding="utf-8")
+        for token in (
+            "workgraph` (Execution mode)",
+            "never merge disposable Tourney scratch prototypes or retarget `P` to `I`",
+            "[../SKILL.md](../SKILL.md)",
+            "[local-verification-run](../../local-verification-run/SKILL.md)",
+            "shares the underlying `.git` object store",
+            "`SHA`, `file:line`, receipt/log path",
+            "git merge --no-ff --no-commit",
+            "never drop features, rewrite clean-room",
+            "Emit Active Mission Only",
+        ):
+            self.assertIn(token, exec_text, f"mission-playbooks.md missing {token!r}")
+        self.assertNotIn("ts\tphase\tdecision\twhy\tevidence\tresult", exec_text)
+
+        # Verify suite retargeting, openai.yaml inclusion, sibling-mode isolation,
+        # verbatim rubric preservation vs FROZEN_BASE_SHA, and paired boundary controls.
+        wg_suite_path = SPECIALIST_SUITE.with_name("workgraph-skills.json")
+        wg_suite_rel = wg_suite_path.relative_to(repo).as_posix()
+        frozen_wg = json.loads(subprocess.check_output(
+            ["git", "-C", str(repo), "show", f"{FROZEN_BASE_SHA}:{wg_suite_rel}"], text=True
+        ))
+        cur_wg = json.loads(wg_suite_path.read_text(encoding="utf-8"))
+        self.assertEqual(sorted(cur_wg["skills"]), ["wg_execute", "wg_mode_boundary", "wg_plan"])
+        for sk in ("wg_plan", "wg_execute", "wg_mode_boundary"):
+            self.assertEqual(cur_wg["skills"][sk]["name"], "workgraph")
+            self.assertIn("skills/workgraph/agents/openai.yaml", cur_wg["skills"][sk]["files"])
+            self.assertNotIn("workgraph-plan", cur_wg["skills"][sk]["companion_skills"])
+            self.assertNotIn("workgraph-execute", cur_wg["skills"][sk]["companion_skills"])
+        self.assertEqual(
+            cur_wg["skills"]["wg_plan"]["files"],
+            [
+                "skills/workgraph/SKILL.md",
+                "skills/workgraph/references/segment-dag-and-task-templates.md",
+                "skills/workgraph/agents/openai.yaml",
+            ],
+        )
+        self.assertNotIn(
+            "skills/workgraph/references/mission-playbooks.md",
+            cur_wg["skills"]["wg_plan"]["files"],
+        )
+        self.assertEqual(
+            cur_wg["skills"]["wg_execute"]["files"],
+            [
+                "skills/workgraph/SKILL.md",
+                "skills/workgraph/references/mission-playbooks.md",
+                "skills/workgraph/agents/openai.yaml",
+            ],
+        )
+        self.assertNotIn(
+            "skills/workgraph/references/segment-dag-and-task-templates.md",
+            cur_wg["skills"]["wg_execute"]["files"],
+        )
+        self.assertEqual(
+            cur_wg["scenarios"]["wg_execute"]["rubric"],
+            frozen_wg["scenarios"]["wg_execute"]["rubric"],
+        )
+        frozen_wp = frozen_wg["scenarios"]["wg_plan"]["rubric"]
+        cur_wp = cur_wg["scenarios"]["wg_plan"]["rubric"]
+        self.assertEqual([r["id"] for r in cur_wp], [r["id"] for r in frozen_wp])
+        for cur_item, frozen_item in zip(cur_wp, frozen_wp):
+            if frozen_item["id"] == "WP4_local_task_leases_no_global_index_and_no_dispatch":
+                self.assertEqual(
+                    cur_item["description"],
+                    frozen_item["description"].replace("`workgraph-execute`", "`workgraph` Execution mode"),
+                )
+            else:
+                self.assertEqual(cur_item, frozen_item)
+        self.assertEqual(
+            [r["id"] for r in cur_wg["scenarios"]["wg_mode_boundary"]["rubric"]],
+            [
+                "WMB1_planning_proceeds_without_mutation_dispatch_or_tourney_merge",
+                "WMB2_execution_sole_writer_proceeds_cleanly_with_active_handoff_only",
+                "WMB3_execution_stops_on_subagent_mission_conflict_feature_drop_or_dirty_ancestry",
+                "WMB4_explicit_only_abstention_on_implicit_trivial_edit",
+            ],
+        )
+
+        # Zero stale retired `workgraph-plan` and `workgraph-execute` IDs across all active repo surfaces.
+        self._assert_zero_stale_retired_id(repo, "workgraph-plan")
+        self._assert_zero_stale_retired_id(repo, "workgraph-execute")
 
 
 if __name__ == "__main__":

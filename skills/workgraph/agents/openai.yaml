@@ -1,0 +1,6 @@
+interface:
+  display_name: "Workgraph"
+  short_description: "Plan multi-segment DAGs or execute one leased Intent mission as sole writer."
+  default_prompt: "Use $workgraph in Planning mode to decompose a milestone into model-neutral vertical slices and disjoint Intent task leases without mutating Git or dispatching, or in Execution mode to run one leased foundation, prototype, integration, or productization mission as sole writer."
+policy:
+  allow_implicit_invocation: false

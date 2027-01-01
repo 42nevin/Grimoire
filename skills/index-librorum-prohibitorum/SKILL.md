@@ -45,8 +45,7 @@ Missing/ambiguous/wrong-kind/unverified owner/entry/tool: disclose once; optiona
 - gpu-rendering-craft: WebGPU/Metal/shaders/sRGB
 - interface-design-craft: DTCG OKLCH tokens/motion/ARIA -> references/design.md; WCAG/pre-edit parity -> references/verify.md
 - data-visualization-craft: chart 0-baseline/LTTB
-- gui-e2e-verification: live verify-<app> authoring/Feature-Map drift, M3-M5 non-vacuity + causal waits
-- multi-surface-ui-verification: modal/split/TUI geometry
+- gui-e2e-verification: live LCU/verify-<app> authoring & Feature-Map drift (M3-M5/causal waits); modals/split/TUI -> references/modal-tui-and-remoting-playbooks.md
 
 ## Explicit & Role Protocols
 ### Explicit only

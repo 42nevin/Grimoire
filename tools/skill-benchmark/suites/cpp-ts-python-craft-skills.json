@@ -31,7 +31,7 @@
         "implementation-craft",
         "ffi-craft",
         "verification-craft",
-        "multi-surface-ui-verification",
+        "gui-e2e-verification",
         "change-review",
         "defensive-code-assessment"
       ]

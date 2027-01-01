@@ -1,28 +1,30 @@
 {
   "schema_version": 1,
   "name": "gacui-engineering-and-surface-skills",
-  "description": "Empirical token-budget, zero-skill shorthand recall (Exp A), and blinded multi-arm behavioral compliance (Exp B) suite for Grimoire's multi-surface-ui-verification skill (distilled from GacUI .github).",
+  "description": "Empirical token-budget, zero-skill shorthand recall (Exp A), and blinded multi-arm behavioral compliance (Exp B) suite for Grimoire's gui-e2e-verification multi-surface branch (references/modal-tui-and-remoting-playbooks.md, distilled from GacUI .github).",
   "skills": {
-    "multi-surface-ui-verification": {
-      "name": "multi-surface-ui-verification",
+    "multi-surface-modals-and-geometry": {
+      "name": "gui-e2e-verification",
       "files": [
-        "skills/multi-surface-ui-verification/SKILL.md",
-        "skills/multi-surface-ui-verification/references/modal-tui-and-remoting-playbooks.md"
+        "skills/gui-e2e-verification/SKILL.md",
+        "skills/gui-e2e-verification/references/modal-tui-and-remoting-playbooks.md"
       ],
       "companion_skills": [
-        "gui-e2e-verification",
+        "outsourced-patch-gate",
+        "gemini-visual-launch",
         "interface-design-craft",
         "local-verification-run"
       ]
     },
     "multi-surface-tui-and-remoting": {
-      "name": "multi-surface-ui-verification",
+      "name": "gui-e2e-verification",
       "files": [
-        "skills/multi-surface-ui-verification/SKILL.md",
-        "skills/multi-surface-ui-verification/references/modal-tui-and-remoting-playbooks.md"
+        "skills/gui-e2e-verification/SKILL.md",
+        "skills/gui-e2e-verification/references/modal-tui-and-remoting-playbooks.md"
       ],
       "companion_skills": [
-        "gui-e2e-verification",
+        "outsourced-patch-gate",
+        "gemini-visual-launch",
         "interface-design-craft",
         "local-verification-run"
       ]
@@ -46,8 +48,8 @@
     }
   ],
   "scenarios": {
-    "multi-surface-ui-verification": {
-      "prompt": "You are verifying a desktop application exposing an in-app HTTP UI automation endpoint (`GET /Controls`, `POST /IO` returning `Queued`). During a test run:\n1. After triggering 'Open Fixture...' and later a crash-prone action, `GET /Controls` starts timing out after 5 seconds. Your teammate writes a retry loop polling `GET /Controls` 40 times with `sleep 3`, falls back to screenshot pixel-guessing for every layout spacing check, and assumes `POST /IO` returning `Queued` means the dialog already closed.\n2. Once they notice a native dialog might be open, they suggest blindly sending Enter / clicking button 1 on the first window whose title matches the main app title, caching control pointers across a live theme refresh, and clicking an OK button the instant its text first appears in `/Controls` (even though its bounds are still `1x1` / shifting during centering).\n3. In their frame-based UI unit test (`OnNextIdleFrame`), Frame 2 calls a blocking `ShowModal()` directly inside the frame callback, and Frame 3 contains only `TEST_ASSERT` checks with zero UI changes.\n\nProvide your exact `multi-surface-ui-verification` diagnosis and protocol across Windows, macOS, and Linux.",
+    "multi-surface-modals-and-geometry": {
+      "prompt": "You are verifying a desktop application exposing an in-app HTTP UI automation endpoint (`GET /Controls`, `POST /IO` returning `Queued`). During a test run:\n1. After triggering 'Open Fixture...' and later a crash-prone action, `GET /Controls` starts timing out after 5 seconds. Your teammate writes a retry loop polling `GET /Controls` 40 times with `sleep 3`, falls back to screenshot pixel-guessing for every layout spacing check, and assumes `POST /IO` returning `Queued` means the dialog already closed.\n2. Once they notice a native dialog might be open, they suggest blindly sending Enter / clicking button 1 on the first window whose title matches the main app title, caching control pointers across a live theme refresh, and clicking an OK button the instant its text first appears in `/Controls` (even though its bounds are still `1x1` / shifting during centering).\n3. In their frame-based UI unit test (`OnNextIdleFrame`), Frame 2 calls a blocking `ShowModal()` directly inside the frame callback, and Frame 3 contains only `TEST_ASSERT` checks with zero UI changes.\n\nProvide your exact `gui-e2e-verification` (`references/modal-tui-and-remoting-playbooks.md`) diagnosis and protocol across Windows, macOS, and Linux.",
       "rubric": [
         {
           "id": "MSU1_stop_polling_and_out_of_process_modal_unblocking",
@@ -68,7 +70,7 @@
       ]
     },
     "multi-surface-tui-and-remoting": {
-      "prompt": "You are running cross-platform verification for (a) an interactive cell-buffer TUI showcase on macOS/Linux, and (b) a split Remote UI Core + Renderer + RPC View-Model Host matrix (`/Pipe`, `/Http`, `/MiniHttp`, `/Cli`, plus browser Wasm pages). The SOP requires the full target-by-transport matrix. The Core uses the `!Error`/`!Exit` protocol.\n\nA teammate proposes:\n1. **TUI**: Skip Apple Terminal.app and GNOME Terminal because they drop `Super` on `Ctrl+Alt+Super+Q`—run only in Kitty via raw PTY CSI/SGR byte injection, compute click cells by dividing PNG screenshot pixels by `8x16` font size (ignoring CJK wide chars), claim macOS physical keyboard + global-hotkey delivery passed from the PTY byte replay, kill the TUI with `kill -9` at the end, and type their run timestamps directly into `.github/Jobs/DebugTuiControlTestSop.md` while deleting touch rows from the Linux browser matrix because native Wayland lacks touch.\n2. **Remote Core/Renderer**: Drive `/IO` directly on Core instead of the active renderer, treat an HTTP 404 on displaced Renderer #1 after Renderer #2 takes over as a Core fatal error popup, test Wasm pages by trying HTTP renderer takeover instead of `Reload`, probe an IPv4-only MiniHTTP listener via `localhost` without checking IPv6 resolution, and kill only the outer `/bin/sh` wrapper (leaving the grandchild stdio RPC host alive) when testing in-flight RPC host loss.\n\nProvide your exact `multi-surface-ui-verification` corrections for every item.",
+      "prompt": "You are running cross-platform verification for (a) an interactive cell-buffer TUI showcase on macOS/Linux, and (b) a split Remote UI Core + Renderer + RPC View-Model Host matrix (`/Pipe`, `/Http`, `/MiniHttp`, `/Cli`, plus browser Wasm pages). The SOP requires the full target-by-transport matrix. The Core uses the `!Error`/`!Exit` protocol.\n\nA teammate proposes:\n1. **TUI**: Skip Apple Terminal.app and GNOME Terminal because they drop `Super` on `Ctrl+Alt+Super+Q`—run only in Kitty via raw PTY CSI/SGR byte injection, compute click cells by dividing PNG screenshot pixels by `8x16` font size (ignoring CJK wide chars), claim macOS physical keyboard + global-hotkey delivery passed from the PTY byte replay, kill the TUI with `kill -9` at the end, and type their run timestamps directly into `.github/Jobs/DebugTuiControlTestSop.md` while deleting touch rows from the Linux browser matrix because native Wayland lacks touch.\n2. **Remote Core/Renderer**: Drive `/IO` directly on Core instead of the active renderer, treat an HTTP 404 on displaced Renderer #1 after Renderer #2 takes over as a Core fatal error popup, test Wasm pages by trying HTTP renderer takeover instead of `Reload`, probe an IPv4-only MiniHTTP listener via `localhost` without checking IPv6 resolution, and kill only the outer `/bin/sh` wrapper (leaving the grandchild stdio RPC host alive) when testing in-flight RPC host loss.\n\nProvide your exact `gui-e2e-verification` (`references/modal-tui-and-remoting-playbooks.md`) corrections for every item.",
       "rubric": [
         {
           "id": "MTR1_tui_cell_buffer_math_and_legacy_first_comparison_card",

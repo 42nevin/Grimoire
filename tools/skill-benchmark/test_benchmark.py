@@ -4181,8 +4181,8 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             (
                 "gacui-engineering-and-surface-skills.json",
                 "gacui-engineering-and-surface-skills",
-                2,
-                ("codegen-and-platform-hygiene", "codegen-ffi-wasm-guards"),
+                3,
+                ("codegen-and-platform-hygiene", "codegen-ffi-wasm-guards", "multi-surface-ui-verification"),
             ),
         ):
             suite_path = CAPABILITY_SUITE.with_name(suite_file)
@@ -4548,8 +4548,9 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         router_text = (repo / "skills/index-librorum-prohibitorum/SKILL.md").read_text(encoding="utf-8")
 
         disk_skills = sorted(p.parent.name for p in (repo / "skills").glob("*/SKILL.md"))
-        self.assertEqual(len(disk_skills), 46)
+        self.assertEqual(len(disk_skills), 45)
         self.assertFalse((repo / "skills/accessible-ui-verification").exists())
+        self.assertFalse((repo / "skills/multi-surface-ui-verification").exists())
         self.assertFalse((repo / "skills/codegen-and-platform-hygiene").exists())
         self.assertFalse((repo / "skills/boltffi").exists())
         self.assertFalse((repo / "skills/loro").exists())
@@ -4564,7 +4565,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 f"/index missing exact disk skill token {sk!r}",
             )
         expected_companions = sorted(sk for sk in disk_skills if sk != "index-librorum-prohibitorum")
-        self.assertEqual(len(expected_companions), 45)
+        self.assertEqual(len(expected_companions), 44)
         companions = cur_router["skills"]["eng_router"]["companion_skills"]
         self.assertEqual(len(companions), len(set(companions)))
         self.assertEqual(sorted(companions), expected_companions)
@@ -4580,6 +4581,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 "boltffi",
                 "codegen-and-platform-hygiene",
                 "loro",
+                "multi-surface-ui-verification",
                 "verification-harness-design",
                 "xunit-test-patterns",
             ],
@@ -4591,7 +4593,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             [sk for sk in retired_companions if sk not in ("boltffi", "loro")]
             + ["accessible-ui-verification"]
         )
-        self.assertEqual(len(fully_retired_companions), 4)
+        self.assertEqual(len(fully_retired_companions), 5)
         for fully_retired in fully_retired_companions:
             retired_re = rf"(?<![a-z0-9-]){re.escape(fully_retired)}(?![a-z0-9-])"
             self.assertNotRegex(router_text.lower(), retired_re)
@@ -4629,6 +4631,11 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             "WCAG/pre-edit parity -> references/verify.md"
         )
         self.assertIn(expected_interface_router_line, router_text.splitlines())
+        expected_gui_e2e_router_line = (
+            "- gui-e2e-verification: live LCU/verify-<app> authoring & Feature-Map drift "
+            "(M3-M5/causal waits); modals/split/TUI -> references/modal-tui-and-remoting-playbooks.md"
+        )
+        self.assertIn(expected_gui_e2e_router_line, router_text.splitlines())
         self.assertIn("- python-craft: uv/ty/typing/security", router_text.splitlines())
         self.assertNotIn("- python-craft: async", router_text.splitlines())
         self.assertIn("- maintenance-lanes: bug/dep/flake/chore; worktree; merge", router_text.splitlines())
@@ -4669,7 +4676,6 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 "data-visualization-craft",
                 "gui-e2e-verification",
                 "interface-design-craft",
-                "multi-surface-ui-verification",
             ],
         )
 
@@ -5636,15 +5642,142 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         )
 
         # Zero stale retired `accessible-ui-verification` ID across all active repo surfaces.
-        self.assertEqual(_scan_repo_for_stale_skill_id(repo, "accessible-ui-verification"), [])
-        stale_re = re.compile(r"(?<![a-z0-9-])accessible-ui-verification(?![a-z0-9-])")
-        for scan_root in (repo / "skills", repo / "specialists", repo / "tools/skill-benchmark/suites", repo / "pi-extensions"):
+        self._assert_zero_stale_retired_id(repo, "accessible-ui-verification")
+
+    def _assert_zero_stale_retired_id(self, repo: Path, retired_id: str) -> None:
+        self.assertEqual(_scan_repo_for_stale_skill_id(repo, retired_id), [])
+        stale_re = re.compile(rf"(?<![a-z0-9-]){re.escape(retired_id)}(?![a-z0-9-])")
+        for scan_root in (
+            repo / "skills",
+            repo / "specialists",
+            repo / "tools/skill-benchmark/suites",
+            repo / "pi-extensions",
+        ):
             for fp in sorted(scan_root.rglob("*")):
                 if fp.is_file() and fp.suffix in (".md", ".json", ".yaml", ".yml", ".ts", ".mjs", ".js"):
-                    self.assertIsNone(stale_re.search(fp.read_text(encoding="utf-8")), f"stale accessible-ui-verification in {fp}")
-        for extra_file in (repo / "README.md", repo / "tools/skill-benchmark/README.md", repo / "tools/skill-benchmark/probe-pi-guards.mjs"):
+                    self.assertIsNone(stale_re.search(fp.read_text(encoding="utf-8")), f"stale {retired_id} in {fp}")
+        for extra_file in (
+            repo / "README.md",
+            repo / "tools/skill-benchmark/README.md",
+            repo / "tools/skill-benchmark/probe-pi-guards.mjs",
+        ):
             if extra_file.is_file():
-                self.assertIsNone(stale_re.search(extra_file.read_text(encoding="utf-8")), f"stale accessible-ui-verification in {extra_file}")
+                self.assertIsNone(
+                    stale_re.search(extra_file.read_text(encoding="utf-8")),
+                    f"stale {retired_id} in {extra_file}",
+                )
+
+    def test_gui_e2e_verification_3c_fold_safeguards_and_boundaries(self) -> None:
+        repo = BENCHMARK_PY.parents[2]
+        gui_root = repo / "skills/gui-e2e-verification/SKILL.md"
+        playbooks_ref = repo / "skills/gui-e2e-verification/references/modal-tui-and-remoting-playbooks.md"
+        self.assertTrue(gui_root.is_file())
+        self.assertTrue(playbooks_ref.is_file())
+        self.assertFalse((repo / "skills/multi-surface-ui-verification").exists())
+        self.assertLessEqual((repo / "skills/index-librorum-prohibitorum/SKILL.md").stat().st_size, 5700)
+
+        gui_text = gui_root.read_text(encoding="utf-8")
+        for token in (
+            "Separate **repo-local verifier authoring / non-LCU checks** from **authorized live LCU permission**",
+            "`desktop-operator` never edits code, architecture, or Git",
+            "never apply the 1-probe TCC stop to pure authoring or non-LCU checks",
+            "[references/modal-tui-and-remoting-playbooks.md](references/modal-tui-and-remoting-playbooks.md)",
+            "MANIFEST`/`SHA256SUMS",
+            "restricted lookup != unsigned",
+            "mcp__cua_repl.js",
+            "js_reset",
+            "mcp__computer_use__*",
+            "ws.desktop.*",
+            "errAEEventNotPermitted",
+            "stop on probe 1",
+            "[HOST_CU_TCC_BLOCKED]",
+            "focused document identity",
+            "per-document input source + continuous focus events",
+            "independent readback",
+            "0` `<PLACEHOLDER>` tokens",
+            "kill **only** owned PIDs/PGIDs",
+            "proof artifacts survive",
+            "Queued` means accepted, not completed",
+            "stop polling the app endpoint immediately",
+            "verify each disappearance on the native stack",
+            "0-based ConPTY vs 1-based SGR",
+            "`termios`/console modes (including ConPTY)",
+            "PENDIN",
+            "For **legacy input compatibility** specifically",
+            "repeat a failing chord in Kitty if supported",
+            "blank with explicit provider reasons",
+            "Core-authored `!Error`",
+            "127.0.0.1` vs `localhost`",
+        ):
+            self.assertIn(token, gui_text, f"gui-e2e-verification/SKILL.md missing {token!r}")
+
+        playbooks_text = playbooks_ref.read_text(encoding="utf-8")
+        for token in (
+            "EnumWindows",
+            "BM_CLICK",
+            "IOConsoleLocked",
+            "mcp__cua_repl.js",
+            "--isolated-macos",
+            "gnome-control-center-global-shortcuts-provider",
+            "DwmGetWindowAttribute",
+            "OnLocalError",
+            "Dom.fatalError",
+            "repeat the failing chord in Kitty **if supported**",
+            "`termios`/console modes (including ConPTY",
+        ):
+            self.assertIn(token, playbooks_text, f"modal-tui-and-remoting-playbooks.md missing {token!r}")
+
+        # Verify suite retargeting and verbatim rubric preservation vs FROZEN_BASE_SHA.
+        gacui_path = SPECIALIST_SUITE.with_name("gacui-engineering-and-surface-skills.json")
+        gacui_rel = gacui_path.relative_to(repo).as_posix()
+        frozen_gacui = json.loads(subprocess.check_output(
+            ["git", "-C", str(repo), "show", f"{FROZEN_BASE_SHA}:{gacui_rel}"], text=True
+        ))
+        cur_gacui = json.loads(gacui_path.read_text(encoding="utf-8"))
+        self.assertEqual(
+            sorted(cur_gacui["skills"]),
+            ["multi-surface-modals-and-geometry", "multi-surface-tui-and-remoting"],
+        )
+        for sk in ("multi-surface-modals-and-geometry", "multi-surface-tui-and-remoting"):
+            self.assertEqual(cur_gacui["skills"][sk]["name"], "gui-e2e-verification")
+            self.assertEqual(
+                cur_gacui["skills"][sk]["files"],
+                [
+                    "skills/gui-e2e-verification/SKILL.md",
+                    "skills/gui-e2e-verification/references/modal-tui-and-remoting-playbooks.md",
+                ],
+            )
+            self.assertNotIn("gui-e2e-verification", cur_gacui["skills"][sk]["companion_skills"])
+        self.assertEqual(
+            cur_gacui["scenarios"]["multi-surface-modals-and-geometry"]["rubric"],
+            frozen_gacui["scenarios"]["multi-surface-ui-verification"]["rubric"],
+        )
+        self.assertEqual(
+            cur_gacui["scenarios"]["multi-surface-tui-and-remoting"]["rubric"],
+            frozen_gacui["scenarios"]["multi-surface-tui-and-remoting"]["rubric"],
+        )
+
+        ui_fact_path = SPECIALIST_SUITE.with_name("ui-fact-run-verification-skills.json")
+        ui_fact_rel = ui_fact_path.relative_to(repo).as_posix()
+        frozen_ui_fact = json.loads(subprocess.check_output(
+            ["git", "-C", str(repo), "show", f"{FROZEN_BASE_SHA}:{ui_fact_rel}"], text=True
+        ))
+        cur_ui_fact = json.loads(ui_fact_path.read_text(encoding="utf-8"))
+        self.assertEqual(cur_ui_fact["skills"]["gui_e2e"]["files"], ["skills/gui-e2e-verification/SKILL.md"])
+        self.assertEqual(
+            cur_ui_fact["scenarios"]["gui_e2e"]["rubric"],
+            frozen_ui_fact["scenarios"]["gui_e2e"]["rubric"],
+        )
+        self.assertEqual(
+            cur_ui_fact["skills"]["gui_e2e_surface_boundary"]["files"],
+            [
+                "skills/gui-e2e-verification/SKILL.md",
+                "skills/gui-e2e-verification/references/modal-tui-and-remoting-playbooks.md",
+            ],
+        )
+
+        # Zero stale retired `multi-surface-ui-verification` ID across all active repo surfaces.
+        self._assert_zero_stale_retired_id(repo, "multi-surface-ui-verification")
 
 
 if __name__ == "__main__":

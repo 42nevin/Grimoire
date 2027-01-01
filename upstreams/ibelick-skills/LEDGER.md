@@ -9,27 +9,27 @@
 
 | Unit | Disposition | Priority | Grimoire Target(s) | Distillation / Exclusion Rationale |
 | --- | --- | :---: | --- | --- |
-| `baseline-ui` | `distilled_into` | `none` | `skills/interface-design-craft/SKILL.md`, `skills/accessible-ui-verification/SKILL.md` | Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish. |
+| `baseline-ui` | `distilled_into` | `none` | `skills/interface-design-craft/SKILL.md`, `skills/interface-design-craft/references/verify.md` | Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish. |
 | `component-canvas` | `excluded` | `none` | — | Standalone React dev-canvas scaffolding excluded; throwaway variant exploration is governed concisely by accessible-ui-verification. |
 | `create-canvas` | `excluded` | `none` | — | Standalone React dev-canvas scaffolding excluded; throwaway variant exploration is governed concisely by accessible-ui-verification. |
-| `create-design-md` | `distilled_into` | `none` | `skills/interface-design-craft/SKILL.md`, `skills/accessible-ui-verification/SKILL.md` | Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish. |
+| `create-design-md` | `distilled_into` | `none` | `skills/interface-design-craft/SKILL.md`, `skills/interface-design-craft/references/verify.md` | Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish. |
 | `device-frames` | `excluded` | `none` | — | Marketing promo video recording, device-frame mockups, and social-media reel generation excluded as outside UI/UX, motion, and data-visualization scope. |
-| `extract-taste` | `distilled_into` | `none` | `skills/interface-design-craft/SKILL.md`, `skills/accessible-ui-verification/SKILL.md` | Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish. |
+| `extract-taste` | `distilled_into` | `none` | `skills/interface-design-craft/SKILL.md`, `skills/interface-design-craft/references/verify.md` | Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish. |
 | `filming-software` | `excluded` | `none` | — | Marketing promo video recording, device-frame mockups, and social-media reel generation excluded as outside UI/UX, motion, and data-visualization scope. |
-| `fixing-accessibility` | `distilled_into` | `none` | `skills/interface-design-craft/SKILL.md`, `skills/accessible-ui-verification/SKILL.md` | Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish. |
+| `fixing-accessibility` | `distilled_into` | `none` | `skills/interface-design-craft/SKILL.md`, `skills/interface-design-craft/references/verify.md` | Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish. |
 | `fixing-metadata` | `excluded` | `none` | — | Marketing SEO / OpenGraph metadata boilerplate excluded as outside UI/UX interface, motion, and data-visualization craft. |
 | `fixing-motion-performance` | `distilled_into` | `none` | `skills/interface-design-craft/SKILL.md`, `skills/interface-design-craft/references/motion-and-microinteractions.md` | Compositor-only transform/opacity discipline, scoped will-change lifecycle, off-screen loop pausing, and prefers-reduced-motion compliance. |
-| `improve-ui` | `distilled_into` | `none` | `skills/interface-design-craft/SKILL.md`, `skills/accessible-ui-verification/SKILL.md` | Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish. |
+| `improve-ui` | `distilled_into` | `none` | `skills/interface-design-craft/SKILL.md`, `skills/interface-design-craft/references/verify.md` | Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish. |
 | `photographing-software` | `excluded` | `none` | — | Marketing promo video recording, device-frame mockups, and social-media reel generation excluded as outside UI/UX, motion, and data-visualization scope. |
-| `refine-taste` | `distilled_into` | `none` | `skills/interface-design-craft/SKILL.md`, `skills/accessible-ui-verification/SKILL.md` | Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish. |
+| `refine-taste` | `distilled_into` | `none` | `skills/interface-design-craft/SKILL.md`, `skills/interface-design-craft/references/verify.md` | Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish. |
 | `session-reels` | `excluded` | `none` | — | Marketing promo video recording, device-frame mockups, and social-media reel generation excluded as outside UI/UX, motion, and data-visualization scope. |
-| `ui-skills-root` | `distilled_into` | `none` | `skills/interface-design-craft/SKILL.md`, `skills/accessible-ui-verification/SKILL.md` | Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish. |
+| `ui-skills-root` | `distilled_into` | `none` | `skills/interface-design-craft/SKILL.md`, `skills/interface-design-craft/references/verify.md` | Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish. |
 
 ## 2. Coding-Agent & Harness Guides (1)
 
 | Unit | Disposition | Priority | Grimoire Target(s) | Distillation / Exclusion Rationale |
 | --- | --- | :---: | --- | --- |
-| `improve-ui-plan-template` | `distilled_into` | `none` | `skills/interface-design-craft/SKILL.md`, `skills/accessible-ui-verification/SKILL.md` | Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish. |
+| `improve-ui-plan-template` | `distilled_into` | `none` | `skills/interface-design-craft/SKILL.md`, `skills/interface-design-craft/references/verify.md` | Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish. |
 
 ## 3. Build & Execution Wrapper Helpers (20)
 

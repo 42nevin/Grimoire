@@ -12,7 +12,7 @@
       "grimoire_targets": [
         "skills/interface-design-craft/SKILL.md",
         "skills/interface-design-craft/references/aria-widget-state-machines.md",
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Hit-area expansion (>=24px desktop / >=44px touch, pointer-events: none overlays, drag alternatives), accessible submit-validated forms, focus restoration, and reduced-motion/zoom contracts."
     },
@@ -25,7 +25,7 @@
       "grimoire_targets": [
         "skills/interface-design-craft/SKILL.md",
         "skills/interface-design-craft/references/aria-widget-state-machines.md",
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Hit-area expansion (>=24px desktop / >=44px touch, pointer-events: none overlays, drag alternatives), accessible submit-validated forms, focus restoration, and reduced-motion/zoom contracts."
     },
@@ -38,7 +38,7 @@
       "grimoire_targets": [
         "skills/interface-design-craft/SKILL.md",
         "skills/interface-design-craft/references/aria-widget-state-machines.md",
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Hit-area expansion (>=24px desktop / >=44px touch, pointer-events: none overlays, drag alternatives), accessible submit-validated forms, focus restoration, and reduced-motion/zoom contracts."
     },
@@ -51,7 +51,7 @@
       "grimoire_targets": [
         "skills/interface-design-craft/SKILL.md",
         "skills/interface-design-craft/references/aria-widget-state-machines.md",
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Hit-area expansion (>=24px desktop / >=44px touch, pointer-events: none overlays, drag alternatives), accessible submit-validated forms, focus restoration, and reduced-motion/zoom contracts."
     },
@@ -64,7 +64,7 @@
       "grimoire_targets": [
         "skills/interface-design-craft/SKILL.md",
         "skills/interface-design-craft/references/aria-widget-state-machines.md",
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Hit-area expansion (>=24px desktop / >=44px touch, pointer-events: none overlays, drag alternatives), accessible submit-validated forms, focus restoration, and reduced-motion/zoom contracts."
     },
@@ -77,7 +77,7 @@
       "grimoire_targets": [
         "skills/interface-design-craft/SKILL.md",
         "skills/interface-design-craft/references/aria-widget-state-machines.md",
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Hit-area expansion (>=24px desktop / >=44px touch, pointer-events: none overlays, drag alternatives), accessible submit-validated forms, focus restoration, and reduced-motion/zoom contracts."
     },
@@ -90,7 +90,7 @@
       "grimoire_targets": [
         "skills/interface-design-craft/SKILL.md",
         "skills/interface-design-craft/references/aria-widget-state-machines.md",
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Hit-area expansion (>=24px desktop / >=44px touch, pointer-events: none overlays, drag alternatives), accessible submit-validated forms, focus restoration, and reduced-motion/zoom contracts."
     },
@@ -464,7 +464,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/accessible-ui-verification/SKILL.md",
+        "skills/interface-design-craft/references/verify.md",
         "skills/gui-e2e-verification/SKILL.md",
         "skills/interface-design-craft/SKILL.md"
       ],
@@ -486,7 +486,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/accessible-ui-verification/SKILL.md",
+        "skills/interface-design-craft/references/verify.md",
         "skills/gui-e2e-verification/SKILL.md",
         "skills/interface-design-craft/SKILL.md"
       ],
@@ -499,7 +499,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/accessible-ui-verification/SKILL.md",
+        "skills/interface-design-craft/references/verify.md",
         "skills/gui-e2e-verification/SKILL.md",
         "skills/interface-design-craft/SKILL.md"
       ],
@@ -512,7 +512,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/accessible-ui-verification/SKILL.md",
+        "skills/interface-design-craft/references/verify.md",
         "skills/gui-e2e-verification/SKILL.md",
         "skills/interface-design-craft/SKILL.md"
       ],
@@ -525,7 +525,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/accessible-ui-verification/SKILL.md",
+        "skills/interface-design-craft/references/verify.md",
         "skills/gui-e2e-verification/SKILL.md",
         "skills/interface-design-craft/SKILL.md"
       ],
@@ -590,7 +590,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/accessible-ui-verification/SKILL.md",
+        "skills/interface-design-craft/references/verify.md",
         "skills/gui-e2e-verification/SKILL.md",
         "skills/interface-design-craft/SKILL.md"
       ],
@@ -603,7 +603,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/accessible-ui-verification/SKILL.md",
+        "skills/interface-design-craft/references/verify.md",
         "skills/gui-e2e-verification/SKILL.md",
         "skills/interface-design-craft/SKILL.md"
       ],
@@ -616,7 +616,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/accessible-ui-verification/SKILL.md",
+        "skills/interface-design-craft/references/verify.md",
         "skills/gui-e2e-verification/SKILL.md",
         "skills/interface-design-craft/SKILL.md"
       ],
@@ -629,7 +629,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/accessible-ui-verification/SKILL.md",
+        "skills/interface-design-craft/references/verify.md",
         "skills/gui-e2e-verification/SKILL.md",
         "skills/interface-design-craft/SKILL.md"
       ],
@@ -642,7 +642,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/accessible-ui-verification/SKILL.md",
+        "skills/interface-design-craft/references/verify.md",
         "skills/gui-e2e-verification/SKILL.md",
         "skills/interface-design-craft/SKILL.md"
       ],
@@ -655,7 +655,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/accessible-ui-verification/SKILL.md",
+        "skills/interface-design-craft/references/verify.md",
         "skills/gui-e2e-verification/SKILL.md",
         "skills/interface-design-craft/SKILL.md"
       ],
@@ -703,7 +703,7 @@
       "grimoire_targets": [
         "skills/interface-design-craft/SKILL.md",
         "skills/interface-design-craft/references/aria-widget-state-machines.md",
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Hit-area expansion (>=24px desktop / >=44px touch, pointer-events: none overlays, drag alternatives), accessible submit-validated forms, focus restoration, and reduced-motion/zoom contracts."
     },
@@ -794,7 +794,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/accessible-ui-verification/SKILL.md",
+        "skills/interface-design-craft/references/verify.md",
         "skills/gui-e2e-verification/SKILL.md",
         "skills/interface-design-craft/SKILL.md"
       ],
@@ -816,7 +816,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/accessible-ui-verification/SKILL.md",
+        "skills/interface-design-craft/references/verify.md",
         "skills/gui-e2e-verification/SKILL.md",
         "skills/interface-design-craft/SKILL.md"
       ],
@@ -861,7 +861,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/accessible-ui-verification/SKILL.md",
+        "skills/interface-design-craft/references/verify.md",
         "skills/gui-e2e-verification/SKILL.md",
         "skills/interface-design-craft/SKILL.md"
       ],
@@ -874,7 +874,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/accessible-ui-verification/SKILL.md",
+        "skills/interface-design-craft/references/verify.md",
         "skills/gui-e2e-verification/SKILL.md",
         "skills/interface-design-craft/SKILL.md"
       ],

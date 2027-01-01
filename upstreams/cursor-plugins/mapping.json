@@ -1018,7 +1018,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/accessible-ui-verification/SKILL.md",
+        "skills/interface-design-craft/references/verify.md",
         "skills/gui-e2e-verification/SKILL.md"
       ],
       "rationale": "Immutable pre-migration reference screenshot baseline across states, shared-primitives-first migration order, automated pixel-diff == 0 check, and strict ban on baseline/harness tampering; distilled into accessible-ui-verification."
@@ -1095,7 +1095,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/spec-workflow/SKILL.md",
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Explore 2-3 genuinely distinct structural or UX/interaction variants side by side on novel designs with no codebase precedent before locking production code; distilled into accessible-ui-verification and spec-workflow."
     },
@@ -1106,7 +1106,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Prioritize end-user/caller interaction latency, core-loop clarity, and fewer polished controls over rough feature sprawl or implementation convenience; distilled into accessible-ui-verification."
     },

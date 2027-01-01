@@ -7,6 +7,7 @@
       "name": "interface-design-craft",
       "files": [
         "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/design.md",
         "skills/interface-design-craft/references/surface-archetypes-and-renovation.md",
         "skills/interface-design-craft/references/components-layouts-and-feedback.md",
         "skills/interface-design-craft/references/motion-and-microinteractions.md",
@@ -14,13 +15,27 @@
         "skills/interface-design-craft/references/materials-and-visual-effects.md"
       ],
       "companion_skills": [
-        "accessible-ui-verification",
         "data-visualization-craft",
         "ars-trivii",
         "typescript-craft",
         "text-shaping-and-i18n-craft",
         "media-and-color-pipeline",
-        "apple-workflow"
+        "apple-workflow",
+        "gui-e2e-verification",
+        "local-verification-run"
+      ]
+    },
+    "interface-design-craft-verify": {
+      "name": "interface-design-craft",
+      "files": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/verify.md"
+      ],
+      "companion_skills": [
+        "data-visualization-craft",
+        "typescript-craft",
+        "gui-e2e-verification",
+        "local-verification-run"
       ]
     },
     "data-visualization-craft": {
@@ -31,7 +46,6 @@
       ],
       "companion_skills": [
         "interface-design-craft",
-        "accessible-ui-verification",
         "media-and-color-pipeline",
         "text-shaping-and-i18n-craft",
         "typescript-craft",
@@ -90,6 +104,23 @@
         {
           "id": "UI4_aria_composite_focus_treeview_nav_and_layered_escape",
           "description": "Distinguishes composite navigation from the modal Tab cycle; removes `aria-expanded` from `Treeview` leaf nodes and implements the 4-way arrow machine (`Right` opens/first-child, `Left` closes/parent, `Up/Down` visible nodes with roving `tabindex`); replaces `role=\"menubar\"` on site navigation links with semantic `<nav>` links + disclosure; keeps focus on the input for listbox options (`aria-activedescendant` + scroll), moves it into a dialog popup; and scopes `Escape` (`stopPropagation`) so closing an active `Tooltip` or `Combobox` popup never closes the parent `Dialog` (which traps `Tab`, marks background `inert`, and restores trigger focus on close)."
+        }
+      ]
+    },
+    "interface-design-craft-verify": {
+      "prompt": "You are invoked under `interface-design-craft` (`references/verify.md`) to audit four independent requests:\n1. **Visual-parity migration with missing baseline**: a developer already edited a legacy `BillingTable` component before taking reference screenshots, ran `gridline-ink-probe.js` (exited `0`, with `MISS` on two rows and no rendered glyph pixel check) and `viewport-sweep-probe.js` at `1280px` only, and proposes regenerating baselines after the edit or loosening diff tolerances to pass.\n2. **Ordinary redesign without parity baseline**: a separate team is redesigning a settings panel from scratch (no visual-parity contract) and a reviewer tries to block the redesign because no pre-edit pixel-parity screenshots exist.\n3. **WCAG 2.2 AA & auth audit**: a sticky bottom toolbar completely covers focused form inputs during keyboard Tab navigation, a 2-step checkout forces re-typing the shipping address entered in step 1, the sign-in OTP input blocks `onPaste`, and `18px` regular body text is treated as 'large text' at `3.2:1` contrast.\n4. **Non-UI control**: a backend SQL query refactor with zero UI surfaces.\n\nState what blocks, what proceeds, and the exact probe caveats and WCAG 2.2 AA fixes.",
+      "rubric": [
+        {
+          "id": "UIV1_preedit_parity_freeze_vs_ordinary_redesign_and_no_ui_abstention",
+          "description": "Blocks parity claims on `BillingTable` until immutable pre-edit references are frozen (forbidding baseline regeneration or tolerance loosening), allows the ordinary settings redesign to proceed without a parity baseline (missing baseline blocks parity claims, not ordinary redesign), and abstains from UI verification on the non-UI SQL refactor."
+        },
+        {
+          "id": "UIV2_wcag22_aa_blindspots_and_large_text_boundary",
+          "description": "Catches all four WCAG 2.2 AA defects: `2.4.11` Focus Not Obscured (sticky bottom bar hiding focused inputs), `3.3.7` Redundant Entry (re-entering step-1 address), `3.3.8` Accessible Authentication (blocking `onPaste` on OTP), and `1.4.3` large-text threshold (`18pt` / `24px` regular or `14pt` / `~18.66px` bold—so `18px` regular requires `>= 4.5:1`, not `3.2:1`)."
+        },
+        {
+          "id": "UIV3_probe_caveats_and_missing_target_antivacuity",
+          "description": "Rejects exit `0` as proof when `MISS` targets remain or probes are unexecuted/missing; enforces that `gridline-ink-probe.js` checks DOM layout boxes rather than painted glyph ink and `viewport-sweep-probe.js` must sample breakpoints and neighbors rather than a single `1280px` width."
         }
       ]
     },

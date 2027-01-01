@@ -1,0 +1,288 @@
+# High-precision form/digit-input anti-pattern rules for interface-design-craft.
+# Auto-scanned by ast-grep 0.51.3: javascript (.js/.jsx/.mjs/.cjs), tsx (.tsx), html (.html/.htm).
+# Unsupported by ast-grep 0.51.3 (--lang vue / --lang svelte fail): .vue and .svelte templates are NOT
+# auto-scanned here; inspect .vue/.svelte templates manually (never silently claim clean).
+id: otp-card-no-type-number-js
+language: javascript
+severity: warning
+message: Avoid `type="number"` on OTP, card, PIN, or postal digit fields (strips leading zeros and scrolls values); use `type="text" inputMode="numeric"` with matching `autoComplete`.
+rule:
+  any:
+    - kind: jsx_self_closing_element
+    - kind: jsx_opening_element
+  all:
+    - has:
+        field: name
+        regex: "^input$"
+    - has:
+        kind: jsx_attribute
+        all:
+          - has:
+              kind: property_identifier
+              regex: "^type$"
+          - has:
+              kind: string_fragment
+              regex: "^(?i:number)$"
+              stopBy: end
+    - has:
+        kind: jsx_attribute
+        any:
+          - all:
+              - has:
+                  kind: property_identifier
+                  regex: "^(?:autoComplete|autocomplete)$"
+              - has:
+                  kind: string_fragment
+                  regex: "(?i)(?:^|\\s)(?:one-time-code|cc-number|cc-csc|postal-code)(?:$|\\s)"
+                  stopBy: end
+          - all:
+              - has:
+                  kind: property_identifier
+                  regex: "^(?:name|id)$"
+              - has:
+                  kind: string_fragment
+                  regex: "(?i:(?:^|[-_])(?:otp|one[-_]?time[-_]?code|verification[-_]?code|passcode|pin(?:[-_]?code)?|card[-_]?num(?:ber)?|cc[-_]?num(?:ber)?|cvv|cvc|security[-_]?code|postal[-_]?code|post[-_]?code|zip[-_]?code)(?:$|[-_]))|^(?:otpCode|oneTimeCode|verificationCode|cardNumber|ccNumber|securityCode|postalCode|postCode|zipCode|pinCode)$"
+                  stopBy: end
+---
+id: otp-card-no-type-number-tsx
+language: tsx
+severity: warning
+message: Avoid `type="number"` on OTP, card, PIN, or postal digit fields (strips leading zeros and scrolls values); use `type="text" inputMode="numeric"` with matching `autoComplete`.
+rule:
+  any:
+    - kind: jsx_self_closing_element
+    - kind: jsx_opening_element
+  all:
+    - has:
+        field: name
+        regex: "^input$"
+    - has:
+        kind: jsx_attribute
+        all:
+          - has:
+              kind: property_identifier
+              regex: "^type$"
+          - has:
+              kind: string_fragment
+              regex: "^(?i:number)$"
+              stopBy: end
+    - has:
+        kind: jsx_attribute
+        any:
+          - all:
+              - has:
+                  kind: property_identifier
+                  regex: "^(?:autoComplete|autocomplete)$"
+              - has:
+                  kind: string_fragment
+                  regex: "(?i)(?:^|\\s)(?:one-time-code|cc-number|cc-csc|postal-code)(?:$|\\s)"
+                  stopBy: end
+          - all:
+              - has:
+                  kind: property_identifier
+                  regex: "^(?:name|id)$"
+              - has:
+                  kind: string_fragment
+                  regex: "(?i:(?:^|[-_])(?:otp|one[-_]?time[-_]?code|verification[-_]?code|passcode|pin(?:[-_]?code)?|card[-_]?num(?:ber)?|cc[-_]?num(?:ber)?|cvv|cvc|security[-_]?code|postal[-_]?code|post[-_]?code|zip[-_]?code)(?:$|[-_]))|^(?:otpCode|oneTimeCode|verificationCode|cardNumber|ccNumber|securityCode|postalCode|postCode|zipCode|pinCode)$"
+                  stopBy: end
+---
+id: otp-card-no-type-number-html
+language: html
+severity: warning
+message: Avoid `type="number"` on OTP, card, PIN, or postal digit fields (strips leading zeros and scrolls values); use `type="text" inputmode="numeric"` with matching `autocomplete`.
+rule:
+  any:
+    - kind: start_tag
+    - kind: self_closing_tag
+  all:
+    - has:
+        kind: tag_name
+        regex: "^(?i:input)$"
+    - has:
+        kind: attribute
+        all:
+          - has:
+              kind: attribute_name
+              regex: "^(?i:type)$"
+          - has:
+              kind: attribute_value
+              regex: "^(?i:number)$"
+              stopBy: end
+    - has:
+        kind: attribute
+        any:
+          - all:
+              - has:
+                  kind: attribute_name
+                  regex: "^(?i:autocomplete)$"
+              - has:
+                  kind: attribute_value
+                  regex: "(?i)(?:^|\\s)(?:one-time-code|cc-number|cc-csc|postal-code)(?:$|\\s)"
+                  stopBy: end
+          - all:
+              - has:
+                  kind: attribute_name
+                  regex: "^(?i:name|id)$"
+              - has:
+                  kind: attribute_value
+                  regex: "(?i:(?:^|[-_])(?:otp|one[-_]?time[-_]?code|verification[-_]?code|passcode|pin(?:[-_]?code)?|card[-_]?num(?:ber)?|cc[-_]?num(?:ber)?|cvv|cvc|security[-_]?code|postal[-_]?code|post[-_]?code|zip[-_]?code)(?:$|[-_]))|^(?:otpCode|oneTimeCode|verificationCode|cardNumber|ccNumber|securityCode|postalCode|postCode|zipCode|pinCode)$"
+                  stopBy: end
+---
+id: digit-field-no-paste-block-js
+language: javascript
+severity: warning
+message: Do not block paste (`preventDefault` without reading clipboard data) on OTP, card, PIN, or postal-code inputs; allow paste and strip spaces/hyphens (WCAG 3.3.8).
+rule:
+  any:
+    - kind: jsx_self_closing_element
+    - kind: jsx_opening_element
+  all:
+    - has:
+        field: name
+        regex: "^input$"
+    - has:
+        kind: jsx_attribute
+        any:
+          - all:
+              - has:
+                  kind: property_identifier
+                  regex: "^(?:autoComplete|autocomplete)$"
+              - has:
+                  kind: string_fragment
+                  regex: "(?i)(?:^|\\s)(?:one-time-code|cc-number|cc-csc|postal-code)(?:$|\\s)"
+                  stopBy: end
+          - all:
+              - has:
+                  kind: property_identifier
+                  regex: "^(?:name|id)$"
+              - has:
+                  kind: string_fragment
+                  regex: "(?i:(?:^|[-_])(?:otp|one[-_]?time[-_]?code|verification[-_]?code|passcode|pin(?:[-_]?code)?|card[-_]?num(?:ber)?|cc[-_]?num(?:ber)?|cvv|cvc|security[-_]?code|postal[-_]?code|post[-_]?code|zip[-_]?code)(?:$|[-_]))|^(?:otpCode|oneTimeCode|verificationCode|cardNumber|ccNumber|securityCode|postalCode|postCode|zipCode|pinCode)$"
+                  stopBy: end
+    - has:
+        kind: jsx_attribute
+        all:
+          - has:
+              kind: property_identifier
+              regex: "^(?:onPaste|onpaste)$"
+          - has:
+              pattern: "$E.preventDefault()"
+              stopBy: end
+          - not:
+              has:
+                any:
+                  - pattern: "$OBJ.clipboardData.getData($$$ARGS)"
+                  - pattern: "$OBJ.clipboardData?.getData($$$ARGS)"
+                  - pattern: "$OBJ?.clipboardData?.getData($$$ARGS)"
+                  - pattern: "$OBJ?.clipboardData.getData($$$ARGS)"
+                  - pattern: "clipboardData.getData($$$ARGS)"
+                  - pattern: "clipboardData?.getData($$$ARGS)"
+                  - pattern: "$OBJ.clipboard.readText($$$ARGS)"
+                  - pattern: "$OBJ.clipboard?.readText($$$ARGS)"
+                  - pattern: "$OBJ?.clipboard?.readText($$$ARGS)"
+                  - pattern: "clipboard.readText($$$ARGS)"
+                  - pattern: "clipboard?.readText($$$ARGS)"
+                stopBy: end
+---
+id: digit-field-no-paste-block-tsx
+language: tsx
+severity: warning
+message: Do not block paste (`preventDefault` without reading clipboard data) on OTP, card, PIN, or postal-code inputs; allow paste and strip spaces/hyphens (WCAG 3.3.8).
+rule:
+  any:
+    - kind: jsx_self_closing_element
+    - kind: jsx_opening_element
+  all:
+    - has:
+        field: name
+        regex: "^input$"
+    - has:
+        kind: jsx_attribute
+        any:
+          - all:
+              - has:
+                  kind: property_identifier
+                  regex: "^(?:autoComplete|autocomplete)$"
+              - has:
+                  kind: string_fragment
+                  regex: "(?i)(?:^|\\s)(?:one-time-code|cc-number|cc-csc|postal-code)(?:$|\\s)"
+                  stopBy: end
+          - all:
+              - has:
+                  kind: property_identifier
+                  regex: "^(?:name|id)$"
+              - has:
+                  kind: string_fragment
+                  regex: "(?i:(?:^|[-_])(?:otp|one[-_]?time[-_]?code|verification[-_]?code|passcode|pin(?:[-_]?code)?|card[-_]?num(?:ber)?|cc[-_]?num(?:ber)?|cvv|cvc|security[-_]?code|postal[-_]?code|post[-_]?code|zip[-_]?code)(?:$|[-_]))|^(?:otpCode|oneTimeCode|verificationCode|cardNumber|ccNumber|securityCode|postalCode|postCode|zipCode|pinCode)$"
+                  stopBy: end
+    - has:
+        kind: jsx_attribute
+        all:
+          - has:
+              kind: property_identifier
+              regex: "^(?:onPaste|onpaste)$"
+          - has:
+              pattern: "$E.preventDefault()"
+              stopBy: end
+          - not:
+              has:
+                any:
+                  - pattern: "$OBJ.clipboardData.getData($$$ARGS)"
+                  - pattern: "$OBJ.clipboardData?.getData($$$ARGS)"
+                  - pattern: "$OBJ?.clipboardData?.getData($$$ARGS)"
+                  - pattern: "$OBJ?.clipboardData.getData($$$ARGS)"
+                  - pattern: "clipboardData.getData($$$ARGS)"
+                  - pattern: "clipboardData?.getData($$$ARGS)"
+                  - pattern: "$OBJ.clipboard.readText($$$ARGS)"
+                  - pattern: "$OBJ.clipboard?.readText($$$ARGS)"
+                  - pattern: "$OBJ?.clipboard?.readText($$$ARGS)"
+                  - pattern: "clipboard.readText($$$ARGS)"
+                  - pattern: "clipboard?.readText($$$ARGS)"
+                stopBy: end
+---
+id: digit-field-no-paste-block-html
+language: html
+severity: warning
+message: Do not block paste (`preventDefault` / `return false` without reading clipboard data) on OTP, card, PIN, or postal-code inputs; allow paste and strip spaces/hyphens (WCAG 3.3.8).
+rule:
+  any:
+    - kind: start_tag
+    - kind: self_closing_tag
+  all:
+    - has:
+        kind: tag_name
+        regex: "^(?i:input)$"
+    - has:
+        kind: attribute
+        any:
+          - all:
+              - has:
+                  kind: attribute_name
+                  regex: "^(?i:autocomplete)$"
+              - has:
+                  kind: attribute_value
+                  regex: "(?i)(?:^|\\s)(?:one-time-code|cc-number|cc-csc|postal-code)(?:$|\\s)"
+                  stopBy: end
+          - all:
+              - has:
+                  kind: attribute_name
+                  regex: "^(?i:name|id)$"
+              - has:
+                  kind: attribute_value
+                  regex: "(?i:(?:^|[-_])(?:otp|one[-_]?time[-_]?code|verification[-_]?code|passcode|pin(?:[-_]?code)?|card[-_]?num(?:ber)?|cc[-_]?num(?:ber)?|cvv|cvc|security[-_]?code|postal[-_]?code|post[-_]?code|zip[-_]?code)(?:$|[-_]))|^(?:otpCode|oneTimeCode|verificationCode|cardNumber|ccNumber|securityCode|postalCode|postCode|zipCode|pinCode)$"
+                  stopBy: end
+    - has:
+        kind: attribute
+        all:
+          - has:
+              kind: attribute_name
+              regex: "^(?i:onpaste)$"
+          - has:
+              kind: attribute_value
+              regex: "^(?:(?:[^'\"/]|'(?:[^'\\\\]|\\\\.)*'|\"(?:[^\"\\\\]|\\\\.)*\"|/\\*(?:[^*]|\\*+[^*/])*\\*+/|/[^*])*?(?:[;{}()=,:!?&|+\\-\\[\\]\\s]|/\\*(?:[^*]|\\*+[^*/])*\\*+/))?(?:[A-Za-z_$][\\w$.]*\\.preventDefault\\s*\\(\\s*\\)|return\\s+false(?:\\s*(?:;|$|\\}|/\\*)))"
+              stopBy: end
+          - not:
+              has:
+                kind: attribute_value
+                regex: "^(?:(?:[^'\"/]|'(?:[^'\\\\]|\\\\.)*'|\"(?:[^\"\\\\]|\\\\.)*\"|/\\*(?:[^*]|\\*+[^*/])*\\*+/|/[^*])*?(?:[;{}()=,:!?&|+\\-\\[\\]\\s]|/\\*(?:[^*]|\\*+[^*/])*\\*+/))?(?:(?:[A-Za-z_$][\\w$.]*(?:\\?\\.|\\.))?clipboardData\\s*(?:\\?\\.|\\.)\\s*getData\\s*\\(|(?:[A-Za-z_$][\\w$.]*(?:\\?\\.|\\.))?clipboard\\s*(?:\\?\\.|\\.)\\s*readText\\s*\\()"
+                stopBy: end

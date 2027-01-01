@@ -43,9 +43,8 @@ Missing/ambiguous/wrong-kind/unverified owner/entry/tool: disclose once; optiona
 - media-and-color-pipeline: timebases/codecs/HDR/OKLCH
 - text-shaping-and-i18n-craft: UTF/graphemes/BiDi/IME
 - gpu-rendering-craft: WebGPU/Metal/shaders/sRGB
-- interface-design-craft: DTCG OKLCH tokens/motion/ARIA
+- interface-design-craft: DTCG OKLCH tokens/motion/ARIA -> references/design.md; WCAG/pre-edit parity -> references/verify.md
 - data-visualization-craft: chart 0-baseline/LTTB
-- accessible-ui-verification: rendered WCAG; exact parity frozen before edits
 - gui-e2e-verification: live verify-<app> authoring/Feature-Map drift, M3-M5 non-vacuity + causal waits
 - multi-surface-ui-verification: modal/split/TUI geometry
 

@@ -45,6 +45,7 @@ class DeclarativeSkillLintAssetsTests(unittest.TestCase):
             SKILLS_DIR / "filesystem-and-vfs-craft" / "assets" / "sg-rules.yml",
             SKILLS_DIR / "media-and-color-pipeline" / "assets" / "sg-rules.yml",
             SKILLS_DIR / "implementation-craft" / "assets" / "sg-rules.yml",
+            SKILLS_DIR / "interface-design-craft" / "assets" / "sg-rules.yml",
         ]
         for path in expected:
             self.assertTrue(path.is_file(), f"Missing asset: {path}")
@@ -61,6 +62,7 @@ class DeclarativeSkillLintAssetsTests(unittest.TestCase):
             "filesystem-and-vfs-craft",
             "media-and-color-pipeline",
             "implementation-craft",
+            "interface-design-craft",
         )
         for sid in sg_skills:
             text = (SKILLS_DIR / sid / "SKILL.md").read_text(encoding="utf-8")
@@ -855,6 +857,217 @@ class DeclarativeSkillLintAssetsTests(unittest.TestCase):
                     ],
                     "src/bad.hpp": [
                         "cpp-split-compound-assert",
+                    ],
+                },
+            )
+
+    @unittest.skipIf(AST_GREP_BIN is None, "ast-grep CLI not on PATH")
+    def test_interface_design_craft_digit_input_rules_positive_and_negative(self) -> None:
+        rule = SKILLS_DIR / "interface-design-craft" / "assets" / "sg-rules.yml"
+        raw_rule = rule.read_text(encoding="utf-8")
+        # Must explicitly disclose unsupported .vue/.svelte extensions rather than silently claiming clean.
+        self.assertIn(".vue", raw_rule)
+        self.assertIn(".svelte", raw_rule)
+        self.assertIn("not", raw_rule.lower())
+
+        # Finding 6: Core SKILL.md, references/design.md, and standalone references/verify.md all carry
+        # digit-field trigger/remediation and manual missing-CLI fallback.
+        core_text = (SKILLS_DIR / "interface-design-craft" / "SKILL.md").read_text(encoding="utf-8")
+        design_text = (SKILLS_DIR / "interface-design-craft" / "references" / "design.md").read_text(encoding="utf-8")
+        verify_text = (SKILLS_DIR / "interface-design-craft" / "references" / "verify.md").read_text(encoding="utf-8")
+        self.assertIn("OTP/card/PIN (type=text inputmode=numeric + autocomplete, allow paste)", core_text)
+        self.assertIn("missing CLI->manual check, never clean", core_text)
+        self.assertIn("inspect digit/card/PIN fields manually, never claim clean", design_text)
+        self.assertIn('type="text" inputmode="numeric"', verify_text)
+        self.assertIn("inspect digit/card/PIN inputs manually, never claim clean", verify_text)
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            # Positive violations across js, jsx, mjs, cjs, tsx, html, htm (incl. name="pin",
+            # whitespace-separated autocomplete tokens, and commented clipboardData inside real paste blocks)
+            bad_js_body = (
+                "export const Bad = () => (\n"
+                "  <form>\n"
+                "    <input type=\"number\" autoComplete=\"one-time-code\" />\n"
+                "    <input type=\"number\" autoComplete=\"section-billing cc-number\" />\n"
+                "    <input type=\"number\" name=\"cardNumber\" />\n"
+                "    <input type=\"number\" name=\"pin\" onPaste={(e) => e.preventDefault()} />\n"
+                "    <input name=\"otp\" onPaste={(e) => { /* no clipboardData access */ e.preventDefault(); }} />\n"
+                "    <input autoComplete=\"cc-number\" onPaste={e => { e.preventDefault(); }} />\n"
+                "  </form>\n"
+                ");\n"
+            )
+            (root / "bad.jsx").write_text(bad_js_body, encoding="utf-8")
+            (root / "bad.js").write_text(
+                "export const BadJs = () => <input type=\"number\" name=\"postal-code\" />;\n",
+                encoding="utf-8",
+            )
+            (root / "bad.mjs").write_text(
+                "export const BadMjs = () => <input type=\"number\" name=\"pin\" />;\n",
+                encoding="utf-8",
+            )
+            (root / "bad.cjs").write_text(
+                "module.exports = () => <input name=\"otp\" onPaste={(e) => { /* no clipboardData */ e.preventDefault(); }} />;\n",
+                encoding="utf-8",
+            )
+            (root / "bad.tsx").write_text(
+                "export const BadTsx = () => (\n"
+                "  <form>\n"
+                "    <input type=\"number\" autoComplete=\"cc-number\" />\n"
+                "    <input type=\"number\" name=\"pin\" onPaste={(e: any) => e.preventDefault()} />\n"
+                "    <input name=\"verification-code\" onPaste={(e: any) => { /* no clipboardData access */ e.preventDefault(); }} />\n"
+                "  </form>\n"
+                ");\n",
+                encoding="utf-8",
+            )
+            (root / "bad.html").write_text(
+                "<input type=\"number\" autocomplete=\"one-time-code\">\n"
+                "<input type=\"number\" name=\"pin\" onpaste=\"return false\">\n"
+                "<input name=\"otp\" onpaste=\"/* no clipboardData access */ event.preventDefault()\">\n"
+                "<input name=\"otp\" onpaste=\"/* clipboardData.getData() */ event.preventDefault()\">\n"
+                "<input autocomplete=\"section-billing cc-number\" onpaste=\"return false;\">\n",
+                encoding="utf-8",
+            )
+            (root / "bad.htm").write_text(
+                "<input type=number autocomplete=postal-code>\n",
+                encoding="utf-8",
+            )
+            # Negative controls (must produce 0 matches across all extensions)
+            ok_js_body = (
+                "export const Ok = () => (\n"
+                "  <form>\n"
+                "    <input type=\"text\" inputMode=\"numeric\" autoComplete=\"one-time-code\" onPaste={stripSpaces} />\n"
+                "    <input type=\"number\" name=\"quantity\" inputMode=\"numeric\" onPaste={(e) => e.preventDefault()} />\n"
+                "    <input name=\"price\" inputMode=\"decimal\" onPaste={(e) => e.preventDefault()} />\n"
+                "    <input type=\"number\" autoComplete=\"section-cc-number cc-exp-year\" />\n"
+                "    <input type=\"number\" name=\"shipping\" />\n"
+                "    <input name=\"otp\" onPaste={(e) => { e.preventDefault(); setCode(e.clipboardData.getData('text')); }} />\n"
+                "    <input name=\"pin\" onPaste={(e) => { e.preventDefault(); setCode(e?.clipboardData?.getData('text')); }} />\n"
+                "    <input type=\"text\" name=\"comment\" onPaste={(e) => e.preventDefault()} />\n"
+                "  </form>\n"
+                ");\n"
+            )
+            (root / "ok.jsx").write_text(ok_js_body, encoding="utf-8")
+            (root / "ok.js").write_text(ok_js_body, encoding="utf-8")
+            (root / "ok.mjs").write_text(ok_js_body, encoding="utf-8")
+            (root / "ok.cjs").write_text("module.exports = () => <input name=\"price\" inputMode=\"decimal\" onPaste={(e) => e.preventDefault()} />;\n", encoding="utf-8")
+            (root / "ok.tsx").write_text(ok_js_body, encoding="utf-8")
+            (root / "ok.html").write_text(
+                "<input type=\"text\" inputmode=\"numeric\" autocomplete=\"one-time-code\">\n"
+                "<input type=\"number\" name=\"quantity\" inputmode=\"numeric\" onpaste=\"event.preventDefault()\">\n"
+                "<input name=\"price\" inputmode=\"decimal\" onpaste=\"event.preventDefault()\">\n"
+                "<input type=\"number\" autocomplete=\"section-cc-number cc-exp-year\">\n"
+                "<input type=\"number\" name=\"shipping\">\n"
+                "<input name=\"otp\" onpaste=\"return falseAlarm(event)\">\n"
+                "<input name=\"otp\" onpaste=\"console.log('preventDefault()')\">\n"
+                "<input name=\"otp\" onpaste=\"console.log('event.preventDefault()')\">\n"
+                "<input name=\"otp\" onpaste=\"event.preventDefault(); apply(event.clipboardData.getData('text'))\">\n"
+                "<input name=\"pin\" onpaste=\"event.preventDefault(); apply(event?.clipboardData?.getData('text'))\">\n",
+                encoding="utf-8",
+            )
+            (root / "ok.htm").write_text(
+                "<input type=\"number\" name=\"quantity\">\n",
+                encoding="utf-8",
+            )
+            # Unsupported extensions (.vue / .svelte) are NOT auto-scanned by ast-grep 0.51.3
+            (root / "unscanned.vue").write_text(
+                "<template><input type=\"number\" autocomplete=\"one-time-code\" /></template>\n",
+                encoding="utf-8",
+            )
+            (root / "unscanned.svelte").write_text(
+                "<input type=\"number\" autocomplete=\"one-time-code\" />\n",
+                encoding="utf-8",
+            )
+
+            matches = _run_ast_grep(rule, root)
+            by_file: dict[str, list[str]] = {}
+            for m in matches:
+                by_file.setdefault(Path(m["file"]).name, []).append(m["ruleId"])
+
+            self.assertEqual(
+                {k: sorted(v) for k, v in by_file.items()},
+                {
+                    "bad.cjs": ["digit-field-no-paste-block-js"],
+                    "bad.htm": ["otp-card-no-type-number-html"],
+                    "bad.html": [
+                        "digit-field-no-paste-block-html",
+                        "digit-field-no-paste-block-html",
+                        "digit-field-no-paste-block-html",
+                        "digit-field-no-paste-block-html",
+                        "otp-card-no-type-number-html",
+                        "otp-card-no-type-number-html",
+                    ],
+                    "bad.js": ["otp-card-no-type-number-js"],
+                    "bad.jsx": [
+                        "digit-field-no-paste-block-js",
+                        "digit-field-no-paste-block-js",
+                        "digit-field-no-paste-block-js",
+                        "otp-card-no-type-number-js",
+                        "otp-card-no-type-number-js",
+                        "otp-card-no-type-number-js",
+                        "otp-card-no-type-number-js",
+                    ],
+                    "bad.mjs": ["otp-card-no-type-number-js"],
+                    "bad.tsx": [
+                        "digit-field-no-paste-block-tsx",
+                        "digit-field-no-paste-block-tsx",
+                        "otp-card-no-type-number-tsx",
+                        "otp-card-no-type-number-tsx",
+                    ],
+                },
+            )
+
+        # QA R2 Group 4: tight comment-end/assignment boundaries in HTML (.html/.htm) and
+        # actual clipboard read calls (not mere availability checks) across JS-family (.js/.jsx/.mjs/.cjs/.tsx).
+        with tempfile.TemporaryDirectory() as td_r2:
+            r2 = Path(td_r2)
+            for ext in ("html", "htm"):
+                (r2 / f"bad_nospace_comment.{ext}").write_text(
+                    '<input name="otp" onpaste="/* clipboardData.getData() */event.preventDefault()">\n'
+                    '<input name="otp" onpaste="if(event.clipboardData)event.preventDefault()">\n',
+                    encoding="utf-8",
+                )
+                (r2 / f"ok_assign_read.{ext}").write_text(
+                    "<input name=\"otp\" onpaste=\"event.preventDefault();this.value=event.clipboardData.getData('text')\">\n"
+                    "<input name=\"otp\" onpaste=\"return falseAlarm(event)\">\n"
+                    "<input name=\"otp\" onpaste=\"console.log('preventDefault()')\">\n",
+                    encoding="utf-8",
+                )
+            for ext in ("js", "jsx", "mjs", "cjs", "tsx"):
+                (r2 / f"bad_avail_check.{ext}").write_text(
+                    'const A = () => <input name="otp" onPaste={e => { if (e.clipboardData) e.preventDefault(); }} />;\n',
+                    encoding="utf-8",
+                )
+                (r2 / f"ok_real_read.{ext}").write_text(
+                    "const B = () => (\n"
+                    "  <>\n"
+                    "    <input name=\"otp\" onPaste={e => { e.preventDefault(); setCode(e.clipboardData.getData('text')); }} />\n"
+                    "    <input name=\"pin\" onPaste={e => { e.preventDefault(); setCode(e?.clipboardData?.getData('text')); }} />\n"
+                    "  </>\n"
+                    ");\n",
+                    encoding="utf-8",
+                )
+
+            r2_matches = _run_ast_grep(rule, r2)
+            r2_by_file: dict[str, list[str]] = {}
+            for m in r2_matches:
+                r2_by_file.setdefault(Path(m["file"]).name, []).append(m["ruleId"])
+
+            self.assertEqual(
+                {k: sorted(v) for k, v in r2_by_file.items()},
+                {
+                    "bad_avail_check.cjs": ["digit-field-no-paste-block-js"],
+                    "bad_avail_check.js": ["digit-field-no-paste-block-js"],
+                    "bad_avail_check.jsx": ["digit-field-no-paste-block-js"],
+                    "bad_avail_check.mjs": ["digit-field-no-paste-block-js"],
+                    "bad_avail_check.tsx": ["digit-field-no-paste-block-tsx"],
+                    "bad_nospace_comment.htm": [
+                        "digit-field-no-paste-block-html",
+                        "digit-field-no-paste-block-html",
+                    ],
+                    "bad_nospace_comment.html": [
+                        "digit-field-no-paste-block-html",
+                        "digit-field-no-paste-block-html",
                     ],
                 },
             )

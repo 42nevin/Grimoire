@@ -5,7 +5,7 @@ description: "Design and audit Unicode text segmentation, bidirectional (RTL) an
 
 # Text Shaping and i18n Craft
 
-Ref: [HarfBuzz clusters, BiDi/CJK typography & IME state machine](references/bidi-cjk-metrics-and-ime.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `accessible-ui-verification`, `typescript-craft`, `apple-workflow`, `rust-craft`.
+Ref: [HarfBuzz clusters, BiDi/CJK typography & IME state machine](references/bidi-cjk-metrics-and-ime.md). Companions: `first-principles-axiomatic-design`, `implementation-craft`, `interface-design-craft`, `typescript-craft`, `apple-workflow`, `rust-craft`.
 
 ## 1. The Five-Coordinate String Law & Logical Storage
 

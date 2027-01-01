@@ -9,12 +9,16 @@
 //   - hover-without-transition (hover rules mutating visual properties without covering transition)
 //   - slow-duration (> 1000ms literal or resolved through var(--token) chains)
 //   - asymmetry-violation (overlay close duration > open duration, or bounce easing on exit)
+//   - scale-from-zero (literal scale(0) entry/exit in rules or @keyframes)
 //   - scale-too-deep (UI chrome pre-scale < 0.90) & large-surface-blur (blur > 4px on large containers)
-//   - no-reduced-motion (project animates without @media (prefers-reduced-motion))
+//   - no-reduced-motion (project animates without @media (prefers-reduced-motion: reduce))
+//   - reduced-motion-scale-leak (scale: 1 / transform: scale(1) inside prefers-reduced-motion: reduce)
+//   - reduced-motion-blanket-wipe (near-zero <=1ms duration wipe inside prefers-reduced-motion: reduce)
+//   - no-scannable-files (empty/unscannable target fails closed as unavailable coverage)
 //   - inconsistent-durations (> 5 distinct off-scale literal durations across project)
 //
 // Usage:
-//   node scripts/static_motion_scan.mjs [dir] [--json] [--min-score 80]
+//   node scripts/static_motion_scan.mjs [dir] [--json] [--min-score 80] [--strict]
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, extname, join, relative, resolve } from "node:path";
@@ -65,10 +69,21 @@ const COMPONENT_ROLES = [
   { role: "accordion", re: /(?:^|[-_])(accordion|disclosure|collapse|collapsible)(?:$|[-_])/i, reversible: true, maxBlur: 2, minScale: 0.95 },
 ];
 
+function isScannableFile(name, size) {
+  const ext = extname(name).toLowerCase();
+  if (!SCAN_EXTS.has(ext)) return null;
+  if (/\.min\.(js|css)$/i.test(name) || /\.d\.ts$/i.test(name) || /\.(test|spec)\./i.test(name)) return null;
+  if (size > 400_000) return null;
+  return ext;
+}
+
 function collectFiles(root) {
   const st = statSync(root);
   if (st.isFile()) {
-    return [{ path: basename(root), ext: extname(root), content: readFileSync(root, "utf8") }];
+    const name = basename(root);
+    const ext = isScannableFile(name, st.size);
+    if (!ext) return [];
+    return [{ path: name, ext, content: readFileSync(root, "utf8") }];
   }
   const out = [];
   function walk(dir, depth) {
@@ -84,12 +99,10 @@ function collectFiles(root) {
         walk(full, depth + 1);
         continue;
       }
-      const ext = extname(e.name).toLowerCase();
-      if (!SCAN_EXTS.has(ext)) continue;
-      if (/\.min\.(js|css)$/i.test(e.name) || /\.d\.ts$/i.test(e.name) || /\.(test|spec)\./i.test(e.name)) continue;
       let fstat;
       try { fstat = statSync(full); } catch { continue; }
-      if (fstat.size > 400_000) continue;
+      const ext = isScannableFile(e.name, fstat.size);
+      if (!ext) continue;
       try {
         out.push({ path: relative(root, full).replace(/\\/g, "/"), ext, content: readFileSync(full, "utf8") });
       } catch {}
@@ -244,7 +257,7 @@ function parseCss(src) {
       const index = seg + (raw.length - raw.trimStart().length);
       let node;
       if (/^@(-webkit-)?keyframes\b/i.test(prelude)) {
-        node = { type: "keyframes", name: prelude.split(/\s+/)[1] || "", frames: [], index };
+        node = { type: "keyframes", name: prelude.split(/\s+/)[1] || "", frames: [], media: mediaStack(), index };
       } else if (inKeyframes()) {
         node = { type: "frame", prelude, decls: [], index };
       } else if (prelude.startsWith("@")) {
@@ -334,12 +347,34 @@ function parseTransitionItems(value) {
   return items;
 }
 
+const STATE_PSEUDO_RE = /:(hover|focus-visible|focus-within|focus|active)(?![A-Za-z0-9_-])/gi;
+const STATE_ATTR_RE = /\[(?:data-state|data-open|aria-expanded|open)[^\]]*\]/gi;
+const STATE_CLASS_RE = /\.(?:is-open|is-closing|is-active|opened|open|closing|active|leaving|exiting)(?![A-Za-z0-9_-])/gi;
+
 function stripStateSelector(sel) {
   return sel
-    .replace(/:(hover|focus|focus-visible|focus-within|active)\b/gi, "")
-    .replace(/\[(?:data-state|data-open|aria-expanded|open)[^\]]*\]/gi, "")
-    .replace(/\.(?:is-open|open|opened|is-closing|closing|active|is-active|leaving|exiting)\b/gi, "")
+    .replace(STATE_PSEUDO_RE, "")
+    .replace(STATE_ATTR_RE, "")
+    .replace(STATE_CLASS_RE, "")
     .trim();
+}
+
+function extractStateQualifiers(sel, media) {
+  const quals = new Set();
+  if ((media || []).some((m) => /@starting-style/i.test(m))) quals.add("@starting-style");
+  for (const m of sel.matchAll(STATE_PSEUDO_RE)) quals.add(`:${m[1].toLowerCase()}`);
+  for (const m of sel.matchAll(STATE_ATTR_RE)) {
+    quals.add(m[0].toLowerCase().replace(/\s+/g, "").replace(/["']/g, ""));
+  }
+  for (const m of sel.matchAll(STATE_CLASS_RE)) quals.add(m[0].toLowerCase());
+  return quals;
+}
+
+function isSubsetSet(sub, sup) {
+  for (const item of sub) {
+    if (!sup.has(item)) return false;
+  }
+  return true;
 }
 
 function classifySelectorState(sel, media) {
@@ -367,32 +402,292 @@ function hasOvershootBezier(ease) {
   return parseFloat(m[2]) > 1.05 || parseFloat(m[4]) > 1.05;
 }
 
+const MODE_NONE = 0;
+const MODE_R = 1;
+const MODE_N = 2;
+const MODE_ALL = MODE_R | MODE_N;
+
+function isReduceTargeted(may, must) {
+  return may === MODE_R || must === MODE_R;
+}
+
+function negateScope(s) {
+  const may = MODE_ALL & ~s.must;
+  const must = MODE_ALL & ~s.may;
+  return { may, must, hasR: isReduceTargeted(may, must) };
+}
+
+function andScope(a, b) {
+  const may = a.may & b.may;
+  const must = a.must & b.must;
+  if (may === MODE_NONE) return { may: MODE_NONE, must: MODE_NONE, hasR: false };
+  const hasR =
+    must === MODE_ALL
+      ? false
+      : isReduceTargeted(may, must) || (((may & MODE_R) !== 0) && (a.hasR || b.hasR));
+  return { may, must, hasR };
+}
+
+function orScope(a, b) {
+  const may = a.may | b.may;
+  const must = a.must | b.must;
+  if (may === MODE_NONE) return { may: MODE_NONE, must: MODE_NONE, hasR: false };
+  if (must === MODE_ALL) return { may: MODE_ALL, must: MODE_ALL, hasR: false };
+  const hasR = isReduceTargeted(may, must) || Boolean((may & MODE_R) && (a.hasR || b.hasR));
+  return { may, must, hasR };
+}
+
+function tokenizeMediaTopLevel(expr) {
+  const tokens = [];
+  let i = 0;
+  const n = expr.length;
+  while (i < n) {
+    while (i < n && /\s/.test(expr[i])) i++;
+    if (i >= n) break;
+    if (expr[i] === "(") {
+      let depth = 0;
+      const start = i;
+      for (; i < n; i++) {
+        if (expr[i] === "(") depth++;
+        else if (expr[i] === ")") {
+          depth--;
+          if (depth === 0) { i++; break; }
+        }
+      }
+      tokens.push({ type: "group", text: expr.slice(start, i) });
+    } else {
+      const start = i;
+      while (i < n && !/[\s()]/.test(expr[i])) i++;
+      tokens.push({ type: "word", text: expr.slice(start, i) });
+    }
+  }
+  return tokens;
+}
+
+function evalMediaGroup(groupText) {
+  const inner = groupText.slice(1, -1).trim();
+  if (!inner) return { may: MODE_ALL, must: MODE_NONE, hasR: false };
+  if (inner.includes("(")) return evalMediaBranch(inner);
+  if (/^prefers-reduced-motion\s*:\s*reduce$/i.test(inner) || /^prefers-reduced-motion$/i.test(inner)) {
+    return { may: MODE_R, must: MODE_R, hasR: true };
+  }
+  if (/^prefers-reduced-motion\s*:\s*no-preference$/i.test(inner)) {
+    return { may: MODE_N, must: MODE_N, hasR: false };
+  }
+  return { may: MODE_ALL, must: MODE_NONE, hasR: false };
+}
+
+function evalMediaBranch(branchText) {
+  const tokens = tokenizeMediaTopLevel(branchText.trim());
+  if (!tokens.length) return { may: MODE_ALL, must: MODE_ALL, hasR: false };
+
+  // Split top-level `or` clauses if present.
+  const orClauses = [];
+  let cur = [];
+  for (const tok of tokens) {
+    if (tok.type === "word" && tok.text.toLowerCase() === "or") {
+      if (cur.length) orClauses.push(cur);
+      cur = [];
+    } else {
+      cur.push(tok);
+    }
+  }
+  if (cur.length) orClauses.push(cur);
+  if (orClauses.length > 1) {
+    let acc = { may: MODE_NONE, must: MODE_NONE, hasR: false };
+    for (const clause of orClauses) {
+      acc = orScope(acc, evalMediaConjunction(clause));
+    }
+    return acc;
+  }
+  return evalMediaConjunction(tokens);
+}
+
+function evalMediaConjunction(tokens) {
+  if (!tokens.length) return { may: MODE_ALL, must: MODE_ALL, hasR: false };
+
+  // CSS Media Queries leading `not`: negates either a single condition `not (...)` or the full query `not screen and (...)`.
+  if (tokens[0].type === "word" && tokens[0].text.toLowerCase() === "not") {
+    const rest = tokens.slice(1);
+    if (!rest.length) return { may: MODE_ALL, must: MODE_NONE, hasR: false };
+    // For `not <media-type> and <cond>` where <media-type> is `all` or non-preference device type,
+    // evaluate the inner conjunction treating device media type cleanly.
+    const inner = evalMediaConjunction(rest);
+    return negateScope(inner);
+  }
+
+  let acc = { may: MODE_ALL, must: MODE_ALL, hasR: false };
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i];
+    if (tok.type === "word") {
+      const lw = tok.text.toLowerCase();
+      if (lw === "and" || lw === "only" || lw === "all") continue;
+      if (lw === "not" && i + 1 < tokens.length && tokens[i + 1].type === "group") {
+        acc = andScope(acc, negateScope(evalMediaGroup(tokens[++i].text)));
+      } else {
+        // Non-preference media type (e.g. `screen`, `print`): true or false in either mode.
+        acc = andScope(acc, { may: MODE_ALL, must: MODE_NONE, hasR: false });
+      }
+    } else if (tok.type === "group") {
+      acc = andScope(acc, evalMediaGroup(tok.text));
+    }
+  }
+  return acc;
+}
+
+function evalMediaQueryList(prelude) {
+  if (!/^@media\b/i.test(prelude)) return { may: MODE_ALL, must: MODE_ALL, hasR: false };
+  const body = prelude.replace(/^@media\b/i, "").trim();
+  if (!body) return { may: MODE_ALL, must: MODE_ALL, hasR: false };
+  const branches = splitTopLevel(body, ",");
+  let acc = { may: MODE_NONE, must: MODE_NONE, hasR: false };
+  for (const branch of branches) {
+    if (!branch.trim()) continue;
+    acc = orScope(acc, evalMediaBranch(branch));
+  }
+  return acc;
+}
+
+function evalMediaStack(mediaList) {
+  let acc = { may: MODE_ALL, must: MODE_ALL, hasR: false };
+  for (const prelude of mediaList || []) {
+    if (!/^@media\b/i.test(prelude)) continue;
+    acc = andScope(acc, evalMediaQueryList(prelude));
+    if (acc.may === MODE_NONE) return { mask: MODE_NONE, targetsReduce: false };
+  }
+  return { mask: acc.may, targetsReduce: acc.hasR };
+}
+
+function computeSelectorSpecificity(selector) {
+  let s = selector.replace(/:where\([^)]*\)/gi, "");
+  s = s.replace(/:(?:is|not|has)\(([^)]*)\)/gi, " $1 ");
+  const ids = (s.match(/#[A-Za-z0-9_-]+/g) || []).length;
+  const noPseudoEls = s.replace(/::[A-Za-z0-9_-]+/g, " ");
+  const pseudoEls = (s.match(/::[A-Za-z0-9_-]+/g) || []).length;
+  const classes = (noPseudoEls.match(/\.[A-Za-z0-9_-]+/g) || []).length;
+  const attrs = (noPseudoEls.match(/\[[^\]]+\]/g) || []).length;
+  const pseudoClasses = (noPseudoEls.match(/:[A-Za-z][A-Za-z0-9_-]*/g) || []).length;
+  const cleaned = noPseudoEls
+    .replace(/#[A-Za-z0-9_-]+/g, " ")
+    .replace(/\.[A-Za-z0-9_-]+/g, " ")
+    .replace(/\[[^\]]+\]/g, " ")
+    .replace(/:[A-Za-z][A-Za-z0-9_-]*(?:\([^)]*\))?/g, " ");
+  const tags = (cleaned.match(/\b[A-Za-z][A-Za-z0-9_-]*\b/g) || []).length + pseudoEls;
+  return [ids, classes + attrs + pseudoClasses, tags];
+}
+
+function compareTransitionWrites(a, b) {
+  if (a.important !== b.important) return a.important ? 1 : -1;
+  for (let i = 0; i < 3; i++) {
+    if (a.specificity[i] !== b.specificity[i]) return a.specificity[i] - b.specificity[i];
+  }
+  if (a.offset !== b.offset) return a.offset - b.offset;
+  return a.id - b.id;
+}
+
+function stripNonCssComments(text, ext) {
+  let out = text.replace(/\/\*[\s\S]*?\*\//g, " ");
+  if (MARKUP_EXTS.has(ext)) {
+    out = out.replace(/<!--[\s\S]*?-->/g, " ");
+  }
+  if (JSX_EXTS.has(ext)) {
+    out = out.replace(/(^|[^:\\])\/\/[^\n]*/g, "$1 ");
+  }
+  return out;
+}
+
+function isBlanketNearZeroWipeDuration(value) {
+  const matches = [...value.matchAll(/(?<![A-Za-z0-9_.-])(\d*\.?\d+)(ms|s)\b/gi)];
+  return matches.some((m) => {
+    const ms = toMs(m[1], m[2]);
+    return Number.isFinite(ms) && ms > 0 && ms <= 1;
+  });
+}
+
+function isLiteralScaleZero(prop, value) {
+  const trimmed = value.trim();
+  if (prop === "scale") {
+    return /^0(?:\.0+)?(?:\s+0(?:\.0+)?)*$/i.test(trimmed);
+  }
+  if (prop === "transform") {
+    return /\bscale(?:3d)?\(\s*0(?:\.0+)?(?:\s*,\s*0(?:\.0+)?){0,2}\s*\)/i.test(trimmed);
+  }
+  return false;
+}
+
+function isReducedMotionScaleOne(prop, value) {
+  const trimmed = value.trim();
+  if (prop === "scale") {
+    return /^1(?:\.0+)?(?:\s+1(?:\.0+)?)*$/i.test(trimmed);
+  }
+  if (prop === "transform") {
+    return /\bscale(?:3d|x|y|z)?\(\s*1(?:\.0+)?(?:\s*,\s*1(?:\.0+)?){0,2}\s*\)/i.test(trimmed);
+  }
+  return false;
+}
+
 export function scanProject(rootPath) {
   const files = collectFiles(rootPath);
+  if (files.length === 0) {
+    const emptyFinding = {
+      rule: "no-scannable-files",
+      severity: "warn",
+      path: "(target)",
+      line: 0,
+      message: "No scannable UI source files found; coverage is unavailable (do not treat empty target as clean).",
+    };
+    return {
+      score: 0,
+      coverage_available: false,
+      scanned_files: 0,
+      findings_count: 1,
+      findings: [emptyFinding],
+    };
+  }
   const parsedBlocks = [];
-  let hasAnyMotion = false;
-  let hasReducedMotionGuard = false;
+  let hasReducedMotionExposure = false;
+  let hasReduceMediaGuard = false;
 
   for (const f of files) {
-    if (/prefers-reduced-motion/i.test(f.content)) hasReducedMotionGuard = true;
+    const uncommented = stripNonCssComments(f.content, f.ext);
+    if (!STYLESHEET_EXTS.has(f.ext)) {
+      if (/\bmotion-reduce:/i.test(uncommented) || /matchMedia\s*\(\s*["'`][^"'`]*prefers-reduced-motion\s*:\s*reduce/i.test(uncommented)) {
+        hasReduceMediaGuard = true;
+      }
+    }
     const lineOf = buildLineIndex(f.content);
     for (const block of extractCssBlocks(f)) {
       const parsed = parseCss(block.text);
+      const liveRules = [];
+      for (const r of parsed.rules) {
+        const scope = evalMediaStack(r.media);
+        if (scope.mask === MODE_NONE) continue;
+        if (scope.targetsReduce) hasReduceMediaGuard = true;
+        liveRules.push({ ...r, scope });
+      }
+      const liveKeyframes = [];
+      for (const kf of parsed.keyframes) {
+        const scope = evalMediaStack(kf.media);
+        if (scope.mask === MODE_NONE) continue;
+        if (scope.targetsReduce) hasReduceMediaGuard = true;
+        liveKeyframes.push({ ...kf, scope });
+      }
       parsedBlocks.push({
         path: f.path,
         ext: f.ext,
-        rules: parsed.rules,
-        keyframes: parsed.keyframes,
+        offset: block.offset,
+        rules: liveRules,
+        keyframes: liveKeyframes,
         lineOf: (idx) => lineOf(idx + block.offset),
       });
     }
   }
 
-  // Collect custom properties outside reduced-motion blocks.
+  // Collect default custom properties from rules active in no-preference mode (`mask & N`).
   const customProps = new Map();
   for (const pb of parsedBlocks) {
     for (const r of pb.rules) {
-      if (r.media.some((m) => /prefers-reduced-motion/i.test(m))) continue;
+      if ((r.scope.mask & MODE_N) === 0) continue;
       for (const d of r.decls) {
         if (d.prop.startsWith("--") && !customProps.has(d.prop)) {
           customProps.set(d.prop, { value: d.value, path: pb.path, line: pb.lineOf(d.index) });
@@ -411,63 +706,80 @@ export function scanProject(rootPath) {
   };
   addFinding.seen = new Set();
 
-  // Map base selector -> changed visual/layout props across state rules & transition coverage.
+  // Unrelated hover/timing/asymmetry tracking keyed by (path, lane, strippedSel).
   const baseStates = new Map();
+  // Per-(file, strippedSel) transition writes & state mutations for exact per-mode winning resolution.
+  const transitionGroups = new Map();
+  let nextDeclId = 1;
   const observedDurations = [];
 
   for (const pb of parsedBlocks) {
     for (const r of pb.rules) {
-      const inReduced = r.media.some((m) => /prefers-reduced-motion/i.test(m));
-      if (inReduced) {
-        // Check reduced-motion traps: `0.01ms !important` blanket wipe or `scale: 1` implicit transition leak.
+      const { mask, targetsReduce } = r.scope;
+      if (targetsReduce) {
+        // Check reduced-motion traps strictly on live R-targeted scopes (never bare exposure).
         for (const d of r.decls) {
-          if ((d.prop === "animation-duration" || d.prop === "transition-duration") && /0\.01ms/i.test(d.value)) {
+          if ((d.prop === "animation-duration" || d.prop === "transition-duration") && isBlanketNearZeroWipeDuration(d.value)) {
             addFinding(
               "reduced-motion-blanket-wipe",
-              "minor",
+              "warn",
               pb.path,
               pb.lineOf(d.index),
-              "Blanket 0.01ms duration strips gentle opacity crossfades and still snaps spatial transforms; zero out translate/scale while keeping <=150ms opacity transitions."
+              "Blanket near-zero (<=1ms) duration strips gentle opacity crossfades and still snaps spatial transforms; zero out translate/scale while keeping <=150ms opacity transitions."
             );
           }
-          if (d.prop === "scale" && d.value.trim() === "1" && /:active\b/i.test(r.selector)) {
+          if (isReducedMotionScaleOne(d.prop, d.value)) {
             addFinding(
               "reduced-motion-scale-leak",
               "warn",
               pb.path,
               pb.lineOf(d.index),
-              "Setting `:active { scale: 1 }` under prefers-reduced-motion still triggers a `none -> 1` scale transition in Chromium; use `scale: none; transform: none;`."
+              "Setting `scale: 1` or `transform: scale(1)` under prefers-reduced-motion still triggers scale transitions or leaves active scaling; use `scale: none; transform: none;`."
             );
           }
         }
-        continue;
       }
 
       const state = classifySelectorState(r.selector, r.media);
-      const baseSel = `${pb.path}::${stripStateSelector(r.selector)}`;
+      const qualifiers = extractStateQualifiers(r.selector, r.media);
+      const lane = mask === MODE_R ? "reduce" : mask === MODE_N ? "no-preference" : "any";
+      const strippedSel = stripStateSelector(r.selector);
+      const baseSel = `${pb.path}::${lane}::${strippedSel}`;
       if (!baseStates.has(baseSel)) {
         baseStates.set(baseSel, {
           path: pb.path,
-          selector: stripStateSelector(r.selector),
+          lane,
+          selector: strippedSel,
           role: detectComponentRole(r.selector),
           baseTransitions: [],
-          stateChangedProps: new Set(),
           hoverRule: null,
           openTimings: [],
           closeTimings: [],
           closeEasings: [],
-          transitionAllDecls: [],
         });
       }
       const entry = baseStates.get(baseSel);
 
+      const groupKey = `${pb.path}::${strippedSel}`;
+      if (!transitionGroups.has(groupKey)) {
+        transitionGroups.set(groupKey, {
+          path: pb.path,
+          selector: strippedSel,
+          transitionWrites: [],
+          allDecls: [],
+          stateMutations: [],
+        });
+      }
+      const group = transitionGroups.get(groupKey);
+      const specificity = computeSelectorSpecificity(r.selector);
+
       for (const d of r.decls) {
         if (d.prop === "transition" || d.prop === "transition-property" || d.prop === "transition-duration") {
-          hasAnyMotion = true;
+          if (mask & MODE_R) hasReducedMotionExposure = true;
           const resolved = resolveVars(d.value, customProps);
           const items = d.prop === "transition" ? parseTransitionItems(resolved.value) : [];
           if (d.prop === "transition") {
-            if (state === "base" || state === "open") entry.baseTransitions.push(...items);
+            if (qualifiers.size === 0 || state === "open") entry.baseTransitions.push(...items);
             if (state === "open") items.forEach((it) => it.ms > 0 && entry.openTimings.push(it.ms));
             if (state === "closing") {
               items.forEach((it) => {
@@ -476,8 +788,27 @@ export function scanProject(rootPath) {
               });
             }
           }
-          if ((d.prop === "transition" && items.some((it) => it.prop === "all")) || (d.prop === "transition-property" && /\ball\b/i.test(resolved.value))) {
-            entry.transitionAllDecls.push({ line: pb.lineOf(d.index) });
+          if (d.prop === "transition" || d.prop === "transition-property") {
+            const isAll =
+              (d.prop === "transition" && items.some((it) => it.prop === "all")) ||
+              (d.prop === "transition-property" && /\ball\b/i.test(resolved.value));
+            const declId = nextDeclId++;
+            const writeRec = {
+              id: declId,
+              kind: d.prop,
+              isAll,
+              mask,
+              state,
+              qualifiers,
+              selector: r.selector,
+              specificity,
+              important: Boolean(d.important),
+              offset: pb.offset + d.index,
+              line: pb.lineOf(d.index),
+              survivingChangedProps: isAll ? new Set() : null,
+            };
+            group.transitionWrites.push(writeRec);
+            if (isAll) group.allDecls.push(writeRec);
           }
           for (const it of items) {
             if (it.ms > 20) observedDurations.push(it.ms);
@@ -504,28 +835,45 @@ export function scanProject(rootPath) {
             }
           }
         } else if (d.prop === "animation" || d.prop === "animation-name") {
-          hasAnyMotion = true;
+          if (mask & MODE_R) hasReducedMotionExposure = true;
         } else {
-          if ( state !== "base" && (VISUAL_PROPS.has(d.prop) || LAYOUT_PROPS.has(d.prop)) ) {
-            entry.stateChangedProps.add(d.prop);
+          if (qualifiers.size > 0 && (VISUAL_PROPS.has(d.prop) || LAYOUT_PROPS.has(d.prop))) {
+            group.stateMutations.push({
+              prop: d.prop,
+              mask,
+              state,
+              qualifiers,
+              selector: r.selector,
+              line: pb.lineOf(d.index),
+            });
           }
           if (state === "hover" && VISUAL_PROPS.has(d.prop)) {
             entry.hoverRule = entry.hoverRule || { line: pb.lineOf(d.index), props: new Set() };
             entry.hoverRule.props.add(d.prop);
           }
-          // Check extreme pre-scale (< 0.90) on UI chrome overlays.
-          if ((d.prop === "transform" || d.prop === "scale") && entry.role) {
-            const sm = d.value.match(/scale(?:3d)?\(\s*(-?\d*\.?\d+)/i) || (d.prop === "scale" ? d.value.match(/^(-?\d*\.?\d+)/) : null);
-            if (sm) {
-              const sc = parseFloat(sm[1]);
-              if (sc >= 0 && sc < 0.9) {
-                addFinding(
-                  "scale-too-deep",
-                  "warn",
-                  pb.path,
-                  pb.lineOf(d.index),
-                  `${entry.role.role} starts from scale(${sc}); start anchored/modal overlays from 0.93-0.98 so they do not Collapse or zoom theatrically.`
-                );
+          // Check literal scale(0) entry/exit (any rule) and extreme pre-scale (< 0.90) on UI chrome overlays.
+          if (d.prop === "transform" || d.prop === "scale") {
+            if (isLiteralScaleZero(d.prop, d.value)) {
+              addFinding(
+                "scale-from-zero",
+                "warn",
+                pb.path,
+                pb.lineOf(d.index),
+                "Avoid animating from or to literal scale(0); start overlays from 0.93-0.98 with transform-origin bound to the resolved trigger edge."
+              );
+            } else if (entry.role) {
+              const sm = d.value.match(/scale(?:3d)?\(\s*(-?\d*\.?\d+)/i) || (d.prop === "scale" ? d.value.match(/^(-?\d*\.?\d+)/) : null);
+              if (sm) {
+                const sc = parseFloat(sm[1]);
+                if (sc > 0 && sc < 0.9) {
+                  addFinding(
+                    "scale-too-deep",
+                    "warn",
+                    pb.path,
+                    pb.lineOf(d.index),
+                    `${entry.role.role} starts from scale(${sc}); start anchored/modal overlays from 0.93-0.98 so they do not collapse or zoom theatrically.`
+                  );
+                }
               }
             }
           }
@@ -547,7 +895,7 @@ export function scanProject(rootPath) {
     }
 
     for (const kf of pb.keyframes) {
-      hasAnyMotion = true;
+      if (kf.scope.mask & MODE_R) hasReducedMotionExposure = true;
       for (const fr of kf.frames) {
         for (const d of fr.decls) {
           if (LAYOUT_PROPS.has(d.prop)) {
@@ -559,20 +907,59 @@ export function scanProject(rootPath) {
               `@keyframes '${kf.name}' animates layout property '${d.prop}'; animate transform/opacity/clip-path on the compositor instead.`
             );
           }
+          if ((d.prop === "transform" || d.prop === "scale") && isLiteralScaleZero(d.prop, d.value)) {
+            addFinding(
+              "scale-from-zero",
+              "warn",
+              pb.path,
+              pb.lineOf(d.index),
+              `@keyframes '${kf.name}' uses literal scale(0); start overlays from 0.93-0.98 with resolved transform-origin instead.`
+            );
+          }
         }
       }
     }
   }
 
-  for (const entry of baseStates.values()) {
-    const changed = [...entry.stateChangedProps];
-    for (const ta of entry.transitionAllDecls) {
+  // Resolve per-mode winning transitions for transition:all and state mutations.
+  for (const group of transitionGroups.values()) {
+    if (group.allDecls.length === 0) continue;
+    for (const mut of group.stateMutations) {
+      for (const modeBit of [MODE_R, MODE_N]) {
+        if ((mut.mask & modeBit) === 0) continue;
+        let winner = null;
+        for (const w of group.transitionWrites) {
+          if ((w.mask & modeBit) === 0) continue;
+          if (!isSubsetSet(w.qualifiers, mut.qualifiers)) continue;
+          if (!winner || compareTransitionWrites(w, winner) > 0) {
+            winner = w;
+          }
+        }
+        if (winner && winner.isAll) {
+          winner.survivingChangedProps.add(mut.prop);
+        }
+      }
+    }
+    for (const ta of group.allDecls) {
+      const changed = [...ta.survivingChangedProps];
+      const changedLayout = changed.filter((p) => LAYOUT_PROPS.has(p));
       const hint = changed.length
         ? `Replace 'transition: all' with the exact properties changed across states: ${changed.join(", ")}.`
         : "Replace 'transition: all' with explicit compositor properties (e.g. transform, opacity, background-color).";
-      addFinding("transition-all", "warn", entry.path, ta.line, hint);
+      addFinding("transition-all", "warn", group.path, ta.line, hint);
+      if (changedLayout.length) {
+        addFinding(
+          "layout-animation",
+          "warn",
+          group.path,
+          ta.line,
+          `'transition: all' animates layout property ${changedLayout.join(", ")} across states; animate transform, opacity, or clip-path instead.`
+        );
+      }
     }
+  }
 
+  for (const entry of baseStates.values()) {
     if (entry.hoverRule && entry.baseTransitions.length > 0) {
       const covered = new Set(entry.baseTransitions.map((t) => t.prop));
       if (!covered.has("all")) {
@@ -620,7 +1007,7 @@ export function scanProject(rootPath) {
   for (const f of files) {
     const lineOf = buildLineIndex(f.content);
     for (const m of f.content.matchAll(/\btransition-all\b/g)) {
-      hasAnyMotion = true;
+      hasReducedMotionExposure = true;
       addFinding(
         "transition-all",
         "warn",
@@ -645,7 +1032,7 @@ export function scanProject(rootPath) {
     }
   }
 
-  if (hasAnyMotion && !hasReducedMotionGuard) {
+  if (hasReducedMotionExposure && !hasReduceMediaGuard) {
     addFinding(
       "no-reduced-motion",
       "warn",
@@ -689,6 +1076,7 @@ export function scanProject(rootPath) {
 
   return {
     score,
+    coverage_available: true,
     scanned_files: files.length,
     findings_count: findings.length,
     findings,
@@ -696,26 +1084,49 @@ export function scanProject(rootPath) {
 }
 
 function main(argv) {
-  let target = ".";
+  let target = null;
   let jsonOut = false;
-  let minScore = 0;
+  let minScore = 80;
+  let strict = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--json") jsonOut = true;
-    else if (a === "--min-score") minScore = Number(argv[++i] || 0);
-    else if (a === "--help" || a === "-h") {
-      console.log("Usage: node scripts/static_motion_scan.mjs [dir-or-file] [--json] [--min-score 0..100]");
+    else if (a === "--strict" || a === "--fail-on-error") strict = true;
+    else if (a === "--min-score") {
+      const raw = argv[++i];
+      if (raw === undefined || raw.trim() === "") {
+        console.error("--min-score requires a number between 0 and 100");
+        return 2;
+      }
+      const parsed = Number(raw);
+      if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
+        console.error(`Invalid --min-score value: ${raw}`);
+        return 2;
+      }
+      minScore = parsed;
+    } else if (a === "--help" || a === "-h") {
+      console.log("Usage: node scripts/static_motion_scan.mjs [dir-or-file] [--json] [--min-score 0..100] [--strict]");
       return 0;
-    } else if (!a.startsWith("-")) target = a;
-    else {
+    } else if (!a.startsWith("-")) {
+      if (target !== null) {
+        console.error(`Unexpected extra target argument: ${a} (pass a single directory or file)`);
+        return 2;
+      }
+      target = a;
+    } else {
       console.error(`Unknown flag: ${a}`);
       return 2;
     }
   }
 
-  const result = scanProject(resolve(target));
+  const result = scanProject(resolve(target ?? "."));
   if (jsonOut) {
     console.log(JSON.stringify(result, null, 2));
+  } else if (!result.coverage_available) {
+    console.log(`Static Motion Scan: unavailable (files=0, findings=${result.findings_count})`);
+    for (const f of result.findings) {
+      console.log(`  [${f.severity.toUpperCase()}] ${f.rule} @ ${f.path} — ${f.message}`);
+    }
   } else {
     console.log(`Static Motion Scan: score=${result.score}/100 (files=${result.scanned_files}, findings=${result.findings_count})`);
     for (const f of result.findings) {
@@ -723,7 +1134,8 @@ function main(argv) {
       console.log(`  [${f.severity.toUpperCase()}] ${f.rule} @ ${loc} — ${f.message}`);
     }
   }
-  return result.score < minScore ? 1 : 0;
+  const hasBlockingFinding = strict && result.findings.some((f) => f.severity === "major" || f.severity === "warn");
+  return !result.coverage_available && (strict || minScore > 0) ? 1 : (result.score < minScore || hasBlockingFinding ? 1 : 0);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {

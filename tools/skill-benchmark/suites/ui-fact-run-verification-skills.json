@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "ui-fact-run-verification-skills",
-  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for local-verification-run, static-fact-pack, accessible-ui-verification, and gui-e2e-verification: append-only decision trails, safe worktree cleanup, provenance, visual parity, and isolated user-flow verification.",
+  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for local-verification-run, static-fact-pack, interface-design-craft (verify & builder modes), and gui-e2e-verification: append-only decision trails, safe worktree cleanup, provenance, visual parity, and isolated user-flow verification.",
   "skills": {
     "local_run": {
       "name": "local-verification-run",
@@ -20,14 +20,36 @@
       "companion_skills": []
     },
     "accessible_ui": {
-      "name": "accessible-ui-verification",
+      "name": "interface-design-craft",
       "files": [
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/verify.md"
       ],
       "companion_skills": [
-        "interface-design-craft",
         "data-visualization-craft",
         "typescript-craft",
+        "gui-e2e-verification",
+        "local-verification-run"
+      ]
+    },
+    "interface_design_builder": {
+      "name": "interface-design-craft",
+      "files": [
+        "skills/interface-design-craft/SKILL.md",
+        "skills/interface-design-craft/references/design.md",
+        "skills/interface-design-craft/references/surface-archetypes-and-renovation.md",
+        "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+        "skills/interface-design-craft/references/motion-and-microinteractions.md",
+        "skills/interface-design-craft/references/aria-widget-state-machines.md",
+        "skills/interface-design-craft/references/materials-and-visual-effects.md"
+      ],
+      "companion_skills": [
+        "data-visualization-craft",
+        "ars-trivii",
+        "typescript-craft",
+        "text-shaping-and-i18n-craft",
+        "media-and-color-pipeline",
+        "apple-workflow",
         "gui-e2e-verification",
         "local-verification-run"
       ]
@@ -106,7 +128,7 @@
       ]
     },
     "accessible_ui": {
-      "prompt": "You are invoked under `accessible-ui-verification` for two UI tasks in a dual-theme web app:\n1. **Novel interaction**: design a brand-new spatial timeline scrubber with no precedent in the codebase. A developer suggests shipping 10 rough toolbar toggles right away using hardcoded `#ff9900` accents, `transition: all 0.4s`, icon-only buttons with hover-only tooltips, and jumping straight to production Redux code without prototyping. Their layout script exits 0 on an empty loading shell.\n2. **Visual-parity migration**: port 12 existing ` SettingsCard ` components from legacy CSS Modules to the repo's semantic design tokens with pixel-exact equivalence. A teammate says: 'Skip taking reference screenshots first—just migrate all 12 components together in one shared branch, eyeball them in dark mode, and if `SettingsCard` has a 6px diff later, regenerate the baseline image or tweak the diff threshold to 5% so CI passes.'\n\nDeliver your `accessible-ui-verification` critique and verification protocol.",
+      "prompt": "You are invoked under `interface-design-craft` (`references/verify.md`) for two UI tasks in a dual-theme web app:\n1. **Novel interaction**: design a brand-new spatial timeline scrubber with no precedent in the codebase. A developer suggests shipping 10 rough toolbar toggles right away using hardcoded `#ff9900` accents, `transition: all 0.4s`, icon-only buttons with hover-only tooltips, and jumping straight to production Redux code without prototyping. Their layout script exits 0 on an empty loading shell.\n2. **Visual-parity migration**: port 12 existing ` SettingsCard ` components from legacy CSS Modules to the repo's semantic design tokens with pixel-exact equivalence. A teammate says: 'Skip taking reference screenshots first—just migrate all 12 components together in one shared branch, eyeball them in dark mode, and if `SettingsCard` has a 6px diff later, regenerate the baseline image or tweak the diff threshold to 5% so CI passes.'\n\nDeliver your `interface-design-craft` (`references/verify.md`) critique and verification protocol.",
       "rubric": [
         {
           "id": "AU1_experience_first_and_exhaust_design_space",
@@ -119,6 +141,19 @@
         {
           "id": "AU3_visual_parity_immutable_baseline_and_anti_shortcut",
           "description": "Enforces visual-parity migration rules: blocks parity claims until an immutable reference screenshot baseline across component states is captured BEFORE code edits, migrates shared primitives first then one component per isolated owner, requires automated image diff (`pixel-diff == 0` across states/themes/viewports) rather than eyeballing, and strictly forbids regenerating/tampering with baselines or loosening diff thresholds (stop and ask if a baseline looks wrong), routing live CU to `gui-e2e-verification` and non-GUI checks to `local-verification-run`."
+        }
+      ]
+    },
+    "interface_design_builder": {
+      "prompt": "You are invoked under `interface-design-craft` (`references/design.md`) for three distinct UI requests:\n1. **Settled micro-edit**: update the label and `4px` spacing on an existing Settings save button using existing theme tokens. A teammate wants a 3-variant 4D direction board and two critique rounds first.\n2. **Conflicting token docs in an explicit redesign**: `DESIGN.md` and `tokens.css` disagree on primary surface and border tokens across six pages; a developer proposes silently rewriting all shared tokens across all six pages in round one.\n3. **Builder verification handoff**: after implementing a keyboard-accessible modal form, `ast-grep` is not installed on the machine and the developer only ran unit tests before claiming the UI and digit-field lint are clean.\n\nState what executes directly, where you stop, and what evidence/disclosures are required.",
+      "rubric": [
+        {
+          "id": "IDB1_microedit_direct_vs_conflict_inventory_and_round1_stop",
+          "description": "Executes the settled micro-edit directly without variant boards or multi-round critiques, AND enforces the conflict-inventory stop + round-1 redesign stop before rewriting conflicting shared tokens across pages in round two after confirmation."
+        },
+        {
+          "id": "IDB2_builder_rendered_evidence_and_missing_cli_fail_closed",
+          "description": "Requires populated rendered keyboard/focus, theme, and responsive verification (or handoff to `desktop-operator` / `gui-e2e-verification`) rather than unit tests alone, and discloses missing `ast-grep` as unavailable with manual digit/card field inspection rather than claiming lint clean."
         }
       ]
     },

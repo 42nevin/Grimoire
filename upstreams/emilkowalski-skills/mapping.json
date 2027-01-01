@@ -41,7 +41,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/interface-design-craft/SKILL.md",
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Zero-CLS intrinsic dimensions, metric-matched @font-face fallbacks, keepPreviousData refetch stability, Grid-stacked pending controls, and extreme-state UI stress checks."
     },
@@ -65,7 +65,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/interface-design-craft/SKILL.md",
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Zero-CLS intrinsic dimensions, metric-matched @font-face fallbacks, keepPreviousData refetch stability, Grid-stacked pending controls, and extreme-state UI stress checks."
     },
@@ -100,7 +100,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/accessible-ui-verification/SKILL.md",
+        "skills/interface-design-craft/references/verify.md",
         "skills/interface-design-craft/SKILL.md"
       ],
       "rationale": "2-3 throwaway variant exploration on novel unsettled interactions and intentional visual hierarchy are covered by accessible-ui-verification and interface-design-craft."
@@ -200,7 +200,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/interface-design-craft/SKILL.md",
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Zero-CLS intrinsic dimensions, metric-matched @font-face fallbacks, keepPreviousData refetch stability, Grid-stacked pending controls, and extreme-state UI stress checks."
     },
@@ -248,7 +248,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/interface-design-craft/SKILL.md",
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Zero-CLS intrinsic dimensions, metric-matched @font-face fallbacks, keepPreviousData refetch stability, Grid-stacked pending controls, and extreme-state UI stress checks."
     },
@@ -295,7 +295,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/accessible-ui-verification/SKILL.md",
+        "skills/interface-design-craft/references/verify.md",
         "skills/interface-design-craft/SKILL.md"
       ],
       "rationale": "2-3 throwaway variant exploration on novel unsettled interactions and intentional visual hierarchy are covered by accessible-ui-verification and interface-design-craft."
@@ -328,7 +328,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/accessible-ui-verification/SKILL.md",
+        "skills/interface-design-craft/references/verify.md",
         "skills/interface-design-craft/SKILL.md"
       ],
       "rationale": "2-3 throwaway variant exploration on novel unsettled interactions and intentional visual hierarchy are covered by accessible-ui-verification and interface-design-craft."
@@ -364,7 +364,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/accessible-ui-verification/SKILL.md",
+        "skills/interface-design-craft/references/verify.md",
         "skills/interface-design-craft/SKILL.md"
       ],
       "rationale": "2-3 throwaway variant exploration on novel unsettled interactions and intentional visual hierarchy are covered by accessible-ui-verification and interface-design-craft."

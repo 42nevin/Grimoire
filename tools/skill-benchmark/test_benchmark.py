@@ -4548,7 +4548,8 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         router_text = (repo / "skills/index-librorum-prohibitorum/SKILL.md").read_text(encoding="utf-8")
 
         disk_skills = sorted(p.parent.name for p in (repo / "skills").glob("*/SKILL.md"))
-        self.assertEqual(len(disk_skills), 47)
+        self.assertEqual(len(disk_skills), 46)
+        self.assertFalse((repo / "skills/accessible-ui-verification").exists())
         self.assertFalse((repo / "skills/codegen-and-platform-hygiene").exists())
         self.assertFalse((repo / "skills/boltffi").exists())
         self.assertFalse((repo / "skills/loro").exists())
@@ -4563,7 +4564,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 f"/index missing exact disk skill token {sk!r}",
             )
         expected_companions = sorted(sk for sk in disk_skills if sk != "index-librorum-prohibitorum")
-        self.assertEqual(len(expected_companions), 46)
+        self.assertEqual(len(expected_companions), 45)
         companions = cur_router["skills"]["eng_router"]["companion_skills"]
         self.assertEqual(len(companions), len(set(companions)))
         self.assertEqual(sorted(companions), expected_companions)
@@ -4586,8 +4587,11 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         self.assertIn("crdt-craft", added_companions)
         self.assertIn("ffi-craft", added_companions)
         self.assertIn("verification-craft", added_companions)
-        fully_retired_companions = [sk for sk in retired_companions if sk not in ("boltffi", "loro")]
-        self.assertEqual(len(fully_retired_companions), 3)
+        fully_retired_companions = sorted(
+            [sk for sk in retired_companions if sk not in ("boltffi", "loro")]
+            + ["accessible-ui-verification"]
+        )
+        self.assertEqual(len(fully_retired_companions), 4)
         for fully_retired in fully_retired_companions:
             retired_re = rf"(?<![a-z0-9-]){re.escape(fully_retired)}(?![a-z0-9-])"
             self.assertNotRegex(router_text.lower(), retired_re)
@@ -4620,6 +4624,11 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             "- sqlite-storage-craft: WAL/BEGIN IMMEDIATE/FTS5; pair filesystem-and-vfs-craft on WAL/SHM sidecar lifetime"
         )
         self.assertIn(expected_sqlite_router_line, router_text.splitlines())
+        expected_interface_router_line = (
+            "- interface-design-craft: DTCG OKLCH tokens/motion/ARIA -> references/design.md; "
+            "WCAG/pre-edit parity -> references/verify.md"
+        )
+        self.assertIn(expected_interface_router_line, router_text.splitlines())
         self.assertIn("- python-craft: uv/ty/typing/security", router_text.splitlines())
         self.assertNotIn("- python-craft: async", router_text.splitlines())
         self.assertIn("- maintenance-lanes: bug/dep/flake/chore; worktree; merge", router_text.splitlines())
@@ -4657,7 +4666,6 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         self.assertEqual(
             non_sec25_domain_rows,
             [
-                "accessible-ui-verification",
                 "data-visualization-craft",
                 "gui-e2e-verification",
                 "interface-design-craft",
@@ -5527,6 +5535,116 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             hits = _scan_repo_for_stale_skill_id(repo, "retired-proto")
             self.assertTrue(any("pi-extensions/guard.ts" in h for h in hits), hits)
             self.assertTrue(any("tools/skill-benchmark/probe-pi-guards.mjs" in h for h in hits), hits)
+
+    def test_interface_design_craft_3b_fold_caps_modes_and_safeguards(self) -> None:
+        repo = BENCHMARK_PY.parents[2]
+        idc_root = repo / "skills/interface-design-craft/SKILL.md"
+        idc_text = idc_root.read_text(encoding="utf-8")
+        design_ref = repo / "skills/interface-design-craft/references/design.md"
+        verify_ref = repo / "skills/interface-design-craft/references/verify.md"
+
+        # Whole-file <= 2,200 B Core cap and <= 5,700 B /index interim cap.
+        self.assertLessEqual(idc_root.stat().st_size, 2200)
+        self.assertLessEqual((repo / "skills/index-librorum-prohibitorum/SKILL.md").stat().st_size, 5700)
+        self.assertFalse((repo / "skills/accessible-ui-verification").exists())
+
+        # Preserve all 7 UI probes, 4 assets, and 7 reference files.
+        for rel in (
+            "skills/interface-design-craft/references/design.md",
+            "skills/interface-design-craft/references/verify.md",
+            "skills/interface-design-craft/references/surface-archetypes-and-renovation.md",
+            "skills/interface-design-craft/references/components-layouts-and-feedback.md",
+            "skills/interface-design-craft/references/motion-and-microinteractions.md",
+            "skills/interface-design-craft/references/aria-widget-state-machines.md",
+            "skills/interface-design-craft/references/materials-and-visual-effects.md",
+            "skills/interface-design-craft/scripts/gridline-ink-probe.js",
+            "skills/interface-design-craft/scripts/viewport-sweep-probe.js",
+            "skills/interface-design-craft/scripts/build_direction_explorer.py",
+            "skills/interface-design-craft/scripts/visual_capture_compare.mjs",
+            "skills/interface-design-craft/scripts/measure_reference.py",
+            "skills/interface-design-craft/scripts/static_motion_scan.mjs",
+            "skills/interface-design-craft/scripts/motion_audit_probe.mjs",
+            "skills/interface-design-craft/assets/sg-rules.yml",
+            "skills/interface-design-craft/assets/surface-materials.css",
+            "skills/interface-design-craft/assets/motion-primitives.js",
+            "skills/interface-design-craft/assets/visual-effects.js",
+        ):
+            self.assertTrue((repo / rel).is_file(), f"missing {rel}")
+
+        # Core mode routes, Hybrid D1-D6 / AU1-AU3 stops, WCAG 2.2 AA blind spots, and lint pointers.
+        for token in (
+            "[references/design.md](references/design.md)",
+            "[references/verify.md](references/verify.md)",
+            "Abstain non-UI",
+            "conflict-inventory stop before rewriting conflicting shared tokens",
+            "redesign stops round 1 for confirmation before round 2",
+            "settled micro-edits run directly",
+            "2-3 throwaway variants only on novel unsettled UI",
+            "18pt/14pt bold",
+            "2.4.11 Focus Not Obscured",
+            "3.3.7 Redundant Entry",
+            "3.3.8 Auth",
+            "freeze immutable refs",
+            "**before editing**",
+            "never regenerate, loosen tolerances, or break semantics",
+            "Missing/suspect ref blocks parity, not ordinary redesign",
+            "[Gridlines](scripts/gridline-ink-probe.js)",
+            "[overflow](scripts/viewport-sweep-probe.js)",
+            "ast-grep scan --rule skills/interface-design-craft/assets/sg-rules.yml <target>",
+            "node skills/interface-design-craft/scripts/static_motion_scan.mjs <target> --min-score 80",
+        ):
+            self.assertIn(token, idc_text, f"interface-design-craft/SKILL.md missing {token!r}")
+
+        # Verify folded verify.md and design.md carry full detail.
+        verify_text = verify_ref.read_text(encoding="utf-8")
+        for token in ("2.4.11", "3.3.7", "3.3.8", "18pt", "14pt", "pixel-diff == 0", "gridline-ink-probe.js", "viewport-sweep-probe.js"):
+            self.assertIn(token, verify_text, f"verify.md missing {token!r}")
+        design_text = design_ref.read_text(encoding="utf-8")
+        for token in ("DTCG 2025.10", "r_inner = max(0, r_outer - padding - borderWidth)", "grid-area: 1 / 1", "aria-disabled=\"true\""):
+            self.assertIn(token, design_text, f"design.md missing {token!r}")
+
+        # Zero sibling-mode injection & AU1-AU3 verbatim parity in suites.
+        ui_fact_path = SPECIALIST_SUITE.with_name("ui-fact-run-verification-skills.json")
+        ui_fact_rel = ui_fact_path.relative_to(repo).as_posix()
+        frozen_ui_fact = json.loads(subprocess.check_output(
+            ["git", "-C", str(repo), "show", f"{FROZEN_BASE_SHA}:{ui_fact_rel}"], text=True
+        ))
+        cur_ui_fact = json.loads(ui_fact_path.read_text(encoding="utf-8"))
+        self.assertEqual(cur_ui_fact["skills"]["accessible_ui"]["name"], "interface-design-craft")
+        self.assertEqual(
+            cur_ui_fact["skills"]["accessible_ui"]["files"],
+            ["skills/interface-design-craft/SKILL.md", "skills/interface-design-craft/references/verify.md"],
+        )
+        self.assertEqual(
+            cur_ui_fact["scenarios"]["accessible_ui"]["rubric"],
+            frozen_ui_fact["scenarios"]["accessible_ui"]["rubric"],
+        )
+
+        ui_motion_path = SPECIALIST_SUITE.with_name("ui-motion-and-dataviz-skills.json")
+        cur_ui_motion = json.loads(ui_motion_path.read_text(encoding="utf-8"))
+        self.assertNotIn(
+            "skills/interface-design-craft/references/verify.md",
+            cur_ui_motion["skills"]["interface-design-craft"]["files"],
+        )
+        self.assertIn(
+            "skills/interface-design-craft/references/design.md",
+            cur_ui_motion["skills"]["interface-design-craft"]["files"],
+        )
+        self.assertEqual(
+            cur_ui_motion["skills"]["interface-design-craft-verify"]["files"],
+            ["skills/interface-design-craft/SKILL.md", "skills/interface-design-craft/references/verify.md"],
+        )
+
+        # Zero stale retired `accessible-ui-verification` ID across all active repo surfaces.
+        self.assertEqual(_scan_repo_for_stale_skill_id(repo, "accessible-ui-verification"), [])
+        stale_re = re.compile(r"(?<![a-z0-9-])accessible-ui-verification(?![a-z0-9-])")
+        for scan_root in (repo / "skills", repo / "specialists", repo / "tools/skill-benchmark/suites", repo / "pi-extensions"):
+            for fp in sorted(scan_root.rglob("*")):
+                if fp.is_file() and fp.suffix in (".md", ".json", ".yaml", ".yml", ".ts", ".mjs", ".js"):
+                    self.assertIsNone(stale_re.search(fp.read_text(encoding="utf-8")), f"stale accessible-ui-verification in {fp}")
+        for extra_file in (repo / "README.md", repo / "tools/skill-benchmark/README.md", repo / "tools/skill-benchmark/probe-pi-guards.mjs"):
+            if extra_file.is_file():
+                self.assertIsNone(stale_re.search(extra_file.read_text(encoding="utf-8")), f"stale accessible-ui-verification in {extra_file}")
 
 
 if __name__ == "__main__":

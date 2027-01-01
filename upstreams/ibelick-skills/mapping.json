@@ -11,7 +11,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/interface-design-craft/SKILL.md",
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish."
     },
@@ -203,7 +203,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/interface-design-craft/SKILL.md",
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish."
     },
@@ -233,7 +233,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/interface-design-craft/SKILL.md",
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish."
     },
@@ -254,7 +254,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/interface-design-craft/SKILL.md",
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish."
     },
@@ -275,7 +275,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/interface-design-craft/SKILL.md",
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish."
     },
@@ -308,7 +308,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/interface-design-craft/SKILL.md",
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish."
     },
@@ -329,7 +329,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/interface-design-craft/SKILL.md",
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish."
     },
@@ -350,7 +350,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/interface-design-craft/SKILL.md",
-        "skills/accessible-ui-verification/SKILL.md"
+        "skills/interface-design-craft/references/verify.md"
       ],
       "rationale": "Existing design-system primitive/token enforcement, anti-slop visual restraint, accessible control semantics, and structured UI polish."
     }

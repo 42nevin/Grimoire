@@ -5,7 +5,7 @@ description: "Design honest, accessible charts, maps, tables and dashboards. Cho
 
 # Data Visualization Craft
 
-Ref: [Chart selection matrix, anti-pattern replacements, cartography & scale downsampling](references/chart-selection-and-antipatterns.md). Companions: `interface-design-craft`, `accessible-ui-verification`, `media-and-color-pipeline`, `text-shaping-and-i18n-craft`, `typescript-craft`, `gpu-rendering-craft`.
+Ref: [Chart selection matrix, anti-pattern replacements, cartography & scale downsampling](references/chart-selection-and-antipatterns.md). Companions: `interface-design-craft`, `media-and-color-pipeline`, `text-shaping-and-i18n-craft`, `typescript-craft`, `gpu-rendering-craft`.
 
 ## 1. Pre-Chart Gate, Perceptual Hierarchy & Layered Grammar
 
@@ -36,4 +36,4 @@ Ref: [Chart selection matrix, anti-pattern replacements, cartography & scale dow
 - **When over budget**, profile first. Reduce the slow layer: aggregate occluded scatter into density bins; for expensive mark nodes try DPR-scaled Canvas under SVG/HTML labels, axes and focus, or measured GPU batching. For dense traces, recompute **first, min, max, last in time order** per visible pixel column and continuous segment on zoom. Preserve gaps and explicitly pin required events, including single-sample spikes. Never take every Nth point. LTTB alone is for shape, not guaranteed extremes.
 - **Verify every render & reduction**: visually inspect rendered figures via the **squint test** (key contrast survives blur), **cold standalone test** (image + caption alone yield the takeaway sentence), target/mobile text legibility, and **1:1 number parity** with prose and ledger. Remeasure reductions against budget, ensure overlapping required events remain individually discoverable with original times/values, and keep every original observation available for **exact keyboard inspection** in a semantic table (paginate if needed; an aggregate summary != source data).
 
-Route layout and widgets → `interface-design-craft`, rendered parity and WCAG → `accessible-ui-verification`, gamut → `media-and-color-pipeline`, RTL labels → `text-shaping-and-i18n-craft`, DOM/Canvas lifecycle → `typescript-craft`, shaders → `gpu-rendering-craft`.
+Route layout and widgets → `interface-design-craft` (`interface-design-craft/references/design.md`), rendered parity and WCAG → `interface-design-craft` (`interface-design-craft/references/verify.md`), gamut → `media-and-color-pipeline`, RTL labels → `text-shaping-and-i18n-craft`, DOM/Canvas lifecycle → `typescript-craft`, shaders → `gpu-rendering-craft`.

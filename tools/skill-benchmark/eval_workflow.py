@@ -800,6 +800,13 @@ PI_PROVIDER_ENV_VARS = {
 SUPPORTED_BACKENDS = ("openai_http", "pi", "pi_native")
 
 
+_FORBIDDEN_PI_NATIVE_ENV_KEYS = frozenset({
+    "PATH", "HOME", "USERPROFILE", "TMPDIR", "PI_CODING_AGENT_DIR",
+    "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME",
+    "OPENAI_API_KEY", "OPENAI_BASE_URL",
+})
+
+
 def _clean_env(control, home, extra=None):
     env = {
         "PATH": os.pathsep.join(str(Path(p).resolve()) for p in os.get_exec_path() if p),
@@ -827,7 +834,146 @@ def _write_private_text(path, text):
             os.close(fd)
 
 
-def _parse_pi_output(code, out, err, *, expected_provider=None, expected_model=None):
+_PI_ERROR_MESSAGE_MAX_CHARS = 500
+
+_PI_SECRET_PATTERNS = (
+    (re.compile(r"(?i)\b(authorization[\"']?\s*:\s*[\"']?(?:bearer|basic|token)\s+)[^\s\"',;)}]+"), r"\1[REDACTED]"),
+    (re.compile(r"(?i)\b(bearer\s+)[A-Za-z0-9._~+/=-]{8,}"), r"\1[REDACTED]"),
+    (re.compile(r"(?i)\b(api[_-]?key|access[_-]?token|refresh[_-]?token|secret[_-]?key|x-api-key)([\"']?\s*[:=]\s*[\"']?)[^\s\"',;)}]+"), r"\1\2[REDACTED]"),
+    (re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"), "[REDACTED]"),
+    (re.compile(r"\b(?:sk|pk|rk|ak|mp|gsk|xai|hf|ghp|gho|ghu|ghs|ghr|glpat)[-_][A-Za-z0-9._-]{8,}\b"), "[REDACTED]"),
+    (re.compile(r"\b(?:AIza[0-9A-Za-z_-]{20,}|ya29\.[0-9A-Za-z._-]+)\b"), "[REDACTED]"),
+)
+
+
+def _redact_pi_diagnostic(text, secrets=(), *, marker="[REDACTED]"):
+    redacted = text
+    candidates = set()
+    for secret in secrets or ():
+        if not isinstance(secret, str) or not secret.strip():
+            continue
+        for variant in (secret, secret.strip()):
+            if not variant:
+                continue
+            candidates.add(variant)
+            quoted = urllib.parse.quote(variant, safe="")
+            if quoted:
+                candidates.add(quoted)
+            escaped = json.dumps(variant, ensure_ascii=False)[1:-1]
+            if escaped:
+                candidates.add(escaped)
+    if candidates:
+        literal_re = re.compile("|".join(re.escape(s) for s in sorted(candidates, key=len, reverse=True)))
+        redacted = literal_re.sub(lambda _: marker, redacted)
+    for pattern, replacement in _PI_SECRET_PATTERNS:
+        rep = replacement if marker == "[REDACTED]" else replacement.replace("[REDACTED]", marker)
+        redacted = pattern.sub(rep, redacted)
+    return redacted
+
+
+def _collect_pi_native_secrets(provider, auth_subset, models_subset, provider_env):
+    secrets = []
+    if isinstance(auth_subset, dict):
+        def walk_auth(obj, key=None):
+            if isinstance(obj, dict):
+                for k, v in obj.items():
+                    walk_auth(v, k)
+            elif isinstance(obj, list):
+                for item in obj:
+                    walk_auth(item, key)
+            elif isinstance(obj, str) and obj.strip() and key not in {"type", "provider", "email", "account", "region"}:
+                secrets.append(obj)
+        walk_auth(auth_subset.get(provider))
+    if isinstance(models_subset, dict):
+        entry = (models_subset.get("providers") or {}).get(provider)
+        if isinstance(entry, dict):
+            api_key = entry.get("apiKey")
+            if isinstance(api_key, str) and api_key.strip() and not api_key.startswith("!"):
+                secrets.append(api_key)
+            for container in (entry, *(entry.get("models") or ())):
+                if isinstance(container, dict) and isinstance(container.get("headers"), dict):
+                    for hv in container["headers"].values():
+                        if isinstance(hv, str) and hv.strip():
+                            secrets.append(hv)
+                            parts = hv.strip().split(None, 1)
+                            if len(parts) == 2 and parts[0].lower() in {"bearer", "basic", "token"}:
+                                secrets.append(parts[1].strip())
+    _, non_secret_companion, _ = PI_PROVIDER_ENV_VARS.get(provider, ((), (), ()))
+    for k, v in provider_env.items():
+        if k not in non_secret_companion and isinstance(v, str) and v.strip():
+            secrets.append(v)
+    return tuple(secrets)
+
+
+def _fresh_redaction_marker(value, secrets):
+    corpus = [s for s in (secrets or ()) if isinstance(s, str)]
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            corpus.append(item)
+        elif isinstance(item, list):
+            stack.extend(item)
+        elif isinstance(item, dict):
+            for k, v in item.items():
+                if isinstance(k, str):
+                    corpus.append(k)
+                stack.append(v)
+        elif item is not None and not isinstance(item, (bool, int, float)):
+            corpus.append(str(item))
+    for code in range(0xE000, 0xF900):
+        candidate = chr(code)
+        if all(candidate not in text for text in corpus):
+            return candidate
+    token = "\uE000"
+    while any(token in text for text in corpus):
+        token += "\uE000"
+    return token
+
+
+def _sanitize_pi_value(value, secrets, *, marker="[REDACTED]"):
+    if isinstance(value, str):
+        return _redact_pi_diagnostic(value, secrets, marker=marker)
+    if isinstance(value, list):
+        return [_sanitize_pi_value(item, secrets, marker=marker) for item in value]
+    if isinstance(value, dict):
+        return {
+            (_redact_pi_diagnostic(k, secrets, marker=marker) if isinstance(k, str) else k):
+                _sanitize_pi_value(v, secrets, marker=marker)
+            for k, v in value.items()
+        }
+    return value
+
+
+def _render_pi_field(value, secrets, *, max_chars=None):
+    if isinstance(value, str):
+        rendered = _redact_pi_diagnostic(value, secrets)
+    else:
+        marker = _fresh_redaction_marker(value, secrets)
+        sanitized = _sanitize_pi_value(value, secrets, marker=marker)
+        rendered = json.dumps(
+            sanitized,
+            ensure_ascii=False,
+            default=lambda obj: _redact_pi_diagnostic(str(obj), secrets, marker=marker),
+        )
+        rendered = _redact_pi_diagnostic(rendered, secrets, marker=marker).replace(marker, "[REDACTED]")
+    cleaned = " ".join(part.strip() for part in rendered.splitlines() if part.strip())
+    if max_chars is not None and len(cleaned) > max_chars:
+        cleaned = cleaned[:max_chars - 3].rstrip() + "..."
+    return cleaned
+
+
+def _format_pi_stop_error(stop_reason, error_message, *, secrets=()):
+    stop_text = _render_pi_field(stop_reason, secrets, max_chars=_PI_ERROR_MESSAGE_MAX_CHARS) or '""'
+    detail = f"stopReason={stop_text}"
+    if error_message is not None:
+        cleaned = _render_pi_field(error_message, secrets, max_chars=_PI_ERROR_MESSAGE_MAX_CHARS)
+        if cleaned:
+            detail += f"; errorMessage={cleaned}"
+    return f"pi response was truncated, refused, or did not stop cleanly ({detail})"
+
+
+def _parse_pi_output(code, out, err, *, expected_provider=None, expected_model=None, secrets=()):
     if code:
         if re.search(r"(?im)^(?:error:\s*)?(?:HTTP\s+429\b|rate[_ -]limit(?:ed| exceeded| reached)\b)", err):
             raise Retryable("pi reported a rate limit")
@@ -850,17 +996,25 @@ def _parse_pi_output(code, out, err, *, expected_provider=None, expected_model=N
     if expected_model is not None and answer.get("model") != expected_model:
         raise RunError("pi response model did not match requested model")
     blocks = answer.get("content", [])
+    if blocks is None:
+        blocks = []
+    if not isinstance(blocks, list):
+        raise InvalidReply("pi response contained malformed content")
     if any(not isinstance(block, dict) or block.get("type") not in {"text", "thinking"} for block in blocks):
         raise RunError("pi response contained non-text actions")
     if any(block["type"] == "text" and not isinstance(block.get("text"), str) for block in blocks):
         raise InvalidReply("pi response contained malformed text block")
-    if answer.get("stopReason") == "length":
+    stop_reason = answer.get("stopReason")
+    if stop_reason == "length":
         raise InvalidReply("pi response was truncated")
-    if answer.get("stopReason") != "stop":
-        if re.search(r"(?i)^(?:429\b|HTTP\s+429\b|rate[_ -]limit(?:ed| exceeded| reached)\b)",
-                     answer.get("errorMessage") or ""):
+    if stop_reason != "stop":
+        error_message = answer.get("errorMessage")
+        if isinstance(error_message, str) and re.search(
+            r"(?i)^(?:429\b|HTTP\s+429\b|rate[_ -]limit(?:ed| exceeded| reached)\b)",
+            error_message,
+        ):
             raise Retryable("pi reported a rate limit")
-        raise RunError("pi response was truncated, refused, or did not stop cleanly")
+        raise RunError(_format_pi_stop_error(stop_reason, error_message, secrets=secrets))
     return "".join(block["text"] for block in blocks if block["type"] == "text")
 
 
@@ -926,7 +1080,7 @@ class Pi:
                    "--agent-dir", str(agent), "--system-prompt", SYSTEM, "--mode", "json",
                    "@" + str(prompt_file)]
         code, out, err = process(command, cwd=cwd, timeout_s=timeout_s, env=env)
-        return _parse_pi_output(code, out, err)
+        return _parse_pi_output(code, out, err, secrets=(key,) if key and key.strip() else ())
 
     def verify(self, model, repo, timeout_s):
         canary = "AMBIENT_CONTEXT_MUST_NOT_REACH_PROVIDER"
@@ -987,7 +1141,7 @@ def _parse_pi_models_table(out):
 
 
 class PiNative:
-    """Isolated Pi runner for built-in/OAuth providers (e.g. google-ai-ultra)."""
+    """Isolated Pi runner for built-in/OAuth and models.json-backed providers."""
 
     def __init__(self, *, source_agent_dir=None):
         self.binary = shutil.which("pi")
@@ -1002,7 +1156,98 @@ class PiNative:
         self._source_env = dict(os.environ)
         self._verified_models = {}
 
-    def _resolve_auth(self, provider):
+    def _load_models_provider(self, provider):
+        models_file = self.source_agent_dir / "models.json"
+        if not models_file.is_file():
+            return None
+        try:
+            data = strict_json(models_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError, RecursionError):
+            raise InputError("failed to read Pi models.json") from None
+        if not isinstance(data, dict):
+            raise InputError("Pi models.json must be a JSON object")
+        providers = data.get("providers")
+        if providers is None:
+            return None
+        if not isinstance(providers, dict):
+            raise InputError("Pi models.json providers must be a JSON object")
+        if provider not in providers:
+            return None
+        entry = providers[provider]
+        if not isinstance(entry, dict):
+            raise InputError(f"Pi models.json provider {provider!r} must be a JSON object")
+        return entry
+
+    def _models_provider_env(self, provider, entry):
+        forwarded = {}
+
+        def allowed(var):
+            return var not in _FORBIDDEN_PI_NATIVE_ENV_KEYS
+
+        def collect(value, *, allow_bare=False):
+            if not isinstance(value, str) or not value or value.startswith("!"):
+                return
+            if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", value):
+                if not allowed(value):
+                    raise InputError(
+                        f"pi_native provider {provider!r} cannot forward restricted environment variable {value}"
+                    )
+                if allow_bare and self._source_env.get(value):
+                    forwarded[value] = self._source_env[value]
+                return
+            for match in re.finditer(
+                r"\$\$|\$!|\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)",
+                value,
+            ):
+                var = match.group(1) or match.group(2)
+                if not var:
+                    continue
+                if not allowed(var):
+                    raise InputError(
+                        f"pi_native provider {provider!r} cannot forward restricted environment variable {var}"
+                    )
+                if not self._source_env.get(var):
+                    raise InputError(
+                        f"pi_native provider {provider!r} requires environment variable {var} referenced by models.json"
+                    )
+                forwarded[var] = self._source_env[var]
+
+        collect(entry.get("apiKey"), allow_bare=True)
+        headers = entry.get("headers")
+        if isinstance(headers, dict):
+            for header_val in headers.values():
+                collect(header_val)
+        models = entry.get("models")
+        if isinstance(models, list):
+            for item in models:
+                if isinstance(item, dict) and isinstance(item.get("headers"), dict):
+                    for header_val in item["headers"].values():
+                        collect(header_val)
+        return forwarded
+
+    def _narrow_models_entry(self, provider, entry, model_id):
+        models = entry.get("models")
+        if models is None:
+            raise InputError(f"pi_native provider {provider!r} in models.json defines no models")
+        if not isinstance(models, list):
+            raise InputError(f"Pi models.json provider {provider!r} models must be a JSON array")
+        chat_models = [
+            item for item in models
+            if isinstance(item, dict) and isinstance(item.get("id"), str) and item["id"].strip()
+            and item.get("type", "chat") == "chat"
+        ]
+        if not chat_models:
+            raise InputError(f"pi_native provider {provider!r} in models.json defines no models")
+        if model_id is None:
+            return {**entry, "models": chat_models}
+        matched = [item for item in chat_models if item["id"] == model_id]
+        if not matched:
+            raise InputError(
+                f"pi_native model {f'{provider}/{model_id}'!r} is not defined in models.json for provider {provider!r}"
+            )
+        return {**entry, "models": matched}
+
+    def _resolve_provider(self, provider, *, model_id=None):
         primary, companion, secret_companion = PI_PROVIDER_ENV_VARS.get(provider, ((), (), ()))
         companion_env = {key: self._source_env[key] for key in companion if self._source_env.get(key)}
         auth_file = self.source_agent_dir / "auth.json"
@@ -1014,31 +1259,50 @@ class PiNative:
             if not isinstance(data, dict):
                 raise InputError("Pi auth.json must be a JSON object")
             if provider in data:
-                return {provider: data[provider]}, companion_env
+                return {provider: data[provider]}, None, companion_env
         if any(self._source_env.get(key) for key in primary):
-            forwarded = {key: self._source_env[key]
-                         for key in (*primary, *companion, *secret_companion) if self._source_env.get(key)}
-            return None, forwarded
-        raise InputError(f"pi_native provider {provider!r} has no credentials in auth.json or environment")
+            provider_env = {key: self._source_env[key]
+                            for key in (*primary, *companion, *secret_companion) if self._source_env.get(key)}
+            return None, None, provider_env
+
+        models_entry = self._load_models_provider(provider)
+        if models_entry is not None:
+            api_key = models_entry.get("apiKey")
+            if not isinstance(api_key, str) or not api_key.strip():
+                raise InputError(
+                    f"pi_native provider {provider!r} has no credentials in auth.json, models.json, or environment"
+                )
+            narrowed = self._narrow_models_entry(provider, models_entry, model_id)
+            provider_env = dict(companion_env)
+            provider_env.update(self._models_provider_env(provider, narrowed))
+            return None, {"providers": {provider: narrowed}}, provider_env
+
+        raise InputError(
+            f"pi_native provider {provider!r} has no credentials in auth.json, models.json, or environment"
+        )
 
     def validate_provider(self, provider):
-        self._resolve_auth(provider)
+        self._resolve_provider(provider)
 
-    def _prepare_agent_env(self, control, home, agent, provider):
-        auth_subset, provider_env = self._resolve_auth(provider)
+    def _prepare_agent_env(self, control, home, agent, provider, *, model_id=None):
+        auth_subset, models_subset, provider_env = self._resolve_provider(provider, model_id=model_id)
         home.mkdir()
         agent.mkdir(mode=0o700)
         (agent / "settings.json").write_text('{"retry":{"enabled":false}}', encoding="utf-8")
         if auth_subset is not None:
             _write_private_text(agent / "auth.json", json.dumps(auth_subset))
-        return _clean_env(control, home, {"PI_CODING_AGENT_DIR": str(agent), **provider_env})
+        if models_subset is not None:
+            _write_private_text(agent / "models.json", json.dumps(models_subset))
+        env = _clean_env(control, home, {"PI_CODING_AGENT_DIR": str(agent), **provider_env})
+        secrets = _collect_pi_native_secrets(provider, auth_subset, models_subset, provider_env)
+        return env, secrets
 
     def list_provider_models(self, provider, repo, timeout_s):
         with sandbox(repo) as tmp:
             root = Path(tmp)
             cwd = root / "work"
             cwd.mkdir()
-            env = self._prepare_agent_env(root, root / "home", root / "agent", provider)
+            env, _ = self._prepare_agent_env(root, root / "home", root / "agent", provider)
             command = [self.binary, *PI_FLAGS, "--agent-dir", str(root / "agent"), "--list-models"]
             code, out, _ = process(command, cwd=cwd, timeout_s=timeout_s, env=env)
             if code:
@@ -1075,7 +1339,7 @@ class PiNative:
             resolved_model, thinking = raw_model_id, None
         control = cwd.parent
         agent = control / "agent"
-        env = self._prepare_agent_env(control, control / "home", agent, provider)
+        env, secrets = self._prepare_agent_env(control, control / "home", agent, provider, model_id=resolved_model)
         if schema is not None:
             prompt += "\n\nReturn one JSON document matching this schema:\n" + json.dumps(schema)
         prompt_file = control / "prompt.txt"
@@ -1086,7 +1350,8 @@ class PiNative:
         command.extend([*PI_FLAGS, "--agent-dir", str(agent), "--system-prompt", SYSTEM,
                         "--mode", "json", "@" + str(prompt_file)])
         code, out, err = process(command, cwd=cwd, timeout_s=timeout_s, env=env)
-        return _parse_pi_output(code, out, err, expected_provider=provider, expected_model=resolved_model)
+        return _parse_pi_output(code, out, err, expected_provider=provider, expected_model=resolved_model,
+                                secrets=secrets)
 
 
 def used_models(plan):

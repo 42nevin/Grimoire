@@ -3052,6 +3052,1033 @@ class TestPortableTransports(unittest.TestCase):
             with self.assertRaisesRegex(workflow.InputError, "pi requires --base-url or OPENAI_BASE_URL"):
                 workflow.run(pi_cfg)
 
+    @unittest.skipUnless(os.name == "posix", "Pi process groups require POSIX")
+    def test_pi_native_models_json_provider_isolation_and_fail_closed(self):
+        self.assertEqual(
+            workflow.resolve_model("pi_native:magpie/group/deepseek-v4.1-flash", {}),
+            workflow.Model("pi_native", "magpie/group/deepseek-v4.1-flash"),
+        )
+        self.assertEqual(
+            workflow.parse_pi_native_model("magpie/group/deepseek-v4.1-flash:high"),
+            ("magpie", "group/deepseek-v4.1-flash:high"),
+        )
+
+        repo = self.cwd / "magpie_repo"
+        repo.mkdir()
+        (repo / "suite.json").write_text(json.dumps({
+            "schema_version": 1, "name": "magpie", "target_kind": "specialist",
+            "skills": {"s1": {"files": ["suite.json"]}},
+            "scenarios": {"s1": {"prompt": "Decide.", "rubric": [{"id": "c1", "description": "First"}]}},
+        }), encoding="utf-8")
+
+        source_agent = self.cwd / "source_magpie_agent"
+        source_agent.mkdir()
+        models_data = {
+            "providers": {
+                "magpie": {
+                    "name": "magpie",
+                    "api": "openai-completions",
+                    "baseUrl": "https://magpie.example.invalid/v1",
+                    "apiKey": "MAGPIE_LOCAL_SYNTHETIC_KEY",
+                    "models": [
+                        {"id": "group/deepseek-v4.1-flash", "name": "DeepSeek V4.1 Flash", "contextWindow": 1000000, "maxTokens": 8192},
+                        {"id": "group/claude-opus-5.5", "name": "Claude Opus 5.5", "contextWindow": 872000, "maxTokens": 16384},
+                    ],
+                },
+                "other-provider": {
+                    "name": "other-provider",
+                    "api": "openai-completions",
+                    "baseUrl": "https://other.example.invalid/v1",
+                    "apiKey": "OTHER_PROVIDER_SECRET_MUST_NOT_COPY",
+                    "models": [{"id": "other/model", "name": "Other"}],
+                },
+            }
+        }
+        raw_models = json.dumps(models_data)
+        raw_auth = json.dumps({"google-ai-ultra": {"type": "oauth", "access": "ULTRA_TOKEN_MUST_NOT_COPY"}})
+        (source_agent / "models.json").write_text(raw_models, encoding="utf-8")
+        (source_agent / "auth.json").write_text(raw_auth, encoding="utf-8")
+        (source_agent / "settings.json").write_text('{"theme":"ambient"}', encoding="utf-8")
+        (source_agent / "AGENTS.md").write_text("AMBIENT_AGENTS_MD", encoding="utf-8")
+        (source_agent / "skills").mkdir()
+        (source_agent / "skills" / "leak.md").write_text("AMBIENT_SKILL", encoding="utf-8")
+        (source_agent / "extensions").mkdir()
+        (source_agent / "extensions" / "leak.js").write_text("AMBIENT_EXT", encoding="utf-8")
+
+        captured_list = []
+        captured_complete = []
+
+        def fake_process(command, *, cwd, timeout_s, stdin=None, env=None):
+            agent_dir = Path(env["PI_CODING_AGENT_DIR"])
+            snapshot = {
+                "command": command,
+                "env": env,
+                "agent_files": sorted(p.name for p in agent_dir.iterdir()),
+                "models_mode": (agent_dir / "models.json").stat().st_mode & 0o777,
+                "models_json": json.loads((agent_dir / "models.json").read_text(encoding="utf-8")),
+                "settings_json": json.loads((agent_dir / "settings.json").read_text(encoding="utf-8")),
+            }
+            if "--list-models" in command:
+                captured_list.append(snapshot)
+                return 0, (
+                    "provider model\n"
+                    "magpie group/deepseek-v4.1-flash\n"
+                    "magpie group/claude-opus-5.5\n"
+                ), ""
+            captured_complete.append(snapshot)
+            provider = command[command.index("--provider") + 1]
+            model = command[command.index("--model") + 1]
+            prompt_text = Path(command[-1][1:]).read_text(encoding="utf-8")
+            if "Return one JSON document matching this schema:" in prompt_text:
+                data = json.loads(prompt_text.split("\nDATA:\n", 1)[1].split("\n\nReturn one JSON", 1)[0])
+                text = json.dumps({"results": [{"response_id": rid, "checks": [
+                    {"criterion": "c1", "status": "PASS", "evidence": "ok"}
+                ]} for rid in data["responses"]]})
+            else:
+                text = "magpie reply"
+            out = json.dumps({"type": "agent_end", "messages": [{
+                "role": "assistant", "provider": provider, "model": model,
+                "stopReason": "stop", "content": [{"type": "text", "text": text}],
+            }]})
+            return 0, out, ""
+
+        cfg = {
+            "repo": str(repo), "suite": "suite.json", "output": "magpie_out.json", "experiments": ["B"],
+            "grader_model": "pi_native:magpie/group/deepseek-v4.1-flash",
+            "arms": [
+                {"name": "m1", "mode": "no_skill", "model": "pi_native:magpie/group/deepseek-v4.1-flash"},
+                {"name": "m2", "mode": "no_skill", "model": "pi_native:magpie/group/deepseek-v4.1-flash:high"},
+            ],
+        }
+        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+              mock.patch.dict(os.environ, {
+                  "PI_CODING_AGENT_DIR": str(source_agent),
+                  "OPENAI_BASE_URL": "http://127.0.0.1:9999/v1",
+                  "OPENAI_API_KEY": "GATEWAY_KEY_MUST_NOT_LEAK",
+              }, clear=True),
+              mock.patch.object(workflow.Pi, "verify", return_value=None),
+              mock.patch.object(workflow, "process", side_effect=fake_process)):
+            artifact = workflow.run(cfg)
+
+        self.assertEqual(artifact["backends"], ["pi_native"])
+        self.assertEqual(artifact["models"]["pi_native:magpie/group/deepseek-v4.1-flash"],
+                         "pi_native:magpie/group/deepseek-v4.1-flash")
+        self.assertEqual(len(captured_list), 1)
+        self.assertEqual(captured_list[0]["agent_files"], ["models.json", "settings.json"])
+        self.assertEqual(captured_list[0]["models_mode"], 0o600)
+        self.assertEqual(list(captured_list[0]["models_json"]["providers"].keys()), ["magpie"])
+        self.assertNotIn("other-provider", captured_list[0]["models_json"]["providers"])
+
+        self.assertGreaterEqual(len(captured_complete), 2)
+        for snap in captured_complete:
+            cmd = snap["command"]
+            self.assertEqual(set(workflow.PI_FLAGS) - set(cmd), set())
+            self.assertEqual(cmd[cmd.index("--provider") + 1], "magpie")
+            self.assertEqual(cmd[cmd.index("--model") + 1], "group/deepseek-v4.1-flash")
+            self.assertNotEqual(cmd[cmd.index("--agent-dir") + 1], str(source_agent))
+            self.assertEqual(snap["agent_files"], ["models.json", "settings.json"])
+            self.assertEqual(snap["models_mode"], 0o600)
+            self.assertEqual(snap["settings_json"], {"retry": {"enabled": False}})
+            self.assertEqual(list(snap["models_json"]["providers"].keys()), ["magpie"])
+            forwarded_models = snap["models_json"]["providers"]["magpie"]["models"]
+            self.assertEqual([m["id"] for m in forwarded_models], ["group/deepseek-v4.1-flash"])
+            self.assertNotIn("OPENAI_API_KEY", snap["env"])
+            self.assertNotIn("OPENAI_BASE_URL", snap["env"])
+        self.assertTrue(any("--thinking" in s["command"] and s["command"][s["command"].index("--thinking") + 1] == "high"
+                            for s in captured_complete))
+        self.assertEqual((source_agent / "models.json").read_text(encoding="utf-8"), raw_models)
+        self.assertEqual((source_agent / "auth.json").read_text(encoding="utf-8"), raw_auth)
+
+        # Positive control: google-ai-ultra OAuth from the same source_agent dir does NOT copy models.json.
+        cwd_oauth = self.cwd / "oauth_same_dir" / "work"
+        cwd_oauth.mkdir(parents=True)
+        oauth_ending = json.dumps({"type": "agent_end", "messages": [{
+            "role": "assistant", "provider": "google-ai-ultra", "model": "gemini-4-neon",
+            "stopReason": "stop", "content": [{"type": "text", "text": "oauth-still-ok"}],
+        }]})
+        oauth_files = []
+
+        def fake_oauth_process(command, *, cwd, timeout_s, stdin=None, env=None):
+            oauth_files.extend(sorted(p.name for p in Path(env["PI_CODING_AGENT_DIR"]).iterdir()))
+            return 0, oauth_ending, ""
+
+        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+              mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(source_agent)}, clear=True),
+              mock.patch.object(workflow, "process", side_effect=fake_oauth_process)):
+            self.assertEqual(
+                workflow.PiNative().complete("hi", model="google-ai-ultra/gemini-4-neon",
+                                             schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd_oauth),
+                "oauth-still-ok",
+            )
+        self.assertEqual(oauth_files, ["auth.json", "settings.json"])
+
+        # Positive control: env-var-referenced apiKey in models.json forwards only that variable; unset fails closed.
+        env_ref_agent = self.cwd / "env_ref_agent"
+        env_ref_agent.mkdir()
+        (env_ref_agent / "models.json").write_text(json.dumps({
+            "providers": {
+                "magpie": {
+                    "api": "openai-completions",
+                    "baseUrl": "https://magpie.example.invalid/v1",
+                    "apiKey": "${MAGPIE_CUSTOM_KEY}",
+                    "models": [{"id": "group/deepseek-v4.1-flash"}],
+                }
+            }
+        }), encoding="utf-8")
+        cwd_env = self.cwd / "magpie_env_ref" / "work"
+        cwd_env.mkdir(parents=True)
+        ok_ending = json.dumps({"type": "agent_end", "messages": [{
+            "role": "assistant", "provider": "magpie", "model": "group/deepseek-v4.1-flash",
+            "stopReason": "stop", "content": [{"type": "text", "text": "env-ref-ok"}],
+        }]})
+        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+              mock.patch.dict(os.environ, {
+                  "PI_CODING_AGENT_DIR": str(env_ref_agent),
+                  "MAGPIE_CUSTOM_KEY": "SYNTHETIC_REF_SECRET",
+                  "UNRELATED_SECRET": "MUST_NOT_FORWARD",
+              }, clear=True),
+              mock.patch.object(workflow, "process", return_value=(0, ok_ending, "")) as proc_env):
+            backend = workflow.PiNative()
+            self.assertEqual(backend.complete("hi", model="magpie/group/deepseek-v4.1-flash",
+                                              schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd_env), "env-ref-ok")
+        self.assertEqual(proc_env.call_args.kwargs["env"]["MAGPIE_CUSTOM_KEY"], "SYNTHETIC_REF_SECRET")
+        self.assertNotIn("UNRELATED_SECRET", proc_env.call_args.kwargs["env"])
+
+        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+              mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(env_ref_agent)}, clear=True)):
+            backend = workflow.PiNative()
+            with self.assertRaisesRegex(workflow.InputError, "MAGPIE_CUSTOM_KEY"):
+                backend.validate_provider("magpie")
+
+        # Negative cases: missing models.json, missing provider, missing apiKey, empty models, malformed JSON, missing model.
+        empty_agent = self.cwd / "missing_models_agent"
+        empty_agent.mkdir()
+        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+              mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(empty_agent)}, clear=True)):
+            with self.assertRaisesRegex(workflow.InputError, "has no credentials"):
+                workflow.PiNative().validate_provider("magpie")
+
+        no_provider_agent = self.cwd / "no_provider_agent"
+        no_provider_agent.mkdir()
+        (no_provider_agent / "models.json").write_text(json.dumps({"providers": {"other": {"apiKey": "k", "models": [{"id": "m"}]}}}), encoding="utf-8")
+        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+              mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(no_provider_agent)}, clear=True)):
+            with self.assertRaisesRegex(workflow.InputError, "has no credentials"):
+                workflow.PiNative().validate_provider("magpie")
+
+        no_key_agent = self.cwd / "no_key_agent"
+        no_key_agent.mkdir()
+        (no_key_agent / "models.json").write_text(json.dumps({"providers": {"magpie": {"baseUrl": "https://x.invalid/v1", "models": [{"id": "group/deepseek-v4.1-flash"}]}}}), encoding="utf-8")
+        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+              mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(no_key_agent)}, clear=True)):
+            with self.assertRaisesRegex(workflow.InputError, "has no credentials"):
+                workflow.PiNative().validate_provider("magpie")
+
+        no_models_agent = self.cwd / "no_models_agent"
+        no_models_agent.mkdir()
+        (no_models_agent / "models.json").write_text(json.dumps({"providers": {"magpie": {"apiKey": "k", "models": []}}}), encoding="utf-8")
+        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+              mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(no_models_agent)}, clear=True)):
+            with self.assertRaisesRegex(workflow.InputError, "defines no models"):
+                workflow.PiNative().validate_provider("magpie")
+
+        bad_json_agent = self.cwd / "bad_json_agent"
+        bad_json_agent.mkdir()
+        (bad_json_agent / "models.json").write_text("{not-json", encoding="utf-8")
+        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+              mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(bad_json_agent)}, clear=True)):
+            with self.assertRaisesRegex(workflow.InputError, "failed to read Pi models.json"):
+                workflow.PiNative().validate_provider("magpie")
+
+        # Missing model fails closed both in workflow.run (verify_model) and direct PiNative.complete without spawning pi.
+        missing_model_cfg = {
+            **cfg,
+            "arms": [{"name": "m1", "mode": "no_skill", "model": "pi_native:magpie/group/does-not-exist"}],
+        }
+        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+              mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(source_agent)}, clear=True),
+              mock.patch.object(workflow.Pi, "verify", return_value=None),
+              mock.patch.object(workflow, "process", side_effect=fake_process)):
+            with self.assertRaisesRegex(workflow.InputError, "not an exact model ID"):
+                workflow.run(missing_model_cfg)
+
+        cwd_missing = self.cwd / "magpie_missing_direct" / "work"
+        cwd_missing.mkdir(parents=True)
+        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+              mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(source_agent)}, clear=True),
+              mock.patch.object(workflow, "process") as proc_never):
+            with self.assertRaisesRegex(workflow.InputError, "not defined in models.json"):
+                workflow.PiNative().complete("hi", model="magpie/group/does-not-exist",
+                                             schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd_missing)
+        proc_never.assert_not_called()
+
+        # codex: remains strictly refused even alongside valid pi_native:magpie/... models.
+        codex_cfg = {
+            **cfg,
+            "arms": [
+                {"name": "m1", "mode": "no_skill", "model": "pi_native:magpie/group/deepseek-v4.1-flash"},
+                {"name": "c1", "mode": "no_skill", "model": "codex:gpt-6.3-astra"},
+            ],
+        }
+        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+              mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(source_agent)}, clear=True)):
+            with self.assertRaisesRegex(workflow.InputError, "codex is unavailable"):
+                workflow.run(codex_cfg)
+
+    @unittest.skipUnless(os.name == "posix", "Pi process groups require POSIX")
+    def test_pi_non_stop_reason_and_error_message_diagnostics(self):
+        source_agent = self.cwd / "diag_agent"
+        source_agent.mkdir()
+        (source_agent / "models.json").write_text(json.dumps({
+            "providers": {
+                "magpie": {
+                    "api": "openai-completions",
+                    "baseUrl": "https://magpie.example.invalid/v1",
+                    "apiKey": "SYNTHETIC_DIAG_KEY",
+                    "models": [{"id": "group/deepseek-v4.1-flash"}],
+                }
+            }
+        }), encoding="utf-8")
+
+        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+              mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(source_agent)}, clear=True)):
+            pi_backend = workflow.Pi(None)
+            native_backend = workflow.PiNative()
+
+        # Positive control: stopReason="stop" returns assistant text cleanly on both Pi and PiNative.
+        ok_out = json.dumps({"type": "agent_end", "messages": [{
+            "role": "assistant", "provider": "magpie", "model": "group/deepseek-v4.1-flash",
+            "stopReason": "stop", "content": [{"type": "text", "text": "clean-stop-ok"}],
+        }]})
+        with tempfile.TemporaryDirectory(dir=self.cwd) as root:
+            cwd = Path(root) / "work"
+            cwd.mkdir()
+            with mock.patch.object(workflow, "process", return_value=(0, ok_out, "")):
+                self.assertEqual(
+                    native_backend.complete("hi", model="magpie/group/deepseek-v4.1-flash",
+                                            schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd),
+                    "clean-stop-ok",
+                )
+
+        # Non-stop with errorMessage surfaces verbatim stopReason and errorMessage on both Pi and PiNative.
+        err_out = json.dumps({"type": "agent_end", "messages": [{
+            "role": "assistant", "provider": "magpie", "model": "group/deepseek-v4.1-flash",
+            "stopReason": "error", "errorMessage": "404 model not found: group/deepseek-v4.1-flash",
+            "content": [],
+        }]})
+        for label, call_fn in (
+            ("pi", lambda c: pi_backend.complete("hi", model="m", schema=None, role=workflow.ROLE, timeout_s=5, cwd=c)),
+            ("pi_native", lambda c: native_backend.complete("hi", model="magpie/group/deepseek-v4.1-flash",
+                                                            schema=None, role=workflow.ROLE, timeout_s=5, cwd=c)),
+        ):
+            with self.subTest(backend=label), tempfile.TemporaryDirectory(dir=self.cwd) as root:
+                cwd = Path(root) / "work"
+                cwd.mkdir()
+                with mock.patch.object(workflow, "process", return_value=(0, err_out, "")):
+                    with self.assertRaises(workflow.RunError) as ctx:
+                        call_fn(cwd)
+                self.assertNotIsInstance(ctx.exception, workflow.Retryable)
+                self.assertNotIsInstance(ctx.exception, workflow.InvalidReply)
+                msg = str(ctx.exception)
+                self.assertIn("stopReason=error", msg)
+                self.assertIn("404 model not found: group/deepseek-v4.1-flash", msg)
+
+        # Non-stop without errorMessage surfaces verbatim stopReason cleanly without errorMessage label.
+        aborted_out = json.dumps({"type": "agent_end", "messages": [{
+            "role": "assistant", "provider": "magpie", "model": "group/deepseek-v4.1-flash",
+            "stopReason": "aborted", "content": [],
+        }]})
+        with tempfile.TemporaryDirectory(dir=self.cwd) as root:
+            cwd = Path(root) / "work"
+            cwd.mkdir()
+            with mock.patch.object(workflow, "process", return_value=(0, aborted_out, "")):
+                with self.assertRaises(workflow.RunError) as ctx:
+                    native_backend.complete("hi", model="magpie/group/deepseek-v4.1-flash",
+                                            schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd)
+        self.assertIn("stopReason=aborted", str(ctx.exception))
+        self.assertNotIn("errorMessage=", str(ctx.exception))
+
+        # Oversized multi-line errorMessage is bounded and flattened to one line.
+        huge_err = ("upstream failure line1\nline2 " + "X" * 2000)
+        huge_out = json.dumps({"type": "agent_end", "messages": [{
+            "role": "assistant", "provider": "magpie", "model": "group/deepseek-v4.1-flash",
+            "stopReason": "error", "errorMessage": huge_err, "content": [],
+        }]})
+        with tempfile.TemporaryDirectory(dir=self.cwd) as root:
+            cwd = Path(root) / "work"
+            cwd.mkdir()
+            with mock.patch.object(workflow, "process", return_value=(0, huge_out, "")):
+                with self.assertRaises(workflow.RunError) as ctx:
+                    native_backend.complete("hi", model="magpie/group/deepseek-v4.1-flash",
+                                            schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd)
+        msg = str(ctx.exception)
+        self.assertIn("stopReason=error", msg)
+        self.assertIn("upstream failure line1 line2", msg)
+        self.assertNotIn("\n", msg)
+        self.assertTrue(msg.endswith("...)"))
+        self.assertLess(len(msg), 700)
+
+        # Rate-limit errorMessage still raises Retryable; stopReason="length" still raises InvalidReply.
+        rate_out = json.dumps({"type": "agent_end", "messages": [{
+            "role": "assistant", "provider": "magpie", "model": "group/deepseek-v4.1-flash",
+            "stopReason": "error", "errorMessage": "HTTP 429 Too Many Requests", "content": [],
+        }]})
+        with tempfile.TemporaryDirectory(dir=self.cwd) as root:
+            cwd = Path(root) / "work"
+            cwd.mkdir()
+            with mock.patch.object(workflow, "process", return_value=(0, rate_out, "")):
+                with self.assertRaises(workflow.Retryable):
+                    native_backend.complete("hi", model="magpie/group/deepseek-v4.1-flash",
+                                            schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd)
+
+    @unittest.skipUnless(os.name == "posix", "Pi process groups require POSIX")
+    def test_pi_native_r1_security_and_diagnostic_hardening(self):
+        # 1) OAuth-backed provider NEVER reads or copies models.json, even when models.json is malformed or defines that provider.
+        corrupt_agent = self.cwd / "corrupt_models_oauth_agent"
+        corrupt_agent.mkdir()
+        (corrupt_agent / "auth.json").write_text(json.dumps({
+            "google-ai-ultra": {"type": "oauth", "access": "OAUTH_ACCESS_SECRET_11111", "refresh": "OAUTH_REFRESH_22222"},
+        }), encoding="utf-8")
+        (corrupt_agent / "models.json").write_text("{malformed-unrelated-models-json", encoding="utf-8")
+        oauth_ok = json.dumps({"type": "agent_end", "messages": [{
+            "role": "assistant", "provider": "google-ai-ultra", "model": "gemini-4-neon",
+            "stopReason": "stop", "content": [{"type": "text", "text": "oauth-isolated-ok"}],
+        }]})
+        oauth_files = []
+
+        def capture_oauth(command, *, cwd, timeout_s, stdin=None, env=None):
+            oauth_files.extend(sorted(p.name for p in Path(env["PI_CODING_AGENT_DIR"]).iterdir()))
+            return 0, oauth_ok, ""
+
+        cwd_oauth = self.cwd / "oauth_corrupt_models" / "work"
+        cwd_oauth.mkdir(parents=True)
+        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+              mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(corrupt_agent)}, clear=True),
+              mock.patch.object(workflow, "process", side_effect=capture_oauth)):
+            backend = workflow.PiNative()
+            backend.validate_provider("google-ai-ultra")
+            self.assertEqual(
+                backend.complete("hi", model="google-ai-ultra/gemini-4-neon",
+                                 schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd_oauth),
+                "oauth-isolated-ok",
+            )
+            # Negative pair: models.json-backed provider still fails closed on malformed models.json.
+            with self.assertRaisesRegex(workflow.InputError, "failed to read Pi models.json"):
+                backend.validate_provider("magpie")
+        self.assertEqual(oauth_files, ["auth.json", "settings.json"])
+
+        # 2) Auth-backed provider with same-named models.json entry never copies models.json or unrelated models,
+        #    and models.json narrowing fails closed on missing model ID instead of returning other models.
+        overlap_agent = self.cwd / "overlap_auth_models_agent"
+        overlap_agent.mkdir()
+        (overlap_agent / "auth.json").write_text(json.dumps({
+            "google-ai-ultra": {"type": "oauth", "access": "OAUTH_ACCESS_SECRET_11111"},
+        }), encoding="utf-8")
+        (overlap_agent / "models.json").write_text(json.dumps({
+            "providers": {
+                "google-ai-ultra": {
+                    "api": "openai-completions", "baseUrl": "https://x.invalid/v1", "apiKey": "UNUSED",
+                    "models": [{"id": "unrelated-other-model"}],
+                },
+                "magpie": {
+                    "api": "openai-completions", "baseUrl": "https://m.invalid/v1", "apiKey": "MAGPIE_ECHO_SECRET_98765",
+                    "models": [{"id": "group/deepseek-v4.1-flash"}, {"id": "group/other-model"}],
+                },
+            }
+        }), encoding="utf-8")
+        overlap_files = []
+
+        def capture_overlap(command, *, cwd, timeout_s, stdin=None, env=None):
+            overlap_files.extend(sorted(p.name for p in Path(env["PI_CODING_AGENT_DIR"]).iterdir()))
+            return 0, oauth_ok, ""
+
+        cwd_overlap = self.cwd / "oauth_overlap_models" / "work"
+        cwd_overlap.mkdir(parents=True)
+        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+              mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(overlap_agent)}, clear=True),
+              mock.patch.object(workflow, "process", side_effect=capture_overlap)):
+            backend = workflow.PiNative()
+            self.assertEqual(
+                backend.complete("hi", model="google-ai-ultra/gemini-4-neon",
+                                 schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd_overlap),
+                "oauth-isolated-ok",
+            )
+            with self.assertRaisesRegex(workflow.InputError, "not defined in models.json"):
+                backend._narrow_models_entry(
+                    "magpie",
+                    {"apiKey": "MAGPIE_ECHO_SECRET_98765", "models": [{"id": "group/other-model"}]},
+                    "group/missing-id",
+                )
+        self.assertEqual(overlap_files, ["auth.json", "settings.json"])
+
+        # 3) Inline env refs in models.json: set passes & forwards only referenced vars; unset fails closed.
+        inline_agent = self.cwd / "inline_env_agent"
+        inline_agent.mkdir()
+        (inline_agent / "models.json").write_text(json.dumps({
+            "providers": {
+                "magpie": {
+                    "api": "openai-completions",
+                    "baseUrl": "https://m.invalid/v1",
+                    "apiKey": "prefix-${INLINE_API_PART}-$$lit-$!bang",
+                    "headers": {"Authorization": "Bearer ${INLINE_HDR_TOKEN}"},
+                    "models": [{
+                        "id": "group/deepseek-v4.1-flash",
+                        "headers": {"X-Tag": "tag-$INLINE_MODEL_VAR"},
+                    }],
+                }
+            }
+        }), encoding="utf-8")
+        magpie_ok = json.dumps({"type": "agent_end", "messages": [{
+            "role": "assistant", "provider": "magpie", "model": "group/deepseek-v4.1-flash",
+            "stopReason": "stop", "content": [{"type": "text", "text": "inline-ok"}],
+        }]})
+        cwd_inline = self.cwd / "inline_env_ok" / "work"
+        cwd_inline.mkdir(parents=True)
+        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+              mock.patch.dict(os.environ, {
+                  "PI_CODING_AGENT_DIR": str(inline_agent),
+                  "INLINE_API_PART": "ENV_ECHO_SECRET_54321",
+                  "INLINE_HDR_TOKEN": "HDR_SECRET_67890",
+                  "INLINE_MODEL_VAR": "MODEL_TAG_SECRET",
+                  "UNRELATED_ENV": "MUST_NOT_FORWARD",
+              }, clear=True),
+              mock.patch.object(workflow, "process", return_value=(0, magpie_ok, "")) as proc_inline):
+            self.assertEqual(
+                workflow.PiNative().complete("hi", model="magpie/group/deepseek-v4.1-flash",
+                                             schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd_inline),
+                "inline-ok",
+            )
+        fwd_env = proc_inline.call_args.kwargs["env"]
+        self.assertEqual(fwd_env["INLINE_API_PART"], "ENV_ECHO_SECRET_54321")
+        self.assertEqual(fwd_env["INLINE_HDR_TOKEN"], "HDR_SECRET_67890")
+        self.assertEqual(fwd_env["INLINE_MODEL_VAR"], "MODEL_TAG_SECRET")
+        self.assertNotIn("UNRELATED_ENV", fwd_env)
+
+        for missing_var in ("INLINE_API_PART", "INLINE_HDR_TOKEN", "INLINE_MODEL_VAR"):
+            env_missing = {
+                "PI_CODING_AGENT_DIR": str(inline_agent),
+                "INLINE_API_PART": "ENV_ECHO_SECRET_54321",
+                "INLINE_HDR_TOKEN": "HDR_SECRET_67890",
+                "INLINE_MODEL_VAR": "MODEL_TAG_SECRET",
+            }
+            del env_missing[missing_var]
+            with (self.subTest(missing_var=missing_var),
+                  mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+                  mock.patch.dict(os.environ, env_missing, clear=True)):
+                with self.assertRaisesRegex(workflow.InputError, missing_var):
+                    workflow.PiNative().validate_provider("magpie")
+
+        # 4) Gateway OPENAI_API_KEY / OPENAI_BASE_URL must NEVER be forwarded to ANY pi_native provider (incl. outside openai).
+        for idx, provider_cfg in enumerate((
+            {"apiKey": "OPENAI_API_KEY", "models": [{"id": "group/deepseek-v4.1-flash"}]},
+            {"apiKey": "${OPENAI_API_KEY}", "models": [{"id": "group/deepseek-v4.1-flash"}]},
+            {"apiKey": "literal-key", "headers": {"Authorization": "Bearer ${OPENAI_API_KEY}"},
+             "models": [{"id": "group/deepseek-v4.1-flash"}]},
+            {"apiKey": "literal-key", "headers": {"X-Base": "${OPENAI_BASE_URL}"},
+             "models": [{"id": "group/deepseek-v4.1-flash"}]},
+        )):
+            gw_agent = self.cwd / f"gw_key_reject_{idx}"
+            gw_agent.mkdir()
+            (gw_agent / "models.json").write_text(json.dumps({"providers": {"magpie": provider_cfg}}), encoding="utf-8")
+            with (self.subTest(gw_case=idx),
+                  mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+                  mock.patch.dict(os.environ, {
+                      "PI_CODING_AGENT_DIR": str(gw_agent),
+                      "OPENAI_API_KEY": "GATEWAY_KEY_MUST_NOT_FORWARD",
+                      "OPENAI_BASE_URL": "http://127.0.0.1:9999/v1",
+                  }, clear=True)):
+                with self.assertRaisesRegex(workflow.InputError, "restricted environment variable"):
+                    workflow.PiNative().validate_provider("magpie")
+
+        # 5) Unicode line separators (U+2028, U+2029, NEL, CRLF) collapse to strictly 1 line in RunError.
+        unicode_err = "part1\u2028part2\u2029part3\x85part4\r\npart5"
+        unicode_out = json.dumps({"type": "agent_end", "messages": [{
+            "role": "assistant", "provider": "magpie", "model": "group/deepseek-v4.1-flash",
+            "stopReason": "error", "errorMessage": unicode_err, "content": [],
+        }]})
+        with tempfile.TemporaryDirectory(dir=self.cwd) as root:
+            cwd = Path(root) / "work"
+            cwd.mkdir()
+            with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+                  mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(overlap_agent)}, clear=True),
+                  mock.patch.object(workflow, "process", return_value=(0, unicode_out, ""))):
+                with self.assertRaises(workflow.RunError) as ctx:
+                    workflow.PiNative().complete("hi", model="magpie/group/deepseek-v4.1-flash",
+                                                 schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd)
+        uni_msg = str(ctx.exception)
+        self.assertEqual(len(uni_msg.splitlines()), 1)
+        self.assertIn("part1 part2 part3 part4 part5", uni_msg)
+
+        # 6) Echoed secrets (configured models.json key, env secret, OAuth token, gateway Pi key, bearer/JWT/sk-,
+        #    and boundary-straddling key) are redacted before RunError and main() stderr output.
+        echo_err = (
+            "401 Unauthorized: rejected MAGPIE_ECHO_SECRET_98765 "
+            "and Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.sig999999999 "
+            "and sk-proj-secret1234567890 and api_key=rawsecret999"
+        )
+        echo_out = json.dumps({"type": "agent_end", "messages": [{
+            "role": "assistant", "provider": "magpie", "model": "group/deepseek-v4.1-flash",
+            "stopReason": "error", "errorMessage": echo_err, "content": [],
+        }]})
+        with tempfile.TemporaryDirectory(dir=self.cwd) as root:
+            cwd = Path(root) / "work"
+            cwd.mkdir()
+            with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+                  mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(overlap_agent)}, clear=True),
+                  mock.patch.object(workflow, "process", return_value=(0, echo_out, ""))):
+                with self.assertRaises(workflow.RunError) as ctx:
+                    workflow.PiNative().complete("hi", model="magpie/group/deepseek-v4.1-flash",
+                                                 schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd)
+        redacted_msg = str(ctx.exception)
+        self.assertIn("stopReason=error", redacted_msg)
+        self.assertIn("[REDACTED]", redacted_msg)
+        for secret in ("MAGPIE_ECHO_SECRET_98765", "eyJhbGciOiJIUzI1NiJ9", "sk-proj-secret1234567890", "rawsecret999"):
+            self.assertNotIn(secret, redacted_msg)
+
+        # Redaction happens BEFORE 500-char truncation:
+        # 490 padding + 24-char secret -> redacts to 490 + "[REDACTED]" (exact 500 chars, no dots).
+        # Equal-length 24-char neutral tail -> truncates to 490 + 7 neutral chars + "..." (500 chars).
+        straddle_err = ("A" * 490) + "MAGPIE_ECHO_SECRET_98765"
+        straddle_out = json.dumps({"type": "agent_end", "messages": [{
+            "role": "assistant", "provider": "magpie", "model": "group/deepseek-v4.1-flash",
+            "stopReason": "error", "errorMessage": straddle_err, "content": [],
+        }]})
+        neutral_tail = "NEUTRAL_TAIL_12345678901"
+        self.assertEqual(len(neutral_tail), len("MAGPIE_ECHO_SECRET_98765"))
+        neutral_out = json.dumps({"type": "agent_end", "messages": [{
+            "role": "assistant", "provider": "magpie", "model": "group/deepseek-v4.1-flash",
+            "stopReason": "error", "errorMessage": ("A" * 490) + neutral_tail, "content": [],
+        }]})
+        with tempfile.TemporaryDirectory(dir=self.cwd) as root:
+            cwd = Path(root) / "work"
+            cwd.mkdir()
+            with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+                  mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(overlap_agent)}, clear=True),
+                  mock.patch.object(workflow, "process", return_value=(0, straddle_out, ""))):
+                with self.assertRaises(workflow.RunError) as ctx:
+                    workflow.PiNative().complete("hi", model="magpie/group/deepseek-v4.1-flash",
+                                                 schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd)
+        self.assertEqual(
+            str(ctx.exception),
+            f"pi response was truncated, refused, or did not stop cleanly (stopReason=error; errorMessage={'A' * 490}[REDACTED])",
+        )
+        with tempfile.TemporaryDirectory(dir=self.cwd) as root:
+            cwd = Path(root) / "work"
+            cwd.mkdir()
+            with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+                  mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(overlap_agent)}, clear=True),
+                  mock.patch.object(workflow, "process", return_value=(0, neutral_out, ""))):
+                with self.assertRaises(workflow.RunError) as ctx_neutral:
+                    workflow.PiNative().complete("hi", model="magpie/group/deepseek-v4.1-flash",
+                                                 schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd)
+        self.assertEqual(
+            str(ctx_neutral.exception),
+            f"pi response was truncated, refused, or did not stop cleanly (stopReason=error; errorMessage={'A' * 490}{neutral_tail[:7]}...)",
+        )
+
+        # Echoed OAuth token and gateway Pi key are redacted, and main() stderr does not print echoed keys.
+        oauth_echo_out = json.dumps({"type": "agent_end", "messages": [{
+            "role": "assistant", "provider": "google-ai-ultra", "model": "gemini-4-neon",
+            "stopReason": "error", "errorMessage": "401 bad token OAUTH_ACCESS_SECRET_11111", "content": [],
+        }]})
+        with tempfile.TemporaryDirectory(dir=self.cwd) as root:
+            cwd = Path(root) / "work"
+            cwd.mkdir()
+            with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+                  mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(corrupt_agent)}, clear=True),
+                  mock.patch.object(workflow, "process", return_value=(0, oauth_echo_out, ""))):
+                with self.assertRaises(workflow.RunError) as ctx:
+                    workflow.PiNative().complete("hi", model="google-ai-ultra/gemini-4-neon",
+                                                 schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd)
+        self.assertNotIn("OAUTH_ACCESS_SECRET_11111", str(ctx.exception))
+        self.assertIn("[REDACTED]", str(ctx.exception))
+
+        gw_echo_out = json.dumps({"type": "agent_end", "messages": [{
+            "role": "assistant", "stopReason": "error",
+            "errorMessage": "401 bad key GATEWAY_ECHO_SECRET_22222", "content": [],
+        }]})
+        with tempfile.TemporaryDirectory(dir=self.cwd) as root:
+            cwd = Path(root) / "work"
+            cwd.mkdir()
+            with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+                  mock.patch.dict(os.environ, {"OPENAI_API_KEY": "GATEWAY_ECHO_SECRET_22222"}, clear=True),
+                  mock.patch.object(workflow, "process", return_value=(0, gw_echo_out, ""))):
+                with self.assertRaises(workflow.RunError) as ctx:
+                    workflow.Pi("http://127.0.0.1:8080/v1").complete(
+                        "hi", model="m", schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd
+                    )
+        self.assertNotIn("GATEWAY_ECHO_SECRET_22222", str(ctx.exception))
+        self.assertIn("[REDACTED]", str(ctx.exception))
+
+        # End-to-end main() stderr check: echoed key never reaches stderr unredacted.
+        stderr_repo = self.cwd / "stderr_redact_repo"
+        stderr_repo.mkdir()
+        (stderr_repo / "suite.json").write_text(json.dumps({
+            "schema_version": 1, "name": "redact", "target_kind": "specialist",
+            "skills": {"s1": {"files": ["suite.json"]}},
+            "scenarios": {"s1": {"prompt": "Decide.", "rubric": [{"id": "c1", "description": "First"}]}},
+        }), encoding="utf-8")
+        stderr_buf = io.StringIO()
+
+        def fake_main_proc(command, *, cwd, timeout_s, stdin=None, env=None):
+            if "--list-models" in command:
+                return 0, "provider model\nmagpie group/deepseek-v4.1-flash\n", ""
+            return 0, echo_out, ""
+
+        main_cfg = json.dumps({
+            "repo": str(stderr_repo), "suite": "suite.json", "output": "out.json", "experiments": ["B"],
+            "grader_model": "pi_native:magpie/group/deepseek-v4.1-flash",
+            "arms": [{"name": "m1", "mode": "no_skill", "model": "pi_native:magpie/group/deepseek-v4.1-flash"}],
+        })
+        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+              mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(overlap_agent)}, clear=True),
+              mock.patch.object(workflow.Pi, "verify", return_value=None),
+              mock.patch.object(workflow, "process", side_effect=fake_main_proc),
+              mock.patch.object(sys, "stderr", stderr_buf)):
+            rc = workflow.main(["--args-json", main_cfg])
+        self.assertEqual(rc, 1)
+        err_text = stderr_buf.getvalue()
+        self.assertIn("stopReason=error", err_text)
+        self.assertIn("[REDACTED]", err_text)
+        self.assertNotIn("MAGPIE_ECHO_SECRET_98765", err_text)
+        self.assertNotIn("sk-proj-secret1234567890", err_text)
+
+    @unittest.skipUnless(os.name == "posix", "Pi process groups require POSIX")
+    def test_pi_native_r2_short_secrets_structured_errors_and_bare_headers(self):
+        # 1) Short secret masking: lengths 1/2/3 vs 4, raw and URL-quoted, embedded and overlapping,
+        #    one-pass longest-first (never re-scanning [REDACTED] or labels), empty candidates do nothing.
+        self.assertEqual(workflow._redact_pi_diagnostic("plain 404 detail", ("", "   ", None)), "plain 404 detail")
+        # Overlapping + replacement-char ("E", "R") secrets masked in one pass without mangling [REDACTED].
+        self.assertEqual(
+            workflow._redact_pi_diagnostic("pre-ab-mid-a-end-E-R-ok", ("a", "ab", "E", "R")),
+            "pre-[REDACTED]-mid-[REDACTED]-end-[REDACTED]-[REDACTED]-ok",
+        )
+        # Structured E vs q pair through _parse_pi_output: generated [REDACTED] markers must NEVER be rescanned.
+        neutral_suffix = "tail_suffix_ok"
+        expected_list_json = json.dumps(["[REDACTED]"] * 18 + [neutral_suffix], ensure_ascii=False)
+        expected_err_msg = (
+            f"pi response was truncated, refused, or did not stop cleanly "
+            f"(stopReason=error; errorMessage={expected_list_json})"
+        )
+        expected_reason_msg = (
+            f"pi response was truncated, refused, or did not stop cleanly "
+            f"(stopReason={expected_list_json})"
+        )
+        rendered_by_key = {}
+        for key_char in ("E", "q"):
+            err_event = json.dumps({"type": "agent_end", "messages": [{
+                "role": "assistant", "stopReason": "error",
+                "errorMessage": [key_char] * 18 + [neutral_suffix], "content": [],
+            }]})
+            with self.assertRaises(workflow.RunError) as ctx_err:
+                workflow._parse_pi_output(0, err_event, "", secrets=(key_char,))
+            rendered_by_key[key_char] = str(ctx_err.exception)
+            self.assertEqual(rendered_by_key[key_char], expected_err_msg)
+
+            reason_event = json.dumps({"type": "agent_end", "messages": [{
+                "role": "assistant", "stopReason": [key_char] * 18 + [neutral_suffix], "content": [],
+            }]})
+            with self.assertRaises(workflow.RunError) as ctx_reason:
+                workflow._parse_pi_output(0, reason_event, "", secrets=(key_char,))
+            self.assertEqual(str(ctx_reason.exception), expected_reason_msg)
+        self.assertEqual(rendered_by_key["E"], rendered_by_key["q"])
+
+        # Structured marker protection preserves scalar/cross-token/pattern redaction and handles literal PUA char.
+        combo_event = json.dumps({"type": "agent_end", "messages": [{
+            "role": "assistant", "stopReason": "error",
+            "errorMessage": {
+                "k": "E",
+                "auth": "Authorization: Bearer realtoken123456",
+                "api_key": "rawsecret999",
+                "num": 987654,
+                "pua": "\uE000ok",
+            },
+            "content": [],
+        }]})
+        with self.assertRaises(workflow.RunError) as ctx_combo:
+            workflow._parse_pi_output(0, combo_event, "", secrets=("E", "987654"))
+        self.assertEqual(
+            str(ctx_combo.exception),
+            'pi response was truncated, refused, or did not stop cleanly '
+            '(stopReason=error; errorMessage={"k": "[REDACTED]", "auth": "Authorization: Bearer [REDACTED]", '
+            '"api_key": "[REDACTED]", "num": [REDACTED], "pua": "\uE000ok"})',
+        )
+        short_repo = self.cwd / "r2_short_repo"
+        short_repo.mkdir()
+        (short_repo / "suite.json").write_text(json.dumps({
+            "schema_version": 1, "name": "short_sec", "target_kind": "specialist",
+            "skills": {"s1": {"files": ["suite.json"]}},
+            "scenarios": {"s1": {"prompt": "Decide.", "rubric": [{"id": "c1", "description": "First"}]}},
+        }), encoding="utf-8")
+        for idx, (raw_key, url_key, payload) in enumerate((
+            ("!", "%21", "bad tok=! and embedded=x!y and url=%21 ok"),          # len 1
+            ("z/", "z%2F", "bad tok=z/ and embedded=qz/q and url=z%2F ok"),     # len 2
+            ("q+1", "q%2B1", "bad tok=q+1 and embedded=wq+1w and url=q%2B1 ok"),  # len 3
+            ("w/4!", "w%2F4%21", "bad tok=w/4! and embedded=vw/4!v and url=w%2F4%21 ok"),  # len 4 control
+        )):
+            agent_dir = self.cwd / f"r2_short_agent_{idx}"
+            agent_dir.mkdir()
+            (agent_dir / "models.json").write_text(json.dumps({
+                "providers": {
+                    "magpie": {
+                        "api": "openai-completions",
+                        "baseUrl": "https://m.invalid/v1",
+                        "apiKey": f" {raw_key} ",
+                        "models": [{"id": "group/deepseek-v4.1-flash"}],
+                    }
+                }
+            }), encoding="utf-8")
+            err_out = json.dumps({"type": "agent_end", "messages": [{
+                "role": "assistant", "provider": "magpie", "model": "group/deepseek-v4.1-flash",
+                "stopReason": "error", "errorMessage": payload, "content": [],
+            }]})
+            with self.subTest(secret_len=len(raw_key)):
+                with tempfile.TemporaryDirectory(dir=self.cwd) as root:
+                    cwd = Path(root) / "work"
+                    cwd.mkdir()
+                    with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+                          mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(agent_dir)}, clear=True),
+                          mock.patch.object(workflow, "process", return_value=(0, err_out, ""))):
+                        with self.assertRaises(workflow.RunError) as ctx:
+                            workflow.PiNative().complete("hi", model="magpie/group/deepseek-v4.1-flash",
+                                                         schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd)
+                msg = str(ctx.exception)
+                self.assertIn("stopReason=error", msg)
+                self.assertIn("[REDACTED]", msg)
+                self.assertIn("ok)", msg)
+                self.assertNotIn(raw_key, msg)
+                self.assertNotIn(url_key, msg)
+
+                stderr_buf = io.StringIO()
+                def fake_short_main(command, *, cwd, timeout_s, stdin=None, env=None, _out=err_out):
+                    if "--list-models" in command:
+                        return 0, "provider model\nmagpie group/deepseek-v4.1-flash\n", ""
+                    return 0, _out, ""
+                cfg_json = json.dumps({
+                    "repo": str(short_repo), "suite": "suite.json", "output": f"out_{idx}.json", "experiments": ["B"],
+                    "grader_model": "pi_native:magpie/group/deepseek-v4.1-flash",
+                    "arms": [{"name": "m1", "mode": "no_skill", "model": "pi_native:magpie/group/deepseek-v4.1-flash"}],
+                })
+                with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+                      mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(agent_dir)}, clear=True),
+                      mock.patch.object(workflow.Pi, "verify", return_value=None),
+                      mock.patch.object(workflow, "process", side_effect=fake_short_main),
+                      mock.patch.object(sys, "stderr", stderr_buf)):
+                    rc = workflow.main(["--args-json", cfg_json])
+                self.assertEqual(rc, 1)
+                stderr_text = stderr_buf.getvalue()
+                self.assertIn("[REDACTED]", stderr_text)
+                self.assertNotIn(raw_key, stderr_text)
+                self.assertNotIn(url_key, stderr_text)
+
+        # 2) Structured / non-string stopReason & errorMessage rendering:
+        #    nested dict/list, escaped strings, scalar secrets, and null/missing fields in each position,
+        #    vs ordinary "error" + 404 control; single-line in both RunError and main() stderr;
+        #    keep stop success, length InvalidReply, and string 429 Retryable ahead of formatting.
+        struct_agent = self.cwd / "r2_struct_agent"
+        struct_agent.mkdir()
+        escaped_secret = 'k"q\\s'
+        scalar_secret = "987654"
+        (struct_agent / "models.json").write_text(json.dumps({
+            "providers": {
+                "magpie": {
+                    "api": "openai-completions",
+                    "baseUrl": "https://m.invalid/v1",
+                    "apiKey": escaped_secret,
+                    "headers": {"X-Scalar": scalar_secret},
+                    "models": [{"id": "group/deepseek-v4.1-flash"}],
+                }
+            }
+        }), encoding="utf-8")
+        escaped_json_form = json.dumps(escaped_secret, ensure_ascii=False)[1:-1]
+
+        struct_cases = [
+            ("nested_reason_and_msg",
+             {"reason_key": escaped_secret, escaped_secret: ["line1\u2028line2", 987654]},
+             {"nested": [{"detail": f'bad {escaped_secret}\nnext\u2029tail', "num": 987654}]},
+             True),
+            ("scalar_reason_and_msg", 987654, 987654, True),
+            ("null_reason_and_missing_msg", None, "__OMIT__", False),
+            ("missing_reason_and_null_msg", "__OMIT__", None, False),
+            ("empty_reason_and_blank_msg", "", "  \u2028  ", False),
+        ]
+        for label, s_reason, s_msg, expect_msg_label in struct_cases:
+            msg_obj = {"role": "assistant", "provider": "magpie", "model": "group/deepseek-v4.1-flash", "content": []}
+            if s_reason != "__OMIT__":
+                msg_obj["stopReason"] = s_reason
+            if s_msg != "__OMIT__":
+                msg_obj["errorMessage"] = s_msg
+            raw_out = json.dumps({"type": "agent_end", "messages": [msg_obj]})
+            with self.subTest(struct_case=label):
+                with tempfile.TemporaryDirectory(dir=self.cwd) as root:
+                    cwd = Path(root) / "work"
+                    cwd.mkdir()
+                    with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+                          mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(struct_agent)}, clear=True),
+                          mock.patch.object(workflow, "process", return_value=(0, raw_out, ""))):
+                        with self.assertRaises(workflow.RunError) as ctx:
+                            workflow.PiNative().complete("hi", model="magpie/group/deepseek-v4.1-flash",
+                                                         schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd)
+                run_err = str(ctx.exception)
+                self.assertEqual(len(run_err.splitlines()), 1)
+                self.assertIn("stopReason=", run_err)
+                self.assertEqual("; errorMessage=" in run_err, expect_msg_label)
+                for leak in (escaped_secret, escaped_json_form, scalar_secret):
+                    self.assertNotIn(leak, run_err)
+
+                stderr_buf = io.StringIO()
+                def fake_struct_main(command, *, cwd, timeout_s, stdin=None, env=None, _out=raw_out):
+                    if "--list-models" in command:
+                        return 0, "provider model\nmagpie group/deepseek-v4.1-flash\n", ""
+                    return 0, _out, ""
+                cfg_json = json.dumps({
+                    "repo": str(short_repo), "suite": "suite.json", "output": f"struct_{label}.json", "experiments": ["B"],
+                    "grader_model": "pi_native:magpie/group/deepseek-v4.1-flash",
+                    "arms": [{"name": "m1", "mode": "no_skill", "model": "pi_native:magpie/group/deepseek-v4.1-flash"}],
+                })
+                with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+                      mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(struct_agent)}, clear=True),
+                      mock.patch.object(workflow.Pi, "verify", return_value=None),
+                      mock.patch.object(workflow, "process", side_effect=fake_struct_main),
+                      mock.patch.object(sys, "stderr", stderr_buf)):
+                    rc = workflow.main(["--args-json", cfg_json])
+                self.assertEqual(rc, 1)
+                err_lines = [line for line in stderr_buf.getvalue().splitlines() if line.startswith("Run failed:")]
+                self.assertEqual(len(err_lines), 1)
+                for leak in (escaped_secret, escaped_json_form, scalar_secret):
+                    self.assertNotIn(leak, stderr_buf.getvalue())
+
+        # Positive controls ahead of formatting: ordinary error+404, stop success, length InvalidReply, string 429 Retryable.
+        with tempfile.TemporaryDirectory(dir=self.cwd) as root:
+            for ctrl_name, ctrl_msg, expected_exc in (
+                ("ordinary_404", {"stopReason": "error", "errorMessage": "404 model missing", "content": []}, workflow.RunError),
+                ("length_trunc", {"stopReason": "length", "content": [{"type": "text", "text": "part"}]}, workflow.InvalidReply),
+                ("rate_429", {"stopReason": "error", "errorMessage": "429 rate limit exceeded", "content": []}, workflow.Retryable),
+            ):
+                cwd = Path(root) / ctrl_name / "work"
+                cwd.mkdir(parents=True)
+                out = json.dumps({"type": "agent_end", "messages": [
+                    {"role": "assistant", "provider": "magpie", "model": "group/deepseek-v4.1-flash", **ctrl_msg}
+                ]})
+                with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+                      mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(struct_agent)}, clear=True),
+                      mock.patch.object(workflow, "process", return_value=(0, out, ""))):
+                    with self.assertRaises(expected_exc) as ctx:
+                        workflow.PiNative().complete("hi", model="magpie/group/deepseek-v4.1-flash",
+                                                     schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd)
+                    if ctrl_name == "ordinary_404":
+                        self.assertEqual(
+                            str(ctx.exception),
+                            "pi response was truncated, refused, or did not stop cleanly (stopReason=error; errorMessage=404 model missing)",
+                        )
+            cwd_ok = Path(root) / "stop_ok" / "work"
+            cwd_ok.mkdir(parents=True)
+            ok_out = json.dumps({"type": "agent_end", "messages": [{
+                "role": "assistant", "provider": "magpie", "model": "group/deepseek-v4.1-flash",
+                "stopReason": "stop", "content": [{"type": "text", "text": "clean-ok"}],
+            }]})
+            with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+                  mock.patch.dict(os.environ, {"PI_CODING_AGENT_DIR": str(struct_agent)}, clear=True),
+                  mock.patch.object(workflow, "process", return_value=(0, ok_out, ""))):
+                self.assertEqual(
+                    workflow.PiNative().complete("hi", model="magpie/group/deepseek-v4.1-flash",
+                                                 schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd_ok),
+                    "clean-ok",
+                )
+
+        # 3) Bare restricted header names matrix:
+        #    (apiKey / provider header / model header) x (bare / standalone / inline) x (set / unset) -> InputError before process.
+        for pos in ("apiKey", "provider_header", "model_header"):
+            for form_name, val in (
+                ("bare", "OPENAI_API_KEY"),
+                ("standalone_dollar", "$OPENAI_API_KEY"),
+                ("standalone_brace", "${OPENAI_API_KEY}"),
+                ("inline", "Bearer ${OPENAI_API_KEY}"),
+            ):
+                for is_set in (True, False):
+                    case_id = f"{pos}_{form_name}_{'set' if is_set else 'unset'}"
+                    agent_dir = self.cwd / f"r2_restricted_{case_id}"
+                    agent_dir.mkdir()
+                    p_cfg = {"api": "openai-completions", "baseUrl": "https://m.invalid/v1",
+                             "apiKey": "safe-literal", "models": [{"id": "group/deepseek-v4.1-flash"}]}
+                    if pos == "apiKey":
+                        p_cfg["apiKey"] = val
+                    elif pos == "provider_header":
+                        p_cfg["headers"] = {"X-Auth": val}
+                    else:
+                        p_cfg["models"][0]["headers"] = {"X-Model-Auth": val}
+                    (agent_dir / "models.json").write_text(json.dumps({"providers": {"magpie": p_cfg}}), encoding="utf-8")
+                    env_in = {"PI_CODING_AGENT_DIR": str(agent_dir)}
+                    if is_set:
+                        env_in["OPENAI_API_KEY"] = "GATEWAY_SECRET_NEVER_FORWARD"
+                    cwd_case = self.cwd / f"r2_restricted_run_{case_id}" / "work"
+                    cwd_case.mkdir(parents=True)
+                    with (self.subTest(restricted=case_id),
+                          mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+                          mock.patch.dict(os.environ, env_in, clear=True),
+                          mock.patch.object(workflow, "process") as proc_never):
+                        with self.assertRaisesRegex(workflow.InputError, "restricted environment variable"):
+                            workflow.PiNative().complete("hi", model="magpie/group/deepseek-v4.1-flash",
+                                                         schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd_case)
+                        proc_never.assert_not_called()
+
+        # Positive control for headers: ordinary bare header stays literal even if same-named env var is set;
+        # allowed explicit refs forward only when set; missing explicit refs fail; $$ and $! stay escaped.
+        lit_hdr_agent = self.cwd / "r2_lit_hdr_agent"
+        lit_hdr_agent.mkdir()
+        (lit_hdr_agent / "models.json").write_text(json.dumps({
+            "providers": {
+                "magpie": {
+                    "api": "openai-completions",
+                    "baseUrl": "https://m.invalid/v1",
+                    "apiKey": "safe-key-$$lit-$!bang",
+                    "headers": {
+                        "X-Bare-Literal": "ORDINARY_BARE_ENV",
+                        "X-Explicit": "Bearer ${ALLOWED_HDR_REF}",
+                    },
+                    "models": [{
+                        "id": "group/deepseek-v4.1-flash",
+                        "headers": {
+                            "X-Model-Bare": "ORDINARY_MODEL_BARE_ENV",
+                            "X-Model-Ref": "tag-$ALLOWED_MODEL_REF-$$end",
+                        },
+                    }],
+                }
+            }
+        }), encoding="utf-8")
+        lit_ok_out = json.dumps({"type": "agent_end", "messages": [{
+            "role": "assistant", "provider": "magpie", "model": "group/deepseek-v4.1-flash",
+            "stopReason": "stop", "content": [{"type": "text", "text": "lit-hdr-ok"}],
+        }]})
+        cwd_lit = self.cwd / "r2_lit_hdr_run" / "work"
+        cwd_lit.mkdir(parents=True)
+        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+              mock.patch.dict(os.environ, {
+                  "PI_CODING_AGENT_DIR": str(lit_hdr_agent),
+                  "ORDINARY_BARE_ENV": "MUST_NOT_FORWARD_PROV_BARE",
+                  "ORDINARY_MODEL_BARE_ENV": "MUST_NOT_FORWARD_MODEL_BARE",
+                  "ALLOWED_HDR_REF": "EXPLICIT_PROV_SECRET",
+                  "ALLOWED_MODEL_REF": "EXPLICIT_MODEL_SECRET",
+              }, clear=True),
+              mock.patch.object(workflow, "process", return_value=(0, lit_ok_out, "")) as proc_lit):
+            self.assertEqual(
+                workflow.PiNative().complete("hi", model="magpie/group/deepseek-v4.1-flash",
+                                             schema=None, role=workflow.ROLE, timeout_s=5, cwd=cwd_lit),
+                "lit-hdr-ok",
+            )
+        lit_env = proc_lit.call_args.kwargs["env"]
+        self.assertEqual(lit_env["ALLOWED_HDR_REF"], "EXPLICIT_PROV_SECRET")
+        self.assertEqual(lit_env["ALLOWED_MODEL_REF"], "EXPLICIT_MODEL_SECRET")
+        self.assertNotIn("ORDINARY_BARE_ENV", lit_env)
+        self.assertNotIn("ORDINARY_MODEL_BARE_ENV", lit_env)
+        with (mock.patch.object(workflow.shutil, "which", return_value=sys.executable),
+              mock.patch.dict(os.environ, {
+                  "PI_CODING_AGENT_DIR": str(lit_hdr_agent),
+                  "ALLOWED_HDR_REF": "EXPLICIT_PROV_SECRET",
+              }, clear=True)):
+            with self.assertRaisesRegex(workflow.InputError, "ALLOWED_MODEL_REF"):
+                workflow.PiNative().validate_provider("magpie")
+
 
 class TestSkillLinkAndQuoteHygiene(unittest.TestCase):
     def _write(self, root: Path, rel: str, content: str) -> Path:

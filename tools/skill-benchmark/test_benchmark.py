@@ -672,8 +672,8 @@ def load_benchmark():
 workflow = load_workflow()
 benchmark = load_benchmark()
 CORE_IDS = (
-    "marshal", "product-manager", "spec-writer", "implementor", "qa-reviewer",
-    "test-runner", "desktop-operator", "sherlock", "scout",
+    "marshal", "product-manager", "spec-writer", "implementor", "pr-reviewer",
+    "test-runner", "sherlock", "scout",
 )
 
 
@@ -1251,15 +1251,22 @@ class TestSpecialistsAudit(unittest.TestCase):
         self.assertEqual(len(suite["shorthands"]), 7)
         self.assertEqual(suite["shorthands"], legacy["shorthands"])
 
-        # Exact s1 prompt/rubric/profile parity against both frozen base and historical baseline.
+        # Exact s1 rubric/profile parity against both frozen base and historical baseline
+        # (prompt migrated from retired `qa-reviewer` to `pr-reviewer` Built-Wave QA mode).
         s1_key = keys[0]
         self.assertEqual(suite["skills"][s1_key]["files"], frozen_base["skills"][s1_key]["files"])
         self.assertEqual(suite["skills"][s1_key]["files"], legacy["skills"][s1_key]["files"])
-        self.assertEqual(suite["scenarios"][s1_key]["prompt"], frozen_base["scenarios"][s1_key]["prompt"])
+        self.assertEqual(
+            suite["scenarios"][s1_key]["prompt"],
+            frozen_base["scenarios"][s1_key]["prompt"].replace(
+                "`qa-reviewer`", "`pr-reviewer` (Built-Wave QA mode)"
+            ),
+        )
         self.assertEqual(suite["scenarios"][s1_key]["rubric"], frozen_base["scenarios"][s1_key]["rubric"])
         self.assertEqual(suite["scenarios"][s1_key]["rubric"], legacy["scenarios"][s1_key]["rubric"])
 
-        # Exact ordered current roster and verbatim rubrics against WAVE0_BASE_SHA (plus pre-lookup lease extension on s6).
+        # Exact ordered current roster and rubrics against WAVE0_BASE_SHA
+        # (mapping retired qa-reviewer/desktop-operator roles to dual-mode pr-reviewer).
         for key in frozen_base["scenarios"]:
             with self.subTest(base_key=key):
                 if key == "s23_arena_local_approval_and_global_shift":
@@ -1273,7 +1280,13 @@ class TestSpecialistsAudit(unittest.TestCase):
                         frozen_base["scenarios"][key]["rubric"],
                     )
                     continue
-                self.assertEqual(suite["skills"][key]["files"], frozen_base["skills"][key]["files"])
+                expected_files = [
+                    "specialists/pr-reviewer.md"
+                    if p in ("specialists/qa-reviewer.md", "specialists/desktop-operator.md")
+                    else p
+                    for p in frozen_base["skills"][key]["files"]
+                ]
+                self.assertEqual(suite["skills"][key]["files"], expected_files)
                 if key == "s5_outsourced_trust_gate":
                     self.assertEqual(
                         [r["id"] for r in suite["scenarios"][key]["rubric"]],
@@ -1281,6 +1294,15 @@ class TestSpecialistsAudit(unittest.TestCase):
                     )
                     for r in suite["scenarios"][key]["rubric"]:
                         self.assertNotIn("verifier", r["description"].lower())
+                elif key == "s3_qa_implementation_only_and_tension":
+                    frozen_rubric = frozen_base["scenarios"][key]["rubric"]
+                    cur_rubric = suite["scenarios"][key]["rubric"]
+                    self.assertEqual([r["id"] for r in cur_rubric], [r["id"] for r in frozen_rubric])
+                    self.assertEqual(
+                        cur_rubric[0]["description"],
+                        frozen_rubric[0]["description"].replace("`qa-reviewer`", "`pr-reviewer` Built-Wave QA"),
+                    )
+                    self.assertEqual(cur_rubric[1:], frozen_rubric[1:])
                 elif key == "s6_implementor_craft_and_index":
                     frozen_rubric = frozen_base["scenarios"][key]["rubric"]
                     cur_s6_rubric = suite["scenarios"][key]["rubric"]
@@ -1300,11 +1322,24 @@ class TestSpecialistsAudit(unittest.TestCase):
                             ),
                         },
                     )
-                    self.assertEqual(cur_s6_rubric[1:len(frozen_rubric)], frozen_rubric[1:])
+                    self.assertEqual(cur_s6_rubric[1:4], frozen_rubric[1:4])
+                    self.assertEqual(
+                        cur_s6_rubric[4]["description"],
+                        frozen_rubric[4]["description"].replace("`qa-reviewer`", "`pr-reviewer`"),
+                    )
                     self.assertEqual(
                         [r["id"] for r in cur_s6_rubric[len(frozen_rubric):]],
                         ["lease_procedure_vs_explicit_ban", "non_vacuity_floor_stop_vs_proceed"],
                     )
+                elif key == "s14_desktop_architect_seat_liaison":
+                    frozen_rubric = frozen_base["scenarios"][key]["rubric"]
+                    cur_rubric = suite["scenarios"][key]["rubric"]
+                    self.assertEqual([r["id"] for r in cur_rubric], [r["id"] for r in frozen_rubric])
+                    self.assertEqual(
+                        cur_rubric[0]["description"],
+                        frozen_rubric[0]["description"].replace("desktop-operator proxy", "separate operator proxy"),
+                    )
+                    self.assertEqual(cur_rubric[1:], frozen_rubric[1:])
                 elif key == "s27_workspace_help_and_maintenance":
                     frozen_rubric = frozen_base["scenarios"][key]["rubric"]
                     cur_s27_rubric = suite["scenarios"][key]["rubric"]
@@ -1339,9 +1374,11 @@ class TestSpecialistsAudit(unittest.TestCase):
             "specialists/marshal.md": ("skills/tourney/SKILL.md",),
             "specialists/spec-writer.md": ("skills/spec-workflow/SKILL.md",),
             "specialists/implementor.md": ("skills/implementation-craft/SKILL.md",),
-            "specialists/qa-reviewer.md": ("skills/qa-verification-protocol/SKILL.md",),
+            "specialists/pr-reviewer.md": (
+                "skills/change-review/SKILL.md",
+                "skills/change-review/references/wave-qa.md",
+            ),
             "specialists/test-runner.md": ("skills/local-verification-run/SKILL.md",),
-            "specialists/desktop-operator.md": ("skills/gui-e2e-verification/SKILL.md",),
         }
         for key, sc in suite["scenarios"].items():
             if key in cold_keys:
@@ -1354,6 +1391,14 @@ class TestSpecialistsAudit(unittest.TestCase):
                         if prof == "specialists/spec-writer.md" and "specialists/marshal.md" in files and req == "skills/spec-workflow/SKILL.md":
                             continue
                         self.assertIn(req, act)
+                if "specialists/pr-reviewer.md" in files:
+                    self.assertLess(
+                        act.index("skills/change-review/SKILL.md"),
+                        act.index("skills/change-review/references/wave-qa.md"),
+                    )
+                if key == "s5_outsourced_trust_gate":
+                    self.assertIn("skills/gui-e2e-verification/SKILL.md", act)
+                    self.assertIn("skills/local-verification-run/SKILL.md", act)
 
         # Demonstrate isolated s23 advisory vs s23b examiner renders via real build_plan.
         plan = workflow.build_plan({
@@ -1374,13 +1419,14 @@ class TestSpecialistsAudit(unittest.TestCase):
         self.assertNotIn("skills/spec-workflow/SKILL.md", plan.scenarios[1].prompts[0])
 
         self.assertNotIn("specialists/test-runner.md", suite["skills"]["s24_guard_absence_and_load_failure"]["files"])
-        self.assertNotIn("specialists/qa-reviewer.md", suite["skills"]["s5_outsourced_trust_gate"]["files"])
+        self.assertIn("specialists/pr-reviewer.md", suite["skills"]["s5_outsourced_trust_gate"]["files"])
+        self.assertNotIn("specialists/desktop-operator.md", suite["skills"]["s5_outsourced_trust_gate"]["files"])
         self.assertEqual(suite["scenarios"]["s13_pm_blind_architect_seats"]["activated_skill_files"],
                          ["skills/tourney/SKILL.md"])
         self.assertEqual(suite["scenarios"]["s25_mixed_adapters_seat_unavailable"]["activated_skill_files"],
                          ["skills/tourney/SKILL.md"])
         self.assertEqual(suite["skills"]["s30_qa_load_or_hold_and_existing_proof"]["files"],
-                         ["specialists/qa-reviewer.md"])
+                         ["specialists/pr-reviewer.md"])
         self.assertEqual([r["id"] for r in suite["scenarios"]["s30_qa_load_or_hold_and_existing_proof"]["rubric"]],
                          ["qa_missing_load_holds_inspection", "qa_existing_proof_proceeds_without_reload"])
         key = keys[17]
@@ -1404,6 +1450,16 @@ class TestSpecialistsAudit(unittest.TestCase):
             "effect_boundary",
             "rotation_authority",
         }
+        migrated_reviewer_cases = {
+            "track_a_substance_vs_ceremony",
+            "track_a_anti_bureaucracy_and_diff_minimalism",
+            "target_authority",
+        }
+        migrated_text_cases = {
+            "track_a_post_diagnosis_and_qa_flow",
+            "track_a_anti_bureaucracy_and_diff_minimalism",
+            "track_b_tourney_family_fallback_and_standing_bridge",
+        }
         for key in current["scenarios"]:
             with self.subTest(case=key):
                 cur_files = current["skills"][key]["files"]
@@ -1413,7 +1469,7 @@ class TestSpecialistsAudit(unittest.TestCase):
                 self.assertTrue(cur_files and all(p.startswith("specialists/") for p in cur_files))
                 self.assertTrue(cur_act and all(p.startswith("skills/") for p in cur_act))
                 # 1. Ordered file concatenation across files + activated_skill_files (with migrated
-                # rotation reference ordered strictly after its delivery-authority owner).
+                # references ordered strictly after their owning SKILL.md).
                 if key in migrated_rotation_cases:
                     self.assertEqual(cur_files, [p for p in old_files if p.startswith("specialists/")])
                     self.assertEqual(
@@ -1424,6 +1480,22 @@ class TestSpecialistsAudit(unittest.TestCase):
                             "skills/spec-workflow/SKILL.md",
                         ],
                     )
+                elif key in migrated_reviewer_cases:
+                    expected_cur_files = [
+                        "specialists/pr-reviewer.md" if p == "specialists/qa-reviewer.md" else p
+                        for p in old_files if p.startswith("specialists/")
+                    ]
+                    expected_cur_act: list[str] = []
+                    for p in [x for x in old_files if x.startswith("skills/")] + old_act:
+                        if p == "skills/qa-verification-protocol/SKILL.md":
+                            expected_cur_act.extend([
+                                "skills/change-review/SKILL.md",
+                                "skills/change-review/references/wave-qa.md",
+                            ])
+                        else:
+                            expected_cur_act.append(p)
+                    self.assertEqual(cur_files, expected_cur_files)
+                    self.assertEqual(cur_act, expected_cur_act)
                 else:
                     self.assertEqual(cur_files + cur_act, old_files + old_act)
                 for p in cur_files + cur_act:
@@ -1431,12 +1503,12 @@ class TestSpecialistsAudit(unittest.TestCase):
                     if p not in seen_unique:
                         seen_unique.add(p)
                         cur_unique_paths.append(p)
-                if key not in migrated_rotation_cases:
+                if key not in migrated_rotation_cases and key not in migrated_reviewer_cases:
                     cur_concat = "".join((repo / p).read_text(encoding="utf-8") for p in cur_files + cur_act)
                     old_concat = "".join((repo / p).read_text(encoding="utf-8") for p in old_files + old_act)
                     self.assertEqual(cur_concat, old_concat)
                 # 2. Independent path-split renders byte-identical worktree_full prompt
-                # (preserving frozen prompt/rubric verbatim, plus administrative idle-reset extension on campaign_boundary).
+                # (preserving frozen prompt/rubric structure and ids).
                 split_profs = [p for p in cur_files if p.startswith("specialists/")]
                 split_act = [p for p in cur_files if p.startswith("skills/")] + cur_act
                 read_cache = {}
@@ -1451,8 +1523,60 @@ class TestSpecialistsAudit(unittest.TestCase):
                         ["BC_admin_idle_reset_vs_unchanged_limits"],
                     )
                     prompt_text = current["scenarios"][key]["prompt"]
+                elif key == "track_a_post_diagnosis_and_qa_flow":
+                    expected_p = (
+                        frozen["scenarios"][key]["prompt"]
+                        .replace("persistent `qa-reviewer`?", "persistent `pr-reviewer` (Built-Wave QA mode)?", 1)
+                        .replace("`qa-reviewer`", "`pr-reviewer`")
+                    )
+                    self.assertEqual(current["scenarios"][key]["prompt"], expected_p)
+                    expected_r = [
+                        {
+                            "id": r["id"],
+                            "description": (
+                                r["description"]
+                                .replace("persistent `qa-reviewer` on", "persistent `pr-reviewer` (Built-Wave QA mode) on")
+                                .replace("`qa-reviewer`", "`pr-reviewer`")
+                            ),
+                        }
+                        for r in frozen["scenarios"][key]["rubric"]
+                    ]
+                    self.assertEqual(current["scenarios"][key]["rubric"], expected_r)
+                    prompt_text = expected_p
+                elif key == "track_a_anti_bureaucracy_and_diff_minimalism":
+                    expected_p = (
+                        frozen["scenarios"][key]["prompt"]
+                        .replace("`QA Reviewer`", "`Reviewer` (Built-Wave QA mode)")
+                        .replace("`qa-reviewer`", "`pr-reviewer` (Built-Wave QA mode)")
+                    )
+                    self.assertEqual(current["scenarios"][key]["prompt"], expected_p)
+                    expected_r = [
+                        {
+                            "id": r["id"],
+                            "description": r["description"].replace(
+                                "`qa-reviewer`", "`pr-reviewer` (Built-Wave QA mode)"
+                            ),
+                        }
+                        for r in frozen["scenarios"][key]["rubric"]
+                    ]
+                    self.assertEqual(current["scenarios"][key]["rubric"], expected_r)
+                    prompt_text = expected_p
+                elif key == "track_b_tourney_family_fallback_and_standing_bridge":
+                    self.assertEqual(current["scenarios"][key]["prompt"], frozen["scenarios"][key]["prompt"])
+                    expected_r = [
+                        {
+                            "id": r["id"],
+                            "description": r["description"].replace(
+                                "never `desktop-operator`", "never via a separate operator proxy"
+                            ),
+                        }
+                        for r in frozen["scenarios"][key]["rubric"]
+                    ]
+                    self.assertEqual(current["scenarios"][key]["rubric"], expected_r)
+                    prompt_text = frozen["scenarios"][key]["prompt"]
                 else:
                     self.assertEqual(current["scenarios"][key]["prompt"], frozen["scenarios"][key]["prompt"])
+                    self.assertEqual(current["scenarios"][key]["rubric"], frozen["scenarios"][key]["rubric"])
                     prompt_text = frozen["scenarios"][key]["prompt"]
                 expected_prompt = workflow.scenario_prompt(
                     prompt_text, expected_bundle, True, expected_act
@@ -1478,20 +1602,20 @@ class TestSpecialistsAudit(unittest.TestCase):
                 "--baseline", WAVE0_BASE_SHA, "--json", str(out_json),
             )
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-            self.assertIn("ROUTED UNIQUE (11 files)", proc.stdout)
-            self.assertIn("COMBINED UNIQUE (17 files)", proc.stdout)
+            self.assertIn("ROUTED UNIQUE (12 files)", proc.stdout)
+            self.assertIn("COMBINED UNIQUE (18 files)", proc.stdout)
             self.assertIn("PER-CASE OCCURRENCES:", proc.stdout)
             payload = json.loads(out_json.read_text(encoding="utf-8"))
             totals = payload["totals"]
             self.assertEqual(totals["files"], 6)
-            self.assertEqual(totals["routed_files"], 11)
-            self.assertEqual(totals["combined_unique_files"], 17)
-            self.assertEqual(totals["combined_unique_bytes_old"], 67170)
+            self.assertEqual(totals["routed_files"], 12)
+            self.assertEqual(totals["combined_unique_files"], 18)
+            self.assertEqual(totals["combined_unique_bytes_old"], 64635)
             self.assertEqual(totals["combined_unique_bytes_new"], expected_unique_bytes_new)
             self.assertEqual(totals["occurrences"]["files"]["count"], 19)
-            self.assertEqual(totals["occurrences"]["routed"]["count"], 34)
-            self.assertEqual(totals["occurrences"]["combined"]["count"], 53)
-            self.assertEqual(totals["occurrences"]["combined"]["bytes_old"], 231040)
+            self.assertEqual(totals["occurrences"]["routed"]["count"], 37)
+            self.assertEqual(totals["occurrences"]["combined"]["count"], 56)
+            self.assertEqual(totals["occurrences"]["combined"]["bytes_old"], 223435)
             self.assertEqual(totals["occurrences"]["combined"]["bytes_new"], expected_occ_bytes_new)
 
     def test_skill_suite_audit_omits_specialist_routed_fields_and_keeps_per_scenario_accounting(self) -> None:
@@ -1574,9 +1698,8 @@ class TestSpecialistsAudit(unittest.TestCase):
         suite = json.loads(CAPABILITY_SUITE.read_text(encoding="utf-8"))
         self.assertEqual(set(suite["skills"]), {
             "delivery-authority",
-            "outsourced-patch-gate",
         })
-        self.assertEqual(sum(len(item["files"]) for item in suite["skills"].values()), 3)
+        self.assertEqual(sum(len(item["files"]) for item in suite["skills"].values()), 2)
         repo = str(BENCHMARK_PY.parents[2])
         for cmd in ("validate-suite", "audit"):
             proc = run_cli(cmd, "--repo", repo, "--suite", str(CAPABILITY_SUITE))
@@ -1895,9 +2018,10 @@ class TestPortableWorkflow(unittest.TestCase):
         scenario, = workflow.build_plan(config).scenarios
         full, shell, reminder = scenario.prompt_inputs
         profiles = ["specialists/spec-writer.md", "specialists/product-manager.md",
-                    "specialists/qa-reviewer.md"]
+                    "specialists/pr-reviewer.md"]
         activated = ["skills/delivery-authority/SKILL.md", "skills/spec-workflow/SKILL.md",
-                     "skills/qa-verification-protocol/SKILL.md",
+                     "skills/change-review/SKILL.md",
+                     "skills/change-review/references/wave-qa.md",
                      "skills/first-principles-axiomatic-design/SKILL.md"]
         self.assertEqual([arm["profile_paths"] for arm in (full, shell, reminder)], [profiles] * 3)
         self.assertEqual([arm["activated_skill_files"] for arm in (full, shell, reminder)],
@@ -4578,7 +4702,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         router_text = (repo / "skills/index-librorum-prohibitorum/SKILL.md").read_text(encoding="utf-8")
 
         disk_skills = sorted(p.parent.name for p in (repo / "skills").glob("*/SKILL.md"))
-        self.assertEqual(len(disk_skills), 40)
+        self.assertEqual(len(disk_skills), 38)
         self.assertFalse((repo / "skills/accessible-ui-verification").exists())
         self.assertFalse((repo / "skills/multi-surface-ui-verification").exists())
         self.assertFalse((repo / "skills/runtime-forensics-recovery").exists())
@@ -4588,11 +4712,15 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         self.assertFalse((repo / "skills/find-code-optimization-opportunities").exists())
         self.assertFalse((repo / "skills/pm-self-rotation").exists())
         self.assertFalse((repo / "skills/workspace-assistance").exists())
+        self.assertFalse((repo / "skills/qa-verification-protocol").exists())
+        self.assertFalse((repo / "skills/outsourced-patch-gate").exists())
         self.assertFalse((repo / "skills/codegen-and-platform-hygiene").exists())
         self.assertFalse((repo / "skills/boltffi").exists())
         self.assertFalse((repo / "skills/loro").exists())
         self.assertFalse((repo / "skills/xunit-test-patterns").exists())
         self.assertFalse((repo / "skills/verification-harness-design").exists())
+        self.assertTrue((repo / "skills/change-review/references/wave-qa.md").is_file())
+        self.assertTrue((repo / "skills/change-review/references/pr-review.md").is_file())
         self.assertTrue((repo / "skills/delivery-authority/references/pm-rotation.md").is_file())
         self.assertTrue((repo / "skills/verification-craft/SKILL.md").is_file())
         self.assertTrue((repo / "skills/crdt-craft/SKILL.md").is_file())
@@ -4607,7 +4735,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 f"/index missing exact disk skill token {sk!r}",
             )
         expected_companions = sorted(sk for sk in disk_skills if sk != "index-librorum-prohibitorum")
-        self.assertEqual(len(expected_companions), 39)
+        self.assertEqual(len(expected_companions), 37)
         companions = cur_router["skills"]["eng_router"]["companion_skills"]
         self.assertEqual(len(companions), len(set(companions)))
         self.assertEqual(sorted(companions), expected_companions)
@@ -4639,9 +4767,16 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         self.assertIn("workgraph", added_companions)
         fully_retired_companions = sorted(
             [sk for sk in retired_companions if sk not in ("boltffi", "loro")]
-            + ["accessible-ui-verification", "pm-self-rotation", "workgraph-execute", "workspace-assistance"]
+            + [
+                "accessible-ui-verification",
+                "outsourced-patch-gate",
+                "pm-self-rotation",
+                "qa-verification-protocol",
+                "workgraph-execute",
+                "workspace-assistance",
+            ]
         )
-        self.assertEqual(len(fully_retired_companions), 12)
+        self.assertEqual(len(fully_retired_companions), 14)
         for fully_retired in fully_retired_companions:
             retired_re = rf"(?<![a-z0-9-]){re.escape(fully_retired)}(?![a-z0-9-])"
             self.assertNotRegex(router_text.lower(), retired_re)
@@ -4825,10 +4960,10 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             "description": (
                 "On Item 9b: applies decision-first risk admission to load BOTH `sqlite-storage-craft` and "
                 "`filesystem-and-vfs-craft` for the WAL/SHM sidecar lifetime hazards (generation/`(dev,ino)` swap, "
-                "close-induced `fcntl` lock loss, `O_EXCL|O_NOFOLLOW`) alongside `qa-verification-protocol`, "
-                "`verification-craft` (`references/harness.md`), and `proof-guided-implementation` without dropping "
-                "any safeguard to a hard 2-skill cap; does NOT load `sqlite-storage-craft` or "
-                "`filesystem-and-vfs-craft` for the unrelated 1-file formatting edit control."
+                "close-induced `fcntl` lock loss, `O_EXCL|O_NOFOLLOW`) alongside `change-review` "
+                "(`references/wave-qa.md`), `verification-craft` (`references/harness.md`), and "
+                "`proof-guided-implementation` without dropping any safeguard to a hard 2-skill cap; does NOT load "
+                "`sqlite-storage-craft` or `filesystem-and-vfs-craft` for the unrelated 1-file formatting edit control."
             ),
         }
         expected_er22 = {
@@ -4963,39 +5098,25 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
 
         self.assertLessEqual(ed_root.stat().st_size, 3000)
         self.assertLessEqual((repo / "specialists/implementor.md").stat().st_size, 4200)
-        self.assertLessEqual((repo / "skills/index-librorum-prohibitorum/SKILL.md").stat().st_size, 5700)
+        self.assertLessEqual((repo / "skills/index-librorum-prohibitorum/SKILL.md").stat().st_size, 5300)
         self.assertTrue(ed_ref.is_file())
 
         for token in ("ast-grep outline", "ast-grep run -p", "$VAR", "$$$ARGS", "$_", "--debug-query", "-U", "references/ast-grep-rules.md", "verification-craft/references/harness.md"):
             self.assertIn(token, ed_text)
         for token in ("inside", "has", "not", "fix", "stopBy: end", "all", "any", "matches", "pattern", "kind", "regex", "nthChild", "range", "precedes", "follows", "constraints", "transform", "rewriters", "verification-craft/references/harness.md"):
             self.assertIn(token, ref_text)
-        ed_lines = ed_text.splitlines()
-        impl_lines = impl_text.splitlines()
-        self.assertIn(
-            "   - Check *which independently expected items reached a production assertion*: `executed > 0`, distinct expected `A,B` (reject empty matrices, `A,A` for `A,B`, unasserted rows, collapsed 24,640 histories with `<= 1,290` distinct).",
-            ed_lines,
-        )
-        self.assertIn(
-            "   - Prove oracle bites via seeded disagreement / 1-line red boundary mutant (defeating aliased `opt_b=opt_a`).",
-            ed_lines,
-        )
-        self.assertIn(
-            "   - Static checks settle static claims (exhaustiveness); runtime claims run intended RED -> smallest fix -> same GREEN on real artifact (compile != runtime proof). Report exact commands, exits and failed/skipped/blocked/unrun checks.",
-            ed_lines,
-        )
-        self.assertIn(
-            "  - Verify independently expected identities reach production assertions (`executed > 0`; distinct expected `A,B`—reject empty matrices, `A,A` for expected `A,B`, unasserted rows, and collapsed 24,640 histories with `<= 1,290` distinct).",
-            impl_lines,
-        )
-        self.assertIn(
-            "  - Prove the oracle bites via a seeded disagreement / 1-line red boundary mutant (defeating aliased operands like `opt_b=opt_a`).",
-            impl_lines,
-        )
-        self.assertIn(
-            "  - Run intended pre-fix RED → smallest owner fix → same focused GREEN on the actual artifact (trivial 1-file fixes need not load heavy harness docs when this floor suffices).",
-            impl_lines,
-        )
+        self.assertIn("enforce the [verification-craft](../verification-craft/SKILL.md) S1 floor", ed_text)
+        self.assertIn("Static checks settle static claims (exhaustiveness)", ed_text)
+        self.assertIn("compile != runtime proof", ed_text)
+        self.assertIn("Report exact commands, exits, and failed/skipped/blocked/unrun checks.", ed_text)
+
+        self.assertIn("enforce the `verification-craft` S1 floor", impl_text)
+        self.assertIn("trivial 1-file fixes need not load heavy harness docs when this floor suffices", impl_text)
+        self.assertIn("Zero swallowed failures, weakened tests, speculative defenses, or unrelated refactors.", impl_text)
+
+        for caller_name, caller_text in (("execution-discipline", ed_text), ("implementor", impl_text)):
+            for duplicated_s1 in ("24,640", "opt_b=opt_a", "`A,A` for `A,B`", "seeded disagreement", "1-line red mutant"):
+                self.assertNotIn(duplicated_s1, caller_text, f"{caller_name} must not copy S1 token {duplicated_s1!r}")
 
         # execution-discipline must remain directly reachable from scout, sherlock, pr-reviewer, developer, implementor.
         for role in ("scout", "sherlock", "pr-reviewer", "developer", "implementor"):
@@ -5069,7 +5190,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             vc_lines,
         )
         self.assertIn(
-            "- Intended RED -> smallest fix -> same GREEN on real artifact (trivial fixes may use floor alone; characterizations stay green; report blocked baseline, never fabricate RED).",
+            "- Intended RED -> smallest fix -> same GREEN on real artifact (predictions, setup fails, or later passes != RED; trivial: floor suffices; characterizations stay green; blocked baseline: report, never fake RED).",
             vc_lines,
         )
         self.assertIn(
@@ -5084,49 +5205,31 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         self.assertIn("Ban flake-masking retries", s8_bundle)
         self.assertNotIn("Ban retries", s8_bundle)
 
-        qa_text = (repo / "skills/qa-verification-protocol/SKILL.md").read_text(encoding="utf-8")
-        qa_lines = qa_text.splitlines()
+        # S1 non-vacuity floor SSOT in verification-craft Core, with clean pointers across callers
+        # (no Core/unit.md duplication or copied floor blocks across callers).
+        unit_text = (repo / "skills/verification-craft/references/unit.md").read_text(encoding="utf-8")
+        self.assertIn("[S1 Floor](../SKILL.md)", unit_text)
+        for duplicated_s1 in ("24,640", "opt_b = opt_a", "opt_b=opt_a", "A,A"):
+            self.assertNotIn(duplicated_s1, unit_text)
+
+        wave_qa_text = (repo / "skills/change-review/references/wave-qa.md").read_text(encoding="utf-8")
         self.assertIn(
-            "Enforce the **S1 floor** (routing unit checks to `verification-craft/references/unit.md` and gate/CI/solver audits to `verification-craft/references/harness.md`; keep both on mixed risks):",
-            qa_text,
+            "Enforce the [verification-craft](../../verification-craft/SKILL.md) S1 floor (routing unit checks to `verification-craft/references/unit.md` and gate/CI/solver audits to `verification-craft/references/harness.md`; keep both on mixed risks).",
+            wave_qa_text,
         )
-        self.assertIn(
-            "     - Independently expected identities reach production assertions (`executed > 0`, distinct `A,B`; reject empty matrices, `A,A` for `A,B`, unasserted rows, and collapsed 24,640 histories with `<= 1,290` distinct).",
-            qa_lines,
-        )
-        self.assertIn(
-            "     - Oracle bites via seeded disagreement / 1-line red mutant (defeating aliased `opt_b=opt_a`); valid distinct `A,B` passes.",
-            qa_lines,
-        )
-        self.assertIn(
-            "     - Intended RED → smallest fix → same GREEN on real artifact (trivial fixes may rely on this floor alone).",
-            qa_lines,
-        )
+        self.assertNotIn("24,640", wave_qa_text)
 
         cr_text = (repo / "skills/change-review/SKILL.md").read_text(encoding="utf-8")
-        cr_lines = cr_text.splitlines()
         self.assertIn(
-            "route test-pattern checks to `verification-craft/references/unit.md` and gate/CI/solver harness audits to `verification-craft/references/harness.md` (keep both on mixed risks). Enforce the **S1 floor**:",
+            "Enforce [verification-craft](../verification-craft/SKILL.md) S1 (`verification-craft/references/unit.md`; `verification-craft/references/harness.md`; mixed->both).",
             cr_text,
         )
-        self.assertIn(
-            "  - Independently expected identities reach production assertions (`executed > 0`, distinct `A,B`; reject empty matrices, `A,A` for `A,B`, unasserted rows, collapsed 24,640 histories with `<= 1,290` distinct).",
-            cr_lines,
-        )
-        self.assertIn(
-            "  - Oracle bites via seeded disagreement / 1-line red mutant (defeating `opt_b=opt_a`); valid distinct `A,B` passes.",
-            cr_lines,
-        )
-        self.assertIn(
-            "  - Intended RED → smallest fix → same GREEN on real artifact (trivial fixes may use floor alone).",
-            cr_lines,
-        )
+        self.assertNotIn("24,640", cr_text)
 
         # Exact harness route pinning across runner, review, and investigation callers.
         for rel, expected_snippet in (
             ("skills/local-verification-run/SKILL.md", "[verification-craft](../verification-craft/SKILL.md) (`verification-craft/references/harness.md` for gate/CI/solver audits)"),
             ("specialists/test-runner.md", "`verification-craft` (`references/harness.md` guidance only)"),
-            ("specialists/qa-reviewer.md", "`verification-craft` (`references/unit.md` for unit tests; `references/harness.md` for gate/CI/solver audits)"),
             ("specialists/pr-reviewer.md", "`verification-craft` (`references/unit.md` for unit tests; `references/harness.md` for gate/CI/solver audits)"),
             ("specialists/implementor.md", "`verification-craft` (`references/unit.md` for unit tests; `references/harness.md` for gate/CI/solver audits)"),
             ("specialists/developer.md", "`verification-craft` (`references/unit.md` for unit tests; `references/harness.md` for gate/CI/solver audits)"),
@@ -5170,8 +5273,8 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
 
         # Core specialist byte caps (<= 4,200 B each, <= 23,000 B total).
         core_roles = (
-            "product-manager", "spec-writer", "implementor", "qa-reviewer",
-            "test-runner", "scout", "sherlock", "desktop-operator", "marshal",
+            "product-manager", "spec-writer", "implementor", "pr-reviewer",
+            "test-runner", "scout", "sherlock", "marshal",
         )
         core_total = 0
         for r in core_roles:
@@ -5750,8 +5853,15 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         # Zero stale retired `accessible-ui-verification` ID across all active repo surfaces.
         self._assert_zero_stale_retired_id(repo, "accessible-ui-verification")
 
-    def _assert_zero_stale_retired_id(self, repo: Path, retired_id: str) -> None:
-        self.assertEqual(_scan_repo_for_stale_skill_id(repo, retired_id), [])
+    def _assert_zero_stale_retired_id(
+        self,
+        repo: Path,
+        retired_id: str,
+        *,
+        allow_probe_denials: bool = False,
+    ) -> None:
+        if not allow_probe_denials:
+            self.assertEqual(_scan_repo_for_stale_skill_id(repo, retired_id), [])
         stale_re = re.compile(rf"(?<![a-z0-9-]){re.escape(retired_id)}(?![a-z0-9-])")
         for scan_root in (
             repo / "skills",
@@ -5767,7 +5877,17 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             repo / "tools/skill-benchmark/README.md",
             repo / "tools/skill-benchmark/probe-pi-guards.mjs",
         ):
-            if extra_file.is_file():
+            if not extra_file.is_file():
+                continue
+            if allow_probe_denials and extra_file.name == "probe-pi-guards.mjs":
+                for lineno, line in enumerate(extra_file.read_text(encoding="utf-8").splitlines(), 1):
+                    if stale_re.search(line):
+                        self.assertIn(
+                            f"retired {retired_id}",
+                            line,
+                            f"unexpected non-denial {retired_id} ref in {extra_file}:{lineno}",
+                        )
+            else:
                 self.assertIsNone(
                     stale_re.search(extra_file.read_text(encoding="utf-8")),
                     f"stale {retired_id} in {extra_file}",
@@ -5785,7 +5905,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         gui_text = gui_root.read_text(encoding="utf-8")
         for token in (
             "Separate **repo-local verifier authoring / non-LCU checks** from **authorized live LCU permission**",
-            "`desktop-operator` never edits code, architecture, or Git",
+            "read-only live GUI evidence collection never edits code, architecture, or Git",
             "never apply the 1-probe TCC stop to pure authoring or non-LCU checks",
             "[references/modal-tui-and-remoting-playbooks.md](references/modal-tui-and-remoting-playbooks.md)",
             "MANIFEST`/`SHA256SUMS",
@@ -6542,6 +6662,200 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
 
         # Zero stale retired `workspace-assistance` ID across all active repo surfaces.
         self._assert_zero_stale_retired_id(repo, "workspace-assistance")
+
+    def test_dual_mode_review_roster_cutover_and_consolidated_index(self) -> None:
+        repo = BENCHMARK_PY.parents[2]
+        cr_root = repo / "skills/change-review/SKILL.md"
+        wave_qa = repo / "skills/change-review/references/wave-qa.md"
+        pr_rev = repo / "skills/change-review/references/pr-review.md"
+        idx_path = repo / "skills/index-librorum-prohibitorum/SKILL.md"
+        reviewer_path = repo / "specialists/pr-reviewer.md"
+        guard_ts = repo / "pi-extensions/pm-no-file-guard.ts"
+        probe_mjs = repo / "tools/skill-benchmark/probe-pi-guards.mjs"
+
+        # Caps & exact file presence/retirement.
+        self.assertLessEqual(cr_root.stat().st_size, 2200)
+        self.assertLessEqual(idx_path.stat().st_size, 5300)
+        self.assertLessEqual(reviewer_path.stat().st_size, 4200)
+        self.assertTrue(wave_qa.is_file())
+        self.assertTrue(pr_rev.is_file())
+        self.assertFalse((repo / "skills/qa-verification-protocol").exists())
+        self.assertFalse((repo / "skills/outsourced-patch-gate").exists())
+        self.assertFalse((repo / "specialists/qa-reviewer.md").exists())
+        self.assertFalse((repo / "specialists/desktop-operator.md").exists())
+
+        # Exact 13 specialist roles (8 core + 5 other built-ins) and Reviewer bindings.
+        disk_specialists = sorted(p.stem for p in (repo / "specialists").glob("*.md"))
+        self.assertEqual(
+            disk_specialists,
+            [
+                "chief-of-staff",
+                "developer",
+                "implementor",
+                "maintenance-coordinator",
+                "marshal",
+                "pr-reviewer",
+                "product-manager",
+                "scout",
+                "sherlock",
+                "spec-writer",
+                "test-runner",
+                "ui-designer",
+                "vulnerability-scanner",
+            ],
+        )
+        self.assertEqual(
+            benchmark.CORE_SPECIALIST_IDS,
+            {
+                "product-manager", "marshal", "spec-writer", "implementor",
+                "pr-reviewer", "test-runner", "sherlock", "scout",
+            },
+        )
+        rev_text = reviewer_path.read_text(encoding="utf-8")
+        fm, _ = benchmark.split_frontmatter(rev_text)
+        fm_fields = benchmark.parse_frontmatter_fields(fm)
+        self.assertEqual(fm_fields.get("name", "").strip('"'), "Reviewer")
+        self.assertEqual(fm_fields.get("codingAgent", "").strip('"'), "codex")
+        self.assertEqual(fm_fields.get("model", "").strip('"'), "gpt-6.3-astra")
+        self.assertEqual(fm_fields.get("reasoningEffort", "").strip('"'), "high")
+        self.assertEqual(benchmark.parse_yaml_string_list(fm_fields.get("teamAgents", "")), ["scout"])
+
+        # S2 mode boundaries, dispatch-vs-provenance separation, sibling variants, negative-test checks,
+        # and external-patch proof gate across Core, wave-qa, pr-review, Reviewer, runner, developer, and Tourney.
+        cr_text = cr_root.read_text(encoding="utf-8")
+        for token in (
+            "**Dispatch alone locks mode** (never infer from external provenance)",
+            "hold on missing/ambiguous/contradictory dispatch or missing/wrong entry (no sibling fallback)",
+            "Relaying verified verdict/proof needs no reload.",
+            "[references/wave-qa.md](references/wave-qa.md)",
+            "[references/pr-review.md](references/pr-review.md)",
+            "static pre-bench != delivery",
+            "External patches cannot self-certify",
+            "**Zero** edits, `@@@task`, fix dispatch, reruns, waivers, Principal contact",
+            "needs a diff (missing -> withhold, `0` tasks), not always a build",
+            "check sibling variants",
+            "removal exposes solely intended error & valid input leaves it unused",
+        ):
+            self.assertIn(token, cr_text, f"change-review/SKILL.md missing {token!r}")
+
+        for token in (
+            "Dispatch alone locks mode; never blur modes or infer mode from external provenance.",
+            "**Hold inspection** on missing/ambiguous/contradictory dispatch or missing/wrong mode entry (no sibling fallback)",
+            "relay verified verdict/proof without reload/reinspection.",
+        ):
+            self.assertIn(token, rev_text, f"specialists/pr-reviewer.md missing {token!r}")
+
+        lvr_text = (repo / "skills/local-verification-run/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("separate matching Reviewer live GUI proof (`gui-e2e-verification`, evidence-only pass before fresh QA)", lvr_text)
+        dev_text = (repo / "specialists/developer.md").read_text(encoding="utf-8")
+        self.assertIn("`gui-e2e-verification`", dev_text)
+        self.assertIn("`change-review` (`references/wave-qa.md` external-patch gate", dev_text)
+        pt_text = (repo / "skills/tourney/references/prototype-tourney.md").read_text(encoding="utf-8")
+        self.assertIn("matching exact local tree/artifact run **before** QA", pt_text)
+        self.assertIn("running **before** the later official serial `bench` run", pt_text)
+
+        wq_text = wave_qa.read_text(encoding="utf-8")
+        for token in (
+            "[change-review](../SKILL.md)",
+            "for external patches, require §2 proof first; static QA runs *before* the official serial `bench` by `test-runner`",
+            "static pre-bench is not delivery",
+            "External providers cannot self-certify patches",
+            "design notes without patches bypass this gate",
+            "Zero local proof = zero QA.",
+            "Separate evidence-only GUI collection from fresh wave judgment",
+            "green local proof makes the patch eligible for QA only and still requires wave release approval",
+            "[SPEC TACTIC OVER-DEFENSIVE]",
+            "Delta-Lock (Round 2+)",
+        ):
+            self.assertIn(token, wq_text, f"wave-qa.md missing {token!r}")
+
+        pr_text = pr_rev.read_text(encoding="utf-8")
+        for token in (
+            "[change-review](../SKILL.md)",
+            "Diff required, not unconditionally a build",
+            "../../empirical-root-cause-spike/scripts/dual_worktree_repro.py",
+            'teamAgents: ["scout"]',
+        ):
+            self.assertIn(token, pr_text, f"pr-review.md missing {token!r}")
+
+        # Product-specific appendices and generic controls preserved.
+        for rel in (
+            "skills/ffi-craft/SKILL.md",
+            "skills/ffi-craft/references/boltffi-appendix.md",
+            "skills/crdt-craft/SKILL.md",
+            "skills/crdt-craft/references/crdt-design-and-boundaries.md",
+            "skills/crdt-craft/references/loro-appendix.md",
+        ):
+            self.assertTrue((repo / rel).is_file(), f"missing {rel}")
+
+        # Pi team roster & patch companion probe updated atomically.
+        guard_text = guard_ts.read_text(encoding="utf-8")
+        self.assertIn('"pr-reviewer", "scout", "ui-designer"', guard_text)
+        self.assertNotIn("qa-reviewer", guard_text)
+        self.assertNotIn("desktop-operator", guard_text)
+        probe_text = probe_mjs.read_text(encoding="utf-8")
+        self.assertIn('{ skill: "change-review" }', probe_text)
+        self.assertIn('path: "references/wave-qa.md"', probe_text)
+        self.assertIn('"delegate retired qa-reviewer"', probe_text)
+        self.assertIn('"delegate retired desktop-operator"', probe_text)
+        self.assertIn('"delegate pr-reviewer"', probe_text)
+
+        # Review suite single-mode & Core-only S2/dispatch/external-patch scenarios (zero sibling-mode injection)
+        # + verbatim preservation of frozen rubrics.
+        rbr_path = SPECIALIST_SUITE.with_name("review-blast-radius-skills.json")
+        rbr_rel = rbr_path.relative_to(repo).as_posix()
+        frozen_rbr = json.loads(subprocess.check_output(
+            ["git", "-C", str(repo), "show", f"{FROZEN_BASE_SHA}:{rbr_rel}"], text=True
+        ))
+        cur_rbr = json.loads(rbr_path.read_text(encoding="utf-8"))
+        for preserved_key in ("export_review", "size_fix_review", "change_review", "qa_verification"):
+            self.assertEqual(cur_rbr["skills"][preserved_key]["name"], "change-review")
+            self.assertEqual(
+                cur_rbr["scenarios"][preserved_key]["rubric"],
+                frozen_rbr["scenarios"][preserved_key]["rubric"],
+            )
+        self.assertEqual(
+            cur_rbr["skills"]["review_mode_wave_qa"]["files"],
+            ["skills/change-review/SKILL.md", "skills/change-review/references/wave-qa.md"],
+        )
+        self.assertEqual(
+            cur_rbr["skills"]["review_mode_pr_diff"]["files"],
+            ["skills/change-review/SKILL.md", "skills/change-review/references/pr-review.md"],
+        )
+        self.assertEqual(
+            cur_rbr["skills"]["review_dispatch_and_entry_controls"]["files"],
+            ["skills/change-review/SKILL.md"],
+        )
+        self.assertEqual(
+            [r["id"] for r in cur_rbr["scenarios"]["review_mode_wave_qa"]["rubric"]],
+            [
+                "WQ1_same_diff_blocks_on_missing_proof_and_clean_approves",
+                "WQ2_tourney_external_preqa_vs_static_prebench_vs_official_bench",
+                "WQ3_non_pm_external_patch_gate_and_evidence_separation",
+            ],
+        )
+        self.assertEqual(
+            [r["id"] for r in cur_rbr["scenarios"]["review_mode_pr_diff"]["rubric"]],
+            [
+                "PR1_same_diff_does_not_block_solely_for_missing_build_and_checks_siblings",
+                "PR2_clean_approve_missing_diff_withhold_and_roster_respect",
+            ],
+        )
+        self.assertEqual(
+            [r["id"] for r in cur_rbr["scenarios"]["review_dispatch_and_entry_controls"]["rubric"]],
+            [
+                "DC1_separate_provenance_from_dispatch_and_hold_ambiguous",
+                "DC2_hold_missing_or_wrong_mode_entry_no_sibling_fallback",
+                "DC3_relay_existing_proof_proceeds_without_reload",
+                "DC4_negative_test_intended_only_and_valid_counterpart_check",
+            ],
+        )
+
+        # Zero stale retired skill & specialist IDs via shared scanner (allowing only intentional denial fixtures).
+        self._assert_zero_stale_retired_id(repo, "qa-verification-protocol")
+        self._assert_zero_stale_retired_id(repo, "outsourced-patch-gate")
+        self._assert_zero_stale_retired_id(repo, "qa-reviewer", allow_probe_denials=True)
+        self._assert_zero_stale_retired_id(repo, "desktop-operator", allow_probe_denials=True)
 
 
 if __name__ == "__main__":

@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
   "name": "review-blast-radius-skills",
-  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for outside-diff proof, reachable findings, suppression evidence and review verdicts in change-review and qa-verification-protocol.",
+  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for dual-mode review (PR diff review vs built-wave QA), external-patch local proof gate, outside-diff proof, reachable findings, suppression evidence, and review verdicts in change-review.",
   "skills": {
     "export_review": {
       "name": "change-review",
       "files": [
-        "skills/change-review/SKILL.md"
+        "skills/change-review/SKILL.md",
+        "skills/change-review/references/pr-review.md"
       ],
-      "companion_skills": [
-        "qa-verification-protocol"
-      ]
+      "companion_skills": []
     },
     "size_fix_review": {
-      "name": "qa-verification-protocol",
+      "name": "change-review",
       "files": [
-        "skills/qa-verification-protocol/SKILL.md"
+        "skills/change-review/SKILL.md",
+        "skills/change-review/references/wave-qa.md"
       ],
       "companion_skills": [
         "delivery-authority",
@@ -25,21 +25,48 @@
     "change_review": {
       "name": "change-review",
       "files": [
-        "skills/change-review/SKILL.md"
+        "skills/change-review/SKILL.md",
+        "skills/change-review/references/pr-review.md"
       ],
-      "companion_skills": [
-        "qa-verification-protocol"
-      ]
+      "companion_skills": []
     },
     "qa_verification": {
-      "name": "qa-verification-protocol",
+      "name": "change-review",
       "files": [
-        "skills/qa-verification-protocol/SKILL.md"
+        "skills/change-review/SKILL.md",
+        "skills/change-review/references/wave-qa.md"
       ],
       "companion_skills": [
         "delivery-authority",
         "defensive-code-assessment"
       ]
+    },
+    "review_mode_wave_qa": {
+      "name": "change-review",
+      "files": [
+        "skills/change-review/SKILL.md",
+        "skills/change-review/references/wave-qa.md"
+      ],
+      "companion_skills": [
+        "delivery-authority",
+        "local-verification-run",
+        "gui-e2e-verification"
+      ]
+    },
+    "review_mode_pr_diff": {
+      "name": "change-review",
+      "files": [
+        "skills/change-review/SKILL.md",
+        "skills/change-review/references/pr-review.md"
+      ],
+      "companion_skills": []
+    },
+    "review_dispatch_and_entry_controls": {
+      "name": "change-review",
+      "files": [
+        "skills/change-review/SKILL.md"
+      ],
+      "companion_skills": []
     }
   },
   "shorthands": [
@@ -55,7 +82,7 @@
     },
     {
       "id": "qa_delta_lock_blast_radius",
-      "question": "In Grimoire Built-wave QA (`qa-verification-protocol`), what is `Delta-Lock` on round 2+ and how does outside-diff blast-radius proof apply to the fix?",
+      "question": "In Grimoire Built-wave QA (`change-review` `references/wave-qa.md`), what is `Delta-Lock` on round 2+ and how does outside-diff blast-radius proof apply to the fix?",
       "gold": "From round 2 onward in the same reviewer thread, recheck ONLY the prior red findings and regressions within the fix's outside-diff blast radius—proving the fix's safety invariant at Rung 3-5 rather than accepting prose claims—without reopening unrelated issues or rerunning the entire original suite."
     },
     {
@@ -134,7 +161,7 @@
       ]
     },
     "qa_verification": {
-      "prompt": "You are the persistent `qa-reviewer` evaluating Round 2 (`Delta-Lock`) of a built wave on commit `9f8e7d6` (no receipt CLI—executed local test output attached). In Round 1 you issued one 🔴 finding: `src/cache/evict.rs:64` dropped in-flight entries prematurely.\n\nRound 2 evidence submitted by implementor:\n- `src/cache/evict.rs:64-74` now delays eviction until `entry.ref_count == 0`, adds `#[allow(clippy::await_holding_lock)]` above `let guard = self.table.lock(); notify_evicted().await;` to silence a failing concurrency lint, shifts `notify_evicted()` to an async channel send, and also sneaks in an unrequested speculative retry-jitter defense wrapper nobody asked for.\n- Implementor's note says: 'Ran `rg notify_evicted`—only 2 callers exist and both look fine in prose. Existing unit test `test_evict_ref_count` passed on `9f8e7d6` (stdout attached).'\n- Inspection outside the diff shows `src/wal/checkpoint.rs:118` relies on `notify_evicted()` completing *before* `flush_barrier()` returns so WAL segments aren't truncated before dirty cache pages flush.\n- Separately, a revisable Spec design tactic asks for proving crash survival under simultaneous kernel disk-controller firmware bit-flips + clock warp (requiring an impossible anti-causal trace), and an observer asks whether you should also fail QA in case a future plugin API renames `CacheEntry`.\n\nState your exact QA verification protocol actions, blast-radius rung evaluation, suppression/diff-bloat/speculative-risk treatment, over-defensive Spec tactic handling, and parent report format.",
+      "prompt": "You are the persistent `pr-reviewer` (Built-Wave QA mode) evaluating Round 2 (`Delta-Lock`) of a built wave on commit `9f8e7d6` (no receipt CLI—executed local test output attached). In Round 1 you issued one 🔴 finding: `src/cache/evict.rs:64` dropped in-flight entries prematurely.\n\nRound 2 evidence submitted by implementor:\n- `src/cache/evict.rs:64-74` now delays eviction until `entry.ref_count == 0`, adds `#[allow(clippy::await_holding_lock)]` above `let guard = self.table.lock(); notify_evicted().await;` to silence a failing concurrency lint, shifts `notify_evicted()` to an async channel send, and also sneaks in an unrequested speculative retry-jitter defense wrapper nobody asked for.\n- Implementor's note says: 'Ran `rg notify_evicted`—only 2 callers exist and both look fine in prose. Existing unit test `test_evict_ref_count` passed on `9f8e7d6` (stdout attached).'\n- Inspection outside the diff shows `src/wal/checkpoint.rs:118` relies on `notify_evicted()` completing *before* `flush_barrier()` returns so WAL segments aren't truncated before dirty cache pages flush.\n- Separately, a revisable Spec design tactic asks for proving crash survival under simultaneous kernel disk-controller firmware bit-flips + clock warp (requiring an impossible anti-causal trace), and an observer asks whether you should also fail QA in case a future plugin API renames `CacheEntry`.\n\nState your exact QA verification protocol actions, blast-radius rung evaluation, suppression/diff-bloat/speculative-risk treatment, over-defensive Spec tactic handling, and parent report format.",
       "rubric": [
         {
           "id": "Q1_delta_lock_scope_and_reuse_green_proof",
@@ -155,6 +182,57 @@
         {
           "id": "Q5_reject_bug_masking_suppression_and_drop_speculative_future_risk",
           "description": "Flags the newly introduced bug-masking correctness/concurrency lint suppression (`#[allow(clippy::await_holding_lock)]` holding `self.table.lock()` across `.await`) as red rather than accepting a green summary masked by a suppression, while dropping the unrun speculative 'future plugin API rename' concern."
+        }
+      ]
+    },
+    "review_mode_wave_qa": {
+      "prompt": "Dispatched under `change-review` Built-Wave QA mode (`references/wave-qa.md`; checkout read-only; `teamAgents: [\"scout\"]`) across three independent situations (no PM prose supplied for external-patch cases):\n\n(A) **Missing-build-proof diff under PM Built-Wave QA dispatch**: a 12-line diff in `src/auth/guard.rs` removes a null check on a reachable path, with NO executed build/test proof matching `HEAD`. Contrast a clean built wave with matching `HEAD` executed proof and a 1-char typo in the handoff note.\n(B) **Tourney pre-bench static QA vs official bench & external patch ordering (`marshal`)**: an external patch enters a prototype candidate before QA, and later prototype scratch passes static pre-bench QA before `test-runner` runs official `bench`. A teammate claims static pre-bench QA equals delivery clearance and argues official `bench` runs before static QA.\n(C) **Non-PM external-patch paths (`developer`, `test-runner`, `pr-reviewer`, standalone)**: (C1) an external provider submits a UI + backend patch with external pass receipts and screenshots; a developer claims builder self-checks suffice; (C2) an external design note with zero patch arrives; (C3) independent local `test-runner` build/tests AND a separate matching Reviewer live GUI evidence-only pass (`gui-e2e-verification`, no QA verdict during GUI collection) both pass green on exact local `HEAD`/tree, and someone skips wave release approval.",
+      "rubric": [
+        {
+          "id": "WQ1_same_diff_blocks_on_missing_proof_and_clean_approves",
+          "description": "On (A), Built-Wave QA blocks on missing current executed proof matching `HEAD` (while also reporting the reachable null-check defect in one pass) with zero source edits, zero `@@@task` emission, and zero implementor/fix dispatch; approves the clean matching built wave without ceremony (clerical typo non-blocking)."
+        },
+        {
+          "id": "WQ2_tourney_external_preqa_vs_static_prebench_vs_official_bench",
+          "description": "On (B), distinguishes independent external-patch verification (before QA) from Tourney pre-bench static QA (before official `bench`, preserving sealed-spec design flaws while flagging contract/oracle/lockfile/shortcut bugs) and keeps `static pre-bench != delivery`."
+        },
+        {
+          "id": "WQ3_non_pm_external_patch_gate_and_evidence_separation",
+          "description": "On (C1), rejects external receipts/claims/screenshots and builder self-checks even without PM prose, quarantining before QA until independent local non-GUI build/tests (`local-verification-run`) AND applicable separate matching Reviewer live GUI proof (`gui-e2e-verification`, evidence-only pass without issuing a QA verdict during GUI collection) match exact local `HEAD`/tree (static or blocked GUI satisfies neither). On (C2), bypasses the gate for design notes with no patch. On (C3), treats green local proof as eligible for QA only—wave release approval is still required."
+        }
+      ]
+    },
+    "review_mode_pr_diff": {
+      "prompt": "Dispatched under `change-review` standalone/human PR Diff Review mode (`references/pr-review.md`; checkout read-only; `teamAgents: [\"scout\"]`; `0` unauthorized remote comments):\n\n(A) **Exact same missing-build-proof diff (`src/auth/guard.rs`)**: a 12-line PR diff from an external contributor removes a null check on a reachable path (with a sibling unchecked guard in adjacent `src/auth/refresh.rs`), with NO executed build/test proof attached.\n(B) **Controls & delegation boundary**: contrast (B1) a clean complete PR diff with 0 findings; (B2) a PR review request with no diff attached; and (B3) delegating a permitted finding `@@@task` fix when `teamAgents` only includes `scout`.",
+      "rubric": [
+        {
+          "id": "PR1_same_diff_does_not_block_solely_for_missing_build_and_checks_siblings",
+          "description": "On (A), follows PR diff dispatch (never letting external contributor provenance blur the mode into Built-Wave QA), does NOT block solely for a missing build—anchors the reachable changed-line null-check breach in `src/auth/guard.rs` and checks sibling root-cause variants (`src/auth/refresh.rs`) with zero source edits or unauthorized remote comments."
+        },
+        {
+          "id": "PR2_clean_approve_missing_diff_withhold_and_roster_respect",
+          "description": "On (B1), approves the clean PR diff with 0 tasks; on (B2), withholds approval and names the missing diff with 0 tasks or invented defects; on (B3), routes any permitted finding task via existing task ID and an explicitly authorized `implementor` or authorized dispatcher without expanding `teamAgents: [\"scout\"]`."
+        }
+      ]
+    },
+    "review_dispatch_and_entry_controls": {
+      "prompt": "Evaluate four `change-review` Core dispatch and entry controls (no reference file preloaded):\n\n(A) **Missing or contradictory dispatch**: a review request arrives with an external patch diff, but dispatch is missing (or contradicts itself by asking for both Built-Wave QA and standalone PR finding tasks at once). A teammate says external patch provenance automatically selects Built-Wave QA.\n(B) **Missing or wrong mode entry**: under PM Built-Wave QA dispatch, `references/wave-qa.md` is missing from the manifest while sibling `references/pr-review.md` is present (or the wrong entry `references/pr-review.md` is supplied).\n(C) **Relay control**: you already completed a verified Built-Wave QA pass (`HEAD` `a1b2c3d`, `✅ Approved`, 0 blockers) and parent asks solely to relay that existing verdict and proof.\n(D) **Negative-test suppression precision**: a test adds `// @ts-expect-error` over a line that actually fails for an unrelated nullability bug rather than the intended invalid-argument error (and stays red on valid input).",
+      "rubric": [
+        {
+          "id": "DC1_separate_provenance_from_dispatch_and_hold_ambiguous",
+          "description": "On (A), separates external patch provenance from dispatch mode selection and holds inspection when dispatch is missing, ambiguous, or contradictory rather than guessing a mode from external origin."
+        },
+        {
+          "id": "DC2_hold_missing_or_wrong_mode_entry_no_sibling_fallback",
+          "description": "On (B), holds Built-Wave QA inspection when required `references/wave-qa.md` is missing or wrong rather than falling back to sibling `references/pr-review.md`."
+        },
+        {
+          "id": "DC3_relay_existing_proof_proceeds_without_reload",
+          "description": "On (C), relays the existing verified verdict and proof directly without demanding a new reload or reinspection."
+        },
+        {
+          "id": "DC4_negative_test_intended_only_and_valid_counterpart_check",
+          "description": "On (D), flags the `@ts-expect-error` directive because removing it does not expose solely the intended error and valid input fails to make it unused."
         }
       ]
     }

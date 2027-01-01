@@ -1,17 +1,21 @@
 ---
 name: change-review
-description: "Review a pull request diff for high-confidence run-proven or contract-grounded regressions, audit removed security guards via git history, verify outside-diff blast radius and root-cause patch variants, and recheck fixes without editing code."
+description: "Dual-mode read-only review: PR diff (pr-review) or built-wave QA & external gate (wave-qa)."
 ---
 
 # Change Review
 
-Changed-line PR review (distinct from [built-wave QA](../qa-verification-protocol/SKILL.md)): read-only source, `0` unauthorized remote comments. Report **only** reachable, high-confidence defects anchored to changed lines (defensive static evidence only on security—**zero live exploit repro**).
+Checkout is **read-only** (`0` edits/commits/remote posts/live exploit repro—static only). **Dispatch alone locks mode** (never infer from external provenance); hold on missing/ambiguous/contradictory dispatch or missing/wrong entry (no sibling fallback). Relaying verified verdict/proof needs no reload.
 
-- **Risk-first & run-proven filter**: scale depth by **risk, not line count** (auth, crypto, IPC, value/permission transfer, external calls, or guard removal = HIGH even on 2 lines). Check `git blame`/log on removed guards or lines from prior `fix`/`CVE`/`security` commits, plus directional **spec-to-code parity** when a spec governs (code satisfying a spec invariant by stricter/different means = `🟡` doc drift; code appearing to enforce an invariant while omitting a reachable path = `🔴`/`🟠` defect). Require a cleaned disposable probe (or side-blind pre/post verification via [../empirical-root-cause-spike/scripts/dual_worktree_repro.py](../empirical-root-cause-spike/scripts/dual_worktree_repro.py)) or explicit `file:line` reachable contract breach (elevate untested HIGH-risk branches); merge shared root causes; honor documented non-unsafe deliberate quirks; skip compiler errors, hypothetical future code, and style/naming/TODO nits.
-- **5-rung outside-diff blast radius & patch variants**: on shared contracts, wire/DB schemas, teardown, flags, or pinned deps, verify 1–2 outside-diff safety invariants down **(1)** bare claim *(0)* → **(2)** `file:line`/dep source → **(3)** causal trace → **(4)** cleaned scratch test calling real code → **(5)** live-app repro (report rung or `unproven`, anchored to changed lines). On bug/security fixes, verify **sibling root-cause variants** across adjacent paths and intact baseline behavior rather than single-input point patches.
-- **Suppressions, S1 floor & `"do not remove"` leads**: audit the underlying correctness/safety gap, fixing self-owned workarounds at root; route test-pattern checks to `verification-craft/references/unit.md` and gate/CI/solver harness audits to `verification-craft/references/harness.md` (keep both on mixed risks). Enforce the **S1 floor**:
-  - Independently expected identities reach production assertions (`executed > 0`, distinct `A,B`; reject empty matrices, `A,A` for `A,B`, unasserted rows, collapsed 24,640 histories with `<= 1,290` distinct).
-  - Oracle bites via seeded disagreement / 1-line red mutant (defeating `opt_b=opt_a`); valid distinct `A,B` passes.
-  - Intended RED → smallest fix → same GREEN on real artifact (trivial fixes may use floor alone).
-  Preserve single-diagnostic negative tests (removing `@ts-expect-error` must expose *only* the intended error, and valid input must make it unused), ownership/order rationale, licenses, verified external quirks, confirmed FP/style ignores, and RFC/issue links.
-- **Output & recheck**: in authorized Spec or `PR Review #<number>` note, emit 1–2 sentence summary + `✅ Approved` | `⚠️ Needs Changes` | `❌ Request Changes` (`0` findings → approve, `0` tasks; missing diff/context → withhold approval and name gap without filing a finding/task). Per finding: `<= 2` sentences (`🔴`|`🟠`|`🟡`) + optional permitted `@@@task` (`severity/title, explanation, Suggested Fix, filePath + startLine/endLine`), delegating only to an authorized `implementor` by existing task ID and verifying fix diff + evidence before resolving.
+| Dispatch | Entry (bind manifest) |
+| --- | --- |
+| PM/Marshal wave or Tourney pre-bench | [references/wave-qa.md](references/wave-qa.md) |
+| Standalone/human PR diff | [references/pr-review.md](references/pr-review.md) |
+
+## Mode Boundaries (S2) & Provenance
+- **Built-Wave QA**: built diffs only (no plans/Specs); needs current `HEAD` proof (static pre-bench != delivery); clean approves (clerical non-blocking). **Zero** edits, `@@@task`, fix dispatch, reruns, waivers, Principal contact; return via parent. External patches cannot self-certify: need independent `local-verification-run` + applicable `gui-e2e-verification` proof before QA (green != release).
+- **PR Review**: needs a diff (missing -> withhold, `0` tasks), not always a build (reachable breach suffices); clean -> approve, `0` tasks. Permitted `@@@task` stays local; delegate only by existing task ID/dispatcher (never expand `teamAgents`).
+
+## Shared Invariants (SSOT)
+- **5-rung blast radius & siblings**: grep/prose != proof; check 1–2 outside-diff invariants: `(1)` claim -> `(2)` `file:line`/dep -> `(3)` trace -> `(4)` probe/mutant -> `(5)` live repro (rung/`unproven`); on bug/security fixes check sibling variants.
+- **Run-proven, suppressions & S1**: keep reachable defects; merge causes; skip compiler/future/style nits; flag bug/safety suppressions; keep `@ts-expect-error` negative tests only if removal exposes solely intended error & valid input leaves it unused, plus rationale, licenses, quirks, FP ignores, RFC links. Enforce [verification-craft](../verification-craft/SKILL.md) S1 (`verification-craft/references/unit.md`; `verification-craft/references/harness.md`; mixed->both). Companions: `delivery-authority`, `defensive-code-assessment`.

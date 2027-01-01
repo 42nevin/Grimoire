@@ -498,10 +498,10 @@ else:
             self.assertIn("ms config missing", proc.stdout)
             self.assertIn("stale duplicate", proc.stdout)
 
-    def test_staged_fifteen_role_sync_repairs_stale_and_missing_entries(self) -> None:
+    def test_staged_thirteen_role_sync_repairs_stale_missing_and_prunes_retired_entries(self) -> None:
         role_ids = (
-            "chief-of-staff", "desktop-operator", "developer", "implementor",
-            "maintenance-coordinator", "pr-reviewer", "product-manager", "qa-reviewer",
+            "chief-of-staff", "developer", "implementor",
+            "maintenance-coordinator", "pr-reviewer", "product-manager",
             "marshal", "scout", "sherlock", "spec-writer", "test-runner",
             "ui-designer", "vulnerability-scanner",
         )
@@ -515,7 +515,11 @@ else:
             expected = {p.name: p.read_bytes() for p in (repo / "specialists").glob("*.md")}
             before = {name: data for name, data in expected.items() if name != "marshal.md"}
             before["spec-writer.md"] = b"previous spec writer\n"
-            for name, data in before.items():
+            retired_extras = {
+                "qa-reviewer.md": b"retired qa\n",
+                "desktop-operator.md": b"retired desktop\n",
+            }
+            for name, data in {**before, **retired_extras}.items():
                 (spec_target / name).write_bytes(data)
 
             def installed():
@@ -525,22 +529,30 @@ else:
                     "--pi-extensions-dir", str(root / "pi-extensions"))
             check = run_cli("check", *args)
             self.assertEqual(check.returncode, 1, check.stdout + check.stderr)
-            self.assertIn("synced=13, missing=1, drifted=1, extra=0", check.stdout)
+            self.assertIn("synced=11, missing=1, drifted=1, extra=2", check.stdout)
             self.assertIn(f"specialists: MISSING in {spec_target}: marshal.md", check.stdout)
             self.assertIn(f"specialists: DRIFTED vs {spec_target}: spec-writer.md", check.stdout)
-            self.assertEqual(installed(), before)
+            self.assertEqual(installed(), {**before, **retired_extras})
 
             dry = run_cli("deploy", *args, "--skip-ms-index", "--dry-run")
             self.assertEqual(dry.returncode, 0, dry.stdout + dry.stderr)
-            self.assertIn("created=1, updated=1, unchanged=13, extra_preserved=0", dry.stdout)
-            self.assertEqual(installed(), before)
+            self.assertIn("created=1, updated=1, unchanged=11, extra_preserved=2", dry.stdout)
+            self.assertEqual(installed(), {**before, **retired_extras})
 
             sync = run_cli("deploy", *args, "--skip-ms-index")
             self.assertEqual(sync.returncode, 0, sync.stdout + sync.stderr)
-            self.assertEqual(installed(), expected)
+            self.assertEqual(installed(), {**expected, **retired_extras})
             check = run_cli("check", *args)
             self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
-            self.assertIn("synced=15, missing=0, drifted=0, extra=0", check.stdout)
+            self.assertIn("synced=13, missing=0, drifted=0, extra=2", check.stdout)
+
+            pruned = run_cli("deploy", *args, "--skip-ms-index", "--prune")
+            self.assertEqual(pruned.returncode, 0, pruned.stdout + pruned.stderr)
+            self.assertIn("created=0, updated=0, unchanged=13, extra_preserved=0", pruned.stdout)
+            self.assertEqual(installed(), expected)
+            check_pruned = run_cli("check", *args)
+            self.assertEqual(check_pruned.returncode, 0, check_pruned.stdout + check_pruned.stderr)
+            self.assertIn("synced=13, missing=0, drifted=0, extra=0", check_pruned.stdout)
 
     def test_deploy_dry_run_makes_no_changes_and_real_deploy_syncs_and_dedups(self) -> None:
         with tempfile.TemporaryDirectory() as td:

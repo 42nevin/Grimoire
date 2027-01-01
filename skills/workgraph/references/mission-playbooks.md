@@ -4,7 +4,7 @@ On-demand execution playbooks for `workgraph` (Execution mode). Execute **one as
 
 ## 1. Execution Companion Details (Policies Owned by [../SKILL.md](../SKILL.md))
 
-- **Routing pointers**: `scout` (`> 4 KB` static census) directly; via parent: `test-runner` ([local-verification-run](../../local-verification-run/SKILL.md)) for `> 2–3 min` suites and receipts, and `desktop-operator` for live GUI.
+- **Routing pointers**: `scout` (`> 4 KB` static census) directly; via parent: `test-runner` ([local-verification-run](../../local-verification-run/SKILL.md)) for `> 2–3 min` suites and receipts, and parent (`gui-e2e-verification`) for live GUI.
 - **Worktree rationale**: a `git worktree` shares the underlying `.git` object store, refs, hooks, config, and host caches/ports/DBs/UI foreground unless explicitly isolated; check inherited prose claims ("basically done") against real commits and receipts on pickup.
 - **TSV pointer examples**: populate `evidence` strictly with resolvable pointers (`SHA`, `file:line`, receipt/log path—never multi-line prose).
 

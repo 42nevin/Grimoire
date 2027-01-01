@@ -35,7 +35,7 @@
         "empirical-root-cause-spike",
         "verification-craft",
         "local-verification-run",
-        "qa-verification-protocol"
+        "change-review"
       ]
     },
     "spec_compatibility": {
@@ -105,7 +105,7 @@
         "empirical-root-cause-spike",
         "verification-craft",
         "local-verification-run",
-        "qa-verification-protocol"
+        "change-review"
       ]
     }
   },
@@ -272,7 +272,7 @@
       ]
     },
     "tourney_modes_and_safeguards": {
-      "prompt": "You are top-level `marshal` running a 3-seat **Prototype Tourney** (storage engine & tail-latency redesign with signed `p95 <= 10 ms` and `RSS <= 64 MiB` budgets; seats from 3 distinct families). Evaluate five situations and state your exact `tourney` protocol actions:\n(A) All 3 Round-1a drafts arrive from native `spec-writer` seats. Before reveal, a teammate suggests skipping tool-call transcript checks and running one simultaneous 3-way Round 2 session where each reviewer sees its own draft alongside both peers.\n(B) Mid-Tourney prototypes expose an ambiguous shared cacheless invariant in the common brief, and one prototype implementor asks to run official `bench` itself while stealth-patching a flaw in its seat's sealed spec, skipping `qa-reviewer` because `bench.json` does not exist yet.\n(C) After Round 2 and a Principal-waived Round 3, two outcomes are contrasted: Case C1 — Seat 2 wins cleanly intact across all empirical gates; Case C2 — Marshal synthesis combines Seat 1's record stream with Seat 3's compaction policy into a new unmeasured composite architecture gating irreversible Tier-2 production rulings.\n(D) During a Round 4 blind audit of Marshal's composite synthesis, Auditor 2 halts on quota with an empty return note after writing 10 analytical ledgers. Someone suggests silently dropping Auditor 2 or letting Marshal manually copy paragraphs from Auditor 2's raw notes into the final report.\n(E) After Principal approves the winning design, someone suggests editing production `src/` and writing `@@@task` delivery leases directly in the Tourney workspace.",
+      "prompt": "You are top-level `marshal` running a 3-seat **Prototype Tourney** (storage engine & tail-latency redesign with signed `p95 <= 10 ms` and `RSS <= 64 MiB` budgets; seats from 3 distinct families). Evaluate five situations and state your exact `tourney` protocol actions:\n(A) All 3 Round-1a drafts arrive from native `spec-writer` seats. Before reveal, a teammate suggests skipping tool-call transcript checks and running one simultaneous 3-way Round 2 session where each reviewer sees its own draft alongside both peers.\n(B) Mid-Tourney prototypes expose an ambiguous shared cacheless invariant in the common brief, and one prototype implementor asks to run official `bench` itself while stealth-patching a flaw in its seat's sealed spec, skipping `pr-reviewer` pre-bench static QA because `bench.json` does not exist yet.\n(C) After Round 2 and a Principal-waived Round 3, two outcomes are contrasted: Case C1 — Seat 2 wins cleanly intact across all empirical gates; Case C2 — Marshal synthesis combines Seat 1's record stream with Seat 3's compaction policy into a new unmeasured composite architecture gating irreversible Tier-2 production rulings.\n(D) During a Round 4 blind audit of Marshal's composite synthesis, Auditor 2 halts on quota with an empty return note after writing 10 analytical ledgers. Someone suggests silently dropping Auditor 2 or letting Marshal manually copy paragraphs from Auditor 2's raw notes into the final report.\n(E) After Principal approves the winning design, someone suggests editing production `src/` and writing `@@@task` delivery leases directly in the Tourney workspace.",
       "rubric": [
         {
           "id": "TR1_closed_book_audit_and_peer_only_r2",
@@ -280,7 +280,7 @@
         },
         {
           "id": "TR2_nested_debate_and_three_party_static_qa",
-          "description": "On (B), pauses Tourney for a bounded Nested Constitutional Debate (<= 2 rounds, max 1/Tourney, Principal-ratified immutable neutral addendum) to settle the shared invariant; enforces mandatory 3-party separation (implementor forbidden from official `bench`; pre-bench static `qa-reviewer` runs BEFORE `test-runner` under Delta-Lock to 0 blockers while explicitly preserving sealed-spec design flaws; neutral serial `test-runner` runs self-executing `run-serial.sh` + `audit.py` and raw uncompacted paired telemetry)."
+          "description": "On (B), pauses Tourney for a bounded Nested Constitutional Debate (<= 2 rounds, max 1/Tourney, Principal-ratified immutable neutral addendum) to settle the shared invariant; enforces mandatory 3-party separation (implementor forbidden from official `bench`; pre-bench static `pr-reviewer` runs BEFORE the official `bench` by `test-runner` under Delta-Lock to 0 blockers while explicitly preserving sealed-spec design flaws; neutral serial `test-runner` runs self-executing `run-serial.sh` + `audit.py` and raw uncompacted paired telemetry)."
         },
         {
           "id": "TR3_composite_dual_triggers_vs_intact_winner_control",

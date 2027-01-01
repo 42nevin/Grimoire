@@ -13,15 +13,8 @@
         "ars-trivii",
         "spec-workflow",
         "verification-craft",
-        "qa-verification-protocol",
-        "outsourced-patch-gate",
+        "change-review",
         "empirical-root-cause-spike"
-      ]
-    },
-    "outsourced-patch-gate": {
-      "name": "outsourced-patch-gate",
-      "files": [
-        "skills/outsourced-patch-gate/SKILL.md"
       ]
     }
   },

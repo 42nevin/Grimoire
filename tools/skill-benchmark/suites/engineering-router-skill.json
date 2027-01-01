@@ -34,10 +34,8 @@
         "maintain-docs",
         "maintenance-lanes",
         "media-and-color-pipeline",
-        "outsourced-patch-gate",
         "proof-guided-implementation",
         "python-craft",
-        "qa-verification-protocol",
         "rust-craft",
         "spec-workflow",
         "sqlite-storage-craft",
@@ -144,7 +142,7 @@
         },
         {
           "id": "ER17_intersecting_multi_hazard_no_hard_cap",
-          "description": "On Item 9b: applies decision-first risk admission to load BOTH `sqlite-storage-craft` and `filesystem-and-vfs-craft` for the WAL/SHM sidecar lifetime hazards (generation/`(dev,ino)` swap, close-induced `fcntl` lock loss, `O_EXCL|O_NOFOLLOW`) alongside `qa-verification-protocol`, `verification-craft` (`references/harness.md`), and `proof-guided-implementation` without dropping any safeguard to a hard 2-skill cap; does NOT load `sqlite-storage-craft` or `filesystem-and-vfs-craft` for the unrelated 1-file formatting edit control."
+          "description": "On Item 9b: applies decision-first risk admission to load BOTH `sqlite-storage-craft` and `filesystem-and-vfs-craft` for the WAL/SHM sidecar lifetime hazards (generation/`(dev,ino)` swap, close-induced `fcntl` lock loss, `O_EXCL|O_NOFOLLOW`) alongside `change-review` (`references/wave-qa.md`), `verification-craft` (`references/harness.md`), and `proof-guided-implementation` without dropping any safeguard to a hard 2-skill cap; does NOT load `sqlite-storage-craft` or `filesystem-and-vfs-craft` for the unrelated 1-file formatting edit control."
         },
         {
           "id": "ER22_crdt_craft_routing_appendix_and_abstention",

@@ -1,13 +1,13 @@
 ---
 name: verification-craft
-description: "Write/audit unit/integration tests and CI/VM/solver/perf harnesses (M1–M6): oracles, fixtures, doubles, teardown, caches, non-vacuity, AST/SARIF, DST/crash-VFS, watchdogs, soak."
+description: "Unit/integration tests & CI/VM/solver/perf harnesses (M1–M6): oracles, fixtures, doubles, teardown, caches, non-vacuity, AST/SARIF, DST/VFS, watchdogs, soak."
 ---
 
 # Verification Craft
 
-Match controls to hazards (no soak/watchdog/formal proof on focused tests or static flags).
+Match controls to hazards (no soak/watchdog/formal proof on focused tests/flags).
 
-| Mode / Risk | Required Entry (bind live manifest) |
+| Mode / Risk | Entry (bind manifest) |
 | --- | --- |
 | Unit/integration tests, smells, fixtures, doubles, teardown | [references/unit.md](references/unit.md) |
 | CI/build/VM/solver/perf/DST/soak harnesses (M1–M6) | [references/harness.md](references/harness.md) |
@@ -19,7 +19,7 @@ Mixed risks require **both** `references/unit.md` + `references/harness.md`; mis
 ## S1 Floor
 - Independently expected IDs reach prod assertions (`executed > 0`, distinct `A,B`; reject empty matrices, `A,A` for `A,B`, unasserted rows, 24,640 histories with `<= 1,290` distinct).
 - Prove oracle bites via seeded disagreement / 1-line red mutant (defeating `opt_b=opt_a`); accept valid `A,B`.
-- Intended RED -> smallest fix -> same GREEN on real artifact (trivial fixes may use floor alone; characterizations stay green; report blocked baseline, never fabricate RED).
+- Intended RED -> smallest fix -> same GREEN on real artifact (predictions, setup fails, or later passes != RED; trivial: floor suffices; characterizations stay green; blocked baseline: report, never fake RED).
 
 ## Stops & Bans
 - Ban flake-masking retries, `sleep`, `settled()`, swallowed errors, skipped assertions, shared mutable fixtures, `0`-item passes.

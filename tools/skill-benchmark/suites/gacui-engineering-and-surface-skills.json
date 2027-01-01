@@ -10,7 +10,7 @@
         "skills/gui-e2e-verification/references/modal-tui-and-remoting-playbooks.md"
       ],
       "companion_skills": [
-        "outsourced-patch-gate",
+        "change-review",
         "gemini-visual-launch",
         "interface-design-craft",
         "local-verification-run"
@@ -23,7 +23,7 @@
         "skills/gui-e2e-verification/references/modal-tui-and-remoting-playbooks.md"
       ],
       "companion_skills": [
-        "outsourced-patch-gate",
+        "change-review",
         "gemini-visual-launch",
         "interface-design-craft",
         "local-verification-run"

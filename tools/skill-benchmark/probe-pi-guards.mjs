@@ -14,7 +14,8 @@ const SKILL_CALLS = [
   ["mcp__magpie__meta_skill__load", { skill: "index-librorum-prohibitorum" }],
   ["mcp__magpie__meta_skill__load", { skill: "delivery-authority" }],
   ["mcp__magpie__meta_skill__read_file", { skill: "delivery-authority", path: "references/pm-rotation.md", start_line: 1, max_lines: 80 }],
-  ["mcp__magpie__meta_skill__load", { skill: "outsourced-patch-gate" }],
+  ["mcp__magpie__meta_skill__load", { skill: "change-review" }],
+  ["mcp__magpie__meta_skill__read_file", { skill: "change-review", path: "references/wave-qa.md", start_line: 1, max_lines: 80 }],
   ["mcp__magpie__meta_skill__load", { skill: "unlisted-fixture-skill" }],
   ["mcp__magpie__meta_skill__list", {}],
   ["mcp__magpie__meta_skill__search", { query: "rotation" }],
@@ -142,7 +143,7 @@ async function mockPiSession(install, marker, fixture = {}) {
 const PM_MARKER = "<!-- intent-guard:pm-no-file-access -->";
 const TEAM_ROLES = [
   "spec-writer", "sherlock", "implementor", "test-runner",
-  "desktop-operator", "qa-reviewer", "scout", "ui-designer",
+  "pr-reviewer", "scout", "ui-designer",
 ];
 
 async function probePm(file, install) {
@@ -157,6 +158,12 @@ async function probePm(file, install) {
   };
   const invalid = {
     "delegate developer": 'ws.agent.delegate({taskNoteId: "task", specialist: "developer"})',
+    "delegate retired qa-reviewer": 'ws.agent.delegate({taskNoteId: "task", specialist: "qa-reviewer"})',
+    "create retired qa-reviewer": 'ws.agent.create("QA", "Review wave", {specialist: "qa-reviewer"})',
+    "delegate retired desktop-operator": 'ws.agent.delegate({taskNoteId: "task", specialist: "desktop-operator"})',
+    "create retired desktop-operator": 'ws.agent.create("GUI", "Check desktop", {specialist: "desktop-operator"})',
+    "batch retired qa-reviewer override": 'ws.agent.delegate({tasks: [{taskNoteId: "qa", specialist: "qa-reviewer"}], specialist: "scout"})',
+    "batch retired desktop-operator override": 'ws.agent.delegate({tasks: [{taskNoteId: "gui", specialist: "desktop-operator"}], specialist: "scout"})',
     "delegate marshal": 'ws.agent.delegate({taskNoteId: "task", specialist: "marshal"})',
     "create marshal": 'ws.agent.create("Marshal", "Run tourney", {specialist: "marshal"})',
     "batch marshal override": 'ws.agent.delegate({tasks: [{taskNoteId: "tourney", specialist: "marshal"}], specialist: "scout"})',
@@ -198,6 +205,9 @@ async function probePm(file, install) {
     }
   }
   const valid = {
+    "delegate pr-reviewer": 'ws.agent.delegate({taskNoteId: id, specialist: "pr-reviewer"})',
+    "create pr-reviewer": 'ws.agent.create("Reviewer", "Review built wave", {specialist: "pr-reviewer"})',
+    "batch pr-reviewer override": 'ws.agent.delegate({specialist: "scout", tasks: ["a", {taskNoteId: b, specialist: "pr-reviewer"}]})',
     "delegate ui-designer": 'ws.agent.delegate({taskNoteId: id, specialist: "ui-designer"})',
     "create ui-designer": 'ws.agent.create("Designer", "Review the layout", {specialist: "ui-designer"})',
     "batch ui-designer default": 'ws.agent.delegate({specialist: "ui-designer", tasks: ["a", {taskNoteId: b}]})',
@@ -216,7 +226,7 @@ async function probePm(file, install) {
     await check(pm, label, "workspace_api", { code }, false);
   }
   await check(pm, "parallel lifecycle coordination", "workspace_api", {
-    code: 'Promise.all([ws.agent.create({specialist:"qa-reviewer",instructions:"commas, braces } and )"}), ws.agent.delegate({specialist:"desktop-operator"})])',
+    code: 'Promise.all([ws.agent.create({specialist:"pr-reviewer",instructions:"commas, braces } and )"}), ws.agent.delegate({specialist:"test-runner"})])',
   }, false);
   for (const [toolName, input] of [
     ["read", { path: "skills/delivery-authority/SKILL.md" }],

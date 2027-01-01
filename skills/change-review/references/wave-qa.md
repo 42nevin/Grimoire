@@ -1,0 +1,29 @@
+# Built-Wave QA & External-Patch Proof Gate (`change-review`)
+
+Built-Wave QA mode of [change-review](../SKILL.md) (shared read-only checkout, 5-rung blast-radius ladder, run-proven filter, suppression hygiene, and S1 floor live in Core). Falsify built diffs only (never plans, threat dossiers, or ceremony; architecture = `spec-writer`). One persistent reviewer/thread per wave covers code + tests. Return findings **via parent**; **never** edit reviewed work or records, write Specs, commit, contact Principal, emit `@@@task`, or dispatch fixes/implementors.
+
+## 1. Proof & Substance Over Ceremony
+
+- **Delivery proof**: verify executed proof matching current `HEAD` (`RECEIPT.json` + `SHA256SUMS` in one command **only** where repo defines a receipt contract—never invent pipelines). Reuse matching proof on unchanged trees without rerunning suites or delegating `test-runner`.
+- **Tourney Pre-Bench Static QA (`marshal`)**: for external patches, require §2 proof first; static QA runs *before* the official serial `bench` by `test-runner` (no `bench.json` yet; **static pre-bench is not delivery**). Inspect scratch source, lockfile parity, binary SHA-256, clocks, schemas, and probes vs frozen contract + sealed seat spec—flag contract/oracle/shortcut/lockfile bugs 🔴 while **preserving sealed-spec design flaws**.
+- **Unwaivable 🔴 vs clerical notes**: unwaivable 🔴 = broken binding constraint, current target or invariant, missing/unbound proof (delivery), unrequested diff bloat/speculative defenses, or unauthorized external effect. Approve clean matching work without ceremony; clerical/packaging notes (e.g., pasted digest typo or successor-SHA local checkpoint on an unchanged verified tree) are non-blocking and leave matching proof intact without authorizing extra work.
+
+## 2. External / Outsourced Patches Proof Gate (Canonical Owner)
+
+External providers cannot self-certify patches (external receipts, pass claims, or screenshots != local proof; builder self-checks != independent proof; design notes without patches bypass this gate).
+
+1. Pin exact local candidate `HEAD`/tree and target artifact with authorized scope. **Zero local proof = zero QA.**
+2. Require independent local non-GUI build/test verification via [local-verification-run](../../local-verification-run/SKILL.md) (`test-runner`, sealing repo receipt where supported) **and**, if required flows touch UI, independent live GUI verification on that exact artifact via [gui-e2e-verification](../../gui-e2e-verification/SKILL.md) **before** fresh wave QA. Separate evidence-only GUI collection from fresh wave judgment—never issue a QA verdict while collecting GUI proof. Static checks or blocked GUI runs satisfy neither.
+3. Forward green SHA/tree-bound receipt + hashes (or exact `HEAD` + executed local build/test output) + local GUI evidence/limits to built-wave QA. Red, missing, stale, or blocked gates quarantine/hold before QA; green local proof makes the patch eligible for QA only and still requires wave release approval.
+
+## 3. Diff Minimalism, Recalibration, S1 Floor & Run-Proven Gaps
+
+- **Diff minimalism & recalibration** ([delivery-authority](../../delivery-authority/SKILL.md)): audit actual `git diff` against binding constraints and current targets; flag unrequested features, unrelated refactors, and speculative defenses 🔴 for removal (default YAGNI). For derived-target recalibration verify provenance, Lead ≠ implementor, changed premise, and frozen calibration vs matched guarded controls; block weaker coverage, post-hoc tolerance, or any regression (even inside a new limit).
+- **Tests & suppressions**: dropped checks, vacuous mocks/assertions, lowered bars outside verified `spec-workflow` §4 recalibration, or bug-masking suppressions (`@ts-ignore`, `@ts-expect-error`, `eslint-disable`, `#[allow]` on bug/concurrency/safety rules) are 🔴. Enforce the [verification-craft](../../verification-craft/SKILL.md) S1 floor (routing unit checks to `verification-craft/references/unit.md` and gate/CI/solver audits to `verification-craft/references/harness.md`; keep both on mixed risks).
+- **Run-proven gaps**: require executed probe/command or source-grounded [defensive finding](../../defensive-code-assessment/SKILL.md) (never live exploit repro). Apply Core's 5-rung outside-diff ladder to cross-boundary edits (schemas, ordering, teardown, flags, pinned deps), pushing non-security checks to a cleaned disposable probe or 1-line red mutant calling real code (Rung 4) or live repro (Rung 5). Request only `scout` (static facts) or authorized GUI evidence via parent for permitted gaps.
+- **Over-defensive Spec tactics**: if a *revisable design hypothesis* demands an impossible handler or disproportionate complexity, cite `file:line` + simpler alternative with `[SPEC TACTIC OVER-DEFENSIVE]` to parent/`spec-writer`—never force impossible code, narrow User Goals, or waive real failures.
+
+## 4. Verdict to Parent & Delta-Lock (Round 2+)
+
+- **Verdict to parent (`<= 10` lines, `<= 500` chars)**: `To parent: <verdict> — <revision and proof>` (`✅ Approved` [optional non-blocking notes] | `⚠️ Blocked on missing prerequisite` | `❌ Blocking findings remain`). Report stale/missing proof **and every independently auditable defect** in one pass, citing revision, location, cause/evidence rung, impact, and safe recheck command. If details exceed summary, name every blocker or complete set and link authorized evidence (request a channel if needed); never truncate findings.
+- **Delta-Lock (Round 2+)**: same reviewer/thread. Recheck **every prior red** (incl. unresolved) **plus** regressions in fix blast radius (rungs 3–5: causal trace or stronger); carry unfixed reds as open. Require matching executed delivery proof for resulting revision via parent, not superseded tree; no unrelated review or full suite rerun. Tourney pre-bench static QA: `<= 3` passes, with same-defect two-attempt breaker.

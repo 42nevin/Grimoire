@@ -45,8 +45,8 @@ SPECIALIST_PROSE_PORTABILITY_PATTERNS = [
 ]
 ALLOWED_MODEL_OPTION_KEYS = {"provider", "model", "reasoningEffort", "hint"}
 CORE_SPECIALIST_IDS = {
-    "product-manager", "marshal", "spec-writer", "implementor", "qa-reviewer",
-    "test-runner", "desktop-operator", "sherlock", "scout",
+    "product-manager", "marshal", "spec-writer", "implementor", "pr-reviewer",
+    "test-runner", "sherlock", "scout",
 }
 CAPABILITY_SUITE = Path("tools/skill-benchmark/suites/capability-protocol-skills.json")
 SKILL_ID = r"[a-z0-9]+(?:-[a-z0-9]+)*"

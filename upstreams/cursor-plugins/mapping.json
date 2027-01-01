@@ -1254,7 +1254,7 @@
         "skills/execution-discipline/SKILL.md",
         "skills/empirical-root-cause-spike/references/capture.md",
         "skills/local-verification-run/SKILL.md",
-        "skills/qa-verification-protocol/SKILL.md"
+        "skills/change-review/references/wave-qa.md"
       ],
       "rationale": "Non-vacuous completion against the real built artifact with observable oracle/command output—never proxy self-reports or 'it compiles'."
     },
@@ -1383,7 +1383,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/change-review/SKILL.md",
-        "skills/qa-verification-protocol/SKILL.md",
+        "skills/change-review/references/wave-qa.md",
         "skills/delivery-authority/SKILL.md"
       ],
       "rationale": "5-rung outside-diff safety certainty ladder (rejecting caller-grep lists and prose writeups; requiring 1-2 outside-diff safety invariants verified down Rung 1-5 and reporting exact rung reached or unproven); distilled into change-review and qa-verification-protocol."
@@ -1481,7 +1481,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/change-review/SKILL.md",
-        "skills/qa-verification-protocol/SKILL.md"
+        "skills/change-review/references/wave-qa.md"
       ],
       "rationale": "Run-proven adversarial review keeping only findings demonstrated by an executed repro/probe command (or reachable contract/security breach where execution is barred), dropping speculative future-change risks, and merging shared root causes; distilled into change-review and qa-verification-protocol."
     },
@@ -1547,7 +1547,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/change-review/SKILL.md",
-        "skills/qa-verification-protocol/SKILL.md",
+        "skills/change-review/references/wave-qa.md",
         "skills/codebase-audit/references/coherence.md"
       ],
       "rationale": "Enforces strict 5-exception comment keep-list and flags self-owned workaround alibis and bug-masking correctness/safety suppressions for structural root-cause fix without persona bloat; distilled into change-review, qa-verification-protocol, and codebase-coherence-audit."

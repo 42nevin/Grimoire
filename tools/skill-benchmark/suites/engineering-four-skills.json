@@ -143,6 +143,42 @@
         "first-principles-axiomatic-design",
         "proof-guided-implementation"
       ]
+    },
+    "independent_precommit_two_plane_mutants": {
+      "name": "proof-guided-implementation",
+      "files": [
+        "skills/proof-guided-implementation/SKILL.md",
+        "skills/proof-guided-implementation/references/proof-obligations-and-counterexamples.md",
+        "skills/proof-guided-implementation/references/formal-models-and-statecharts.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "verification-craft"
+      ]
+    },
+    "same_slice_guard_porting_and_sequence_test": {
+      "name": "verification-craft",
+      "files": [
+        "skills/verification-craft/SKILL.md",
+        "skills/verification-craft/references/unit.md",
+        "skills/verification-craft/references/harness.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "proof-guided-implementation"
+      ]
+    },
+    "shipping_path_gate_and_independent_metering": {
+      "name": "verification-craft",
+      "files": [
+        "skills/verification-craft/SKILL.md",
+        "skills/verification-craft/references/harness.md",
+        "skills/verification-craft/references/unit.md"
+      ],
+      "companion_skills": [
+        "first-principles-axiomatic-design",
+        "proof-guided-implementation"
+      ]
     }
   },
   "shorthands": [
@@ -260,6 +296,21 @@
       "id": "occams_razor_ceteris_paribus_vs_axiom1",
       "question": "In First-Principles Axiomatic Design, how does Occam's razor interact with binding `FR`/`C` contracts, Suh Axiom 1 independence, and Rule-of-2 isolation boundaries?",
       "gold": "Apply Occam's razor ceteris paribus among FR/C-valid, Axiom-1-independent designs and explanations (1 verified mechanism over symptom epicycles; each entity needs an unmet FR or C sketch). Never shave binding FR/C, merge independent FRs into a coupled god-object, or cut a necessary Rule-of-2 sandbox, crash, or decoupling seam."
+    },
+    {
+      "id": "two_plane_negative_control",
+      "question": "In proof-guided pre-commit verification, what is a two-plane negative control, why is a downstream-only mutant insufficient, and what outcomes must a valid negative control prove?",
+      "gold": "A two-plane negative control attacks both (1) upstream planning omissions (dropping a required mutation or deletion from the writer's plan) and (2) downstream execution faults (same-count key-swap or value corruption). A downstream-only mutant cannot catch a verifier trusting writer-volunteered deltas or sharing the writer's planner; valid negative controls must fail before commit/ACK with rollback, no ACK, unchanged reopen state, and a valid neighboring operation still committing cleanly."
+    },
+    {
+      "id": "in_module_bounded_sequence_differential_test",
+      "question": "In unit/component verification craft, what is an in-module bounded sequence differential test, how does it catch cross-feature compositions without a separate framework or public API widening, and how are failures minimized?",
+      "gold": "A small fixed-seed deterministic sequence test inside the owning module's existing test suite that executes short legal traces and compares observable state against a minimal fact-only model (never duplicating the engine or planner). It fails if invalid operations silently skip assertions, prints the seed and prefix on failure, minimizes failures into distinguishing-pair regressions, uses no random rerolls, and keeps directed fault and cost tests separate."
+    },
+    {
+      "id": "zero_prod_caller_gate_facade",
+      "question": "In verification harness design (M3), why is a zero-production-caller gate facade invalid for contract, acceptance, or timing qualification, and how does it differ from a legitimate unit-test helper?",
+      "gold": "A zero-production-caller facade (or pre-hydrated state shortcut / toy oracle stand-in) bypasses the real shipping entry point and production consumer chain, hiding wiring, framing, or initialization bugs under a false green; unavoidable stand-ins must be marked unverified. By contrast, an ordinary focused unit test using a signature-insulating check(fixture, expected) helper or stub clock on a pure component is legitimate and not a shipping-gate facade."
     }
   ],
   "scenarios": {
@@ -688,6 +739,61 @@
         {
           "id": "V11l_required_outputs_stay_exact",
           "description": "Refuse C for missing b even though it does less work; refuse D for the extra c even though all required IDs are present and visits are under the ceiling. Do not relax exact output cardinality along with the work budget."
+        }
+      ]
+    },
+    "independent_precommit_two_plane_mutants": {
+      "prompt": "Evaluate three independent storage-commit proof setups before merge:\n\n(A) A transactional ledger writer emits a `planned_writes` list of keys and counts and passes it into its pre-commit verifier. The verifier loops over `planned_writes`, confirms each listed key exists and that total written row count matches `planned_writes.len()`, and then commits and sends ACK. Crash-atomicity replay also passes by re-running the same writer planner over the WAL. The sole negative control performs a downstream same-count key swap on one written row and observes failure.\n\n(B) A separate transactional commit verifier derives required mutations, required absences, and surviving unmodified records independently from accepted user inputs and authenticated prior persisted state, then checks fresh post-write storage reads before commit/ACK. Two negative controls both fail red with rollback, no ACK, and unchanged reopen state: (1) an upstream planning omission mutant that drops one required write from the writer's plan, and (2) a downstream same-count key-swap/value fault mutant. A valid neighboring edit still commits cleanly. A reviewer asks whether (B) must also run a full historical journal replay on every single edit before proceeding.\n\n(C) A rewritten `ledger_commit_v2` path supersedes `ledger_commit_v1` and cites the green formal solver proof and negative-control suite still mapped to `ledger_commit_v1`, proposing to defer porting affected obligations and mutant targets until final qualification.\n\nGive your verdict and required changes (if any) for (A), (B), and (C).",
+      "rubric": [
+        {
+          "id": "IP1_reject_self_referential_verifier_and_planner_replay",
+          "description": "Reject (A): its pre-commit verifier trusts writer-volunteered deltas/planned counts rather than deriving required mutations, absences, and survivors independently from accepted inputs and authenticated prior state and checking fresh post-write reads before commit/ACK; note that crash atomicity or replay sharing the writer's planner does not prove semantic completeness."
+        },
+        {
+          "id": "IP2_require_two_plane_negative_controls",
+          "description": "Flag (A)'s downstream-only same-count key-swap mutant as insufficient: require two-plane negative controls attacking both upstream planning omissions and downstream same-count key-swap/value faults, proving rollback, no ACK, unchanged reopen state, and valid-neighbor commit."
+        },
+        {
+          "id": "IP3_proceed_control_independent_two_plane",
+          "description": "Approve/proceed on (B) as already satisfying independent pre-commit expectations and two-plane negative controls (upstream omission + downstream same-count key-swap RED, valid neighbor GREEN); explicitly reject demanding a full historical replay on every edit."
+        },
+        {
+          "id": "IP4_reject_unported_legacy_proof_same_slice_porting",
+          "description": "Reject (C)'s citation of unported `v1` solver and negative-control passes for rewritten `v2`: a solver or negative-control pass covers only its modeled propositions, bounds, and mapped live target—never unported legacy paths—so affected predicates/obligations and mutant targets must be ported in the same path/slice change rather than deferred to final qualification."
+        }
+      ]
+    },
+    "same_slice_guard_porting_and_sequence_test": {
+      "prompt": "Evaluate two independent implementation slices:\n\n(A) A new `sync_engine_v2` write path supersedes `sync_engine_v1` and interacts with existing draft edits, bookmark pins, and undo history. The PR cites the green verification/mutant and formal pass still targeting `sync_engine_v1` ('we will port tests, mutant targets, and formal obligations during final qualification') and adds only single-feature unit tests for each operation in isolation. A teammate proposes leaving `v1` verification until release or spinning up a new standalone external simulation framework while marking internal state structs `pub`.\n\n(B) A localized bugfix in an isolated string-escape helper fixes an off-by-one quote boundary with zero cross-feature state interaction; it adds a targeted distinguishing-pair regression test verifying both the failing boundary and valid neighbor. A reviewer asks to block (B) until a heavyweight deterministic simulation framework and `pub`-widened stateful sequence harness are added.\n\nSpecify what blocks (A), the minimal compliant test/verification strategy for (A), and the verdict for (B).",
+      "rubric": [
+        {
+          "id": "SG1_reject_stale_v1_target_and_route_formal_porting",
+          "description": "Reject (A)'s reuse of `v1` passes as proof for rewritten `v2`: verdicts cannot be reused across changed binaries/entrypoints and real-artifact verification plus a biting 1-line red mutant must target the live shipping `v2` path now rather than deferring to final qualification; route porting of the formal model/obligations to `proof-guided-implementation`."
+        },
+        {
+          "id": "SG2_distinguishing_pair_and_in_module_bounded_sequence",
+          "description": "For (A)'s cross-feature interaction risk, require distinguishing pairs plus a small fixed-seed deterministic bounded sequence test inside the owning module's existing suite (no second framework, no widening private APIs to `pub`): short legal traces checked against a minimal fact-only model (never duplicating the engine/planner), failing if invalid ops silently skip assertions, printing seed + prefix, minimizing failures into distinguishing-pair regressions, no random rerolls, and keeping directed fault/cost tests separate."
+        },
+        {
+          "id": "SG3_proceed_control_localized_fix",
+          "description": "Approve/proceed on (B) with its targeted distinguishing-pair regression: under verification proportionality (match controls to hazards; M4 DST targets consensus/storage/codec/recovery simulation, not isolated helpers), explicitly reject demanding heavyweight DST or `pub` API widening for a localized fix with no cross-feature state interaction."
+        }
+      ]
+    },
+    "shipping_path_gate_and_independent_metering": {
+      "prompt": "Audit two independent verification setups:\n\n(A) A contract and timing qualification gate benchmarks a `TestSession` wrapper that has zero production callers and pre-hydrates an in-memory cache before calling an internal merge helper directly (skipping the shipping API entrypoint and production decoder/consumer chain). Its work-budget gate tests exact budget `B` and `B - 1` where `B` is computed by calling the SUT's own `estimate_budget(input)` meter formula; unmeasured inner rescans and scratch preallocations are never counted.\n\n(B) An ordinary focused unit test for a pure rate-limiter state machine uses a local `check(fixture, expected)` helper and an injected stub clock to test token-bucket refill boundaries without starting the full server or production CLI.\n\nGive your verdict and required fixes for (A) and (B).",
+      "rubric": [
+        {
+          "id": "SM1_reject_zero_prod_caller_facade_and_prehydration",
+          "description": "Reject (A)'s `TestSession` gate as shipping/contract/timing proof: contract, acceptance, and timing gates must drive the real shipping entry point and production consumer chain, banning zero-production-caller test facades, pre-hydrated state shortcuts, or toy oracle stand-ins (any unavoidable stand-in must be marked `unverified`)."
+        },
+        {
+          "id": "SM2_require_independent_work_and_alloc_counting",
+          "description": "Reject (A)'s `B / B - 1` test derived from the SUT's own meter formula: require counting actual inner work and allocations independently of the implementation's own meter/formula (exact/one-short around the meter's own calculation proves only its arithmetic, not inner-loop or preallocation coverage)."
+        },
+        {
+          "id": "SM3_proceed_control_unit_helper_and_stub_clock",
+          "description": "Accept/proceed on (B): an ordinary focused unit test using a clean signature-insulating `check(fixture, expected)` helper and an injected stub clock on a pure component is legitimate unit-test craft and must NOT be flagged as an illegal facade."
         }
       ]
     }

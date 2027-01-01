@@ -31,7 +31,7 @@ Combine **First-Principles reduction**, **Occam's razor**, and **Suh Axiom 1 (`F
 ## 3. Axiom 2 — Information Axiom (`I -> 0`)
 
 1. **Illegal states unrepresentable**: replace parallel bools/arrays, nullable error bags and denylists with closed sum types (error payload on failure only; orthogonal axes like cache state separate), newtypes, typestates and acyclic codegen.
-2. **Caller-first 2-shape sketch**: skip contests on settled mechanical changes (e.g. approved private renames). On open boundaries after `FR <-> DP` decoupling, compare **two distinct caller-facing signatures/ownership shapes** at real call sites—prefer **one state owner**, one canonical path and least caller knowledge; repeated workarounds trigger redesign (`spec-workflow` owns formal promotion).
+2. **Caller-first 2-shape sketch**: skip contests on settled mechanical changes (e.g. approved private renames). On open boundaries after `FR <-> DP` decoupling, compare **two distinct caller-facing signatures/ownership shapes** at real call sites—prefer **one state owner**, one canonical path and least caller knowledge; repeated workarounds or a first contradictory witness trigger in-contract redesign against the binding source first; escalate via `spec-workflow` only if the contract itself conflicts.
 3. **1-to-1 grounding (`<= 1` page)**: bind every `FR`/`DP` one-to-one to a concrete user/failure scenario + exact code/schema ID (never bare `FR1`/`DP2`/`Slice-3` labels), separating binding `FR`/`C` from revisable `DP` hypotheses (revise immediately on contradiction). Link SSOT files (`cli.rs`) over copied tables; cut multi-page roadmaps to Non-Goals.
 
 ## 4. Verification Proportionality

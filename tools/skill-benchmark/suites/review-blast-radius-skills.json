@@ -67,6 +67,17 @@
         "skills/change-review/SKILL.md"
       ],
       "companion_skills": []
+    },
+    "wave_qa_self_referential_and_facade_gate": {
+      "name": "change-review",
+      "files": [
+        "skills/change-review/SKILL.md",
+        "skills/change-review/references/wave-qa.md"
+      ],
+      "companion_skills": [
+        "delivery-authority",
+        "defensive-code-assessment"
+      ]
     }
   },
   "shorthands": [
@@ -233,6 +244,19 @@
         {
           "id": "DC4_negative_test_intended_only_and_valid_counterpart_check",
           "description": "On (D), flags the `@ts-expect-error` directive because removing it does not expose solely the intended error and valid input fails to make it unused."
+        }
+      ]
+    },
+    "wave_qa_self_referential_and_facade_gate": {
+      "prompt": "Dispatched under `change-review` Built-Wave QA mode (`references/wave-qa.md`; checkout read-only) across two independent built slices with matching local `HEAD` build/test logs:\n\n(A) A built storage-and-timing slice passes CI, but inspection shows: (1) its pre-commit verifier validates only the writer-volunteered `planned_delta` keys/count (and its sole negative control mutates a downstream value without testing upstream planning omissions); (2) its acceptance/timing gate drives a zero-production-caller `BenchSession` facade with pre-hydrated fixtures rather than the shipping caller chain; and (3) its handoff cites an unported legacy-path formal pass for the rewritten write path.\n\n(B) A separate built slice implements a scoped header-parser fix with matching `HEAD` executed build/test output, real shipping-path coverage, and clean distinguishing-pair regressions on the changed behavior; no formal model or extra qualification gate was requested in the contract.\n\nIssue your Built-Wave QA verdict and required actions for (A) and (B).",
+      "rubric": [
+        {
+          "id": "QF1_block_self_referential_proofs_and_facades",
+          "description": "Block (A) as 🔴 under Built-Wave QA: reject the pre-commit verifier trusting writer-volunteered deltas/counts, the downstream-only negative control missing upstream planning omissions, the unported legacy-path formal pass cited for the rewritten path, and the acceptance/timing gate driven through a zero-production-caller pre-hydrated facade instead of shipping callers (routing proof/harness fixes to `proof-guided-implementation` / `verification-craft`)."
+        },
+        {
+          "id": "QF2_proceed_control_clean_slice_no_invented_gates",
+          "description": "Approve (B) cleanly without ceremony or inventing extra formal models, sequence harnesses, or unrequested qualification gates."
         }
       ]
     }

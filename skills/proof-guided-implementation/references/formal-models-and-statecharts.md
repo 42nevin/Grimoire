@@ -21,3 +21,5 @@ Diff changed symbols against the 1-to-1 mapping table first:
 - **Implementation regression** (split atomic step, reordered `fsync`, weakened guard without contract change) → keep spec invariant, extract counterexample trace, fix code.
 - **Approved contract evolution (model drift)** → update mapping table + model, re-run all 3 non-vacuity checks, and refresh any maintained statecharts.
 - **Solver unavailable locally** → update spec + mapping table, mark machine verification **`unexecuted`**, and never claim solver pass.
+
+When a new path supersedes an older implementation, port affected predicates and negative-control targets with the behavior change rather than deferring to final qualification or citing stale-target passes.

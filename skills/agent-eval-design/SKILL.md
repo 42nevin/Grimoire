@@ -7,7 +7,7 @@ description: "Design, isolate, calibrate, harden agent evaluations, task suites,
 
 A pass must demonstrate the target capability; distinguish genuine failures from ambiguous instructions, verifier errors and measurement noise.
 
-Companions: `verification-craft` (`verification-craft/references/harness.md` M1–M6 deterministic runner/cache hygiene; `verification-craft/references/unit.md` unit assertions), `find-code-optimization-opportunities` (benchmark ceilings & trials). Task layout and worked scoring examples: [references/containerized-task-and-judge-contracts.md](references/containerized-task-and-judge-contracts.md).
+Companions: `verification-craft` (`verification-craft/references/harness.md` M1–M6 deterministic runner/cache hygiene; `verification-craft/references/unit.md` unit assertions), `codebase-audit` (`codebase-audit/references/performance.md` benchmark ceilings & trials). Task layout and worked scoring examples: [references/containerized-task-and-judge-contracts.md](references/containerized-task-and-judge-contracts.md).
 
 ## 1. Decision Scope, `(Model, Harness)` Coupling & Real-Data Sourcing
 

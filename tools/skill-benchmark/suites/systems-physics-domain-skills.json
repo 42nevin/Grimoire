@@ -53,7 +53,7 @@
       ],
       "companion_skills": [
         "first-principles-axiomatic-design",
-        "find-code-optimization-opportunities",
+        "codebase-audit",
         "media-and-color-pipeline",
         "rust-craft",
         "typescript-craft",

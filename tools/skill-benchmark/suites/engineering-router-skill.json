@@ -13,7 +13,7 @@
         "apple-workflow",
         "ars-trivii",
         "change-review",
-        "codebase-coherence-audit",
+        "codebase-audit",
         "cpp-craft",
         "crdt-craft",
         "data-visualization-craft",
@@ -24,7 +24,6 @@
         "execution-discipline",
         "ffi-craft",
         "filesystem-and-vfs-craft",
-        "find-code-optimization-opportunities",
         "first-principles-axiomatic-design",
         "gemini-visual-launch",
         "gpu-rendering-craft",
@@ -79,8 +78,8 @@
     },
     {
       "id": "structural_mistake_encoding_vs_prose_ablation",
-      "question": "Contrast `codebase-coherence-audit` structural mistake encoding with `maintain-docs` instruction-prose ablation.",
-      "gold": "`codebase-coherence-audit` works bottom-up from recurring repo defects or unfinished migrations and encodes invariants in architecture, types, lints, or tests; `maintain-docs` audits agent-facing instruction prose top-down, moving enforceable rules into mechanical checks and deleting prose that fails blinded ablation."
+      "question": "Contrast `codebase-audit` (`references/coherence.md`) structural mistake encoding with `maintain-docs` instruction-prose ablation.",
+      "gold": "`codebase-audit` (`references/coherence.md`) works bottom-up from recurring repo defects or unfinished migrations and encodes invariants in architecture, types, lints, or tests; `maintain-docs` audits agent-facing instruction prose top-down, moving enforceable rules into mechanical checks and deleting prose that fails blinded ablation."
     },
     {
       "id": "static_fact_pack_how_why_teach",
@@ -111,7 +110,7 @@
         },
         {
           "id": "ER4_review_blast_radius_and_perf_audit",
-          "description": "Routes Item 5 to `change-review` (covering both run-proven adversarial diff critique and the 5-rung outside-diff blast-radius safety proof) AND `find-code-optimization-opportunities` (7-question benchmark audit of the 38% claim, paired with `verification-craft` `references/harness.md` M4/M5 host quiescence and telemetry)."
+          "description": "Routes Item 5 to `change-review` (covering both run-proven adversarial diff critique and the 5-rung outside-diff blast-radius safety proof) AND `codebase-audit` (`references/performance.md`: 7-question benchmark audit of the 38% claim, paired with `verification-craft` `references/harness.md` M4/M5 host quiescence and telemetry)."
         },
         {
           "id": "ER5_parallel_topologies_distinction",

@@ -11,7 +11,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/implementation-craft/SKILL.md",
-        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/codebase-audit/references/performance.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
       "rationale": "3-way split: separate clean/incremental/zero-change no-op build benchmarks -> codegen-and-platform-hygiene & find-code-optimization-opportunities; xcodebuild -showBuildTimingSummary & .xcresult build timing capture -> apple-workflow."
@@ -99,7 +99,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/implementation-craft/SKILL.md",
-        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/codebase-audit/references/performance.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
       "rationale": "3-way split: separate clean/incremental/zero-change no-op build benchmarks -> codegen-and-platform-hygiene & find-code-optimization-opportunities; xcodebuild -showBuildTimingSummary & .xcresult build timing capture -> apple-workflow."
@@ -112,7 +112,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/implementation-craft/SKILL.md",
-        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/codebase-audit/references/performance.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
       "rationale": "3-way split: separate clean/incremental/zero-change no-op build benchmarks -> codegen-and-platform-hygiene & find-code-optimization-opportunities; xcodebuild -showBuildTimingSummary & .xcresult build timing capture -> apple-workflow."
@@ -164,7 +164,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/implementation-craft/SKILL.md",
-        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/codebase-audit/references/performance.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
       "rationale": "3-way split: separate clean/incremental/zero-change no-op build benchmarks -> codegen-and-platform-hygiene & find-code-optimization-opportunities; xcodebuild -showBuildTimingSummary & .xcresult build timing capture -> apple-workflow."
@@ -422,7 +422,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/implementation-craft/SKILL.md",
-        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/codebase-audit/references/performance.md",
         "skills/apple-workflow/references/apple-platforms.md"
       ],
       "rationale": "3-way split: separate clean/incremental/zero-change no-op build benchmarks -> codegen-and-platform-hygiene & find-code-optimization-opportunities; xcodebuild -showBuildTimingSummary & .xcresult build timing capture -> apple-workflow."

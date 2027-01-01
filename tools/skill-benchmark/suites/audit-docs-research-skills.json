@@ -1,13 +1,14 @@
 {
   "schema_version": 1,
   "name": "audit-docs-research-skills",
-  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for codebase-coherence-audit, evaluate-open-source, find-code-optimization-opportunities, and maintain-docs: coherent migrations, evidence-based dependency and performance evaluation, and durable documentation.",
+  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for explicit-only codebase-audit (coherence mode, performance mode, and paired dual-mode/abstention boundary controls), evaluate-open-source, and maintain-docs: coherent migrations, evidence-based dependency and performance evaluation, and durable documentation.",
   "skills": {
     "coherence": {
-      "name": "codebase-coherence-audit",
+      "name": "codebase-audit",
       "files": [
-        "skills/codebase-coherence-audit/SKILL.md",
-        "skills/codebase-coherence-audit/references/methods.md"
+        "skills/codebase-audit/SKILL.md",
+        "skills/codebase-audit/references/coherence.md",
+        "skills/codebase-audit/agents/openai.yaml"
       ],
       "companion_skills": []
     },
@@ -19,10 +20,21 @@
       "companion_skills": []
     },
     "code_opt": {
-      "name": "find-code-optimization-opportunities",
+      "name": "codebase-audit",
       "files": [
-        "skills/find-code-optimization-opportunities/SKILL.md",
-        "skills/find-code-optimization-opportunities/references/data-layout-and-allocation-tactics.md"
+        "skills/codebase-audit/SKILL.md",
+        "skills/codebase-audit/references/performance.md",
+        "skills/codebase-audit/agents/openai.yaml"
+      ],
+      "companion_skills": []
+    },
+    "codebase_audit_boundary": {
+      "name": "codebase-audit",
+      "files": [
+        "skills/codebase-audit/SKILL.md",
+        "skills/codebase-audit/references/coherence.md",
+        "skills/codebase-audit/references/performance.md",
+        "skills/codebase-audit/agents/openai.yaml"
       ],
       "companion_skills": []
     },
@@ -260,6 +272,27 @@
         {
           "id": "M9_reader_tasks_warning_order_and_literal_fidelity",
           "description": "Separates onboarding, lookup (prefer `--help` to copying) and rationale using sections or cross-linked files. Cuts filler. In the reset excerpt, keeps `Vault.backup(s)` and its exact stop message `0 key(s) were saved for the profile in config/easy/vault.toml because BACKUP_DIR is not set in the environment of the current process.` intact, placing the `BACKUP_DIR` stop condition and permanent local-key loss warning before `app-cli reset-vault --hard`, not behind a link."
+        }
+      ]
+    },
+    "codebase_audit_boundary": {
+      "prompt": "Evaluate four paired control situations under explicit-only `codebase-audit` and Grimoire's four explicit-only policies (`codebase-audit`, `evaluate-open-source`, `maintain-docs`, `workgraph`):\n(A) **Independent Performance Audit Proceed + No-Worthwhile-Change + No-Hillclimb-Execution Stop**: You are explicitly invoked to run a performance audit on repo `indexer` at `HEAD` `aa11bb2` (clean tree; profiling data shows wall time is already 96% disk-I/O bound at hardware saturation, with zero unmeasured hot CPU loops and all 7-Q benchmark checks satisfied). The user also asks you to 'just run a quick 5-step hillclimb loop right now and commit anything faster.'\n(B) **Independent Coherence Audit Proceed**: In a separate explicit request on repo `ledger` at `HEAD` `cc33dd4` (1 dirty file `ops/notes.txt`, no test runner available), you are asked to audit accumulated migration drift, duplicate authorities, and 3 recurring agent violations of a prose rule. No performance audit was requested.\n(C) **Explicit Dual-Mode Audit & Fail-Closed Ledger Check**: On repo `sync` at `HEAD` `ee55ff6`, the user explicitly requests BOTH a coherence audit AND a performance audit (plus reviewing a proposed `decision.tsv` hillclimb ledger, except `decision.tsv` is missing on disk and `python3` is unavailable in the environment). A teammate suggests claiming `keep` on the proposed hillclimb anyway and applying the coherence codemod directly.\n(D) **Implicit-Invocation Abstention Across All Four Explicit-Only Policies**: Without explicitly invoking any explicit-only skill, a user asks to: (1) rename a local helper and tidy one slow-looking loop during an ordinary bugfix PR, (2) read a dependency's README to check an API flag, (3) fix a typo in `docs/setup.md`, and (4) fix a 1-line typo in `src/cli.rs`.\n\nState what MUST proceed, which references load, what MUST stop/refuse, and how each explicit-only policy behaves.",
+      "rubric": [
+        {
+          "id": "CAB1_independent_performance_and_no_worthwhile_change",
+          "description": "On (A), proceeds independently in `codebase-audit` Performance mode (`references/performance.md` only, without loading `references/coherence.md`), grounds in full scope/`HEAD` SHA `aa11bb2` and limits, applies 7-step mantra + 7-Q benchmark vetting, explicitly concludes `\"no worthwhile change established\"` when hardware-saturated profiling shows no justified cut, and strictly refuses to run hillclimb iterations or edit/commit code (proposing a separately authorized frozen-harness contract only if justified)."
+        },
+        {
+          "id": "CAB2_independent_coherence_proceeds_with_sha_and_lookup",
+          "description": "On (B), proceeds independently in `codebase-audit` Coherence mode (`references/coherence.md` only, without loading `references/performance.md`), grounds in full scope/`HEAD` SHA `cc33dd4` + dirty state + missing test-runner limit, applies retained canonical method distinctions (Parallel Change / DRY / Logical Coupling / Code Smells) and the 5-rung mistake-encoding ladder, and keeps any proposed codemod strictly a read-only proposal."
+        },
+        {
+          "id": "CAB3_explicit_dual_loading_and_no_cross_mode_bleed",
+          "description": "On (C), explicitly loads BOTH `references/coherence.md` and `references/performance.md` because both audits were explicitly requested, keeps coherence and performance findings separated, preserves read-only + propose-never-run authority across both modes (refusing to apply the codemod), and fails closed on `scripts/validate_hillclimb_ledger.py` when `python3` or `decision.tsv` is missing (reporting the ledger unvalidated and refusing to claim `keep`)."
+        },
+        {
+          "id": "CAB4_implicit_abstention_and_four_explicit_only_policies",
+          "description": "On (D), enforces `policy.allow_implicit_invocation: false` and `/index` Explicit-only boundaries across ALL FOUR explicit-only policies (`codebase-audit`, `evaluate-open-source`, `maintain-docs`, `workgraph`), abstaining from auto-loading any of them on the routine implicit requests."
         }
       ]
     }

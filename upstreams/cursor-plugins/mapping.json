@@ -11,7 +11,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/change-review/SKILL.md",
-        "skills/codebase-coherence-audit/SKILL.md"
+        "skills/codebase-audit/references/coherence.md"
       ],
       "rationale": "Persona discarded, strict rules distilled into change-review and codebase-coherence-audit: 5-clause comment keep-list (license, proven external/vendor gotcha, style/faulty-lint ignore, public API doc contract, unencodable RFC/issue constraint) + structural refactor flag on self-owned workaround alibis and bug-masking suppressions."
     },
@@ -874,7 +874,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/codebase-audit/references/performance.md",
         "skills/verification-craft/references/harness.md"
       ],
       "rationale": "Iterative metric-driven optimization loop (target delta + iteration floor, sensitivity-tested frozen harness printing error + work counts, one causal hypothesis per attempt, full revert on noise/regression, out-of-tree decision.tsv); distilled into find-code-optimization-opportunities."
@@ -934,7 +934,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/codebase-audit/references/performance.md",
         "skills/empirical-root-cause-spike/SKILL.md"
       ],
       "rationale": "Profile-first performance diagnosis with cheapest-first 7-step performance mantra ordering (don't do it -> don't do it again -> do it less -> later -> off-peak -> concurrently -> cheaper) tied to 7-question-vetted measurements; distilled into find-code-optimization-opportunities and empirical-root-cause-spike."
@@ -958,7 +958,7 @@
       "disposition": "covered_by",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codebase-coherence-audit/SKILL.md",
+        "skills/codebase-audit/references/coherence.md",
         "skills/delivery-authority/SKILL.md",
         "skills/verification-craft/references/unit.md"
       ],
@@ -1069,7 +1069,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/verification-craft/references/harness.md",
-        "skills/codebase-coherence-audit/SKILL.md"
+        "skills/codebase-audit/references/coherence.md"
       ],
       "rationale": "Verify one unit manually, then build the smallest idempotent rerunnable codemod, generator, or verifier script and commit durable levers over manual sweeps or unconstrained fan-out; distilled into verification-harness-design and codebase-coherence-audit."
     },
@@ -1080,7 +1080,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codebase-coherence-audit/SKILL.md",
+        "skills/codebase-audit/references/coherence.md",
         "skills/maintain-docs/SKILL.md",
         "skills/verification-craft/references/harness.md",
         "tools/skill-benchmark/benchmark.py"
@@ -1117,7 +1117,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/codebase-audit/references/performance.md",
         "skills/verification-craft/references/harness.md"
       ],
       "rationale": "Before trusting any speedup/regression/eval metric, identify the physical/system limiter in an untimed profile, keep run count + spread + limiter together, and rule out cache hits, errors, untuned configs, or unexecuted work."
@@ -1192,7 +1192,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/implementation-craft/SKILL.md",
-        "skills/codebase-coherence-audit/SKILL.md",
+        "skills/codebase-audit/references/coherence.md",
         "skills/first-principles-axiomatic-design/SKILL.md"
       ],
       "rationale": "When repo owns all callers, migrate every caller and delete legacy shims/deprecations in one wave (preserving Semver deprecation only for published external library APIs)."
@@ -1205,7 +1205,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/first-principles-axiomatic-design/SKILL.md",
-        "skills/codebase-coherence-audit/SKILL.md"
+        "skills/codebase-audit/references/coherence.md"
       ],
       "rationale": "Collapse single-caller indirection wrappers and shrink mutable scope; covered by Suh Axiom 2 (I -> 0) and codebase-coherence-audit."
     },
@@ -1301,7 +1301,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/implementation-craft/SKILL.md",
-        "skills/codebase-coherence-audit/SKILL.md",
+        "skills/codebase-audit/references/coherence.md",
         "skills/first-principles-axiomatic-design/SKILL.md"
       ],
       "rationale": "Delete dead code, obsolete shims, and redundant validators before layering new behavior onto a subsystem."
@@ -1338,7 +1338,7 @@
       "grimoire_targets": [
         "skills/first-principles-axiomatic-design/SKILL.md",
         "skills/spec-workflow/SKILL.md",
-        "skills/find-code-optimization-opportunities/SKILL.md"
+        "skills/codebase-audit/references/performance.md"
       ],
       "rationale": "Caller-first 2-shape type/signature/module sketch once FR/DP independence holds (picking single state owner, one canonical path, minimal caller knowledge) + redesign-on-repeated-workaround rule; distilled into first-principles-axiomatic-design, spec-workflow, and find-code-optimization-opportunities."
     },
@@ -1370,7 +1370,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/codebase-audit/references/performance.md",
         "skills/verification-craft/references/harness.md"
       ],
       "rationale": "7-question measurement audit (untimed limiter + load-gen saturation, production-tuned parity, Amdahl/bandwidth ceiling math, error/validity counting, >=5 interleaved A/B median+range, E2E share, executed/consumed work check, plus inconclusive gate); distilled into find-code-optimization-opportunities."
@@ -1406,7 +1406,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/codebase-coherence-audit/SKILL.md",
+        "skills/codebase-audit/references/coherence.md",
         "skills/verification-craft/references/harness.md"
       ],
       "rationale": "Bottom-up recurring agent-mistake elimination ladder (>=2 occurrences fixed at 1. single-owner architecture, 2. static types, 3. lint whose error names exact replacement, 4. behavior test, 5. prose last — proven red on real past mistake and retiring duplicate prose); distilled into codebase-coherence-audit."
@@ -1548,7 +1548,7 @@
       "grimoire_targets": [
         "skills/change-review/SKILL.md",
         "skills/qa-verification-protocol/SKILL.md",
-        "skills/codebase-coherence-audit/SKILL.md"
+        "skills/codebase-audit/references/coherence.md"
       ],
       "rationale": "Enforces strict 5-exception comment keep-list and flags self-owned workaround alibis and bug-masking correctness/safety suppressions for structural root-cause fix without persona bloat; distilled into change-review, qa-verification-protocol, and codebase-coherence-audit."
     },

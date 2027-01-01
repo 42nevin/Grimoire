@@ -2368,7 +2368,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/change-review/SKILL.md",
-        "skills/codebase-coherence-audit/SKILL.md"
+        "skills/codebase-audit/references/coherence.md"
       ],
       "rationale": "Cross-round review ledger, mechanical scope fences, and structured diff walkthroughs in second-opinion are already covered by change-review, codebase-coherence-audit, and delivery-authority."
     },
@@ -2380,7 +2380,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/change-review/SKILL.md",
-        "skills/codebase-coherence-audit/SKILL.md"
+        "skills/codebase-audit/references/coherence.md"
       ],
       "rationale": "Cross-round review ledger, mechanical scope fences, and structured diff walkthroughs in second-opinion are already covered by change-review, codebase-coherence-audit, and delivery-authority."
     },
@@ -2392,7 +2392,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/change-review/SKILL.md",
-        "skills/codebase-coherence-audit/SKILL.md"
+        "skills/codebase-audit/references/coherence.md"
       ],
       "rationale": "Cross-round review ledger, mechanical scope fences, and structured diff walkthroughs in second-opinion are already covered by change-review, codebase-coherence-audit, and delivery-authority."
     },
@@ -2404,7 +2404,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/change-review/SKILL.md",
-        "skills/codebase-coherence-audit/SKILL.md"
+        "skills/codebase-audit/references/coherence.md"
       ],
       "rationale": "Cross-round review ledger, mechanical scope fences, and structured diff walkthroughs in second-opinion are already covered by change-review, codebase-coherence-audit, and delivery-authority."
     },
@@ -4381,7 +4381,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/change-review/SKILL.md",
-        "skills/codebase-coherence-audit/SKILL.md"
+        "skills/codebase-audit/references/coherence.md"
       ],
       "rationale": "Companion helper/template for `review-walkthrough` covered by portable workflow rules in skills/change-review/SKILL.md, skills/codebase-coherence-audit/SKILL.md."
     },
@@ -4393,7 +4393,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/change-review/SKILL.md",
-        "skills/codebase-coherence-audit/SKILL.md"
+        "skills/codebase-audit/references/coherence.md"
       ],
       "rationale": "Companion helper/template for `review-walkthrough` covered by portable workflow rules in skills/change-review/SKILL.md, skills/codebase-coherence-audit/SKILL.md."
     },
@@ -4453,7 +4453,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/change-review/SKILL.md",
-        "skills/codebase-coherence-audit/SKILL.md"
+        "skills/codebase-audit/references/coherence.md"
       ],
       "rationale": "Companion helper/template for `second-opinion` covered by portable workflow rules in skills/change-review/SKILL.md, skills/codebase-coherence-audit/SKILL.md."
     },
@@ -6465,7 +6465,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/change-review/SKILL.md",
-        "skills/codebase-coherence-audit/SKILL.md"
+        "skills/codebase-audit/references/coherence.md"
       ],
       "rationale": "Cross-round review ledger, mechanical scope fences, and structured diff walkthroughs in code-improver are already covered by change-review, codebase-coherence-audit, and delivery-authority."
     },
@@ -6901,7 +6901,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/change-review/SKILL.md",
-        "skills/codebase-coherence-audit/SKILL.md"
+        "skills/codebase-audit/references/coherence.md"
       ],
       "rationale": "Cross-round review ledger, mechanical scope fences, and structured diff walkthroughs in code-improver are already covered by change-review, codebase-coherence-audit, and delivery-authority."
     },
@@ -7009,7 +7009,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/change-review/SKILL.md",
-        "skills/codebase-coherence-audit/SKILL.md"
+        "skills/codebase-audit/references/coherence.md"
       ],
       "rationale": "Cross-round review ledger, mechanical scope fences, and structured diff walkthroughs in review-walkthrough are already covered by change-review, codebase-coherence-audit, and delivery-authority."
     },
@@ -7058,7 +7058,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/change-review/SKILL.md",
-        "skills/codebase-coherence-audit/SKILL.md"
+        "skills/codebase-audit/references/coherence.md"
       ],
       "rationale": "Cross-round review ledger, mechanical scope fences, and structured diff walkthroughs in second-opinion are already covered by change-review, codebase-coherence-audit, and delivery-authority."
     },
@@ -7127,7 +7127,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/change-review/SKILL.md",
-        "skills/codebase-coherence-audit/SKILL.md"
+        "skills/codebase-audit/references/coherence.md"
       ],
       "rationale": "Cross-round review ledger, mechanical scope fences, and structured diff walkthroughs in code-improver are already covered by change-review, codebase-coherence-audit, and delivery-authority."
     },

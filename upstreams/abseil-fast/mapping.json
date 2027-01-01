@@ -10,8 +10,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/find-code-optimization-opportunities/SKILL.md",
-        "skills/find-code-optimization-opportunities/references/data-layout-and-allocation-tactics.md",
+        "skills/codebase-audit/references/performance.md",
         "skills/implementation-craft/SKILL.md",
         "skills/rust-craft/SKILL.md",
         "skills/cpp-craft/SKILL.md",

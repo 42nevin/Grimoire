@@ -202,7 +202,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/codebase-audit/references/performance.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/instruments.md"
       ],
@@ -215,7 +215,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/codebase-audit/references/performance.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/instruments.md"
       ],
@@ -228,7 +228,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/codebase-audit/references/performance.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/instruments.md"
       ],
@@ -241,7 +241,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/codebase-audit/references/performance.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/instruments.md"
       ],
@@ -254,7 +254,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/codebase-audit/references/performance.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/instruments.md"
       ],
@@ -267,7 +267,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/codebase-audit/references/performance.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/instruments.md"
       ],
@@ -280,7 +280,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/codebase-audit/references/performance.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/instruments.md"
       ],
@@ -855,7 +855,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/codebase-audit/references/performance.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/instruments.md"
       ],
@@ -966,7 +966,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/find-code-optimization-opportunities/SKILL.md",
+        "skills/codebase-audit/references/performance.md",
         "skills/apple-workflow/SKILL.md",
         "skills/apple-workflow/references/instruments.md"
       ],

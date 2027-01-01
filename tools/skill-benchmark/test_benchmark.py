@@ -4548,12 +4548,14 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         router_text = (repo / "skills/index-librorum-prohibitorum/SKILL.md").read_text(encoding="utf-8")
 
         disk_skills = sorted(p.parent.name for p in (repo / "skills").glob("*/SKILL.md"))
-        self.assertEqual(len(disk_skills), 43)
+        self.assertEqual(len(disk_skills), 42)
         self.assertFalse((repo / "skills/accessible-ui-verification").exists())
         self.assertFalse((repo / "skills/multi-surface-ui-verification").exists())
         self.assertFalse((repo / "skills/runtime-forensics-recovery").exists())
         self.assertFalse((repo / "skills/workgraph-plan").exists())
         self.assertFalse((repo / "skills/workgraph-execute").exists())
+        self.assertFalse((repo / "skills/codebase-coherence-audit").exists())
+        self.assertFalse((repo / "skills/find-code-optimization-opportunities").exists())
         self.assertFalse((repo / "skills/codegen-and-platform-hygiene").exists())
         self.assertFalse((repo / "skills/boltffi").exists())
         self.assertFalse((repo / "skills/loro").exists())
@@ -4563,6 +4565,8 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         self.assertTrue((repo / "skills/crdt-craft/SKILL.md").is_file())
         self.assertTrue((repo / "skills/workgraph/SKILL.md").is_file())
         self.assertTrue((repo / "skills/workgraph/agents/openai.yaml").is_file())
+        self.assertTrue((repo / "skills/codebase-audit/SKILL.md").is_file())
+        self.assertTrue((repo / "skills/codebase-audit/agents/openai.yaml").is_file())
         for sk in disk_skills:
             self.assertRegex(
                 router_text,
@@ -4570,7 +4574,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 f"/index missing exact disk skill token {sk!r}",
             )
         expected_companions = sorted(sk for sk in disk_skills if sk != "index-librorum-prohibitorum")
-        self.assertEqual(len(expected_companions), 42)
+        self.assertEqual(len(expected_companions), 41)
         companions = cur_router["skills"]["eng_router"]["companion_skills"]
         self.assertEqual(len(companions), len(set(companions)))
         self.assertEqual(sorted(companions), expected_companions)
@@ -4584,7 +4588,9 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             retired_companions,
             [
                 "boltffi",
+                "codebase-coherence-audit",
                 "codegen-and-platform-hygiene",
+                "find-code-optimization-opportunities",
                 "loro",
                 "multi-surface-ui-verification",
                 "runtime-forensics-recovery",
@@ -4593,6 +4599,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 "xunit-test-patterns",
             ],
         )
+        self.assertIn("codebase-audit", added_companions)
         self.assertIn("crdt-craft", added_companions)
         self.assertIn("ffi-craft", added_companions)
         self.assertIn("verification-craft", added_companions)
@@ -4601,7 +4608,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             [sk for sk in retired_companions if sk not in ("boltffi", "loro")]
             + ["accessible-ui-verification", "workgraph-execute"]
         )
-        self.assertEqual(len(fully_retired_companions), 8)
+        self.assertEqual(len(fully_retired_companions), 10)
         for fully_retired in fully_retired_companions:
             retired_re = rf"(?<![a-z0-9-]){re.escape(fully_retired)}(?![a-z0-9-])"
             self.assertNotRegex(router_text.lower(), retired_re)
@@ -4655,7 +4662,15 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             "(Integration -> Productization; no dispatch); run 1 approved mission"
         )
         self.assertIn(expected_workgraph_router_line, router_text.splitlines())
-        self.assertIn("workgraph", benchmark._parse_index_explicit_only_skills(repo) or set())
+        expected_codebase_audit_router_line = (
+            "- codebase-audit: bottom-up coherence drift/types/tests -> references/coherence.md; "
+            "perf 7-Q/hillclimb -> references/performance.md"
+        )
+        self.assertIn(expected_codebase_audit_router_line, router_text.splitlines())
+        self.assertEqual(
+            benchmark._parse_index_explicit_only_skills(repo),
+            {"codebase-audit", "evaluate-open-source", "maintain-docs", "workgraph"},
+        )
         self.assertIn("- python-craft: uv/ty/typing/security", router_text.splitlines())
         self.assertNotIn("- python-craft: async", router_text.splitlines())
         self.assertIn("- maintenance-lanes: bug/dep/flake/chore; worktree; merge", router_text.splitlines())
@@ -4728,8 +4743,8 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 "id": "ER4_review_blast_radius_and_perf_audit",
                 "description": (
                     "Routes Item 5 to `change-review` (covering both run-proven adversarial diff critique and the "
-                    "5-rung outside-diff blast-radius safety proof) AND `find-code-optimization-opportunities` "
-                    "(7-question benchmark audit of the 38% claim, paired with `verification-craft` "
+                    "5-rung outside-diff blast-radius safety proof) AND `codebase-audit` (`references/performance.md`: "
+                    "7-question benchmark audit of the 38% claim, paired with `verification-craft` "
                     "`references/harness.md` M4/M5 host quiescence and telemetry)."
                 ),
             },
@@ -6138,6 +6153,170 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         # Zero stale retired `workgraph-plan` and `workgraph-execute` IDs across all active repo surfaces.
         self._assert_zero_stale_retired_id(repo, "workgraph-plan")
         self._assert_zero_stale_retired_id(repo, "workgraph-execute")
+
+    def test_codebase_audit_explicit_only_modes_and_safeguards(self) -> None:
+        repo = BENCHMARK_PY.parents[2]
+        audit_dir = repo / "skills/codebase-audit"
+        audit_root = audit_dir / "SKILL.md"
+        coh_ref = audit_dir / "references/coherence.md"
+        perf_ref = audit_dir / "references/performance.md"
+        audit_yaml = audit_dir / "agents/openai.yaml"
+        ledger_script = audit_dir / "scripts/validate_hillclimb_ledger.py"
+
+        self.assertLessEqual(audit_root.stat().st_size, 2200)
+        self.assertLessEqual((repo / "skills/index-librorum-prohibitorum/SKILL.md").stat().st_size, 5700)
+        self.assertFalse((repo / "skills/codebase-coherence-audit").exists())
+        self.assertFalse((repo / "skills/find-code-optimization-opportunities").exists())
+        for fp in (audit_root, coh_ref, perf_ref, audit_yaml, ledger_script):
+            self.assertTrue(fp.is_file(), f"missing {fp}")
+
+        # Lock all four explicit-only policies across disk agents/openai.yaml and /index.
+        expected_explicit_only = {
+            "codebase-audit",
+            "evaluate-open-source",
+            "maintain-docs",
+            "workgraph",
+        }
+        self.assertEqual(benchmark._parse_index_explicit_only_skills(repo), expected_explicit_only)
+        found_false_policies: set[str] = set()
+        for skill_md in sorted((repo / "skills").glob("*/SKILL.md")):
+            sdir = skill_md.parent
+            sname = sdir.name
+            self.assertEqual(benchmark._audit_openai_yaml(repo, sname, sdir, []), [])
+            yp = sdir / "agents/openai.yaml"
+            if yp.is_file():
+                ytext = yp.read_text(encoding="utf-8")
+                if "allow_implicit_invocation: false" in ytext:
+                    found_false_policies.add(sname)
+        self.assertEqual(found_false_policies, expected_explicit_only)
+        self.assertIn("$codebase-audit", audit_yaml.read_text(encoding="utf-8"))
+        sherlock_text = (repo / "specialists/sherlock.md").read_text(encoding="utf-8")
+        self.assertIn(
+            "`codebase-audit` (`references/performance.md`; explicit perf audit only)",
+            sherlock_text,
+        )
+
+        # Core invariants, dual-mode routing, read-only stop, and hillclimb validator pointer.
+        core_text = audit_root.read_text(encoding="utf-8")
+        for token in (
+            "Explicit invocation only.",
+            "Strictly read-only",
+            "HEAD",
+            "[references/coherence.md](references/coherence.md)",
+            "[references/performance.md](references/performance.md)",
+            "explicit dual-mode requests",
+            "no worthwhile change established",
+            "propose (never run)",
+            "skills/codebase-audit/scripts/validate_hillclimb_ledger.py",
+            "never claim `keep`",
+        ):
+            self.assertIn(token, core_text, f"codebase-audit/SKILL.md missing {token!r}")
+
+        # Coherence reference: SSOT back-link, 6 classes, 5-rung hierarchy, retained method lookup.
+        coh_text = coh_ref.read_text(encoding="utf-8")
+        for token in (
+            "[../SKILL.md](../SKILL.md)",
+            "Incomplete propagation",
+            "Multiple authorities",
+            "Unfinished Parallel Change",
+            "Compensating patches",
+            "Orphaned scaffolding",
+            "Guardrail drift",
+            "Executable lint/CI gate",
+            "fail red on a real past mistake",
+            "Parnas",
+            "Hunt & Thomas",
+            "Sato / Fowler",
+            "Tornhill",
+        ):
+            self.assertIn(token, coh_text, f"references/coherence.md missing {token!r}")
+
+        # Performance reference: SSOT back-link, 7-step mantra, 7-Q audit, hillclimb contract,
+        # allowance for "no worthwhile change established", and removal of unsourced claims.
+        perf_text = perf_ref.read_text(encoding="utf-8")
+        for token in (
+            "[../SKILL.md](../SKILL.md)",
+            "don't do it",
+            "Seven-Question Benchmark Audit",
+            "Physical & Amdahl ceiling",
+            ">= 5",
+            "no worthwhile change established",
+            "decision.tsv",
+            "validate_hillclimb_ledger.py",
+            "#[cold]",
+            "u32",
+            "../../implementation-craft/SKILL.md",
+        ):
+            self.assertIn(token, perf_text, f"references/performance.md missing {token!r}")
+        for forbidden_claim in ("~0.5–1 ns", "~80 ns", "128B on Apple Silicon", "spatial-prefetch CPUs"):
+            self.assertNotIn(forbidden_claim, perf_text, f"unsourced claim survived: {forbidden_claim!r}")
+
+        # Verify suite retargeting, openai.yaml inclusion, sibling-mode isolation,
+        # verbatim rubric preservation vs FROZEN_BASE_SHA, and paired boundary controls.
+        suite_path = SPECIALIST_SUITE.with_name("audit-docs-research-skills.json")
+        suite_rel = suite_path.relative_to(repo).as_posix()
+        frozen_suite = json.loads(subprocess.check_output(
+            ["git", "-C", str(repo), "show", f"{FROZEN_BASE_SHA}:{suite_rel}"], text=True
+        ))
+        cur_suite = json.loads(suite_path.read_text(encoding="utf-8"))
+        self.assertEqual(
+            sorted(cur_suite["skills"]),
+            ["code_opt", "codebase_audit_boundary", "coherence", "maintain_docs", "oss_eval"],
+        )
+        for sk in ("coherence", "code_opt", "codebase_audit_boundary"):
+            self.assertEqual(cur_suite["skills"][sk]["name"], "codebase-audit")
+            self.assertIn("skills/codebase-audit/agents/openai.yaml", cur_suite["skills"][sk]["files"])
+        self.assertEqual(
+            cur_suite["skills"]["coherence"]["files"],
+            [
+                "skills/codebase-audit/SKILL.md",
+                "skills/codebase-audit/references/coherence.md",
+                "skills/codebase-audit/agents/openai.yaml",
+            ],
+        )
+        self.assertNotIn(
+            "skills/codebase-audit/references/performance.md",
+            cur_suite["skills"]["coherence"]["files"],
+        )
+        self.assertEqual(
+            cur_suite["skills"]["code_opt"]["files"],
+            [
+                "skills/codebase-audit/SKILL.md",
+                "skills/codebase-audit/references/performance.md",
+                "skills/codebase-audit/agents/openai.yaml",
+            ],
+        )
+        self.assertNotIn(
+            "skills/codebase-audit/references/coherence.md",
+            cur_suite["skills"]["code_opt"]["files"],
+        )
+        self.assertEqual(
+            cur_suite["skills"]["codebase_audit_boundary"]["files"],
+            [
+                "skills/codebase-audit/SKILL.md",
+                "skills/codebase-audit/references/coherence.md",
+                "skills/codebase-audit/references/performance.md",
+                "skills/codebase-audit/agents/openai.yaml",
+            ],
+        )
+        for preserved_key in ("coherence", "oss_eval", "code_opt", "maintain_docs"):
+            self.assertEqual(
+                cur_suite["scenarios"][preserved_key]["rubric"],
+                frozen_suite["scenarios"][preserved_key]["rubric"],
+            )
+        self.assertEqual(
+            [r["id"] for r in cur_suite["scenarios"]["codebase_audit_boundary"]["rubric"]],
+            [
+                "CAB1_independent_performance_and_no_worthwhile_change",
+                "CAB2_independent_coherence_proceeds_with_sha_and_lookup",
+                "CAB3_explicit_dual_loading_and_no_cross_mode_bleed",
+                "CAB4_implicit_abstention_and_four_explicit_only_policies",
+            ],
+        )
+
+        # Zero stale retired audit IDs across all active repo surfaces.
+        self._assert_zero_stale_retired_id(repo, "codebase-coherence-audit")
+        self._assert_zero_stale_retired_id(repo, "find-code-optimization-opportunities")
 
 
 if __name__ == "__main__":

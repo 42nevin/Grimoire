@@ -5,7 +5,7 @@ description: "Design and audit WebGPU, wgpu, and Metal 2D/3D/compute pipelines: 
 
 # GPU Rendering Craft
 
-Ref: [Upload rings, hardware alignments, WGSL layout & headless readback](references/uploads-alignment-and-readback.md). Companions: `first-principles-axiomatic-design`, `find-code-optimization-opportunities`, `media-and-color-pipeline`, `rust-craft`, `typescript-craft`, `apple-workflow`.
+Ref: [Upload rings, hardware alignments, WGSL layout & headless readback](references/uploads-alignment-and-readback.md). Companions: `first-principles-axiomatic-design`, `codebase-audit`, `media-and-color-pipeline`, `rust-craft`, `typescript-craft`, `apple-workflow`.
 
 ## 1. Asynchronous CPU–GPU Pipelining & Pipeline Caching
 

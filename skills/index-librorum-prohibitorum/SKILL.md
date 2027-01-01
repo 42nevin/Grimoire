@@ -49,8 +49,7 @@ Missing/ambiguous/wrong-kind/unverified owner/entry/tool: disclose once; optiona
 ## Explicit & Role Protocols
 ### Explicit only
 - workgraph: plan DAG/disjoint or competing same-brief prototypes (Integration -> Productization; no dispatch); run 1 approved mission
-- find-code-optimization-opportunities: perf 7-Q benchmark audit + harness
-- codebase-coherence-audit: bottom-up recurring defects into types/tests
+- codebase-audit: bottom-up coherence drift/types/tests -> references/coherence.md; perf 7-Q/hillclimb -> references/performance.md
 - evaluate-open-source: OSS research only
 - maintain-docs: top-down prose ablation, NOT README reads
 

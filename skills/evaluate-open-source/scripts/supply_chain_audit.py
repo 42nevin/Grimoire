@@ -51,11 +51,11 @@ TIER_SCORECARD = ("dangerous_workflow", "token_permissions", "binary_artifacts",
 TIER_INFO = ("provenance", "security_policy", "downloads")
 CRITERIA = TIER_A + TIER_B + TIER_SCORECARD + TIER_INFO
 
-SCORECARD_CHECKS: dict[str, tuple[str, int | None]] = {
+SCORECARD_CHECKS: dict[str, tuple[str, int]] = {
     "Dangerous-Workflow": ("dangerous_workflow", 10),
     "Binary-Artifacts": ("binary_artifacts", 10),
-    "Token-Permissions": ("token_permissions", None),
-    "Code-Review": ("code_review", None),
+    "Token-Permissions": ("token_permissions", 10),
+    "Code-Review": ("code_review", 5),
 }
 
 CRITERION_LABELS: dict[str, str] = {
@@ -169,9 +169,15 @@ class CachingHttp:
         self.oldest_hit_seconds = 0.0
 
     def _verify_owner(self) -> str | None:
+        if self.cache_dir.is_symlink():
+            raise SystemExit(
+                f"error: cache directory {self.cache_dir} must not be a symlink; "
+                f"pass --cache with a private directory"
+            )
         if not hasattr(os, "getuid"):
             return f"cache ownership could not be checked on this platform ({self.cache_dir})"
-        if self.cache_dir.stat().st_uid != os.getuid():
+        st = self.cache_dir.lstat()
+        if st.st_uid != os.getuid():
             raise SystemExit(
                 f"error: cache directory {self.cache_dir} is owned by another user; "
                 f"pass --cache with a private directory"
@@ -183,7 +189,7 @@ class CachingHttp:
         return self.cache_dir / f"{digest}.json"
 
     def _read_cache(self, path: Path) -> tuple[dict[str, Any], float] | None:
-        if not path.is_file():
+        if not path.is_file() or path.is_symlink():
             return None
         try:
             stored = json.loads(path.read_text(encoding="utf-8"), strict=False)
@@ -192,10 +198,18 @@ class CachingHttp:
             path.unlink(missing_ok=True)
             return None
         meta = stored.get("__meta") if isinstance(stored, dict) else None
-        if not isinstance(meta, dict):
+        body = stored.get("body") if isinstance(stored, dict) else None
+        if not isinstance(meta, dict) or not isinstance(body, dict):
+            self.stats["errors"] += 1
             path.unlink(missing_ok=True)
             return None
-        age = time.time() - float(meta.get("fetched_at", 0))
+        try:
+            fetched_at = float(meta.get("fetched_at", 0))
+        except (TypeError, ValueError):
+            self.stats["errors"] += 1
+            path.unlink(missing_ok=True)
+            return None
+        age = time.time() - fetched_at
         if age < 0:
             age = float("inf")
         return stored, age
@@ -316,19 +330,59 @@ _NPM_ALIAS_RE = re.compile(r"^npm:(?P<name>@?[^@]+(?:/[^@]+)?)@")
 _NPM_NON_REG_PREFIXES = ("file:", "link:", "workspace:", "portal:", "git+", "git:", "http://", "https://")
 
 
+def _cargo_crates_io_source(src: str) -> bool:
+    return (
+        src.startswith("registry+https://github.com/rust-lang/crates.io-index")
+        or src == "registry+sparse+https://index.crates.io/"
+    )
+
+
 def _parse_cargo(project: Path) -> tuple[list[Dependency], list[str]]:
     manifest = project / "Cargo.toml"
     if not manifest.is_file():
         return [], []
     data = _read_toml_obj(manifest)
-    locked_versions: dict[str, tuple[str, bool]] = {}
+
+    # Collect [patch.crates-io] (and explicit crates.io index URL) overrides.
+    patched_crates: dict[str, str] = {}
+    patch_tbl = data.get("patch") if isinstance(data.get("patch"), dict) else {}
+    for reg_key, entries in patch_tbl.items():
+        if reg_key not in {"crates-io", "https://github.com/rust-lang/crates.io-index"}:
+            continue
+        if not isinstance(entries, dict):
+            continue
+        for alias_key, spec in entries.items():
+            target_pkg = str(spec.get("package") or alias_key) if isinstance(spec, dict) else str(alias_key)
+            if isinstance(spec, dict) and spec.get("path"):
+                patched_crates[target_pkg] = f"overridden via [patch.{reg_key}] path {spec['path']}, not crates.io"
+            elif isinstance(spec, dict) and spec.get("git"):
+                patched_crates[target_pkg] = f"overridden via [patch.{reg_key}] git {spec['git']}, not crates.io"
+
+    root_pkg_name: str | None = None
+    pkg_sec = data.get("package")
+    if isinstance(pkg_sec, dict) and pkg_sec.get("name"):
+        root_pkg_name = str(pkg_sec["name"])
+
+    locked_entries: dict[str, list[tuple[str, bool, str]]] = {}
+    root_direct_lock_versions: dict[str, set[str]] = {}
     lock_path = project / "Cargo.lock"
     if lock_path.is_file():
-        for pkg in _read_toml_obj(lock_path).get("package") or []:
-            if isinstance(pkg, dict) and pkg.get("name") and pkg.get("version"):
-                src = str(pkg.get("source") or "")
-                is_reg = src.startswith("registry+")
-                locked_versions.setdefault(str(pkg["name"]), (str(pkg["version"]), is_reg))
+        lock_packages = _read_toml_obj(lock_path).get("package") or []
+        for pkg in lock_packages:
+            if not isinstance(pkg, dict) or not pkg.get("name") or not pkg.get("version"):
+                continue
+            pname = str(pkg["name"])
+            pver = str(pkg["version"])
+            src = str(pkg.get("source") or "")
+            is_reg = _cargo_crates_io_source(src)
+            locked_entries.setdefault(pname, []).append((pver, is_reg, src))
+            if root_pkg_name and pname == root_pkg_name and not src:
+                for dep_ref in pkg.get("dependencies") or []:
+                    if not isinstance(dep_ref, str):
+                        continue
+                    parts = dep_ref.split()
+                    if len(parts) >= 2:
+                        root_direct_lock_versions.setdefault(parts[0], set()).add(parts[1])
 
     deps: list[Dependency] = []
     notes: list[str] = []
@@ -356,13 +410,37 @@ def _parse_cargo(project: Path) -> tuple[list[Dependency], list[str]]:
                     if vraw.startswith("=") and _EXACT_SEMVER_RE.match(vraw[1:].strip()):
                         exact_pin = vraw[1:].strip()
 
+            if not non_reg and pkg_name in patched_crates:
+                non_reg = patched_crates[pkg_name]
+
             version: str | None = None
             vsource = "unresolved"
-            if pkg_name in locked_versions:
-                lver, is_reg = locked_versions[pkg_name]
+            entries = locked_entries.get(pkg_name) or []
+            if len(entries) == 1:
+                lver, is_reg, _src = entries[0]
                 version, vsource = lver, "lockfile"
                 if not is_reg and not non_reg:
                     non_reg = "resolves from a non-crates.io source in Cargo.lock"
+            elif len(entries) > 1:
+                # Try disambiguating using root package's Cargo.lock dependency edge or exact manifest pin.
+                direct_vers = root_direct_lock_versions.get(pkg_name) or set()
+                matched = [e for e in entries if e[0] in direct_vers]
+                if not matched and exact_pin:
+                    matched = [e for e in entries if e[0] == exact_pin]
+                if len(matched) == 1:
+                    lver, is_reg, _src = matched[0]
+                    version, vsource = lver, "lockfile"
+                    if not is_reg and not non_reg:
+                        non_reg = "resolves from a non-crates.io source in Cargo.lock"
+                else:
+                    vers_list = ", ".join(e[0] for e in entries)
+                    vsource = "ambiguous-lockfile"
+                    notes.append(
+                        f"`{pkg_name}` has multiple versions in Cargo.lock ({vers_list}); "
+                        "direct version could not be uniquely resolved."
+                    )
+                    if any(not e[1] for e in entries) and not non_reg:
+                        non_reg = "includes a non-crates.io source among multiple Cargo.lock entries"
             elif exact_pin:
                 version, vsource = exact_pin, "manifest-pin"
 
@@ -411,11 +489,20 @@ def _cargo_all_locked(project: Path) -> tuple[list[tuple[str, str, str, bool | N
         src = str(pkg.get("source") or "")
         if not src and name in ws_members:
             continue
-        if src.startswith("registry+https://github.com/rust-lang/crates.io-index") or src == "registry+sparse+https://index.crates.io/":
+        if _cargo_crates_io_source(src):
             attested.append(("crates.io", name, ver, None))
         elif src:
             unverifiable.append(
                 {"ecosystem": "crates.io", "name": name, "version": ver, "reason": f"resolves from {src}, not crates.io"}
+            )
+        else:
+            unverifiable.append(
+                {
+                    "ecosystem": "crates.io",
+                    "name": name,
+                    "version": ver,
+                    "reason": "local path or workspace crate (no registry source in Cargo.lock)",
+                }
             )
     return attested, unverifiable, "Cargo.lock"
 
@@ -426,17 +513,29 @@ def _parse_npm(project: Path) -> tuple[list[Dependency], list[str]]:
         return [], []
     data = _read_json_obj(manifest)
     locked: dict[str, str] = {}
+    locked_non_reg: dict[str, str] = {}
     for lname in ("package-lock.json", "npm-shrinkwrap.json"):
         lp = project / lname
         if lp.is_file():
             ldoc = _read_json_obj(lp)
             for k, entry in (ldoc.get("packages") or {}).items():
-                if k.startswith("node_modules/") and isinstance(entry, dict) and entry.get("version"):
-                    locked[k.removeprefix("node_modules/")] = str(entry["version"])
+                if k.startswith("node_modules/") and isinstance(entry, dict):
+                    pkg_key = k.removeprefix("node_modules/")
+                    if entry.get("version"):
+                        locked[pkg_key] = str(entry["version"])
+                    resolved = str(entry.get("resolved") or "")
+                    if entry.get("link"):
+                        locked_non_reg[pkg_key] = f"resolves as local link in {lname}, not the npm registry"
+                    elif resolved and not resolved.startswith("https://registry.npmjs.org/"):
+                        locked_non_reg[pkg_key] = f"resolves from {resolved} in {lname}, not the npm registry"
             for k, entry in (ldoc.get("dependencies") or {}).items():
-                if isinstance(entry, dict) and entry.get("version") and k not in locked:
-                    locked[k] = str(entry["version"])
-            if locked:
+                if isinstance(entry, dict):
+                    if entry.get("version") and k not in locked:
+                        locked[k] = str(entry["version"])
+                    resolved = str(entry.get("resolved") or "")
+                    if resolved and not resolved.startswith("https://registry.npmjs.org/") and k not in locked_non_reg:
+                        locked_non_reg[k] = f"resolves from {resolved} in {lname}, not the npm registry"
+            if locked or locked_non_reg:
                 break
 
     deps: list[Dependency] = []
@@ -467,7 +566,19 @@ def _parse_npm(project: Path) -> tuple[list[Dependency], list[str]]:
             vsrc = "lockfile" if ver else "unresolved"
             if not ver and _EXACT_SEMVER_RE.match(spec):
                 ver, vsrc = spec, "manifest-pin"
-            deps.append(Dependency(ecosystem="npm", name=target_name, version=ver, version_source=vsrc, dev=is_dev))
+            non_reg = locked_non_reg.get(decl_name)
+            if non_reg:
+                notes.append(f"`{decl_name}` {non_reg}.")
+            deps.append(
+                Dependency(
+                    ecosystem="npm",
+                    name=target_name,
+                    version=ver,
+                    version_source=vsrc,
+                    dev=is_dev,
+                    non_registry_reason=non_reg,
+                )
+            )
     return deps, notes
 
 
@@ -476,29 +587,58 @@ def _npm_all_locked(project: Path) -> tuple[list[tuple[str, str, str, bool | Non
         lp = project / lname
         if not lp.is_file():
             continue
-        packages = _read_json_obj(lp).get("packages")
-        if not isinstance(packages, dict):
-            return [], [], None
+        ldoc = _read_json_obj(lp)
+        packages = ldoc.get("packages")
         attested: list[tuple[str, str, str, bool | None]] = []
         unverifiable: list[dict[str, str]] = []
-        for k, entry in packages.items():
-            if not isinstance(entry, dict) or "node_modules/" not in k or entry.get("link") or not entry.get("version"):
-                continue
-            name = str(entry.get("name") or k.rsplit("node_modules/", 1)[1])
-            ver = str(entry["version"])
-            resolved = str(entry.get("resolved") or "")
-            if entry.get("integrity") and resolved.startswith("https://registry.npmjs.org/"):
-                attested.append(("npm", name, ver, bool(entry.get("dev"))))
-            else:
-                unverifiable.append(
-                    {
-                        "ecosystem": "npm",
-                        "name": name,
-                        "version": ver,
-                        "reason": f"resolves from {resolved or 'undeclared source'} or lacks registry integrity hash",
-                    }
-                )
-        return attested, unverifiable, lname
+        if isinstance(packages, dict):
+            for k, entry in packages.items():
+                if not isinstance(entry, dict) or "node_modules/" not in k or entry.get("link") or not entry.get("version"):
+                    continue
+                name = str(entry.get("name") or k.rsplit("node_modules/", 1)[1])
+                ver = str(entry["version"])
+                resolved = str(entry.get("resolved") or "")
+                if entry.get("integrity") and resolved.startswith("https://registry.npmjs.org/"):
+                    attested.append(("npm", name, ver, bool(entry.get("dev"))))
+                else:
+                    unverifiable.append(
+                        {
+                            "ecosystem": "npm",
+                            "name": name,
+                            "version": ver,
+                            "reason": f"resolves from {resolved or 'undeclared source'} or lacks registry integrity hash",
+                        }
+                    )
+            return attested, unverifiable, lname
+
+        # Support lockfileVersion 1 nested `dependencies` map.
+        v1_deps = ldoc.get("dependencies")
+        if isinstance(v1_deps, dict):
+            def walk_v1(dep_map: dict[str, Any]) -> None:
+                for dep_name, entry in dep_map.items():
+                    if not isinstance(entry, dict):
+                        continue
+                    ver = str(entry.get("version") or "")
+                    if ver:
+                        resolved = str(entry.get("resolved") or "")
+                        if entry.get("integrity") and resolved.startswith("https://registry.npmjs.org/"):
+                            attested.append(("npm", str(dep_name), ver, bool(entry.get("dev"))))
+                        else:
+                            unverifiable.append(
+                                {
+                                    "ecosystem": "npm",
+                                    "name": str(dep_name),
+                                    "version": ver,
+                                    "reason": f"resolves from {resolved or 'undeclared source'} or lacks registry integrity hash",
+                                }
+                            )
+                    nested = entry.get("dependencies")
+                    if isinstance(nested, dict):
+                        walk_v1(nested)
+
+            walk_v1(v1_deps)
+            return attested, unverifiable, lname
+        return [], [], None
     return [], [], None
 
 
@@ -520,45 +660,252 @@ def _is_dev_label(label: str) -> bool:
     return any(tok in _DEV_TOKENS for tok in re.split(r"[^a-z0-9]+", label.lower()))
 
 
+def _is_public_pypi_registry(url: Any) -> bool:
+    if not isinstance(url, str) or not url.strip():
+        return False
+    parsed = urllib.parse.urlsplit(url.strip())
+    if parsed.scheme.lower() != "https":
+        return False
+    host = (parsed.hostname or "").lower()
+    if host not in {"pypi.org", "pypi.python.org"}:
+        return False
+    if parsed.port not in (None, 443):
+        return False
+    path = parsed.path.rstrip("/")
+    return path in {"", "/simple"}
+
+
+def _join_continuation_lines(lines: Sequence[str]) -> list[str]:
+    joined: list[str] = []
+    buf = ""
+    for raw in lines:
+        stripped_end = raw.rstrip("\r\n")
+        if stripped_end.endswith("\\"):
+            buf += stripped_end[:-1] + " "
+        else:
+            joined.append(buf + stripped_end)
+            buf = ""
+    if buf:
+        joined.append(buf)
+    return joined
+
+
+def _extract_pep440_exact_pin(spec: str) -> str | None:
+    no_marker = spec.split("#", 1)[0].split(";", 1)[0].strip()
+    if "==" not in no_marker:
+        return None
+    pin = re.split(r"[\s,;]", no_marker.split("==", 1)[1].strip().strip(","), maxsplit=1)[0].strip()
+    if pin and "*" not in pin and _PEP440_PIN_RE.match(pin):
+        return pin.removeprefix("v")
+    return None
+
+
+@dataclass
+class _ReqFileNode:
+    path: Path
+    is_dev_stem: bool
+    local_private_index: str | None = None
+    req_edges: list[Path] = field(default_factory=list)
+    con_edges: list[Path] = field(default_factory=list)
+    raw_specs: list[tuple[str, str]] = field(default_factory=list)
+    raw_pins: list[tuple[str, str]] = field(default_factory=list)
+
+
 def _parse_pypi(project: Path) -> tuple[list[Dependency], list[str]]:
-    specs: dict[str, tuple[str, bool]] = {}
+    # Per-package occurrences: (raw_spec, is_dev, private_index_url)
+    occurrences: dict[str, list[tuple[str, bool, str | None]]] = {}
+    constraint_pins_by_pkg: dict[str, set[str]] = {}
     notes: list[str] = []
+    seen_notes: set[str] = set()
+    project_root = project.resolve()
 
-    def absorb_lines(lines: Sequence[Any], is_dev: bool) -> None:
-        for raw in lines:
-            if not isinstance(raw, str):
-                continue
-            no_comment = raw.split("#", 1)[0].strip()
-            if not no_comment or no_comment.startswith("-"):
-                continue
-            no_marker = no_comment.split(";", 1)[0].strip()
-            cand = _REQ_SPLIT_RE.split(no_marker, 1)[0].strip()
-            if not cand or not _PY_NAME_RE.match(cand):
-                continue
-            canon = _norm_pypi(cand)
-            prev = specs.get(canon)
-            if prev is None or (prev[1] and not is_dev):
-                specs[canon] = (raw, is_dev)
+    def _add_note(msg: str) -> None:
+        if msg not in seen_notes:
+            seen_notes.add(msg)
+            notes.append(msg)
 
+    def _within_project(p: Path) -> bool:
+        try:
+            return p.is_relative_to(project_root)
+        except AttributeError:
+            return str(p).startswith(str(project_root) + os.sep) or p == project_root
+
+    def _parse_spec_line(no_comment: str) -> tuple[str, str] | None:
+        no_marker = no_comment.split(";", 1)[0].strip()
+        cand = _REQ_SPLIT_RE.split(no_marker, 1)[0].strip()
+        if not cand or not _PY_NAME_RE.match(cand):
+            return None
+        return (_norm_pypi(cand), no_comment)
+
+    # 1. Absorb inline pyproject.toml declarations directly into occurrences.
     pyproject = project / "pyproject.toml"
     if pyproject.is_file():
         data = _read_toml_obj(pyproject)
         proj = data.get("project") if isinstance(data.get("project"), dict) else {}
-        absorb_lines(proj.get("dependencies") or [], False)
+
+        def _absorb_inline(items: Sequence[Any], is_dev: bool) -> None:
+            for raw in items:
+                if not isinstance(raw, str):
+                    continue
+                no_comment = raw.split("#", 1)[0].strip()
+                if not no_comment or no_comment.startswith("-"):
+                    continue
+                parsed = _parse_spec_line(no_comment)
+                if parsed:
+                    canon, spec_str = parsed
+                    occurrences.setdefault(canon, []).append((spec_str, is_dev, None))
+
+        _absorb_inline(proj.get("dependencies") or [], False)
         for extra, items in (proj.get("optional-dependencies") or {}).items():
             if isinstance(items, list):
-                absorb_lines(items, _is_dev_label(str(extra)))
+                _absorb_inline(items, _is_dev_label(str(extra)))
         for items in (data.get("dependency-groups") or {}).values() if isinstance(data.get("dependency-groups"), dict) else []:
             if isinstance(items, list):
-                absorb_lines(items, True)
+                _absorb_inline(items, True)
 
-    for req_file in sorted(project.glob("requirements*.txt")):
-        absorb_lines(_read_utf8(req_file).splitlines(), _is_dev_label(req_file.stem))
+    # 2. Build one iterative graph of canonical in-project requirements/constraints files
+    #    and typed edges (-r vs -c), following BOTH edge types through non-glob files
+    #    before choosing top-level requirement roots.
+    discovered_req_files = sorted(project.glob("requirements*.txt"))
+    nodes: dict[Path, _ReqFileNode] = {}
+    discover_queue: list[Path] = [f.resolve() for f in discovered_req_files if f.is_file()]
+    q_idx = 0
 
-    if not specs:
+    while q_idx < len(discover_queue):
+        cur_path = discover_queue[q_idx]
+        q_idx += 1
+        if cur_path in nodes or not cur_path.is_file():
+            continue
+        node = _ReqFileNode(path=cur_path, is_dev_stem=_is_dev_label(cur_path.stem))
+        nodes[cur_path] = node
+        joined_lines = _join_continuation_lines(_read_utf8(cur_path).splitlines())
+
+        private_indexes: list[str] = []
+        for raw in joined_lines:
+            no_comment = raw.split("#", 1)[0].strip()
+            if not no_comment:
+                continue
+            if no_comment.startswith("-"):
+                m_idx = re.match(
+                    r"^(?:-i\s*(\S+)|(?:--index-url|--extra-index-url)(?:=|\s+)(\S+))",
+                    no_comment,
+                )
+                if m_idx:
+                    idx_url = m_idx.group(1) or m_idx.group(2)
+                    if not _is_public_pypi_registry(idx_url):
+                        private_indexes.append(idx_url)
+                    continue
+                m_req = re.match(r"^(?:-r\s*(\S+)|--requirement(?:=|\s+)(\S+))", no_comment)
+                if m_req:
+                    inc_raw = m_req.group(1) or m_req.group(2)
+                    inc_path = (cur_path.parent / inc_raw).resolve()
+                    if not _within_project(inc_path):
+                        _add_note(f"Skipped requirements include outside project root: {inc_raw}")
+                    elif not inc_path.is_file():
+                        _add_note(f"Referenced requirements file not found: {inc_raw}")
+                    else:
+                        if inc_path not in node.req_edges:
+                            node.req_edges.append(inc_path)
+                        if inc_path not in nodes:
+                            discover_queue.append(inc_path)
+                    continue
+                m_con = re.match(r"^(?:-c\s*(\S+)|--constraint(?:=|\s+)(\S+))", no_comment)
+                if m_con:
+                    inc_raw = m_con.group(1) or m_con.group(2)
+                    inc_path = (cur_path.parent / inc_raw).resolve()
+                    if not _within_project(inc_path):
+                        _add_note(f"Skipped constraints include outside project root: {inc_raw}")
+                    elif not inc_path.is_file():
+                        _add_note(f"Referenced constraints file not found: {inc_raw}")
+                    else:
+                        if inc_path not in node.con_edges:
+                            node.con_edges.append(inc_path)
+                        if inc_path not in nodes:
+                            discover_queue.append(inc_path)
+                    continue
+                continue
+            parsed = _parse_spec_line(no_comment)
+            if parsed:
+                canon, spec_str = parsed
+                node.raw_specs.append((canon, spec_str))
+                pin = _extract_pep440_exact_pin(spec_str)
+                if pin:
+                    node.raw_pins.append((canon, pin))
+
+        if private_indexes:
+            node.local_private_index = sorted(set(private_indexes))[0]
+
+    # 3. Determine requirement roots without ever promoting constraint-only nodes.
+    discovered_paths = [f.resolve() for f in discovered_req_files if f.resolve() in nodes]
+    has_req_parent = {dst for n in nodes.values() for dst in n.req_edges if dst != n.path}
+    has_con_parent = {dst for n in nodes.values() for dst in n.con_edges if dst != n.path}
+
+    primary_roots = [
+        p for p in discovered_paths if p not in has_req_parent and p not in has_con_parent
+    ]
+
+    # Trace nodes reachable from primary roots through BOTH -r and -c edges.
+    reached_from_primary: set[Path] = set()
+    reach_stack = list(primary_roots)
+    while reach_stack:
+        p = reach_stack.pop()
+        if p in reached_from_primary:
+            continue
+        reached_from_primary.add(p)
+        node = nodes[p]
+        for nxt in (*node.req_edges, *node.con_edges):
+            if nxt not in reached_from_primary:
+                reach_stack.append(nxt)
+
+    # Seed rootless -r source cycles among discovered globs without promoting constraint-only nodes.
+    cycle_roots = [
+        p
+        for p in discovered_paths
+        if p not in reached_from_primary and (p in has_req_parent or p not in has_con_parent)
+    ]
+    req_roots = [*primary_roots, *cycle_roots]
+
+    # 4. State-based iterative propagation over (path, role, eff_private, eff_dev).
+    #    Each state is processed once, propagating private and dev by OR down paths.
+    visited_states: set[tuple[Path, str, str | None, bool]] = set()
+    state_queue: list[tuple[Path, str, str | None, bool]] = [
+        (p, "req", None, False) for p in req_roots
+    ]
+    sq_idx = 0
+    while sq_idx < len(state_queue):
+        cur_p, role, inh_private, inh_dev = state_queue[sq_idx]
+        sq_idx += 1
+        node = nodes[cur_p]
+        if role == "con":
+            state_key = (cur_p, "con", None, False)
+            if state_key in visited_states:
+                continue
+            visited_states.add(state_key)
+            for canon, pin in node.raw_pins:
+                constraint_pins_by_pkg.setdefault(canon, set()).add(pin)
+            for c_dst in node.con_edges:
+                state_queue.append((c_dst, "con", None, False))
+            continue
+
+        # role == "req": propagate private index and dev flag by OR.
+        eff_private = inh_private or node.local_private_index
+        eff_dev = inh_dev or node.is_dev_stem
+        state_key = (cur_p, "req", eff_private, eff_dev)
+        if state_key in visited_states:
+            continue
+        visited_states.add(state_key)
+
+        for canon, spec_str in node.raw_specs:
+            occurrences.setdefault(canon, []).append((spec_str, eff_dev, eff_private))
+        for r_dst in node.req_edges:
+            state_queue.append((r_dst, "req", eff_private, eff_dev))
+        for c_dst in node.con_edges:
+            state_queue.append((c_dst, "con", None, False))
+
+    if not occurrences:
         return [], notes
 
-    locked: dict[str, str] = {}
+    locked_versions: dict[str, list[str]] = {}
     non_reg_uv: dict[str, str] = {}
     uv_lock = project / "uv.lock"
     if uv_lock.is_file():
@@ -567,32 +914,94 @@ def _parse_pypi(project: Path) -> tuple[list[Dependency], list[str]]:
                 continue
             cname = _norm_pypi(str(pkg["name"]))
             if pkg.get("version"):
-                locked[cname] = str(pkg["version"])
+                ver_str = str(pkg["version"])
+                if ver_str not in locked_versions.setdefault(cname, []):
+                    locked_versions[cname].append(ver_str)
             src = pkg.get("source") or {}
-            if isinstance(src, dict) and not src.get("registry") and not src.get("editable") and not src.get("virtual"):
-                non_reg_uv[cname] = next(iter(src), "non-registry")
+            if isinstance(src, dict):
+                if src.get("editable"):
+                    non_reg_uv[cname] = f"editable source {src['editable']}"
+                elif src.get("virtual"):
+                    non_reg_uv[cname] = f"virtual source {src['virtual']}"
+                elif src.get("registry"):
+                    reg_url = src["registry"]
+                    if not _is_public_pypi_registry(reg_url):
+                        non_reg_uv[cname] = f"custom registry {reg_url}"
+                else:
+                    non_reg_uv[cname] = f"{next(iter(src), 'non-registry')} source"
 
+    # 5. Deterministic join by canonical package before emission:
+    #    - any non-public origin (URL or private index) across ANY occurrence wins
+    #    - dev is True only if ALL occurrences are dev
+    #    - pin resolution is deterministic (sorted unique pins, never traversal-order dependent)
     deps: list[Dependency] = []
-    for canon, (raw, is_dev) in specs.items():
-        no_marker = raw.split("#", 1)[0].split(";", 1)[0].strip()
-        m_url = _PEP508_URL_RE.match(no_marker)
+    for canon in sorted(occurrences):
+        occs = occurrences[canon]
+        is_dev = all(o[1] for o in occs)
+
+        url_origins: set[str] = set()
+        priv_indexes: set[str] = set()
+        manifest_pins: set[str] = set()
+        for raw_spec, _occ_dev, occ_priv in occs:
+            no_marker = raw_spec.split("#", 1)[0].split(";", 1)[0].strip()
+            m_url = _PEP508_URL_RE.match(no_marker)
+            if m_url:
+                url_origins.add(m_url.group(1))
+            if occ_priv:
+                priv_indexes.add(occ_priv)
+            pin = _extract_pep440_exact_pin(raw_spec)
+            if pin:
+                manifest_pins.add(pin)
+
         non_reg: str | None = None
-        if m_url:
-            non_reg = f"resolves from {m_url.group(1)}, not PyPI"
+        if url_origins:
+            non_reg = f"resolves from {sorted(url_origins)[0]}, not PyPI"
+        elif priv_indexes:
+            non_reg = f"configured with non-public index {sorted(priv_indexes)[0]}, not PyPI"
         elif canon in non_reg_uv:
-            non_reg = f"resolves from {non_reg_uv[canon]} source in uv.lock, not PyPI"
+            non_reg = f"resolves from {non_reg_uv[canon]} in uv.lock, not PyPI"
+
+        sorted_mpins = sorted(manifest_pins)
+        sorted_cpins = sorted(constraint_pins_by_pkg.get(canon, set()))
+        has_manifest_conflict = len(sorted_mpins) > 1
+        has_constraint_conflict = len(sorted_cpins) > 1
+        manifest_pin: str | None = sorted_mpins[0] if len(sorted_mpins) == 1 else None
+        if has_manifest_conflict:
+            _add_note(
+                f"`{canon}` has conflicting manifest pins ({', '.join(sorted_mpins)}); version left unresolved."
+            )
+        constraint_pin: str | None = sorted_cpins[0] if len(sorted_cpins) == 1 else None
+        if has_constraint_conflict:
+            _add_note(
+                f"`{canon}` has conflicting constraint pins ({', '.join(sorted_cpins)}); constraint pin not applied."
+            )
 
         ver: str | None = None
         vsrc = "unresolved"
-        if canon in locked:
-            ver, vsrc = locked[canon], "lockfile"
-        elif "==" in no_marker:
-            pin = re.split(r"[\s,;]", no_marker.split("==", 1)[1].strip().strip(","), maxsplit=1)[0].strip()
-            if pin and "*" not in pin and _PEP440_PIN_RE.match(pin):
-                ver, vsrc = pin.removeprefix("v"), "manifest-pin"
+        uv_vers = locked_versions.get(canon) or []
+        if len(uv_vers) == 1:
+            ver, vsrc = uv_vers[0], "lockfile"
+        elif len(uv_vers) > 1:
+            eff_pin = manifest_pin or constraint_pin
+            if eff_pin and eff_pin in uv_vers:
+                ver, vsrc = eff_pin, "lockfile"
+            else:
+                vsrc = "ambiguous-lockfile"
+                _add_note(
+                    f"`{canon}` has multiple versions in uv.lock ({', '.join(uv_vers)}); "
+                    "direct version could not be uniquely resolved."
+                )
+        elif manifest_pin:
+            ver, vsrc = manifest_pin, "manifest-pin"
+        elif has_manifest_conflict:
+            vsrc = "conflicting-pins"
+        elif constraint_pin:
+            ver, vsrc = constraint_pin, "constraint-pin"
+        elif has_constraint_conflict:
+            vsrc = "conflicting-pins"
 
         if non_reg:
-            notes.append(f"`{canon}` {non_reg}.")
+            _add_note(f"`{canon}` {non_reg}.")
         deps.append(
             Dependency(
                 ecosystem="PyPI",
@@ -619,8 +1028,18 @@ def _uv_all_locked(project: Path) -> tuple[list[tuple[str, str, str, bool | None
         if isinstance(src, dict) and (src.get("editable") or src.get("virtual")):
             continue
         cname, ver = _norm_pypi(str(pkg["name"])), str(pkg["version"])
-        if isinstance(src, dict) and src.get("registry"):
+        reg_url = src.get("registry") if isinstance(src, dict) else None
+        if isinstance(src, dict) and _is_public_pypi_registry(reg_url):
             attested.append(("PyPI", cname, ver, None))
+        elif isinstance(src, dict) and reg_url:
+            unverifiable.append(
+                {
+                    "ecosystem": "PyPI",
+                    "name": cname,
+                    "version": ver,
+                    "reason": f"resolves from custom registry {reg_url}, not PyPI",
+                }
+            )
         else:
             kind = next(iter(src), "unknown") if isinstance(src, dict) else "unknown"
             unverifiable.append(
@@ -630,8 +1049,57 @@ def _uv_all_locked(project: Path) -> tuple[list[tuple[str, str, str, bool | None
 
 
 _GOMOD_BLOCK_RE = re.compile(r"^(require|replace|exclude|retract)\s*\($")
-_GOMOD_REQ_RE = re.compile(r"^\s*(?:require\s+)?([\w.\-]+(?:\.[\w.\-]+)*/[^\s]+)\s+(v[^\s]+)")
+_GOMOD_REQ_RE = re.compile(
+    r'^\s*(?:require\s+)?(?:"([^"]+)"|`([^`]+)`|([\w.\-]+(?:\.[\w.\-]+)*/[^\s]+))\s+(?:"(v[^"]+)"|`(v[^`]+)`|(v[^\s]+))'
+)
+_GOMOD_REPLACE_RE = re.compile(
+    r'^\s*(?:replace\s+)?(?P<old>"[^"]+"|`[^`]+`|[^\s=>]+)'
+    r'(?:\s+(?P<old_ver>"v[^"]+"|`v[^`]+`|v[^\s=>]+))?'
+    r'\s*=>\s*(?P<target>.+?)\s*$'
+)
 _GO_VER_RE = re.compile(r"^go\s+(\d+)\.(\d+)", re.MULTILINE)
+
+
+def _unquote_gomod_token(tok: str) -> str:
+    s = tok.strip()
+    if len(s) >= 2 and s[0] == s[-1] and s[0] in ('"', "`"):
+        return s[1:-1]
+    return s
+
+
+def _extract_gomod_replaces(text: str) -> tuple[dict[tuple[str, str | None], str], int]:
+    """Return `({(old_mod, old_ver_or_None): replacement_target}, other_directive_count)`."""
+    replaces: dict[tuple[str, str | None], str] = {}
+    other_directives = 0
+    block: str | None = None
+    for raw in text.splitlines():
+        no_comment = raw.split("//", 1)[0].strip()
+        if not no_comment:
+            continue
+        if m_op := _GOMOD_BLOCK_RE.match(no_comment):
+            block = m_op.group(1)
+            continue
+        if no_comment == ")":
+            block = None
+            continue
+        if block == "replace" or re.match(r"^replace\s+", no_comment):
+            m_rep = _GOMOD_REPLACE_RE.match(no_comment)
+            if m_rep:
+                old_mod = _unquote_gomod_token(m_rep.group("old"))
+                old_ver = m_rep.group("old_ver")
+                old_ver_norm = _unquote_gomod_token(old_ver).removeprefix("v") if old_ver else None
+                replaces[(old_mod, old_ver_norm)] = m_rep.group("target").strip()
+        elif block in {"exclude", "retract"} or re.match(r"^(?:exclude|retract)\s+", no_comment):
+            other_directives += 1
+    return replaces, other_directives
+
+
+def _lookup_gomod_replace(replaces: dict[tuple[str, str | None], str], mod: str, ver: str) -> str | None:
+    if (mod, ver) in replaces:
+        return replaces[(mod, ver)]
+    if (mod, None) in replaces:
+        return replaces[(mod, None)]
+    return None
 
 
 def _classify_gomod_line(line: str, block: str | None) -> tuple[str | None, str]:
@@ -640,43 +1108,59 @@ def _classify_gomod_line(line: str, block: str | None) -> tuple[str | None, str]
         return m_op.group(1), "ignore"
     if stripped == ")":
         return None, "ignore"
-    if block in {"replace", "exclude", "retract"} or stripped.startswith(("replace ", "exclude ", "retract ")):
+    if block in {"replace", "exclude", "retract"} or re.match(r"^(?:replace|exclude|retract)\s+", stripped):
         return block, "directive"
     if block not in {"require", None}:
         return block, "ignore"
     if not _GOMOD_REQ_RE.match(line):
         return block, "ignore"
-    if block is None and not stripped.startswith("require "):
+    if block is None and not re.match(r"^require\s+", stripped):
         return block, "ignore"
     return block, ("indirect" if "// indirect" in line else "require")
+
+
+def _extract_gomod_req(line: str) -> tuple[str, str] | None:
+    m = _GOMOD_REQ_RE.match(line)
+    if not m:
+        return None
+    mod = m.group(1) or m.group(2) or m.group(3)
+    ver = m.group(4) or m.group(5) or m.group(6)
+    return (mod, ver.removeprefix("v"))
 
 
 def _parse_go(project: Path) -> tuple[list[Dependency], list[str]]:
     gomod = project / "go.mod"
     if not gomod.is_file():
         return [], []
+    text = _read_utf8(gomod)
+    replaces, other_directives = _extract_gomod_replaces(text)
     deps: list[Dependency] = []
     notes: list[str] = []
     block: str | None = None
-    directives = 0
-    for ln in _read_utf8(gomod).splitlines():
+    for ln in text.splitlines():
         block, kind = _classify_gomod_line(ln, block)
-        if kind == "directive":
-            directives += 1
-        elif kind == "require":
-            m = _GOMOD_REQ_RE.match(ln)
-            if m:
+        if kind == "require":
+            req = _extract_gomod_req(ln)
+            if req:
+                mod_name, mod_ver = req
+                replaced_to = _lookup_gomod_replace(replaces, mod_name, mod_ver)
+                non_reg = (
+                    f"replaced via go.mod replace directive -> {replaced_to}" if replaced_to else None
+                )
+                if non_reg:
+                    notes.append(f"`{mod_name}` {non_reg}; original module not queried against public Go proxy/OSV.")
                 deps.append(
                     Dependency(
                         ecosystem="Go",
-                        name=m.group(1),
-                        version=m.group(2).removeprefix("v"),
+                        name=mod_name,
+                        version=mod_ver,
                         version_source="go-mod-minimum",
                         dev=None,
+                        non_registry_reason=non_reg,
                     )
                 )
-    if directives:
-        notes.append(f"{directives} replace/exclude/retract directives in go.mod were excluded from direct module requirements.")
+    if other_directives:
+        notes.append(f"{other_directives} exclude/retract directives in go.mod were noted and excluded from direct requirements.")
     return deps, notes
 
 
@@ -688,22 +1172,36 @@ def _go_all_indirect(project: Path) -> tuple[list[tuple[str, str, str, bool | No
     m_ver = _GO_VER_RE.search(text)
     if not m_ver or (int(m_ver.group(1)), int(m_ver.group(2))) < (1, 17):
         return [], [], None
+    replaces, _ = _extract_gomod_replaces(text)
     out: list[tuple[str, str, str, bool | None]] = []
+    unverifiable: list[dict[str, str]] = []
     block: str | None = None
     for ln in text.splitlines():
         block, kind = _classify_gomod_line(ln, block)
         if kind == "indirect":
-            m = _GOMOD_REQ_RE.match(ln)
-            if m:
-                out.append(("Go", m.group(1), m.group(2).removeprefix("v"), None))
-    return out, [], "go.mod"
+            req = _extract_gomod_req(ln)
+            if req:
+                mod_name, mod_ver = req
+                replaced_to = _lookup_gomod_replace(replaces, mod_name, mod_ver)
+                if replaced_to:
+                    unverifiable.append(
+                        {
+                            "ecosystem": "Go",
+                            "name": mod_name,
+                            "version": mod_ver,
+                            "reason": f"replaced via go.mod replace directive -> {replaced_to}",
+                        }
+                    )
+                else:
+                    out.append(("Go", mod_name, mod_ver, None))
+    return out, unverifiable, "go.mod"
 
 
 # --------------------------------------------------------- Source Adapters
 
 
 _AUTOMATION_HINTS = ("-bot", "bot-", "-ci", "npm-cli", "github-actions", "dependabot", "renovate")
-_KNOWN_FORGES = ("github.com", "gitlab.com", "bitbucket.org")
+_TWO_SEGMENT_FORGES = ("github.com", "bitbucket.org")
 _HOST_SHORTHAND = {"github": "github.com", "gitlab": "gitlab.com", "bitbucket": "bitbucket.org"}
 
 
@@ -714,6 +1212,7 @@ def _looks_automated(account: str) -> bool:
 
 def normalize_repo_slug(raw: str) -> str:
     text = (raw or "").strip().removeprefix("git+")
+    text = text.split("#", 1)[0].split("?", 1)[0].strip()
     for prefix, host in _HOST_SHORTHAND.items():
         if text.startswith(f"{prefix}:") and not text.startswith(f"{prefix}://"):
             text = f"{host}/{text[len(prefix) + 1 :]}"
@@ -722,14 +1221,20 @@ def normalize_repo_slug(raw: str) -> str:
         text = text.removeprefix(scheme)
     if "@" in text.split("/", 1)[0]:
         text = text.split("@", 1)[1].replace(":", "/", 1)
-    text = text.removesuffix(".git").strip("/").removeprefix("www.")
-    parts = text.split("/")
+    text = text.strip("/").removeprefix("www.")
+    parts = [p for p in text.split("/") if p]
     if parts and "." not in parts[0] and len(parts) == 2:
         parts = ["github.com", *parts]
     if parts:
         parts[0] = parts[0].lower()
-    if parts and parts[0] in _KNOWN_FORGES and len(parts) > 3:
+    if parts and parts[0] in _TWO_SEGMENT_FORGES and len(parts) > 3:
         parts = parts[:3]
+    elif parts and "-" in parts[1:]:
+        # Preserve GitLab subgroup hierarchies while stripping `/-/tree/...` UI suffixes.
+        dash_idx = parts.index("-", 1)
+        parts = parts[:dash_idx]
+    if parts:
+        parts[-1] = parts[-1].removesuffix(".git")
     return "/".join(parts)
 
 
@@ -786,29 +1291,58 @@ def fetch_crates_io(http: CachingHttp, name: str, version: str | None) -> dict[s
     }
 
 
-def fetch_npm(http: CachingHttp, name: str) -> dict[str, Any]:
+def fetch_npm(http: CachingHttp, name: str, version: str | None = None) -> dict[str, Any]:
     quoted = urllib.parse.quote(name, safe="@").replace("/", "%2F")
     doc = http.get_json(f"https://registry.npmjs.org/{quoted}")
     latest = (doc.get("dist-tags") or {}).get("latest")
     versions = doc.get("versions") or {}
-    if not latest or latest not in versions:
+    target_ver = version or latest
+    vdoc: dict[str, Any] | None = None
+    if target_ver and isinstance(versions, dict) and target_ver in versions and isinstance(versions[target_ver], dict):
+        vdoc = versions[target_ver]
+    elif version:
+        # Try version-specific manifest endpoint if abbreviated packument omitted the locked version.
+        try:
+            ver_quoted = urllib.parse.quote(version, safe="")
+            cand = http.get_json(f"https://registry.npmjs.org/{quoted}/{ver_quoted}")
+            if isinstance(cand, dict) and cand.get("version"):
+                vdoc = cand
+        except Unavailable:
+            vdoc = None
+    elif not latest:
         raise Unavailable("npm packument dist-tags.latest missing from versions table")
-    vdoc = versions[latest]
+
     maintainers = [
         str(m.get("name") if isinstance(m, dict) else m)
         for m in (doc.get("maintainers") or [])
         if (m.get("name") if isinstance(m, dict) else m)
     ]
-    repo = doc.get("repository")
+    repo = (vdoc.get("repository") if vdoc else None) or doc.get("repository")
     repo_url = repo.get("url") if isinstance(repo, dict) else repo
+    if vdoc is not None:
+        scripts = vdoc.get("scripts") if isinstance(vdoc.get("scripts"), dict) else {}
+        has_install: bool | None = bool(vdoc.get("hasInstallScript")) or any(
+            k in scripts for k in ("preinstall", "install", "postinstall")
+        )
+        provenance: bool | None = bool((vdoc.get("dist") or {}).get("attestations"))
+        deprecated: Any = vdoc.get("deprecated")
+        version_found = True
+    else:
+        has_install = None
+        provenance = None
+        deprecated = None
+        version_found = False
+
     return {
-        "latest": str(latest),
+        "latest": str(latest) if latest else None,
+        "resolved_version": str(target_ver) if target_ver else None,
+        "version_found": version_found,
         "maintainers": maintainers,
         "human_maintainers": [m for m in maintainers if not _looks_automated(m)],
         "automated_maintainers": [m for m in maintainers if _looks_automated(m)],
-        "has_install_script": bool(vdoc.get("hasInstallScript")),
-        "provenance": bool((vdoc.get("dist") or {}).get("attestations")),
-        "deprecated": vdoc.get("deprecated") or doc.get("deprecated"),
+        "has_install_script": has_install,
+        "provenance": provenance,
+        "deprecated": deprecated,
         "repository": normalize_repo_slug(repo_url) if isinstance(repo_url, str) and repo_url else None,
     }
 
@@ -1031,7 +1565,18 @@ def _enrich_repo_and_scorecard(http: CachingHttp, dep: Dependency, gh_tok: str |
             dep.signals[crit] = Signal.clean(f"{check_name} scored {val}/10", val)
 
 
+AMBIGUOUS_VERSION_SOURCES = ("ambiguous-lockfile", "conflicting-pins")
+
+
 def _advisory_signal(dep: Dependency, osv_map: dict[str, list[str]]) -> Signal:
+    if dep.version_source == "ambiguous-lockfile":
+        return Signal.unassessable(
+            "lockfile lists multiple versions; direct version could not be uniquely resolved for advisory lookup"
+        )
+    if dep.version_source == "conflicting-pins":
+        return Signal.unassessable(
+            "conflicting version pins declared; direct version could not be uniquely resolved for advisory lookup"
+        )
     if dep.key not in osv_map:
         return Signal.unassessable("OSV did not return a result for this package")
     ids = osv_map[dep.key]
@@ -1087,7 +1632,7 @@ def run_audit(project: Path, *, cache_dir: Path, offline: bool) -> dict[str, Any
             if d.ecosystem == "crates.io":
                 meta = fetch_crates_io(http, d.name, d.version)
             elif d.ecosystem == "npm":
-                meta = fetch_npm(http, d.name)
+                meta = fetch_npm(http, d.name, d.version)
             elif d.ecosystem == "PyPI":
                 meta = fetch_pypi(http, d.name, d.version)
             else:
@@ -1095,7 +1640,7 @@ def run_audit(project: Path, *, cache_dir: Path, offline: bool) -> dict[str, Any
                 meta = {}
             d.exists = True
             reg_cache[d.key] = meta
-            if not d.version and meta.get("latest"):
+            if not d.version and d.version_source not in AMBIGUOUS_VERSION_SOURCES and meta.get("latest"):
                 d.version = str(meta["latest"])
                 d.version_source = "latest-release"
             if not d.repo and meta.get("repository"):
@@ -1106,11 +1651,12 @@ def run_audit(project: Path, *, cache_dir: Path, offline: bool) -> dict[str, Any
             pass
 
     osv_map: dict[str, list[str]] = {}
-    if reg_deps:
+    osv_eligible = [d for d in reg_deps if d.version_source not in AMBIGUOUS_VERSION_SOURCES]
+    if osv_eligible:
         try:
-            batch_res = osv_query_batch(http, [(d.ecosystem, d.name, d.version) for d in reg_deps])
-            _check_osv_count(reg_deps, batch_res)
-            osv_map = {d.key: ids for d, ids in zip(reg_deps, batch_res)}
+            batch_res = osv_query_batch(http, [(d.ecosystem, d.name, d.version) for d in osv_eligible])
+            _check_osv_count(osv_eligible, batch_res)
+            osv_map = {d.key: ids for d, ids in zip(osv_eligible, batch_res)}
         except Unavailable as exc:
             notes.append(f"OSV batch query unavailable ({exc}); direct advisory coverage is unassessable.")
 
@@ -1120,8 +1666,7 @@ def run_audit(project: Path, *, cache_dir: Path, offline: bool) -> dict[str, Any
                 d.repo = fetch_depsdev_repo(http, d.ecosystem, d.name, d.version)
             except Unavailable:
                 if d.ecosystem == "Go":
-                    parts = d.name.split("/")
-                    guess = "/".join(parts[:3]) if len(parts) >= 3 else d.name
+                    guess = normalize_repo_slug(re.sub(r"/v\d+$", "", d.name))
                     if guess.startswith(("github.com/", "gitlab.com/")):
                         d.repo = guess
 
@@ -1133,24 +1678,36 @@ def run_audit(project: Path, *, cache_dir: Path, offline: bool) -> dict[str, Any
                 for c in ("deprecated", "publisher_concentration", "install_script", "provenance"):
                     d.signals[c] = Signal.unassessable("npm registry metadata unavailable")
             else:
-                dep_msg = meta.get("deprecated")
-                d.signals["deprecated"] = (
-                    Signal.flagged(f"deprecated: {dep_msg}", dep_msg)
-                    if dep_msg
-                    else Signal.clean("not deprecated", False)
-                )
-                d.signals["publisher_concentration"] = _publisher_signal(
-                    meta["maintainers"], meta["human_maintainers"], meta["automated_maintainers"], meta["provenance"]
-                )
-                d.signals["install_script"] = (
-                    Signal.flagged("declares npm install hook script", True)
-                    if meta["has_install_script"]
-                    else Signal.clean("no install hook script", False)
-                )
-                d.signals["provenance"] = Signal.clean(
-                    "publishes with provenance" if meta["provenance"] else "no publish provenance",
-                    meta["provenance"],
-                )
+                if not meta.get("version_found"):
+                    ver_lbl = meta.get("resolved_version") or d.version or "unknown"
+                    d.signals["deprecated"] = Signal.unassessable(f"npm version {ver_lbl} metadata unavailable")
+                    d.signals["install_script"] = Signal.unassessable(f"npm version {ver_lbl} metadata unavailable")
+                    d.signals["provenance"] = Signal.unassessable(f"npm version {ver_lbl} metadata unavailable")
+                    d.signals["publisher_concentration"] = _publisher_signal(
+                        meta["maintainers"], meta["human_maintainers"], meta["automated_maintainers"], False
+                    )
+                else:
+                    dep_msg = meta.get("deprecated")
+                    d.signals["deprecated"] = (
+                        Signal.flagged(f"deprecated: {dep_msg}", dep_msg)
+                        if dep_msg
+                        else Signal.clean("not deprecated", False)
+                    )
+                    d.signals["publisher_concentration"] = _publisher_signal(
+                        meta["maintainers"],
+                        meta["human_maintainers"],
+                        meta["automated_maintainers"],
+                        bool(meta["provenance"]),
+                    )
+                    d.signals["install_script"] = (
+                        Signal.flagged("declares npm install hook script", True)
+                        if meta["has_install_script"]
+                        else Signal.clean("no install hook script", False)
+                    )
+                    d.signals["provenance"] = Signal.clean(
+                        "publishes with provenance" if meta["provenance"] else "no publish provenance",
+                        bool(meta["provenance"]),
+                    )
             try:
                 quoted = urllib.parse.quote(d.name, safe="@").replace("/", "%2F")
                 dl = int(http.get_json(f"https://api.npmjs.org/downloads/point/last-week/{quoted}").get("downloads", -1))
@@ -1168,7 +1725,11 @@ def run_audit(project: Path, *, cache_dir: Path, offline: bool) -> dict[str, Any
                 d.signals["publisher_concentration"] = Signal.unassessable("crates.io owners unavailable")
                 d.signals["downloads"] = Signal.unassessable("crates.io downloads unavailable")
             else:
-                if meta["yanked"] is None:
+                if d.version_source == "ambiguous-lockfile":
+                    d.signals["deprecated"] = Signal.unassessable(
+                        "Cargo.lock lists multiple versions; direct version could not be uniquely resolved"
+                    )
+                elif meta["yanked"] is None:
                     d.signals["deprecated"] = Signal.unassessable(f"version {d.version} not found on crates.io")
                 elif meta["yanked"]:
                     d.signals["deprecated"] = Signal.flagged(f"crate version {meta['yank_version']} is yanked", True)
@@ -1192,7 +1753,15 @@ def run_audit(project: Path, *, cache_dir: Path, offline: bool) -> dict[str, Any
             d.signals["downloads"] = Signal.unassessable("PyPI JSON API disables download counters")
             d.signals["provenance"] = Signal.unassessable("PyPI attestation bundle not inspected")
             d.signals["install_script"] = Signal.unassessable("depends on wheel vs sdist selection at install time")
-            if meta is None or meta["yanked"] is None:
+            if d.version_source == "ambiguous-lockfile":
+                d.signals["deprecated"] = Signal.unassessable(
+                    "uv.lock lists multiple versions; direct version could not be uniquely resolved"
+                )
+            elif d.version_source == "conflicting-pins":
+                d.signals["deprecated"] = Signal.unassessable(
+                    "conflicting version pins declared; direct version could not be uniquely resolved"
+                )
+            elif meta is None or meta["yanked"] is None:
                 d.signals["deprecated"] = Signal.unassessable(f"PyPI yank status unavailable for {d.version or d.name}")
             elif meta["yanked"]:
                 d.signals["deprecated"] = Signal.flagged(
@@ -1369,7 +1938,19 @@ def _assemble_and_validate_artifact(
 
 
 def _safe_cell(val: Any) -> str:
-    return re.sub(r"\s+", " ", str(val or "")).replace("|", "\\|").strip()
+    if val is None:
+        return ""
+    text = re.sub(r"\s+", " ", str(val)).strip()
+    for ch in ("\\", "|", "`", "[", "]", "<", ">", "*", "_"):
+        text = text.replace(ch, f"\\{ch}")
+    return text
+
+
+def _safe_code(val: Any) -> str:
+    if val is None:
+        return ""
+    text = re.sub(r"\s+", " ", str(val)).strip()
+    return text.replace("`", "'").replace("|", "\\|").replace("<", "&lt;").replace(">", "&gt;")
 
 
 def render_markdown(artifact: dict[str, Any]) -> str:
@@ -1422,7 +2003,7 @@ def render_markdown(artifact: dict[str, Any]) -> str:
                     for c in d["flagged"]
                 )
                 lines.append(
-                    f"| `{scope_label}` | `{_safe_cell(d['ecosystem'])}:{_safe_cell(d['name'])}` | `{_safe_cell(ver_disp)}` | {details} |"
+                    f"| `{scope_label}` | `{_safe_code(d['ecosystem'])}:{_safe_code(d['name'])}` | `{_safe_code(ver_disp)}` | {details} |"
                 )
         lines.append("")
 
@@ -1437,7 +2018,7 @@ def render_markdown(artifact: dict[str, Any]) -> str:
         )
         for tf in trans["flagged"]:
             lines.append(
-                f"| `{_safe_cell(tf['ecosystem'])}:{_safe_cell(tf['name'])}` | `{_safe_cell(tf['version'])}` | `{', '.join(tf['advisories'])}` |"
+                f"| `{_safe_code(tf['ecosystem'])}:{_safe_code(tf['name'])}` | `{_safe_code(tf['version'])}` | `{_safe_code(', '.join(tf['advisories']))}` |"
             )
         lines.append("")
 

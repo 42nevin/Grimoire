@@ -16,6 +16,7 @@ import json
 import os
 import platform
 import re
+import shlex
 import shutil
 import statistics
 import subprocess
@@ -55,7 +56,10 @@ def _add_common_xcode_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--scheme", required=True, help="Xcode scheme to build")
     parser.add_argument("--configuration", default="Debug", help="Build configuration (default: Debug)")
     parser.add_argument("--destination", help="xcodebuild -destination selector")
-    parser.add_argument("--derived-data-path", help="DerivedData directory override")
+    parser.add_argument(
+        "--derived-data-path",
+        help="DerivedData directory override for clean/incremental builds (never deleted by cached-clean, which uses an isolated temp dir)",
+    )
     parser.add_argument("--output-dir", default=".build-benchmark", help="Artifact output directory")
     parser.add_argument(
         "--extra-arg",
@@ -81,7 +85,27 @@ def _command_base(args: argparse.Namespace) -> list[str]:
 
 
 def _shell_join(parts: list[str]) -> str:
-    return " ".join(subprocess.list2cmdline([part]) for part in parts)
+    return shlex.join(parts)
+
+
+def _strip_derived_data_arg(cmd: list[str]) -> list[str]:
+    stripped: list[str] = []
+    idx = 0
+    while idx < len(cmd):
+        if cmd[idx] == "-derivedDataPath":
+            idx += 2
+            continue
+        stripped.append(cmd[idx])
+        idx += 1
+    return stripped
+
+
+def _require_tool(tool: str) -> str | None:
+    resolved = shutil.which(tool)
+    if resolved is None:
+        sys.stderr.write(f"error: required CLI `{tool}` not found on PATH.\n")
+        return None
+    return resolved
 
 
 def _run_command(cmd: list[str]) -> subprocess.CompletedProcess[str]:
@@ -131,9 +155,11 @@ def parse_timing_summary(output: str) -> list[dict[str, Any]]:
 
 def _stats_for(runs: list[dict[str, Any]]) -> dict[str, float | int]:
     durations = [float(r["duration_seconds"]) for r in runs if r.get("success")]
+    failed_count = sum(1 for r in runs if not r.get("success"))
     if not durations:
         return {
             "count": 0,
+            "failed_count": failed_count,
             "min_seconds": 0.0,
             "max_seconds": 0.0,
             "median_seconds": 0.0,
@@ -141,6 +167,7 @@ def _stats_for(runs: list[dict[str, Any]]) -> dict[str, float | int]:
         }
     return {
         "count": len(durations),
+        "failed_count": failed_count,
         "min_seconds": round(min(durations), 3),
         "max_seconds": round(max(durations), 3),
         "median_seconds": round(statistics.median(durations), 3),
@@ -186,6 +213,8 @@ def _measure_build(
 
 
 def cmd_benchmark(args: argparse.Namespace) -> int:
+    if _require_tool("xcodebuild") is None:
+        return 1
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -211,30 +240,24 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         runs["clean"].append(_measure_build(base_cmd, artifact_stem, output_dir, "clean", idx))
 
     should_cached_clean = not args.no_cached_clean and _detect_compilation_caching(base_cmd)
-    dd_path: Path | None = None
-    owns_temp_dd = False
-    cached_cmd = list(base_cmd)
     if should_cached_clean:
-        if args.derived_data_path:
-            dd_path = Path(args.derived_data_path)
-        else:
-            dd_path = Path(tempfile.mkdtemp(prefix="xcode-bench-dd-"))
-            owns_temp_dd = True
-            cached_cmd.extend(["-derivedDataPath", str(dd_path)])
-        warmup = _run_command([*cached_cmd, "build"])
-        if warmup.returncode != 0:
-            sys.stderr.write("Warning: cached-clean warmup failed; skipping cached-clean runs.\n")
-            should_cached_clean = False
-            if owns_temp_dd and dd_path is not None:
-                shutil.rmtree(dd_path, ignore_errors=True)
-
-    if should_cached_clean and dd_path is not None:
-        runs["cached_clean"] = []
-        for idx in range(1, args.repeats + 1):
-            shutil.rmtree(dd_path, ignore_errors=True)
-            runs["cached_clean"].append(_measure_build(cached_cmd, artifact_stem, output_dir, "cached-clean", idx))
-        if owns_temp_dd:
-            shutil.rmtree(dd_path, ignore_errors=True)
+        # Always use an owned temp DerivedData dir for destructive cached-clean runs
+        # so a user-supplied --derived-data-path is never deleted.
+        owned_dd_path = Path(tempfile.mkdtemp(prefix="xcode-bench-dd-"))
+        cached_cmd = [*_strip_derived_data_arg(base_cmd), "-derivedDataPath", str(owned_dd_path)]
+        try:
+            warmup = _run_command([*cached_cmd, "build"])
+            if warmup.returncode != 0:
+                sys.stderr.write("Warning: cached-clean warmup failed; skipping cached-clean runs.\n")
+            else:
+                runs["cached_clean"] = []
+                for idx in range(1, args.repeats + 1):
+                    shutil.rmtree(owned_dd_path, ignore_errors=True)
+                    runs["cached_clean"].append(
+                        _measure_build(cached_cmd, artifact_stem, output_dir, "cached-clean", idx)
+                    )
+        finally:
+            shutil.rmtree(owned_dd_path, ignore_errors=True)
 
     touch_path: Path | None = None
     if args.touch_file:
@@ -257,6 +280,10 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
     }
     if "cached_clean" in runs:
         summary["cached_clean"] = _stats_for(runs["cached_clean"])
+
+    total_failed = sum(
+        1 for mode_runs in runs.values() for run in mode_runs if not run.get("success")
+    )
 
     ver_res = _run_command(["xcodebuild", "-version"])
     xcode_ver = ver_res.stdout.strip() if ver_res.returncode == 0 else "unknown"
@@ -281,6 +308,7 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         },
         "runs": runs,
         "summary": summary,
+        "failed_runs": total_failed,
         "notes": [f"touch-file: {args.touch_file}"] if args.touch_file else [],
     }
     artifact_path = output_dir / f"{artifact_stem}.json"
@@ -292,6 +320,9 @@ def cmd_benchmark(args: argparse.Namespace) -> int:
         print(f"Cached clean median: {summary['cached_clean']['median_seconds']}s")
     title = "Incremental" if args.touch_file else "Zero-change"
     print(f"{title} median: {summary['incremental']['median_seconds']}s")
+    if total_failed > 0:
+        print(f"Failed measured runs: {total_failed}", file=sys.stderr)
+        return 1
     return 0
 
 
@@ -350,6 +381,8 @@ def parse_file_timings(output: str) -> list[dict[str, Any]]:
 
 
 def cmd_typecheck(args: argparse.Namespace) -> int:
+    if _require_tool("xcodebuild") is None:
+        return 1
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -451,19 +484,58 @@ def find_branch_pins(pbxproj: str) -> list[dict[str, str]]:
     return pins
 
 
-def _check_remote_tags(url: str) -> list[str]:
+_SEMVER_TAG_RE = re.compile(
+    r"^[vV]?(?P<major>0|[1-9]\d*)\.(?P<minor>0|[1-9]\d*)\.(?P<patch>0|[1-9]\d*)"
+    r"(?:-(?P<pre>[0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$"
+)
+
+
+def _semver_prerelease_key(pre: str) -> tuple[tuple[int, Any], ...]:
+    """SemVer 2.0.0 section 11.4 prerelease ordering (numeric < ASCII lexical, case-sensitive)."""
+    parts: list[tuple[int, Any]] = []
+    for ident in pre.split("."):
+        if ident.isdigit():
+            parts.append((0, int(ident)))
+        else:
+            parts.append((1, ident))
+    return tuple(parts)
+
+
+def _is_semver_tag(tag: str) -> bool:
+    return bool(_SEMVER_TAG_RE.match(tag))
+
+
+def _version_sort_key(tag: str) -> tuple[Any, ...]:
+    """Order tags for display sample: non-semver tags < SemVer prereleases < SemVer stable."""
+    m = _SEMVER_TAG_RE.match(tag)
+    if not m:
+        return (0, 0, 0, 0, 0, ((1, tag),), tag)
+    major = int(m.group("major"))
+    minor = int(m.group("minor"))
+    patch = int(m.group("patch"))
+    pre = m.group("pre")
+    if pre is None:
+        return (1, major, minor, patch, 1, (), tag)
+    return (1, major, minor, patch, 0, _semver_prerelease_key(pre), tag)
+
+
+def _check_remote_tags(url: str) -> tuple[str, list[str]]:
+    """Return tri-state (status, sorted sample tags): 'available' | 'empty' | 'unavailable'."""
     try:
         res = subprocess.run(["git", "ls-remote", "--tags", url], capture_output=True, text=True, timeout=15)
-    except (subprocess.TimeoutExpired, FileNotFoundError):
-        return []
+    except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
+        return ("unavailable", [])
     if res.returncode != 0:
-        return []
+        return ("unavailable", [])
     tags: list[str] = []
     for line in res.stdout.strip().splitlines():
         ref = line.split("\t")[-1] if "\t" in line else ""
         if ref.startswith("refs/tags/") and not ref.endswith("^{}"):
             tags.append(ref.removeprefix("refs/tags/"))
-    return tags
+    if not tags:
+        return ("empty", [])
+    tags.sort(key=_version_sort_key)
+    return ("available", tags)
 
 
 def cmd_spm_pins(args: argparse.Namespace) -> int:
@@ -483,15 +555,24 @@ def cmd_spm_pins(args: argparse.Namespace) -> int:
 
     results: list[dict[str, Any]] = []
     for pin in pins:
-        tags = [] if args.offline else _check_remote_tags(pin["url"])
+        if args.offline:
+            status, tags = ("offline", [])
+            tags_checked = False
+        else:
+            status, tags = _check_remote_tags(pin["url"])
+            tags_checked = status != "unavailable"
+        semver_tags = [t for t in tags if _is_semver_tag(t)]
+        sample_tags = semver_tags[-5:] if semver_tags else tags[-5:]
         results.append(
             {
                 "name": pin["name"],
                 "url": pin["url"],
                 "branch": pin["branch"],
-                "tags_checked": not args.offline,
-                "tags_available": len(tags) > 0,
-                "latest_tags": tags[-5:] if tags else [],
+                "tags_checked": tags_checked,
+                "tag_status": status,
+                "tags_available": status == "available",
+                "semver_sample": bool(semver_tags),
+                "sample_tags": sample_tags,
             }
         )
 
@@ -499,12 +580,16 @@ def cmd_spm_pins(args: argparse.Namespace) -> int:
         print(json.dumps(results, indent=2))
     else:
         for r in results:
-            if args.offline:
-                status = "branch-pinned (offline: tag lookup skipped)"
+            if r["tag_status"] == "offline":
+                status_text = "branch-pinned (offline: tag lookup skipped)"
+            elif r["tag_status"] == "unavailable":
+                status_text = "unable-to-check (git ls-remote failed or timed out)"
+            elif r["tags_available"]:
+                status_text = "tags available"
             else:
-                status = "tags available" if r["tags_available"] else "no tags (pin to exact revision)"
-            latest = f" (latest: {', '.join(r['latest_tags'])})" if r["latest_tags"] else ""
-            print(f"  {r['name']}: branch={r['branch']} -> {status}{latest}")
+                status_text = "no tags (pin to exact revision)"
+            suffix = f" (sample: {', '.join(r['sample_tags'])})" if r["sample_tags"] else ""
+            print(f"  {r['name']}: branch={r['branch']} -> {status_text}{suffix}")
     return 0
 
 

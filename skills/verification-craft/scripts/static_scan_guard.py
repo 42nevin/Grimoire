@@ -12,15 +12,17 @@ consumers using only the Python 3 standard library:
                            and fail closed if 0 `.ql` queries resolve.
   3. `semgrep-oversized` — Scan a target tree for source files exceeding Semgrep's
                            `--max-target-bytes` (default 1,000,000 B) silent-skip cap.
-  4. `sarif-summary`     — Parse 1+ SARIF 2.1.0 files resolving effective rule severity
-                           per SARIF §3.27.10 (`result.level` -> rule `defaultConfiguration`
-                           -> `"warning"`), preventing CodeQL's omitted `result.level`
-                           from scoring error runs as clean.
-  5. `sarif-merge`       — Merge 1+ SARIF files while rejecting failed scan outputs,
+  4. `sarif-summary`     - Parse 1+ SARIF 2.1.0 files resolving effective rule severity
+                           per SARIF 2.1.0 3.27.7/3.27.10 (`result.level` -> invocation
+                           overrides -> rule `defaultConfiguration` via `ruleId`,
+                           `ruleIndex`, or `result.rule` -> `"warning"`), honoring
+                           SARIF 3.35.3 (`status == "accepted"` suppressions only).
+  5. `sarif-merge`       - Merge 1+ SARIF files while rejecting failed scan outputs,
                            deduplicating on full normalized POSIX paths (never basenames),
-                           and optionally cross-checking Semgrep JSON parity.
-  6. `sarif-diff`        — Compare baseline vs current SARIF by `(rule_id, full_posix_uri,
-                           start_line, start_col)` and exit non-zero on new findings.
+                           and optionally cross-checking one-directional Semgrep JSON parity.
+  6. `sarif-diff`        - Compare baseline vs current SARIF by `(rule_id, full_posix_uri,
+                           start_line, start_col)` and exit non-zero on new warning/error
+                           findings or severity escalations to warning/error.
 """
 
 from __future__ import annotations
@@ -301,7 +303,7 @@ def cmd_codeql_db(args: argparse.Namespace) -> int:
                 )
             )
         else:
-            print(f"CODEQL_DB_QUALITY: FAIL (exit {exc.exit_code}) — {exc}", file=sys.stderr)
+            print(f"CODEQL_DB_QUALITY: FAIL (exit {exc.exit_code}) - {exc}", file=sys.stderr)
         return exc.exit_code
 
 
@@ -442,41 +444,188 @@ def normalize_sarif_uri(uri: str | None) -> str:
     return norm if norm else "<unknown>"
 
 
+_SARIF_LEVEL_RANK: dict[str, int] = {"none": 0, "note": 1, "warning": 2, "error": 3}
+
+
+def _is_result_suppressed(result: dict[str, Any]) -> bool:
+    """Return True iff result has an accepted suppression per SARIF 2.1.0 section 3.35.3."""
+    suppressions = result.get("suppressions")
+    if not isinstance(suppressions, list) or not suppressions:
+        return False
+    return any(
+        isinstance(sup, dict) and sup.get("status") == "accepted"
+        for sup in suppressions
+    )
+
+
+def _parse_sarif_region_int(reg: Any, key: str, path: Path) -> int:
+    if not isinstance(reg, dict) or key not in reg or reg[key] is None:
+        return 0
+    val = reg[key]
+    if isinstance(val, bool) or not isinstance(val, int) or val < 0:
+        raise ScanGuardError(
+            f"{path}: malformed SARIF region.{key}={val!r} (expected non-negative integer)",
+            EXIT_DIAGNOSTICS_SCHEMA_DRIFT,
+        )
+    return val
+
+
+def _resolve_tool_component(
+    run: dict[str, Any], tc_ref: dict[str, Any] | None
+) -> tuple[tuple[str, int | None], list[Any]]:
+    """Return `(component_key, rules_list)` for a SARIF toolComponentReference (default: driver)."""
+    tool = run.get("tool") if isinstance(run.get("tool"), dict) else {}
+    driver = tool.get("driver") if isinstance(tool.get("driver"), dict) else {}
+    extensions = tool.get("extensions") if isinstance(tool.get("extensions"), list) else []
+    driver_rules = driver.get("rules") if isinstance(driver.get("rules"), list) else []
+
+    if isinstance(tc_ref, dict):
+        tc_idx = tc_ref.get("index")
+        if isinstance(tc_idx, int) and not isinstance(tc_idx, bool) and 0 <= tc_idx < len(extensions):
+            ext = extensions[tc_idx]
+            ext_rules = ext.get("rules") if isinstance(ext, dict) and isinstance(ext.get("rules"), list) else []
+            return (("extension", tc_idx), ext_rules)
+        tc_name = tc_ref.get("name")
+        tc_guid = tc_ref.get("guid")
+        if tc_name or tc_guid:
+            if (tc_name and driver.get("name") == tc_name) or (tc_guid and driver.get("guid") == tc_guid):
+                return (("driver", None), driver_rules)
+            for idx, ext in enumerate(extensions):
+                if not isinstance(ext, dict):
+                    continue
+                if (tc_name and ext.get("name") == tc_name) or (tc_guid and ext.get("guid") == tc_guid):
+                    ext_rules = ext.get("rules") if isinstance(ext.get("rules"), list) else []
+                    return (("extension", idx), ext_rules)
+            # Named/GUID component not found in run -> distinct key so it never aliases driver rules.
+            return (("unknown", None), [])
+    return (("driver", None), driver_rules)
+
+
+def _resolve_descriptor_ref(
+    ref: dict[str, Any], run: dict[str, Any]
+) -> tuple[tuple[str, int | None], int | None, str | None, dict[str, Any] | None]:
+    """Resolve a SARIF reportingDescriptorReference to `(component_key, index, id, rule_dict)`."""
+    tc_ref = ref.get("toolComponent") if isinstance(ref.get("toolComponent"), dict) else None
+    comp_key, comp_rules = _resolve_tool_component(run, tc_ref)
+    ref_idx = ref.get("index")
+    ref_id = ref.get("id") if isinstance(ref.get("id"), str) and ref.get("id") else None
+
+    if isinstance(ref_idx, int) and not isinstance(ref_idx, bool) and 0 <= ref_idx < len(comp_rules):
+        cand = comp_rules[ref_idx]
+        if isinstance(cand, dict):
+            cid = cand.get("id") if isinstance(cand.get("id"), str) and cand.get("id") else ref_id
+            return (comp_key, ref_idx, cid, cand)
+    if ref_id is not None:
+        for i, r in enumerate(comp_rules):
+            if isinstance(r, dict) and r.get("id") == ref_id:
+                return (comp_key, i, ref_id, r)
+    idx_out = ref_idx if isinstance(ref_idx, int) and not isinstance(ref_idx, bool) else None
+    return (comp_key, idx_out, ref_id, None)
+
+
+def _resolve_result_rule_identity(
+    result: dict[str, Any], run: dict[str, Any]
+) -> tuple[tuple[str, int | None], int | None, str, dict[str, Any] | None]:
+    """Resolve a SARIF result's owning `(component_key, rule_index, rule_id, rule_dict)`."""
+    tool = run.get("tool") if isinstance(run.get("tool"), dict) else {}
+    driver = tool.get("driver") if isinstance(tool.get("driver"), dict) else {}
+    extensions = tool.get("extensions") if isinstance(tool.get("extensions"), list) else []
+
+    rule_ref = result.get("rule") if isinstance(result.get("rule"), dict) else None
+    if rule_ref is not None:
+        comp_key, idx, rid, rdict = _resolve_descriptor_ref(rule_ref, run)
+        if rdict is not None or rule_ref.get("toolComponent") is not None:
+            eff_id = (
+                result.get("ruleId")
+                if isinstance(result.get("ruleId"), str) and result.get("ruleId")
+                else (rid or "unknown-rule")
+            )
+            return (comp_key, idx, eff_id, rdict)
+
+    driver_rules = driver.get("rules") if isinstance(driver.get("rules"), list) else []
+    res_idx = result.get("ruleIndex")
+    if isinstance(res_idx, int) and not isinstance(res_idx, bool) and 0 <= res_idx < len(driver_rules):
+        cand = driver_rules[res_idx]
+        if isinstance(cand, dict):
+            eff_id = (
+                result.get("ruleId")
+                if isinstance(result.get("ruleId"), str) and result.get("ruleId")
+                else (cand.get("id") if isinstance(cand.get("id"), str) and cand.get("id") else "unknown-rule")
+            )
+            return (("driver", None), res_idx, eff_id, cand)
+
+    raw_rule_id = (
+        result.get("ruleId")
+        if isinstance(result.get("ruleId"), str) and result.get("ruleId")
+        else (rule_ref.get("id") if rule_ref and isinstance(rule_ref.get("id"), str) and rule_ref.get("id") else None)
+    )
+    if raw_rule_id:
+        for i, r in enumerate(driver_rules):
+            if isinstance(r, dict) and r.get("id") == raw_rule_id:
+                return (("driver", None), i, raw_rule_id, r)
+        for ext_idx, ext in enumerate(extensions):
+            if not isinstance(ext, dict):
+                continue
+            ext_rules = ext.get("rules") if isinstance(ext.get("rules"), list) else []
+            for i, r in enumerate(ext_rules):
+                if isinstance(r, dict) and r.get("id") == raw_rule_id:
+                    return (("extension", ext_idx), i, raw_rule_id, r)
+        return (("driver", None), res_idx if isinstance(res_idx, int) and not isinstance(res_idx, bool) else None, raw_rule_id, None)
+
+    return (("driver", None), res_idx if isinstance(res_idx, int) and not isinstance(res_idx, bool) else None, "unknown-rule", None)
+
+
 def _find_sarif_rule(result: dict[str, Any], run: dict[str, Any]) -> dict[str, Any] | None:
-    driver = (run.get("tool") or {}).get("driver") or {}
-    rules = driver.get("rules")
-    if isinstance(rules, list):
-        idx = result.get("ruleIndex")
-        if isinstance(idx, int) and not isinstance(idx, bool) and 0 <= idx < len(rules):
-            cand = rules[idx]
-            if isinstance(cand, dict):
-                return cand
-        rule_id = result.get("ruleId")
-        if rule_id:
-            for r in rules:
-                if isinstance(r, dict) and r.get("id") == rule_id:
-                    return r
-    for ext in (run.get("tool") or {}).get("extensions") or []:
-        if not isinstance(ext, dict):
+    """Resolve reportingDescriptor via result.rule (SARIF 3.27.7), ruleIndex, or ruleId."""
+    return _resolve_result_rule_identity(result, run)[3]
+
+
+def _resolve_rule_id(result: dict[str, Any], run: dict[str, Any], rule: dict[str, Any] | None = None) -> str:
+    return _resolve_result_rule_identity(result, run)[2]
+
+
+def _find_invocation_override_level(
+    run: dict[str, Any],
+    res_comp_key: tuple[str, int | None],
+    res_index: int | None,
+    rule_id: str,
+) -> str | None:
+    invocations = run.get("invocations")
+    if not isinstance(invocations, list):
+        return None
+    for inv in invocations:
+        if not isinstance(inv, dict):
             continue
-        ext_rules = ext.get("rules") or []
-        rule_id = result.get("ruleId")
-        if rule_id and isinstance(ext_rules, list):
-            for r in ext_rules:
-                if isinstance(r, dict) and r.get("id") == rule_id:
-                    return r
+        for ov in inv.get("ruleConfigurationOverrides") or []:
+            if not isinstance(ov, dict):
+                continue
+            desc = ov.get("descriptor") if isinstance(ov.get("descriptor"), dict) else {}
+            cfg = ov.get("configuration") if isinstance(ov.get("configuration"), dict) else {}
+            ov_level = cfg.get("level")
+            if not isinstance(ov_level, str) or not ov_level:
+                continue
+            ov_comp_key, ov_idx, ov_id, _ov_rule = _resolve_descriptor_ref(desc, run)
+            if ov_comp_key != res_comp_key:
+                continue
+            id_match = ov_id is not None and ov_id == rule_id
+            idx_match = ov_idx is not None and res_index is not None and ov_idx == res_index
+            if id_match or idx_match:
+                return ov_level.lower()
     return None
 
 
 def resolve_sarif_level(result: dict[str, Any], run: dict[str, Any]) -> str:
-    """Resolve effective severity per SARIF 2.1.0 §3.27.10."""
+    """Resolve effective severity per SARIF 2.1.0 section 3.27.10."""
     kind = result.get("kind") or "fail"
     if kind != "fail":
         return "none"
     explicit = result.get("level")
     if isinstance(explicit, str) and explicit:
         return explicit.lower()
-    rule = _find_sarif_rule(result, run)
+    res_comp_key, res_index, rule_id, rule = _resolve_result_rule_identity(result, run)
+    override_level = _find_invocation_override_level(run, res_comp_key, res_index, rule_id)
+    if override_level:
+        return override_level
     if rule:
         default_cfg = rule.get("defaultConfiguration")
         if isinstance(default_cfg, dict):
@@ -498,21 +647,28 @@ def parse_sarif_document(path: Path) -> tuple[dict[str, Any], list[SarifFinding]
         raise ScanGuardError(f"{path}: SARIF document contains 0 runs (vacuous SARIF)")
 
     findings: list[SarifFinding] = []
-    for run in runs:
+    for run_idx, run in enumerate(runs):
         if not isinstance(run, dict):
-            continue
+            raise ScanGuardError(
+                f"{path}: runs[{run_idx}] must be a JSON object, got {type(run).__name__}",
+                EXIT_DIAGNOSTICS_SCHEMA_DRIFT,
+            )
         driver = (run.get("tool") or {}).get("driver") or {}
         tool_name = str(driver.get("name") or "unknown-tool")
         results = run.get("results")
         if not isinstance(results, list):
             raise ScanGuardError(f"{path}: run for {tool_name!r} has missing/non-list 'results'")
-        for res in results:
+        for res_idx, res in enumerate(results):
             if not isinstance(res, dict):
+                raise ScanGuardError(
+                    f"{path}: runs[{run_idx}].results[{res_idx}] must be a JSON object",
+                    EXIT_DIAGNOSTICS_SCHEMA_DRIFT,
+                )
+            if _is_result_suppressed(res):
                 continue
-            if res.get("suppressions"):
-                continue
+            rule = _find_sarif_rule(res, run)
             level = resolve_sarif_level(res, run)
-            rule_id = str(res.get("ruleId") or (_find_sarif_rule(res, run) or {}).get("id") or "unknown-rule")
+            rule_id = _resolve_rule_id(res, run, rule)
             msg_obj = res.get("message")
             msg = str(msg_obj.get("text") if isinstance(msg_obj, dict) else (msg_obj or ""))
 
@@ -521,8 +677,8 @@ def parse_sarif_document(path: Path) -> tuple[dict[str, Any], list[SarifFinding]
             art = phys.get("artifactLocation") if isinstance(phys, dict) else None
             reg = phys.get("region") if isinstance(phys, dict) else None
             uri = normalize_sarif_uri(art.get("uri") if isinstance(art, dict) else None)
-            start_line = int(reg.get("startLine") or 0) if isinstance(reg, dict) else 0
-            start_col = int(reg.get("startColumn") or 0) if isinstance(reg, dict) else 0
+            start_line = _parse_sarif_region_int(reg, "startLine", path)
+            start_col = _parse_sarif_region_int(reg, "startColumn", path)
 
             findings.append(
                 SarifFinding(
@@ -608,10 +764,11 @@ def cmd_sarif_merge(args: argparse.Namespace) -> int:
                 for res in run.get("results") or []:
                     if not isinstance(res, dict):
                         continue
+                    if _is_result_suppressed(res):
+                        continue
+                    rule = _find_sarif_rule(res, run)
                     eff_level = resolve_sarif_level(res, run)
-                    rule_id = str(
-                        res.get("ruleId") or (_find_sarif_rule(res, run) or {}).get("id") or "unknown-rule"
-                    )
+                    rule_id = _resolve_rule_id(res, run, rule)
                     locs = res.get("locations")
                     phys = (
                         locs[0].get("physicalLocation")
@@ -621,8 +778,8 @@ def cmd_sarif_merge(args: argparse.Namespace) -> int:
                     art = phys.get("artifactLocation") if isinstance(phys, dict) else None
                     reg = phys.get("region") if isinstance(phys, dict) else None
                     norm_uri = normalize_sarif_uri(art.get("uri") if isinstance(art, dict) else None)
-                    sline = int(reg.get("startLine") or 0) if isinstance(reg, dict) else 0
-                    scol = int(reg.get("startColumn") or 0) if isinstance(reg, dict) else 0
+                    sline = _parse_sarif_region_int(reg, "startLine", inp)
+                    scol = _parse_sarif_region_int(reg, "startColumn", inp)
                     msg_obj = res.get("message")
                     msg_txt = str(msg_obj.get("text") if isinstance(msg_obj, dict) else (msg_obj or ""))
                     dkey = (
@@ -700,12 +857,30 @@ def cmd_sarif_merge(args: argparse.Namespace) -> int:
         ],
     }
     out_path = Path(args.output)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = out_path.with_suffix(out_path.suffix + ".tmp")
-    tmp_path.write_text(json.dumps(out_doc, indent=2) + "\n", encoding="utf-8")
-    os.replace(tmp_path, out_path)
+    try:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp_path = out_path.with_suffix(out_path.suffix + ".tmp")
+        tmp_path.write_text(json.dumps(out_doc, indent=2) + "\n", encoding="utf-8")
+        os.replace(tmp_path, out_path)
+    except OSError as exc:
+        print(f"error: cannot write merged SARIF {out_path}: {exc}", file=sys.stderr)
+        return 1
     print(f"SARIF_MERGE: wrote {out_path} ({len(merged_results)} deduplicated results across {len(valid_inputs)} input(s))")
     return 0
+
+
+def _index_strongest_by_location(
+    findings: Sequence[SarifFinding],
+) -> dict[tuple[str, str, int, int], SarifFinding]:
+    """Keep the highest-severity finding per location key, independent of input order."""
+    indexed: dict[tuple[str, str, int, int], SarifFinding] = {}
+    for f in findings:
+        if f.level == "none":
+            continue
+        prev = indexed.get(f.location_key)
+        if prev is None or _SARIF_LEVEL_RANK.get(f.level, 2) > _SARIF_LEVEL_RANK.get(prev.level, 2):
+            indexed[f.location_key] = f
+    return indexed
 
 
 def cmd_sarif_diff(args: argparse.Namespace) -> int:
@@ -716,18 +891,37 @@ def cmd_sarif_diff(args: argparse.Namespace) -> int:
         print(json.dumps({"passed": False, "error": str(exc)}) if args.json else f"error: {exc}", file=sys.stderr)
         return exc.exit_code
 
-    base_keys = {f.location_key: f for f in base_findings if f.level != "none"}
-    cur_keys = {f.location_key: f for f in cur_findings if f.level != "none"}
+    base_keys = _index_strongest_by_location(base_findings)
+    cur_keys = _index_strongest_by_location(cur_findings)
 
     added = [cur_keys[k] for k in sorted(set(cur_keys) - set(base_keys))]
     resolved = [base_keys[k] for k in sorted(set(base_keys) - set(cur_keys))]
+    escalated: list[dict[str, Any]] = []
+    for k in sorted(set(base_keys) & set(cur_keys)):
+        bf = base_keys[k]
+        cf = cur_keys[k]
+        if _SARIF_LEVEL_RANK.get(cf.level, 2) > _SARIF_LEVEL_RANK.get(bf.level, 2):
+            escalated.append(
+                {
+                    "rule_id": cf.rule_id,
+                    "from_level": bf.level,
+                    "to_level": cf.level,
+                    "uri": cf.uri,
+                    "start_line": cf.start_line,
+                    "message": cf.message,
+                }
+            )
+
     blocking_added = [f for f in added if f.level in {"error", "warning"}]
+    blocking_escalated = [e for e in escalated if e["to_level"] in {"error", "warning"}]
+    blocking_count = len(blocking_added) + len(blocking_escalated)
 
     payload = {
-        "passed": len(blocking_added) == 0,
+        "passed": blocking_count == 0,
         "baseline_count": len(base_keys),
         "current_count": len(cur_keys),
         "added_count": len(added),
+        "escalated_count": len(escalated),
         "resolved_count": len(resolved),
         "added": [
             {
@@ -739,17 +933,24 @@ def cmd_sarif_diff(args: argparse.Namespace) -> int:
             }
             for f in added
         ],
+        "escalated": escalated,
     }
     if args.json:
         print(json.dumps(payload, indent=2, sort_keys=True))
     else:
         print(
             f"SARIF_DIFF: baseline={len(base_keys)}, current={len(cur_keys)}, "
-            f"added={len(added)} (blocking={len(blocking_added)}), resolved={len(resolved)}"
+            f"added={len(added)}, escalated={len(escalated)} (blocking={blocking_count}), "
+            f"resolved={len(resolved)}"
         )
         for f in added[:25]:
             print(f"  + [{f.level.upper()}] {f.rule_id} @ {f.uri}:{f.start_line}")
-    return 0 if not blocking_added else 1
+        for e in escalated[:25]:
+            print(
+                f"  ^ [{e['from_level'].upper()}->{e['to_level'].upper()}] "
+                f"{e['rule_id']} @ {e['uri']}:{e['start_line']}"
+            )
+    return 0 if blocking_count == 0 else 1
 
 
 def build_parser() -> argparse.ArgumentParser:

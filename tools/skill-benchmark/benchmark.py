@@ -1067,6 +1067,76 @@ def extract_markdown_companion_links(text: str) -> list[str]:
     return found
 
 
+_SH_PYTHON_HEREDOC_RE = re.compile(
+    r"(?:^\s*|[;&|]\s*)(?:exec\s+)?(?:env\s+)?python3?(?:\.\d+)?\b[^#\n]*<<(-?)\s*(['\"])([A-Za-z_][A-Za-z0-9_]*)\2"
+)
+
+_INDEX_QUALIFIER_EVIDENCE: dict[str, str] = {
+    "async": r"\b(?:async|asyncio|await)\b",
+    "uv": r"\buv\b",
+    "ty": r"\bty\b",
+    "typing": r"\b(?:typing|typecheck|type-check|type hint|pyright|mypy|ty)\b",
+    "security": r"\b(?:security|deserialization|subprocess|crypto|secret|vuln|threat|cwe)\b",
+    "webgpu": r"\bwebgpu\b",
+    "metal": r"\bmetal\b",
+    "oklch": r"\boklch\b",
+    "fts5": r"\bfts5\b",
+    "wal": r"\bwal\b",
+    "bidi": r"\bbidi\b",
+    "ime": r"\bime\b",
+    "wcag": r"\bwcag\b",
+    "dtcg": r"\bdtcg\b",
+    "lttb": r"\blttb\b",
+    "appkit": r"\bappkit\b",
+    "worktree": r"\bworktree",
+    "dwarf": r"\bdwarf\b",
+    "ast-grep": r"\bast-grep\b",
+    "dag": r"\bdag\b",
+    "crdt": r"\bcrdt\b",
+    "loro": r"\bloro\b",
+    "boltffi": r"\bboltffi\b",
+    "tla+": r"\btla\+",
+    "kani": r"\bkani\b",
+    "lean 4": r"\blean\s*4\b",
+    "ownership": r"\bownership\b",
+    "lifetime": r"\blifetime",
+    "actors": r"\bactor",
+    "harness": r"\bharness\b",
+    "hygiene": r"\bhygiene\b",
+    "merge": r"\bmerge",
+    "flake": r"\bflake",
+    "chore": r"\bchore",
+}
+
+
+def _extract_shell_python_heredocs(source: str) -> list[tuple[int, str]]:
+    """Return `(start_line_1based, python_source)` for each quoted Python heredoc in a shell script."""
+    heredocs: list[tuple[int, str]] = []
+    lines = source.splitlines(keepends=True)
+    idx = 0
+    while idx < len(lines):
+        line = lines[idx]
+        m = _SH_PYTHON_HEREDOC_RE.search(line)
+        if not m:
+            idx += 1
+            continue
+        strip_tabs = m.group(1) == "-"
+        delim = m.group(3)
+        start_line = idx + 2
+        idx += 1
+        body_lines: list[str] = []
+        while idx < len(lines):
+            raw = lines[idx]
+            candidate = raw.lstrip("\t") if strip_tabs else raw
+            if candidate.rstrip("\r\n") == delim:
+                idx += 1
+                break
+            body_lines.append(candidate)
+            idx += 1
+        heredocs.append((start_line, "".join(body_lines)))
+    return heredocs
+
+
 def check_companion_script_syntax(rel: str, abs_path: Path, source: str) -> list[str]:
     suffix = abs_path.suffix.lower()
     if suffix == ".py":
@@ -1106,8 +1176,263 @@ def check_companion_script_syntax(rel: str, abs_path: Path, source: str) -> list
             detail = (proc.stderr or proc.stdout).strip().splitlines()
             msg = detail[0] if detail else f"{shell_bin} -n exited {proc.returncode}"
             return [f"{rel}: shell syntax error ({msg})"]
-        return []
+        errors: list[str] = []
+        for start_line, py_body in _extract_shell_python_heredocs(source):
+            try:
+                compile(py_body, f"{rel}:heredoc:{start_line}", "exec")
+            except SyntaxError as exc:
+                err_line = start_line + (exc.lineno or 1) - 1
+                errors.append(f"{rel}:{err_line}: embedded python heredoc syntax error ({exc.msg})")
+        return errors
     return []
+
+
+def _parse_index_explicit_only_skills(repo: Path) -> set[str] | None:
+    """Return skill IDs listed under `### Explicit only` in `/index`, or None if `/index` is absent."""
+    idx_path = repo / "skills" / "index-librorum-prohibitorum" / "SKILL.md"
+    if not idx_path.is_file():
+        return None
+    explicit_ids: set[str] = set()
+    in_explicit = False
+    for line in idx_path.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if stripped == "### Explicit only":
+            in_explicit = True
+            continue
+        if in_explicit and stripped.startswith("#"):
+            break
+        if in_explicit:
+            m = re.match(r"^-\s+([a-z0-9-]+):", stripped)
+            if m:
+                explicit_ids.add(m.group(1))
+    return explicit_ids
+
+
+def _parse_yaml_scalar(rel: str, line_no: int, key: str, raw_val: str) -> tuple[str, bool, str | None]:
+    """Parse a YAML scalar with optional inline `#` comment; returns `(value, was_quoted, error)`."""
+    val = raw_val.strip()
+    if not val:
+        return ("", False, None)
+    if val[0] in ("'", '"'):
+        quote = val[0]
+        buf: list[str] = []
+        escaped = False
+        end_idx = -1
+        for i in range(1, len(val)):
+            ch = val[i]
+            if quote == '"' and escaped:
+                buf.append(ch)
+                escaped = False
+                continue
+            if quote == '"' and ch == "\\":
+                escaped = True
+                continue
+            if ch == quote:
+                end_idx = i
+                break
+            buf.append(ch)
+        if end_idx < 0:
+            return ("", True, f"{rel}:{line_no}: unterminated quoted string for {key!r}")
+        trailing = val[end_idx + 1 :].strip()
+        if trailing and not trailing.startswith("#"):
+            return ("", True, f"{rel}:{line_no}: unexpected trailing content after quoted value for {key!r}")
+        return ("".join(buf), True, None)
+    # Unquoted scalar: strip `# ...` inline comment preceded by whitespace (or leading `#`).
+    if val.startswith("#"):
+        return ("", False, None)
+    cleaned = re.split(r"\s+#", val, maxsplit=1)[0].strip()
+    return (cleaned, False, None)
+
+
+def _parse_openai_yaml(rel: str, text: str) -> tuple[dict[str, dict[str, tuple[str, bool]]], list[str]]:
+    """Minimal strict stdlib parser for `agents/openai.yaml` (strict 2-level mapping)."""
+    errors: list[str] = []
+    sections: dict[str, dict[str, tuple[str, bool]]] = {}
+    section_child_indent: dict[str, int] = {}
+    current_section: str | None = None
+    for line_no, raw in enumerate(text.splitlines(), 1):
+        if "\t" in raw:
+            errors.append(f"{rel}:{line_no}: tabs are forbidden in agents/openai.yaml")
+            continue
+        stripped = raw.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        indent = len(raw) - len(raw.lstrip(" "))
+        if ":" not in stripped:
+            errors.append(f"{rel}:{line_no}: malformed YAML line (missing ':')")
+            continue
+        key, _, rest = stripped.partition(":")
+        key = key.strip()
+        val_raw = rest.strip()
+        if not key or not re.fullmatch(r"[A-Za-z0-9_-]+", key):
+            errors.append(f"{rel}:{line_no}: invalid YAML key {key!r}")
+            continue
+        if indent == 0:
+            if val_raw and not val_raw.startswith("#"):
+                errors.append(f"{rel}:{line_no}: top-level key {key!r} must open a mapping section")
+                continue
+            if key in sections:
+                errors.append(f"{rel}:{line_no}: duplicate top-level section {key!r}")
+                continue
+            current_section = key
+            sections[current_section] = {}
+        else:
+            if current_section is None:
+                errors.append(f"{rel}:{line_no}: indented key {key!r} before any top-level section")
+                continue
+            expected_indent = section_child_indent.get(current_section)
+            if expected_indent is None:
+                section_child_indent[current_section] = indent
+            elif indent != expected_indent:
+                errors.append(
+                    f"{rel}:{line_no}: unsupported nested or inconsistent indentation "
+                    f"({indent} spaces; expected {expected_indent})"
+                )
+                continue
+            if key in sections[current_section]:
+                errors.append(f"{rel}:{line_no}: duplicate key {key!r} in section {current_section!r}")
+                continue
+            parsed_val, was_quoted, val_err = _parse_yaml_scalar(rel, line_no, key, val_raw)
+            if val_err:
+                errors.append(val_err)
+                continue
+            if not was_quoted and not parsed_val:
+                errors.append(
+                    f"{rel}:{line_no}: nested mapping or empty value for key {key!r} is not supported in agents/openai.yaml"
+                )
+                continue
+            sections[current_section][key] = (parsed_val, was_quoted)
+    return sections, errors
+
+
+def _extract_frontmatter_description(md_text: str) -> str:
+    lines = md_text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return ""
+    for line in lines[1:]:
+        if line.strip() == "---":
+            break
+        m = re.match(r"^\s*description\s*:\s*(.+)$", line)
+        if m:
+            val = m.group(1).strip()
+            if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
+                val = val[1:-1]
+            return val
+    return ""
+
+
+def _audit_openai_yaml(
+    repo: Path,
+    skill_name: str,
+    skill_dir: Path,
+    forbid: list[tuple[re.Pattern[str], str]],
+) -> list[str]:
+    errors: list[str] = []
+    agents_dir = skill_dir / "agents"
+    yaml_path = agents_dir / "openai.yaml"
+    explicit_in_index = _parse_index_explicit_only_skills(repo)
+    is_explicit_in_index = explicit_in_index is not None and skill_name in explicit_in_index
+
+    entry_md = skill_dir / "SKILL.md"
+    fm_desc = _extract_frontmatter_description(entry_md.read_text(encoding="utf-8")) if entry_md.is_file() else ""
+    has_explicit_desc = bool(re.search(r"\bexplicit(?:ly)?\b", fm_desc, re.IGNORECASE))
+
+    allow_implicit: bool | None = None
+    if agents_dir.is_symlink():
+        return [f"skills/{skill_name}/agents: symlink directory forbidden"]
+    if yaml_path.is_symlink():
+        return [f"skills/{skill_name}/agents/openai.yaml: symlink file forbidden"]
+    if yaml_path.is_file():
+        rel = yaml_path.relative_to(repo).as_posix()
+        try:
+            raw_text = yaml_path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            return [f"{rel}: agents/openai.yaml must be valid UTF-8 text"]
+        for line_no, line in enumerate(raw_text.splitlines(), 1):
+            for pat, desc in forbid:
+                m = pat.search(line)
+                if m:
+                    errors.append(f"{rel}:{line_no}: matched {desc} ({m.group(0)!r})")
+        sections, parse_errs = _parse_openai_yaml(rel, raw_text)
+        errors.extend(parse_errs)
+        if not parse_errs:
+            policy = sections.get("policy")
+            if policy and "allow_implicit_invocation" in policy:
+                raw_val, was_quoted = policy["allow_implicit_invocation"]
+                raw_bool = raw_val.strip().lower()
+                if was_quoted:
+                    errors.append(
+                        f"{rel}: policy.allow_implicit_invocation must be an unquoted YAML boolean, got quoted {raw_val!r}"
+                    )
+                elif raw_bool == "false":
+                    allow_implicit = False
+                elif raw_bool == "true":
+                    allow_implicit = True
+                else:
+                    errors.append(
+                        f"{rel}: policy.allow_implicit_invocation must be boolean 'true' or 'false', got {raw_bool!r}"
+                    )
+
+    if allow_implicit is False:
+        if not has_explicit_desc:
+            errors.append(
+                f"skills/{skill_name}/agents/openai.yaml sets allow_implicit_invocation: false, "
+                f"but skills/{skill_name}/SKILL.md description lacks explicit-only phrasing"
+            )
+        if explicit_in_index is not None and skill_name != "index-librorum-prohibitorum" and not is_explicit_in_index:
+            errors.append(
+                f"skills/{skill_name}/agents/openai.yaml sets allow_implicit_invocation: false, "
+                "but skill is not listed under `### Explicit only` in /index"
+            )
+
+    if is_explicit_in_index:
+        if not has_explicit_desc:
+            errors.append(
+                f"skills/{skill_name}/SKILL.md is listed under `### Explicit only` in /index, "
+                "but its frontmatter description lacks explicit-only phrasing"
+            )
+        if yaml_path.is_file() and allow_implicit is not False:
+            errors.append(
+                f"skills/{skill_name}/agents/openai.yaml must set `policy.allow_implicit_invocation: false` "
+                "to match `### Explicit only` in /index"
+            )
+
+    return errors
+
+
+def audit_index_semantic_qualifiers(repo: Path) -> list[str]:
+    """Verify unambiguous capability/tech qualifiers in `/index` rows match their owning skill corpus."""
+    idx_path = repo / "skills" / "index-librorum-prohibitorum" / "SKILL.md"
+    if not idx_path.is_file():
+        return []
+    errors: list[str] = []
+    idx_rel = idx_path.relative_to(repo).as_posix()
+    for line_no, line in enumerate(idx_path.read_text(encoding="utf-8").splitlines(), 1):
+        m = re.match(r"^-\s+([a-z0-9-]+):\s*(.+)$", line.strip())
+        if not m:
+            continue
+        sid, blurb = m.group(1), m.group(2)
+        skill_dir = repo / "skills" / sid
+        entry_md = skill_dir / "SKILL.md"
+        if not entry_md.is_file():
+            continue
+        corpus_parts = [entry_md.read_text(encoding="utf-8")]
+        refs_dir = skill_dir / "references"
+        if refs_dir.is_dir() and not refs_dir.is_symlink():
+            for rp in sorted(refs_dir.rglob("*.md")):
+                if rp.is_file() and not rp.is_symlink():
+                    corpus_parts.append(rp.read_text(encoding="utf-8"))
+        corpus = "\n".join(corpus_parts).lower()
+        # Only inspect positive capability claims before any `NOT ...` abstention clause.
+        pos_blurb = re.split(r"\bNOT\b", blurb, maxsplit=1)[0].lower()
+        for tok, evidence_pat in _INDEX_QUALIFIER_EVIDENCE.items():
+            if re.search(rf"(?<![a-z0-9-]){re.escape(tok)}(?![a-z0-9-])", pos_blurb):
+                if not re.search(evidence_pat, corpus):
+                    errors.append(
+                        f"{idx_rel}:{line_no}: router qualifier {tok!r} for `{sid}` "
+                        f"has no owner evidence in skills/{sid}/"
+                    )
+    return errors
 
 
 def audit_skill_companion_tree(
@@ -1203,6 +1528,10 @@ def audit_skill_companion_tree(
 
                 if sub_name == "scripts":
                     errors.extend(check_companion_script_syntax(rel, fp, comp_text))
+
+    errors.extend(_audit_openai_yaml(repo, skill_name, skill_dir, forbid))
+    if skill_name == "index-librorum-prohibitorum":
+        errors.extend(audit_index_semantic_qualifiers(repo))
 
     return errors
 

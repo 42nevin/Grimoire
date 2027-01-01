@@ -34,7 +34,7 @@ Missing/ambiguous/wrong-kind/unverified owner/entry/tool: disclose once; optiona
 - cpp-craft: lifetime
 - swift-craft: actors
 - typescript-craft: TS/DOM layout
-- python-craft: async
+- python-craft: uv/ty/typing/security
 - apple-workflow: AppKit/signing/.app, HOME vs NSHomeDirectory()/getpwuid, NOT Mac host
 - sqlite-storage-craft: WAL/BEGIN IMMEDIATE/FTS5; pair filesystem-and-vfs-craft on WAL/SHM sidecar lifetime
 - filesystem-and-vfs-craft: watchers/NFD-NFC/atomic rename/locks
@@ -64,6 +64,6 @@ Missing/ambiguous/wrong-kind/unverified owner/entry/tool: disclose once; optiona
 - delivery-authority: grants/stops; fan out disjoint writes, drain to 1 verification report
 - pm-self-rotation: rotation
 - outsourced-patch-gate: external patches: independent matching local build/tests + applicable GUI before QA
-- maintenance-lanes: instruction/harness hygiene in separate PR
+- maintenance-lanes: bug/dep/flake/chore; worktree; merge
 - workspace-assistance: app help
 - gemini-visual-launch: visual launch

@@ -503,10 +503,16 @@ def _find_stale_skill_id_violations(
         for q_span_dq, q_span_sq in re.findall(r'"([^"]+)"|\'([^\']+)\'', ln):
             _check_arrow_expr(q_span_dq or q_span_sq, ln)
 
-        # Explicit load invocations: meta_skill__load("loro") or "load loro".
+        # Explicit load invocations: meta_skill__load("loro"), { skill: "loro" }, or "load loro".
         for lm in re.finditer(r"\bmeta_skill__load\(\s*([^)]+?)\s*\)", ln):
             if _is_exact_skill_id(lm.group(1), retired_id):
                 violations.append(f"{source}: stale meta_skill__load({lm.group(1)}) in {ln!r}")
+        for lm in re.finditer(
+            r'(?<![A-Za-z0-9_-])\bskill\s*:\s*("(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\')',
+            ln,
+        ):
+            if _is_exact_skill_id(lm.group(1), retired_id):
+                violations.append(f"{source}: stale skill property {lm.group(0)!r} in {ln!r}")
         for lm in re.finditer(
             r'(?<![A-Za-z0-9_-])\bload\s+("(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'|`[^`]+`|[A-Za-z0-9_.-]+)(?![A-Za-z0-9_-])',
             ln,
@@ -616,6 +622,27 @@ def _scan_repo_for_stale_skill_id(repo: Path, retired_id: str) -> list[str]:
         rel = suite_fp.relative_to(repo).as_posix()
         suite_obj = json.loads(suite_fp.read_text(encoding="utf-8"))
         violations.extend(_find_stale_skill_id_in_suite_json(suite_obj, retired_id, source=rel))
+    pi_ext_dir = repo / "pi-extensions"
+    if pi_ext_dir.is_dir():
+        for fp in sorted(pi_ext_dir.rglob("*")):
+            if fp.is_file() and fp.suffix in (".ts", ".js", ".mjs", ".md", ".json"):
+                rel = fp.relative_to(repo).as_posix()
+                violations.extend(
+                    _find_stale_skill_id_violations(
+                        fp.read_text(encoding="utf-8"),
+                        retired_id,
+                        source=rel,
+                    )
+                )
+    probe_mjs = repo / "tools/skill-benchmark/probe-pi-guards.mjs"
+    if probe_mjs.is_file():
+        violations.extend(
+            _find_stale_skill_id_violations(
+                probe_mjs.read_text(encoding="utf-8"),
+                retired_id,
+                source="tools/skill-benchmark/probe-pi-guards.mjs",
+            )
+        )
     return violations
 PM_MARKER = "<!-- intent-guard:pm-no-file-access -->"
 SPECIALIST_SUITE = BENCHMARK_PY.parent / "suites" / "specialist-workflow-v2.json"
@@ -634,7 +661,16 @@ def load_workflow():
     return module
 
 
+def load_benchmark():
+    spec = importlib.util.spec_from_file_location("_benchmark_main", BENCHMARK_PY)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
 workflow = load_workflow()
+benchmark = load_benchmark()
 CORE_IDS = (
     "marshal", "product-manager", "spec-writer", "implementor", "qa-reviewer",
     "test-runner", "desktop-operator", "sherlock", "scout",
@@ -4584,6 +4620,10 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             "- sqlite-storage-craft: WAL/BEGIN IMMEDIATE/FTS5; pair filesystem-and-vfs-craft on WAL/SHM sidecar lifetime"
         )
         self.assertIn(expected_sqlite_router_line, router_text.splitlines())
+        self.assertIn("- python-craft: uv/ty/typing/security", router_text.splitlines())
+        self.assertNotIn("- python-craft: async", router_text.splitlines())
+        self.assertIn("- maintenance-lanes: bug/dep/flake/chore; worktree; merge", router_text.splitlines())
+        self.assertEqual(benchmark.audit_index_semantic_qualifiers(repo), [])
 
         domain_physics_lines = []
         in_domain_physics = False
@@ -5312,6 +5352,181 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             with self.subTest(pass_text=label):
                 hits = _find_stale_skill_id_violations(sample, "loro", source=label)
                 self.assertEqual(hits, [], f"unexpected false positive for {label!r}: {hits}")
+
+    def test_companion_shell_python_heredoc_ast_check(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            good_sh = root / "good.sh"
+            good_sh.write_text(
+                "#!/usr/bin/env bash\n"
+                "cat <<'USAGE'\nnot python: def broken(:\nUSAGE\n"
+                "exec python3 - \"$@\" <<'PY'\n"
+                "x = [1, 2, 3]\n"
+                "print(sum(x))\n"
+                "PY\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                benchmark.check_companion_script_syntax("good.sh", good_sh, good_sh.read_text(encoding="utf-8")),
+                [],
+            )
+
+            bad_sh = root / "bad.sh"
+            bad_sh.write_text(
+                "#!/usr/bin/env bash\n"
+                "exec python3 - \"$@\" <<'PY'\n"
+                "def broken(:\n"
+                "    pass\n"
+                "PY\n",
+                encoding="utf-8",
+            )
+            errs = benchmark.check_companion_script_syntax("bad.sh", bad_sh, bad_sh.read_text(encoding="utf-8"))
+            self.assertTrue(errs, "Expected syntax error for broken Python heredoc inside .sh")
+            self.assertIn("embedded python heredoc syntax error", errs[0])
+            self.assertIn("bad.sh:3:", errs[0])
+
+            # QA R1: indented Python heredoc invocation (e.g. inside `if` / function) must also be AST-checked
+            indented_bad_sh = root / "indented_bad.sh"
+            indented_bad_sh.write_text(
+                "#!/usr/bin/env bash\n"
+                "if true; then\n"
+                "  python3 - <<'PY'\n"
+                "def broken(:\n"
+                "  pass\n"
+                "PY\n"
+                "fi\n",
+                encoding="utf-8",
+            )
+            errs_ind = benchmark.check_companion_script_syntax(
+                "indented_bad.sh", indented_bad_sh, indented_bad_sh.read_text(encoding="utf-8")
+            )
+            self.assertTrue(errs_ind, "Expected syntax error for indented Python heredoc inside .sh")
+            self.assertIn("embedded python heredoc syntax error", errs_ind[0])
+            self.assertIn("indented_bad.sh:4:", errs_ind[0])
+
+    def test_openai_yaml_consistency_and_index_semantic_qualifiers(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            idx_dir = repo / "skills" / "index-librorum-prohibitorum"
+            idx_dir.mkdir(parents=True)
+            (idx_dir / "SKILL.md").write_text(
+                "---\nname: index-librorum-prohibitorum\ndescription: index\n---\n"
+                "## Domain Physics\n"
+                "- demo-skill: uv/typing\n"
+                "### Explicit only\n"
+                "- exp-skill: audit\n",
+                encoding="utf-8",
+            )
+            demo_dir = repo / "skills" / "demo-skill"
+            demo_dir.mkdir(parents=True)
+            (demo_dir / "SKILL.md").write_text(
+                "---\nname: demo-skill\ndescription: uv and typing guide\n---\nUse uv and typing.\n",
+                encoding="utf-8",
+            )
+            exp_dir = repo / "skills" / "exp-skill"
+            (exp_dir / "agents").mkdir(parents=True)
+            (exp_dir / "SKILL.md").write_text(
+                "---\nname: exp-skill\ndescription: Explicit invocation only audit.\n---\nAudit steps.\n",
+                encoding="utf-8",
+            )
+            (exp_dir / "agents" / "openai.yaml").write_text(
+                'interface:\n  display_name: "Exp"\npolicy:\n  allow_implicit_invocation: false\n',
+                encoding="utf-8",
+            )
+
+            # Positive: consistent explicit-only & verified semantic qualifiers pass
+            self.assertEqual(benchmark.audit_skill_companion_tree(repo, "exp-skill", ["skills/exp-skill/SKILL.md"], []), [])
+            self.assertEqual(benchmark.audit_index_semantic_qualifiers(repo), [])
+
+            # Negative 1: openai.yaml allows implicit invocation while listed under ### Explicit only
+            (exp_dir / "agents" / "openai.yaml").write_text(
+                'interface:\n  display_name: "Exp"\npolicy:\n  allow_implicit_invocation: true\n',
+                encoding="utf-8",
+            )
+            errs_yaml = benchmark.audit_skill_companion_tree(repo, "exp-skill", ["skills/exp-skill/SKILL.md"], [])
+            self.assertTrue(any("allow_implicit_invocation: false" in e for e in errs_yaml), errs_yaml)
+
+            # Negative 2: malformed openai.yaml fails closed
+            (exp_dir / "agents" / "openai.yaml").write_text("interface:\n  bad line without colon\n", encoding="utf-8")
+            errs_bad_yaml = benchmark.audit_skill_companion_tree(repo, "exp-skill", ["skills/exp-skill/SKILL.md"], [])
+            self.assertTrue(any("malformed YAML" in e for e in errs_bad_yaml), errs_bad_yaml)
+
+            # QA R1: valid unquoted boolean with inline comment passes; quoted "false" & duplicate keys fail closed
+            (exp_dir / "agents" / "openai.yaml").write_text(
+                'interface:\n  display_name: "Exp"\npolicy: # manual only\n  allow_implicit_invocation: false # manual only\n',
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                benchmark.audit_skill_companion_tree(repo, "exp-skill", ["skills/exp-skill/SKILL.md"], []),
+                [],
+            )
+
+            (exp_dir / "agents" / "openai.yaml").write_text(
+                'interface:\n  display_name: "Exp"\npolicy:\n  allow_implicit_invocation: "false"\n',
+                encoding="utf-8",
+            )
+            errs_quoted = benchmark.audit_skill_companion_tree(repo, "exp-skill", ["skills/exp-skill/SKILL.md"], [])
+            self.assertTrue(any("unquoted YAML boolean" in e for e in errs_quoted), errs_quoted)
+
+            (exp_dir / "agents" / "openai.yaml").write_text(
+                'interface:\n  display_name: "Exp"\npolicy:\n  allow_implicit_invocation: true\n  allow_implicit_invocation: false\n',
+                encoding="utf-8",
+            )
+            errs_dup = benchmark.audit_skill_companion_tree(repo, "exp-skill", ["skills/exp-skill/SKILL.md"], [])
+            self.assertTrue(any("duplicate key" in e for e in errs_dup), errs_dup)
+
+            # QA R2: nested 0/2/4-space mapping under policy must NOT flatten allow_implicit_invocation
+            (exp_dir / "agents" / "openai.yaml").write_text(
+                'interface:\n  display_name: "Exp"\npolicy:\n  other:\n    allow_implicit_invocation: false\n',
+                encoding="utf-8",
+            )
+            errs_nested = benchmark.audit_skill_companion_tree(repo, "exp-skill", ["skills/exp-skill/SKILL.md"], [])
+            self.assertTrue(
+                any("nested" in e or "indentation" in e for e in errs_nested),
+                errs_nested,
+            )
+
+            # Negative 3: semantic drift (`demo-skill: async` when owner has no async/asyncio/await)
+            (idx_dir / "SKILL.md").write_text(
+                "---\nname: index-librorum-prohibitorum\ndescription: index\n---\n"
+                "## Domain Physics\n"
+                "- demo-skill: async\n",
+                encoding="utf-8",
+            )
+            errs_sem = benchmark.audit_index_semantic_qualifiers(repo)
+            self.assertTrue(any("demo-skill" in e and "'async'" in e for e in errs_sem), errs_sem)
+
+    def test_stale_skill_id_scanner_covers_pi_extensions_and_probe(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            (repo / "skills").mkdir()
+            (repo / "specialists").mkdir()
+            (repo / "tools" / "skill-benchmark" / "suites").mkdir(parents=True)
+            (repo / "pi-extensions").mkdir()
+
+            # Positive: clean repo passes
+            (repo / "pi-extensions" / "guard.ts").write_text(
+                'const MSG = "Load delivery-authority before handoff";\n',
+                encoding="utf-8",
+            )
+            (repo / "tools" / "skill-benchmark" / "probe-pi-guards.mjs").write_text(
+                'const CALLS = [["meta_skill__load", { skill: "delivery-authority" }]];\n',
+                encoding="utf-8",
+            )
+            self.assertEqual(_scan_repo_for_stale_skill_id(repo, "retired-proto"), [])
+
+            # Negative: stale retired ID in pi-extensions/*.ts AND probe-pi-guards.mjs both caught
+            (repo / "pi-extensions" / "guard.ts").write_text(
+                'const MSG = "Load retired-proto before handoff";\n',
+                encoding="utf-8",
+            )
+            (repo / "tools" / "skill-benchmark" / "probe-pi-guards.mjs").write_text(
+                'const CALLS = [["meta_skill__load", { skill: "retired-proto" }]];\n',
+                encoding="utf-8",
+            )
+            hits = _scan_repo_for_stale_skill_id(repo, "retired-proto")
+            self.assertTrue(any("pi-extensions/guard.ts" in h for h in hits), hits)
+            self.assertTrue(any("tools/skill-benchmark/probe-pi-guards.mjs" in h for h in hits), hits)
 
 
 if __name__ == "__main__":

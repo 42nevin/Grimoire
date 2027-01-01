@@ -13,6 +13,13 @@ levels (O0..Oz) or parses pre-emitted assembly (.s / .asm) directly, scanning fo
 
 Zero external dependencies beyond Python 3 standard library and local compilers.
 Exits non-zero when errors are detected or when 0 instructions are analyzed.
+
+Canonical CLI flags & JSON report keys (for companion skill alignment):
+  CLI flags: --arch/-a, --compiler/-c, --opt-level/-O, --opt-levels, --warnings/-w,
+             --func/-f, --assembly/--asm, --extra-flags/-X, --json, --list-arch
+  JSON keys: passed (bool), total_errors, total_warnings, runs[*].{passed, error_count,
+             warning_count, total_functions, total_instructions, violations[*].severity
+             ("error" | "warning")}
 """
 
 from __future__ import annotations
@@ -374,12 +381,6 @@ def _select_rust_target(rustc_bin: str, arch: str) -> str | None:
     host_arch = detect_host_arch()
     if arch == host_arch:
         return None
-    proc = subprocess.run(
-        [rustc_bin, "--print", "target-libdir", "--target", RUST_TARGETS[arch][0]],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
     for triple in RUST_TARGETS[arch]:
         chk = subprocess.run(
             [rustc_bin, "--print", "target-libdir", "--target", triple],
@@ -393,6 +394,81 @@ def _select_rust_target(rustc_bin: str, arch: str) -> str | None:
         f"rustc target stdlib for architecture {arch!r} is not installed "
         f"(install one of {', '.join(RUST_TARGETS[arch])} via rustup target add)"
     )
+
+
+_CLANG_NAME_RE = re.compile(r"^(?P<prefix>[A-Za-z0-9_.-]+-)?clang(?:\+\+)?(?:-\d+(?:\.\d+)*)?$")
+_GCC_NAME_RE = re.compile(r"^(?P<prefix>[A-Za-z0-9_.-]+-)?g(?:cc|\+\+)(?:-\d+(?:\.\d+)*)?$")
+_RUSTC_NAME_RE = re.compile(r"^rustc(?:-\d+(?:\.\d+)*)?$")
+_SWIFTC_NAME_RE = re.compile(r"^swiftc(?:-\d+(?:\.\d+)*)?$")
+_GO_NAME_RE = re.compile(r"^go(?:\d+(?:\.\d+)*)?$")
+
+
+def _prefix_target_arch(prefix: str) -> str | None:
+    """Resolve target architecture from a cross-compiler triple prefix (e.g. `aarch64-linux-gnu-`)."""
+    head = prefix.rstrip("-").split("-", 1)[0].lower()
+    if head in ARCH_ALIASES:
+        return ARCH_ALIASES[head]
+    # Handle prefixes like `armv7a`, `armv7eb`, `i586`, `riscv64gc`
+    for alias, norm in (
+        ("aarch64", "arm64"),
+        ("arm64", "arm64"),
+        ("armv", "arm"),
+        ("arm", "arm"),
+        ("x86_64", "x86_64"),
+        ("amd64", "x86_64"),
+        ("i386", "i386"),
+        ("i486", "i386"),
+        ("i586", "i386"),
+        ("i686", "i386"),
+        ("riscv64", "riscv64"),
+        ("powerpc64le", "ppc64le"),
+        ("ppc64le", "ppc64le"),
+        ("s390x", "s390x"),
+    ):
+        if head.startswith(alias):
+            return norm
+    return None
+
+
+def _classify_compiler(compiler: str) -> tuple[str, str | None]:
+    """Return `(family, cross_prefix)` for native, versioned, or cross compiler binaries."""
+    base_name = Path(compiler).name.lower()
+    m_clang = _CLANG_NAME_RE.match(base_name)
+    if m_clang:
+        return ("clang", m_clang.group("prefix") or None)
+    m_gcc = _GCC_NAME_RE.match(base_name)
+    if m_gcc:
+        return ("gcc", m_gcc.group("prefix") or None)
+    if _RUSTC_NAME_RE.match(base_name):
+        return ("rustc", None)
+    if _SWIFTC_NAME_RE.match(base_name):
+        return ("swiftc", None)
+    if _GO_NAME_RE.match(base_name):
+        return ("go", None)
+    raise RuntimeError(f"unsupported compiler {compiler!r}")
+
+
+def _validate_cross_prefix_arch(compiler: str, cross_prefix: str | None, requested_arch: str) -> None:
+    if not cross_prefix:
+        return
+    prefix_arch = _prefix_target_arch(cross_prefix)
+    if prefix_arch is None:
+        raise RuntimeError(
+            f"cannot verify target architecture of cross-compiler {compiler!r} against --arch {requested_arch!r}"
+        )
+    if prefix_arch != requested_arch:
+        raise RuntimeError(
+            f"cross-compiler {compiler!r} targets {prefix_arch!r}, which does not match requested --arch {requested_arch!r}"
+        )
+
+
+def _find_enclosing_go_mod(start_dir: Path) -> Path | None:
+    cur = start_dir.resolve()
+    for parent in (cur, *cur.parents):
+        cand = parent / "go.mod"
+        if cand.is_file():
+            return cand
+    return None
 
 
 def compile_to_assembly(
@@ -409,23 +485,25 @@ def compile_to_assembly(
         raise FileNotFoundError(f"compiler {compiler!r} not found on PATH")
 
     host_arch = detect_host_arch()
-    base_name = Path(compiler).name
+    family, cross_prefix = _classify_compiler(compiler)
+    is_cross_prefixed = cross_prefix is not None
+    _validate_cross_prefix_arch(compiler, cross_prefix, arch)
 
     with tempfile.TemporaryDirectory(prefix="ct-asm-") as td:
         tmp_dir = Path(td)
         asm_out = tmp_dir / "out.s"
 
-        if base_name in {"clang", "clang++"}:
+        if family == "clang":
             cmd = [compiler, "-S", f"-{opt_level}", "-g0", "-fno-asynchronous-unwind-tables"]
-            triple = _select_clang_target(arch)
+            triple = None if is_cross_prefixed else _select_clang_target(arch)
             if triple:
                 cmd.extend(["-target", triple])
             cmd.extend([*extra_flags, str(source), "-o", str(asm_out)])
             _run_compiler(cmd)
             return asm_out.read_text(encoding="utf-8", errors="replace")
 
-        if base_name in {"gcc", "g++"}:
-            if arch != host_arch:
+        if family == "gcc":
+            if arch != host_arch and not is_cross_prefixed:
                 if not (host_arch == "x86_64" and arch == "i386"):
                     raise RuntimeError(
                         f"{compiler} cannot cross-compile from {host_arch} to {arch}; "
@@ -449,7 +527,7 @@ def compile_to_assembly(
             _run_compiler(cmd)
             return asm_out.read_text(encoding="utf-8", errors="replace")
 
-        if base_name == "rustc":
+        if family == "rustc":
             rust_opt_map = {
                 "O0": "0",
                 "O1": "1",
@@ -475,7 +553,7 @@ def compile_to_assembly(
             _run_compiler(cmd)
             return asm_out.read_text(encoding="utf-8", errors="replace")
 
-        if base_name == "swiftc":
+        if family == "swiftc":
             if arch != host_arch:
                 if sys.platform == "darwin" and arch in {"arm64", "x86_64"}:
                     swift_arch = "arm64" if arch == "arm64" else "x86_64"
@@ -501,45 +579,54 @@ def compile_to_assembly(
             _run_compiler(cmd)
             return asm_out.read_text(encoding="utf-8", errors="replace")
 
-        if base_name == "go":
+        if family == "go":
             goarch, goos = GO_TARGETS[arch]
             env = dict(os.environ)
             env["GOARCH"] = goarch
             if goos:
                 env["GOOS"] = goos
             gcflags = "-N -l" if opt_level == "O0" else ""
-            bin_out = tmp_dir / "go_target.o"
             src_real = str(source.resolve())
             src_text = source.read_text(encoding="utf-8", errors="replace")
             is_main = bool(re.search(r"(?m)^\s*package\s+main\b", src_text)) and bool(
                 re.search(r"\bfunc\s+main\s*\(", src_text)
             )
+            enclosing_go_mod = _find_enclosing_go_mod(source.parent)
             if is_main:
+                bin_out = tmp_dir / "go_target.bin"
+                build_cwd = source.parent
                 build_cmd = [compiler, "build"]
                 if gcflags:
                     build_cmd.append(f"-gcflags={gcflags}")
                 build_cmd.extend([*extra_flags, "-o", str(bin_out), src_real])
+            elif enclosing_go_mod is not None:
+                # Build a package archive (.a) directly inside the module so sibling files and
+                # go.mod/go.sum imports resolve without needing *_test.go files or mutating the tree.
+                bin_out = tmp_dir / "go_pkg.a"
+                build_cwd = source.parent
+                build_cmd = [compiler, "build"]
+                if gcflags:
+                    build_cmd.append(f"-gcflags={gcflags}")
+                build_cmd.extend([*extra_flags, "-o", str(bin_out), "."])
             else:
+                bin_out = tmp_dir / "go_pkg.a"
                 pkg_dir = tmp_dir / "gopkg"
                 pkg_dir.mkdir()
-                (pkg_dir / "go.mod").write_text("module ctcheck\ngo 1.21\n", encoding="utf-8")
+                # Omit a hardcoded `go X.Y` directive so older/offline Go toolchains do not trigger downloads,
+                # and disable enclosing GOWORK so standalone temp modules stay isolated from host workspaces.
+                env["GOWORK"] = "off"
+                (pkg_dir / "go.mod").write_text("module ctcheck\n", encoding="utf-8")
                 copied = pkg_dir / source.name
                 shutil.copyfile(source, copied)
                 src_real = str(copied.resolve())
-                main_stub = pkg_dir / "_ct_stub_test.go"
-                pkg_match = re.search(r"(?m)^\s*package\s+([A-Za-z0-9_]+)", src_text)
-                pkg_name = pkg_match.group(1) if pkg_match else "main"
-                main_stub.write_text(
-                    f"package {pkg_name}\nimport \"testing\"\nfunc TestCTStub(t *testing.T) {{}}\n",
-                    encoding="utf-8",
-                )
-                build_cmd = [compiler, "test", "-c"]
+                build_cwd = pkg_dir
+                build_cmd = [compiler, "build"]
                 if gcflags:
                     build_cmd.append(f"-gcflags={gcflags}")
                 build_cmd.extend([*extra_flags, "-o", str(bin_out), "."])
             proc = subprocess.run(
                 build_cmd,
-                cwd=pkg_dir if not is_main else source.parent,
+                cwd=build_cwd,
                 env=env,
                 capture_output=True,
                 text=True,
@@ -547,6 +634,8 @@ def compile_to_assembly(
             )
             if proc.returncode != 0:
                 raise RuntimeError(f"go build failed: {(proc.stderr or proc.stdout).strip()}")
+            if not bin_out.is_file():
+                raise RuntimeError(f"go build produced no inspectable artifact at {bin_out}")
             dump = subprocess.run(
                 [compiler, "tool", "objdump", str(bin_out)],
                 env=env,
@@ -593,7 +682,7 @@ def _filter_go_objdump_to_source(objdump_text: str, source_file: Path) -> str:
     return "\n".join(kept)
 
 
-LABEL_RE = re.compile(r"^([A-Za-z_$.@][A-Za-z0-9_$.@<>:,-]*):")
+LABEL_RE = re.compile(r"^([A-Za-z_$.@][A-Za-z0-9_$.@/<>:,-]*):\s*(?:(?://|;|#).*)?$")
 OBJDUMP_FUNC_RE = re.compile(r"^[0-9a-fA-F]+\s+<([^>]+)>:\s*$")
 OBJDUMP_INSN_RE = re.compile(
     r"^\s*(?:0x)?([0-9a-fA-F]+):\s+(?:[0-9a-fA-F]{2,8}\s+)+([A-Za-z][A-Za-z0-9_.]*)(?:\s+(.*))?$"
@@ -645,16 +734,6 @@ def parse_and_analyze_assembly(
             current_func = m_obj_fn.group(1)
             continue
 
-        m_lbl = LABEL_RE.match(stripped)
-        if m_lbl:
-            lbl = m_lbl.group(1)
-            if not lbl.startswith((".L", "LBB", "Ltmp", "Lfunc", ".cfi", ".loc")):
-                current_func = lbl
-            continue
-
-        if stripped.startswith("."):
-            continue
-
         addr: str | None = None
         mnemonic: str | None = None
         operands = ""
@@ -667,7 +746,19 @@ def parse_and_analyze_assembly(
             if m_obj:
                 addr, mnemonic, operands = f"0x{m_obj.group(1)}", m_obj.group(2), m_obj.group(3) or ""
             else:
-                cleaned = re.split(r"\s*(?://|;|#)\s*", stripped, maxsplit=1)[0].strip()
+                m_lbl = LABEL_RE.match(stripped)
+                if m_lbl:
+                    lbl = m_lbl.group(1)
+                    if not lbl.startswith((".L", "LBB", "Ltmp", "Lfunc", ".cfi", ".loc")):
+                        current_func = lbl
+                    continue
+
+                if stripped.startswith("."):
+                    continue
+
+                cleaned = re.split(
+                    r"\s*(?://|;|#(?!-?(?:0x[0-9a-fA-F]+|[0-9]+|')))", stripped, maxsplit=1
+                )[0].strip()
                 if not cleaned:
                     continue
                 m_gas = GAS_INSN_RE.match(cleaned)

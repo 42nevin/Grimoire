@@ -19,6 +19,11 @@ Key anti-false-repro safeguards:
   4. Kernel-backed `flock` worktree owner leases clean up temporary worktrees
      atomically and reclaim stale crashed validator worktrees safely.
 
+Platform requirement: POSIX only (macOS/Linux; requires `fcntl.flock`,
+`start_new_session`, and `os.killpg`). Fails closed on non-POSIX hosts.
+Private `{plan_dir}` snapshots copy top-level regular files <=8 MiB (excluding
+symlinks and `*.plan.json`).
+
 Subcommands:
   - `quick`         — Run a streamlined dual-worktree repro + control check in one call.
   - `scaffold`      — Pin commits/patch SHA-256 and write a JSON verification plan.
@@ -29,7 +34,10 @@ Subcommands:
 from __future__ import annotations
 
 import argparse
-import fcntl
+try:
+    import fcntl
+except ImportError:  # Non-POSIX hosts fail closed in _require_posix().
+    fcntl = None  # type: ignore[assignment]
 import hashlib
 import json
 import os
@@ -135,6 +143,13 @@ class ReproPlanError(RuntimeError):
     """Fail-closed validation or execution error."""
 
 
+def _require_posix() -> None:
+    if os.name != "posix" or fcntl is None or not hasattr(os, "killpg"):
+        raise ReproPlanError(
+            "dual_worktree_repro.py requires a POSIX host (fcntl.flock and os.killpg unavailable)"
+        )
+
+
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -235,39 +250,58 @@ def resolve_forwarded_env(names: Sequence[str]) -> dict[str, str]:
     return forwarded
 
 
-def validate_check_entry(raw: dict[str, Any], index: int) -> dict[str, Any]:
+def validate_check_entry(raw: Any, index: int) -> dict[str, Any]:
     label = f"checks[{index}]"
-    cid = str(raw.get("id") or "").strip()
-    if not ID_RE.fullmatch(cid):
-        raise ReproPlanError(f"{label}.id must match {ID_RE.pattern}")
-    kind = str(raw.get("kind") or "").strip()
-    if kind not in CHECK_KINDS:
+    if not isinstance(raw, dict):
+        raise ReproPlanError(f"{label} must be a JSON object")
+    raw_id = raw.get("id")
+    if not isinstance(raw_id, str) or not ID_RE.fullmatch(raw_id.strip()):
+        raise ReproPlanError(f"{label}.id must be a string matching {ID_RE.pattern}")
+    cid = raw_id.strip()
+    raw_kind = raw.get("kind")
+    if not isinstance(raw_kind, str) or raw_kind.strip() not in CHECK_KINDS:
         raise ReproPlanError(f"{label}.kind must be one of {', '.join(CHECK_KINDS)}")
+    kind = raw_kind.strip()
     argv = raw.get("argv")
     if not isinstance(argv, list) or not argv or any(not isinstance(a, str) or not a for a in argv):
         raise ReproPlanError(f"{label}.argv must be a non-empty string list")
     reject_shell_string(argv, f"{label}.argv")
-    cwd = str(raw.get("cwd") or ".")
+    raw_cwd = raw.get("cwd", ".")
+    if not isinstance(raw_cwd, str) or not raw_cwd.strip():
+        raise ReproPlanError(f"{label}.cwd must be a non-empty string")
+    cwd = raw_cwd
     pure_cwd = PurePosixPath(cwd)
     if pure_cwd.is_absolute() or ".." in pure_cwd.parts:
         raise ReproPlanError(f"{label}.cwd must remain inside the worktree")
-    timeout = int(raw.get("timeout_seconds", 300))
+    raw_timeout = raw.get("timeout_seconds", 300)
+    if isinstance(raw_timeout, bool) or not isinstance(raw_timeout, int):
+        raise ReproPlanError(f"{label}.timeout_seconds must be an integer in 1..3600")
+    timeout = raw_timeout
     if timeout < 1 or timeout > 3600:
         raise ReproPlanError(f"{label}.timeout_seconds must be in 1..3600")
-    env = raw.get("env") or {}
-    if not isinstance(env, dict) or any(not ENV_RE.fullmatch(str(k)) or not isinstance(v, str) for k, v in env.items()):
+    env = raw.get("env")
+    if env is None:
+        env = {}
+    if not isinstance(env, dict) or any(
+        not isinstance(k, str) or not ENV_RE.fullmatch(k) or not isinstance(v, str) for k, v in env.items()
+    ):
         raise ReproPlanError(f"{label}.env must be a valid string map")
+    raw_rationale = raw.get("rationale")
+    if raw_rationale is not None and not isinstance(raw_rationale, str):
+        raise ReproPlanError(f"{label}.rationale must be a string when provided")
     if kind in MARKER_KINDS:
         for val in [*argv, *env.values()]:
             if "{side}" in val or "REPRO_SIDE" in val:
                 raise ReproPlanError(f"{label} ({kind}) must stay side-blind and cannot reference {{side}} or REPRO_SIDE")
     compare_stream = raw.get("compare_stream")
+    if compare_stream is not None and not isinstance(compare_stream, str):
+        raise ReproPlanError(f"{label}.compare_stream must be a string (stdout, stderr, or combined)")
     if kind == "behavior" and compare_stream not in {"stdout", "stderr", "combined"}:
         raise ReproPlanError(f"{label}.compare_stream must be stdout, stderr, or combined for behavior checks")
     out: dict[str, Any] = {
         "id": cid,
         "kind": kind,
-        "rationale": str(raw.get("rationale") or cid),
+        "rationale": raw_rationale or cid,
         "argv": list(argv),
         "cwd": cwd,
         "env": dict(env),
@@ -278,19 +312,48 @@ def validate_check_entry(raw: dict[str, Any], index: int) -> dict[str, Any]:
     return out
 
 
-def validate_plan_dict(plan: dict[str, Any], *, require_repro_and_control: bool = True) -> dict[str, Any]:
+def validate_plan_dict(plan: Any, *, require_repro_and_control: bool = True) -> dict[str, Any]:
+    if not isinstance(plan, dict):
+        raise ReproPlanError("plan root must be a JSON object")
     if plan.get("schema_version") != SCHEMA_VERSION:
         raise ReproPlanError(f"schema_version must be {SCHEMA_VERSION!r}")
     case_id = str(plan.get("case_id") or "").strip()
     if not ID_RE.fullmatch(case_id):
         raise ReproPlanError(f"case_id must match {ID_RE.pattern}")
-    base_commit = str(plan.get("expected_base_commit") or "")
-    if not HEX_RE.fullmatch(base_commit):
+    repo_val = plan.get("repository")
+    if not isinstance(repo_val, str) or not repo_val.strip():
+        raise ReproPlanError("repository must be a non-empty string")
+    base_ref = plan.get("base_ref")
+    if not isinstance(base_ref, str) or not base_ref.strip():
+        raise ReproPlanError("base_ref must be a non-empty string")
+    base_commit = plan.get("expected_base_commit")
+    if not isinstance(base_commit, str) or not HEX_RE.fullmatch(base_commit):
         raise ReproPlanError("expected_base_commit must be a 40..64 lowercase hex commit SHA")
     has_ref = "patched_ref" in plan
     has_file = "patch_file" in plan
     if has_ref == has_file:
         raise ReproPlanError("specify either patched_ref/expected_patched_commit or patch_file")
+    if has_ref:
+        patched_ref = plan.get("patched_ref")
+        if not isinstance(patched_ref, str) or not patched_ref.strip():
+            raise ReproPlanError("patched_ref must be a non-empty string")
+        patched_commit = plan.get("expected_patched_commit")
+        if not isinstance(patched_commit, str) or not HEX_RE.fullmatch(patched_commit):
+            raise ReproPlanError("expected_patched_commit must be a 40..64 lowercase hex commit SHA when patched_ref is set")
+    else:
+        patch_file = plan.get("patch_file")
+        if not isinstance(patch_file, str) or not patch_file.strip():
+            raise ReproPlanError("patch_file must be a non-empty string")
+    patch_sha = plan.get("expected_patch_sha256")
+    if not isinstance(patch_sha, str) or not re.fullmatch(r"[0-9a-f]{64}", patch_sha):
+        raise ReproPlanError("expected_patch_sha256 must be a 64-character lowercase hex SHA-256")
+    changed_files = plan.get("changed_files")
+    if (
+        not isinstance(changed_files, list)
+        or not changed_files
+        or any(not isinstance(f, str) or not f for f in changed_files)
+    ):
+        raise ReproPlanError("changed_files must be a non-empty list of non-empty strings")
     raw_checks = plan.get("checks")
     if not isinstance(raw_checks, list) or not raw_checks:
         raise ReproPlanError("checks must be a non-empty list")
@@ -537,6 +600,7 @@ def execute_plan_dict(
     output_dir: Path,
     allow_env: Sequence[str],
 ) -> tuple[int, dict[str, Any]]:
+    _require_posix()
     repo = resolve_repo_root(plan["repository"], plan_anchor_dir)
     base_sha = resolve_commit(repo, plan["base_ref"])
     if base_sha != plan["expected_base_commit"]:
@@ -559,178 +623,211 @@ def execute_plan_dict(
     if changed != plan["changed_files"]:
         raise ReproPlanError("changed_files inventory drifted from plan")
 
-    if output_dir.exists() and any(output_dir.iterdir()):
+    if output_dir.exists() and (not output_dir.is_dir() or any(output_dir.iterdir())):
         raise ReproPlanError(f"output directory must be empty or non-existent: {output_dir}")
     forwarded = resolve_forwarded_env(allow_env)
-    output_dir.mkdir(parents=True, exist_ok=True)
-    (output_dir / "patch.diff").write_bytes(patch_bytes)
 
-    snap_root = Path(tempfile.mkdtemp(prefix="repro-snap-"))
-    snap_dir = snap_root / "plan"
-    snap_dir.mkdir(parents=True)
-    for item in sorted(plan_anchor_dir.iterdir()) if plan_anchor_dir.is_dir() else []:
-        if item.resolve() == output_dir.resolve() or item.is_symlink() or item.name.endswith(".plan.json"):
-            continue
-        if item.is_file() and item.stat().st_size <= 8 * 1024 * 1024:
-            shutil.copy2(item, snap_dir / item.name)
-
-    wt_roots = [
-        Path(tempfile.mkdtemp(prefix="repro-wt-")),
-        Path(tempfile.mkdtemp(prefix="repro-wt-")),
-    ]
-    if os.urandom(1)[0] & 1:
-        wt_roots.reverse()
-    base_wt = wt_roots[0] / "private" / "w"
-    patched_wt = wt_roots[1] / "private" / "w"
-    base_wt.parent.mkdir(parents=True)
-    patched_wt.parent.mkdir(parents=True)
-
-    lease = acquire_worktree_lease(repo)
+    # Stage all evidence in a sibling temp dir on the same filesystem so setup/check failures
+    # never leak staging dirs and final publication into `output_dir` is an atomic rename.
+    output_dir.parent.mkdir(parents=True, exist_ok=True)
+    staged_out: Path | None = None
+    snap_root: Path | None = None
+    wt_roots: list[Path] = []
+    lease: WorktreeLease | None = None
     created: list[Path] = []
     cleanup_errors: list[str] = []
     check_records: list[dict[str, Any]] = []
 
     try:
-        with worktree_metadata_lock(repo):
-            reclaim_stale_worktrees(repo)
-            for wt_path, sha in ((base_wt, base_sha), (patched_wt, patched_sha or base_sha)):
-                run_git(repo, "worktree", "add", "--detach", str(wt_path), sha)
-                run_git(repo, "worktree", "lock", "--reason", f"{WORKTREE_LOCK_PREFIX}{lease.token}", str(wt_path))
-                created.append(wt_path)
+        staged_out = Path(tempfile.mkdtemp(prefix=".repro-out-", dir=str(output_dir.parent)))
+        snap_root = Path(tempfile.mkdtemp(prefix="repro-snap-"))
+        wt_roots.append(Path(tempfile.mkdtemp(prefix="repro-wt-")))
+        wt_roots.append(Path(tempfile.mkdtemp(prefix="repro-wt-")))
+        (staged_out / "patch.diff").write_bytes(patch_bytes)
 
-        if patched_sha is None:
-            pf = Path(plan["patch_file"]).expanduser()
-            if not pf.is_absolute():
-                pf = (plan_anchor_dir / pf).resolve()
-            run_git(patched_wt, "apply", "--binary", "--whitespace=nowarn", "--", str(pf))
+        snap_dir = snap_root / "plan"
+        snap_dir.mkdir(parents=True)
+        for item in sorted(plan_anchor_dir.iterdir()) if plan_anchor_dir.is_dir() else []:
+            if (
+                item.resolve() == output_dir.resolve()
+                or item.resolve() == staged_out.resolve()
+                or item.is_symlink()
+                or item.name.endswith(".plan.json")
+            ):
+                continue
+            if item.is_file() and item.stat().st_size <= 8 * 1024 * 1024:
+                shutil.copy2(item, snap_dir / item.name)
 
-        seq = 0
-        for chk in plan["checks"]:
-            sides = list(SIDES_BY_KIND[chk["kind"]])
-            exec_order = list(sides)
-            if chk["kind"] in MARKER_KINDS and os.urandom(1)[0] & 1:
-                exec_order.reverse()
-            runs: dict[str, dict[str, Any]] = {}
-            for s in exec_order:
-                seq += 1
-                wt = base_wt if s == "base" else patched_wt
-                runs[s] = _execute_one_side(
-                    chk,
-                    side=s,
-                    checkout=wt,
-                    plan_dir_snapshot=snap_dir,
-                    evidence_dir=output_dir,
-                    forwarded_env=forwarded,
-                    seq_no=seq,
-                )
-            rec: dict[str, Any] = {
-                "id": chk["id"],
-                "kind": chk["kind"],
-                "rationale": chk["rationale"],
-                "runs": {s: runs[s] for s in sides},
-            }
-            if chk["kind"] == "behavior" and all(r["status"] == "completed" for r in runs.values()):
-                stream = chk["compare_stream"]
+        if os.urandom(1)[0] & 1:
+            wt_roots.reverse()
+        base_wt = wt_roots[0] / "private" / "w"
+        patched_wt = wt_roots[1] / "private" / "w"
+        base_wt.parent.mkdir(parents=True)
+        patched_wt.parent.mkdir(parents=True)
 
-                def read_stream(side_name: str) -> bytes:
-                    r = runs[side_name]
-                    if stream == "stdout":
-                        return (output_dir / r["stdout"]).read_bytes()
-                    if stream == "stderr":
-                        return (output_dir / r["stderr"]).read_bytes()
-                    return (output_dir / r["stdout"]).read_bytes() + (output_dir / r["stderr"]).read_bytes()
-
-                b_bytes, p_bytes = read_stream("base"), read_stream("patched")
-                rec["comparison"] = {
-                    "stream": stream,
-                    "matched": b_bytes == p_bytes,
-                    "base_sha256": sha256_bytes(b_bytes),
-                    "patched_sha256": sha256_bytes(p_bytes),
-                }
-            check_records.append(rec)
-    finally:
-        with suppress(ReproPlanError):
+        lease = acquire_worktree_lease(repo)
+        try:
             with worktree_metadata_lock(repo):
-                for wt in reversed(created):
-                    with suppress(ReproPlanError):
-                        run_git(repo, "worktree", "unlock", str(wt))
-                    proc = subprocess.run(
-                        [*GIT_PREFIX, "worktree", "remove", "--force", str(wt)],
-                        cwd=repo,
-                        env=stable_env(),
-                        capture_output=True,
-                        check=False,
+                reclaim_stale_worktrees(repo)
+                for wt_path, sha in ((base_wt, base_sha), (patched_wt, patched_sha or base_sha)):
+                    run_git(repo, "worktree", "add", "--detach", str(wt_path), sha)
+                    # Track immediately after `worktree add` so a `worktree lock` failure cannot orphan registration.
+                    created.append(wt_path)
+                    run_git(repo, "worktree", "lock", "--reason", f"{WORKTREE_LOCK_PREFIX}{lease.token}", str(wt_path))
+
+            if patched_sha is None:
+                pf = Path(plan["patch_file"]).expanduser()
+                if not pf.is_absolute():
+                    pf = (plan_anchor_dir / pf).resolve()
+                run_git(patched_wt, "apply", "--binary", "--whitespace=nowarn", "--", str(pf))
+
+            seq = 0
+            for chk in plan["checks"]:
+                sides = list(SIDES_BY_KIND[chk["kind"]])
+                exec_order = list(sides)
+                if chk["kind"] in MARKER_KINDS and os.urandom(1)[0] & 1:
+                    exec_order.reverse()
+                runs: dict[str, dict[str, Any]] = {}
+                for s in exec_order:
+                    seq += 1
+                    wt = base_wt if s == "base" else patched_wt
+                    runs[s] = _execute_one_side(
+                        chk,
+                        side=s,
+                        checkout=wt,
+                        plan_dir_snapshot=snap_dir,
+                        evidence_dir=staged_out,
+                        forwarded_env=forwarded,
+                        seq_no=seq,
                     )
-                    if proc.returncode != 0:
-                        cleanup_errors.append(proc.stderr.decode(errors="replace").strip() or f"exit {proc.returncode}")
-                with suppress(ReproPlanError):
-                    run_git(repo, "worktree", "prune")
-        release_worktree_lease(lease)
-        shutil.rmtree(snap_root, ignore_errors=True)
+                rec: dict[str, Any] = {
+                    "id": chk["id"],
+                    "kind": chk["kind"],
+                    "rationale": chk["rationale"],
+                    "runs": {s: runs[s] for s in sides},
+                }
+                if chk["kind"] == "behavior" and all(r["status"] == "completed" for r in runs.values()):
+                    stream = chk["compare_stream"]
+
+                    def read_stream(side_name: str) -> bytes:
+                        r = runs[side_name]
+                        if stream == "stdout":
+                            return (staged_out / r["stdout"]).read_bytes()
+                        if stream == "stderr":
+                            return (staged_out / r["stderr"]).read_bytes()
+                        return (staged_out / r["stdout"]).read_bytes() + (staged_out / r["stderr"]).read_bytes()
+
+                    b_bytes, p_bytes = read_stream("base"), read_stream("patched")
+                    rec["comparison"] = {
+                        "stream": stream,
+                        "matched": b_bytes == p_bytes,
+                        "base_sha256": sha256_bytes(b_bytes),
+                        "patched_sha256": sha256_bytes(p_bytes),
+                    }
+                check_records.append(rec)
+        finally:
+            with suppress(ReproPlanError):
+                with worktree_metadata_lock(repo):
+                    for wt in reversed(created):
+                        with suppress(ReproPlanError):
+                            run_git(repo, "worktree", "unlock", str(wt))
+                        proc = subprocess.run(
+                            [*GIT_PREFIX, "worktree", "remove", "--force", str(wt)],
+                            cwd=repo,
+                            env=stable_env(),
+                            capture_output=True,
+                            check=False,
+                        )
+                        if proc.returncode != 0:
+                            cleanup_errors.append(proc.stderr.decode(errors="replace").strip() or f"exit {proc.returncode}")
+                    with suppress(ReproPlanError):
+                        run_git(repo, "worktree", "prune")
+            if lease is not None:
+                release_worktree_lease(lease)
+
+        findings: list[dict[str, str]] = []
+        gaps: list[dict[str, str]] = []
+        controls_ok = True
+
+        for rec in check_records:
+            kind = rec["kind"]
+            runs = rec["runs"]
+            rec_gaps: list[str] = []
+            for s, r in runs.items():
+                if r["status"] != "completed":
+                    rec_gaps.append(f"{s}: {r['status']} ({r.get('error') or 'failed'})")
+                elif kind in MARKER_KINDS and r.get("marker") is not True:
+                    rec_gaps.append(f"{s}: missing whole-line {REACHED_MARKER} on stdout (assertion not reached)")
+            if not rec_gaps and "base" in runs and not runs["base"]["matched"]:
+                if kind in MARKER_KINDS:
+                    rec_gaps.append("base did not fail target assertion (reproduction missing)")
+                else:
+                    rec_gaps.append("base check failed before change")
+            if not rec_gaps and kind == "control" and not runs["patched"]["matched"]:
+                rec_gaps.append("patched control check failed")
+
+            if rec_gaps:
+                if kind == "control":
+                    controls_ok = False
+                for g in rec_gaps:
+                    gaps.append({"check_id": rec["id"], "reason": g})
+                continue
+
+            beh_changed = kind == "behavior" and not rec.get("comparison", {}).get("matched", False)
+            if not runs["patched"]["matched"] or beh_changed:
+                findings.append(
+                    {
+                        "check_id": rec["id"],
+                        "kind": kind,
+                        "message": f"{kind} check failed post-change expectation",
+                    }
+                )
+
+        if not controls_ok:
+            for f in findings:
+                gaps.append({"check_id": f["check_id"], "reason": "control check failure invalidates interpretation"})
+            findings = []
+        for cerr in cleanup_errors:
+            gaps.append({"check_id": "cleanup", "reason": cerr})
+
+        status = "incomplete" if gaps else ("failed" if findings else "passed")
+        exit_code = 10 if gaps else (1 if findings else 0)
+        result = {
+            "schema_version": RESULT_SCHEMA_VERSION,
+            "case_id": plan["case_id"],
+            "status": status,
+            "base_commit": base_sha,
+            "patched_commit": patched_sha,
+            "patch_sha256": plan["expected_patch_sha256"],
+            "changed_files": changed,
+            "checks": check_records,
+            "findings": findings,
+            "gaps": gaps,
+        }
+        (staged_out / "result.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+        # Publish atomically as a single directory rename so partial files can never block a retry.
+        existed_empty = False
+        if output_dir.exists():
+            if not output_dir.is_dir() or any(output_dir.iterdir()):
+                raise ReproPlanError(f"output directory became non-empty before publish: {output_dir}")
+            output_dir.rmdir()
+            existed_empty = True
+        try:
+            os.replace(staged_out, output_dir)
+        except OSError:
+            if existed_empty and not output_dir.exists():
+                with suppress(OSError):
+                    output_dir.mkdir(exist_ok=True)
+            raise
+        return exit_code, result
+    finally:
+        if snap_root is not None:
+            shutil.rmtree(snap_root, ignore_errors=True)
         for r in wt_roots:
             shutil.rmtree(r, ignore_errors=True)
-
-    findings: list[dict[str, str]] = []
-    gaps: list[dict[str, str]] = []
-    controls_ok = True
-
-    for rec in check_records:
-        kind = rec["kind"]
-        runs = rec["runs"]
-        rec_gaps: list[str] = []
-        for s, r in runs.items():
-            if r["status"] != "completed":
-                rec_gaps.append(f"{s}: {r['status']} ({r.get('error') or 'failed'})")
-            elif kind in MARKER_KINDS and r.get("marker") is not True:
-                rec_gaps.append(f"{s}: missing whole-line {REACHED_MARKER} on stdout (assertion not reached)")
-        if not rec_gaps and "base" in runs and not runs["base"]["matched"]:
-            if kind in MARKER_KINDS:
-                rec_gaps.append("base did not fail target assertion (reproduction missing)")
-            else:
-                rec_gaps.append("base check failed before change")
-        if not rec_gaps and kind == "control" and not runs["patched"]["matched"]:
-            rec_gaps.append("patched control check failed")
-
-        if rec_gaps:
-            if kind == "control":
-                controls_ok = False
-            for g in rec_gaps:
-                gaps.append({"check_id": rec["id"], "reason": g})
-            continue
-
-        beh_changed = kind == "behavior" and not rec.get("comparison", {}).get("matched", False)
-        if not runs["patched"]["matched"] or beh_changed:
-            findings.append(
-                {
-                    "check_id": rec["id"],
-                    "kind": kind,
-                    "message": f"{kind} check failed post-change expectation",
-                }
-            )
-
-    if not controls_ok:
-        for f in findings:
-            gaps.append({"check_id": f["check_id"], "reason": "control check failure invalidates interpretation"})
-        findings = []
-    for cerr in cleanup_errors:
-        gaps.append({"check_id": "cleanup", "reason": cerr})
-
-    status = "incomplete" if gaps else ("failed" if findings else "passed")
-    exit_code = 10 if gaps else (1 if findings else 0)
-    result = {
-        "schema_version": RESULT_SCHEMA_VERSION,
-        "case_id": plan["case_id"],
-        "status": status,
-        "base_commit": base_sha,
-        "patched_commit": patched_sha,
-        "patch_sha256": plan["expected_patch_sha256"],
-        "changed_files": changed,
-        "checks": check_records,
-        "findings": findings,
-        "gaps": gaps,
-    }
-    (output_dir / "result.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    return exit_code, result
+        if staged_out is not None and staged_out.exists():
+            shutil.rmtree(staged_out, ignore_errors=True)
 
 
 # --------------------------------------------------------- CLI Commands

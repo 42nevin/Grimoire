@@ -82,8 +82,20 @@ def remote(branch, head):
         return "no-local-ref" if git("show-ref", "--verify", "--quiet", ref).returncode == 1 else "unknown"
     if tip == head:
         return "same-tip"
-    ahead = value("rev-list", "--count", tip + ".." + head)
-    return "ahead:" + (ahead or "unknown")
+    lr = value("rev-list", "--left-right", "--count", tip + "..." + head)
+    if not lr:
+        return "unknown"
+    parts = lr.split()
+    if len(parts) != 2 or not (parts[0].isdigit() and parts[1].isdigit()):
+        return "unknown"
+    behind, ahead = int(parts[0]), int(parts[1])
+    if ahead > 0 and behind > 0:
+        return f"diverged:+{ahead},-{behind}"
+    if ahead > 0:
+        return f"ahead:{ahead}"
+    if behind > 0:
+        return f"behind:{behind}"
+    return "same-tip"
 
 
 records = []
@@ -92,7 +104,11 @@ for block in listing.stdout[:-2].split(b"\0\0"):
     for line in block.split(b"\0"):
         key, _, val = os.fsdecode(line).partition(" ")
         fields[key] = val
-    records.append(fields)
+    if fields:
+        records.append(fields)
+
+if not records or "worktree" not in records[0]:
+    parser.error("incomplete worktree inventory")
 
 print(f"# base: {escaped(base)} {target} (primary: {escaped(records[0]['worktree'])})")
 print("SIZE_KiB\tAGE\tHEAD\tANCESTOR\tDIRTY\tREMOTE\tLOCKED\tLIVENESS\tBRANCH\tWORKTREE")
@@ -107,8 +123,8 @@ for wt in records[1:]:
           value("rev-parse", "--verify", "HEAD", path=path) == head):
         dirty = status(path)
         tracking = remote(branch, head)
-        rc = git("merge-base", "--is-ancestor", head, target).returncode
-        ancestor = {0: "yes", 1: "no"}.get(rc, "unknown")
+        mb = git("merge-base", "--is-ancestor", head, target)
+        ancestor = {0: "yes", 1: "no"}.get(mb.returncode, "unknown") if not mb.stderr else "unknown"
         timestamp = value("log", "-1", "--format=%ct", head)
         if timestamp and timestamp.isdigit():
             age = f"{(int(time.time()) - int(timestamp)) // 86400}d"

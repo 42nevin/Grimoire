@@ -2,7 +2,7 @@
 
 ## 1. Exact 12-Step Table Rebuild Procedure (`lang_altertable`)
 
-Never `ALTER TABLE X RENAME TO old_X` before creating the replacement table: SQLite (`>= 3.25/3.26`) rewrites triggers, views, and foreign-key references pointing at `X` to `old_X`, corrupting schema links when `old_X` is dropped. Also note `PRAGMA foreign_keys=OFF/ON` is a silent **no-op** inside an active transaction:
+Never `ALTER TABLE X RENAME TO old_X` before creating the replacement table: SQLite (`>= 3.25/3.26`) rewrites triggers, views, and foreign-key references pointing at `X` to `old_X`, corrupting schema links when `old_X` is dropped. Also note `PRAGMA foreign_keys=OFF/ON` is a silent **no-op** inside an active transaction, and `ALTER COLUMN … SET/DROP NOT NULL` requires SQLite `>= 3.53.0` (`ast-grep` has no built-in SQL grammar—verify migrations directly with `PRAGMA foreign_key_check` and `'integrity-check', 1`):
 
 1. Verify no transaction is active, record `PRAGMA foreign_keys` and disable enforcement for the rebuild. On any failure roll back and restore enforcement outside the transaction.
 2. `BEGIN IMMEDIATE;`

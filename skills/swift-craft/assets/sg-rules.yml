@@ -1,0 +1,28 @@
+id: swift-no-unchecked-sendable
+language: swift
+severity: warning
+message: Avoid `@unchecked Sendable` spray; prefer actors, value types, or narrow lock wrappers with documented invariants.
+rule:
+  kind: attribute
+  regex: "^@unchecked$"
+  precedes:
+    kind: inheritance_specifier
+    regex: "\\bSendable\\b"
+    stopBy: neighbor
+---
+id: swift-no-nonisolated-unsafe
+language: swift
+severity: warning
+message: Avoid `nonisolated(unsafe)`; isolate state to an actor or narrow synchronization wrapper.
+rule:
+  kind: member_modifier
+  regex: "^nonisolated\\s*\\(\\s*unsafe\\s*\\)$"
+---
+id: swift-no-nsrange-string-count
+language: swift
+severity: warning
+message: "Type-review hint: if `$STR` is a Swift String, `.count` counts grapheme clusters rather than UTF-16 code units for NSRange—use `.utf16.count` or `Range(nsRange, in:)` (ignore if `$STR` is non-String/Data)."
+rule:
+  pattern: "NSRange(location: $LOC, length: $STR.count)"
+  not:
+    pattern: "NSRange(location: $LOC, length: $X.utf16.count)"

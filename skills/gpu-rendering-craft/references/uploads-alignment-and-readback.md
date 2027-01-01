@@ -9,7 +9,7 @@
 | Dynamic uniform / storage bind offset | **`256` bytes** (`minUniformBufferOffsetAlignment` / `minStorageBufferOffsetAlignment` baseline; query adapter limits if tighter) | Validation error on `setBindGroup(..., dynamicOffsets)` |
 | WGSL `vec2<f32>` / `vec3<f32>` / `vec4<f32>` | `(size=8, align=8)` / **`(size=12, align=16)`** / `(size=16, align=16)` | `vec3` followed by `f32` packs into `16B`, **but** `array<vec3<f32>>` has stride `16B` (corrupts `12B`-strided CPU `[f32; 3]` buffers!) |
 | WGSL `var<uniform>` struct / array | Array element stride `>= 16B`; max binding size baseline `64 KiB` | Compile error on `array<f32, N>` in `uniform` (pack into `array<vec4<f32>, N/4>` or use `var<storage, read>`) |
-| `GPUTexture` dimensions (`0x0` window minimize/resize) | `1 <= width, height <= maxTextureDimension2D` (baseline `8192`) | `configure()` / `createTexture()` validation crash when window inner size hits `0x0` during minimize |
+| `GPUTexture` dimensions (`0x0` window minimize/resize) | `1 <= width, height <= device.limits.maxTextureDimension2D` (request limits from `adapter.limits`; `8192` core baseline, `4096` in WebGPU compatibility mode) | `configure()` / `createTexture()` validation crash on `0x0` minimize or exceeding negotiated device/compat limit |
 
 ## 2. Buffer Upload & Indirect-Batching Decision Table
 
@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | Load-once mesh / glyph atlas / LUT | `createBuffer({ size, usage, mappedAtCreation: true })` → `getMappedRange()` → `unmap()` | Avoids allocating a separate persistent staging buffer; safe even without `MAP_WRITE` usage! |
 | Per-frame camera / pass / UI draw uniforms | One consolidated `UNIFORM | COPY_DST` buffer updated via **1 batched `queue.writeBuffer`** + `256B` dynamic offsets | Eliminates hundreds of `createBuffer` / `createBindGroup` calls per frame |
-| Streaming variable-size geometry / glyph uploads (native `wgpu` / Metal) | Ring-buffered **`StagingBelt`** (`MAP_WRITE | COPY_SRC` chunks; ` belt.finish()` before `queue.submit()`, `belt.recall()` after submit) | Keeps CPU & GPU pipelined with zero heap churn once steady-state ring capacity is reached |
+| Streaming variable-size geometry / glyph uploads (native `wgpu` / Metal) | Ring-buffered **`StagingBelt`** (`MAP_WRITE | COPY_SRC` chunks; `belt.finish()` before `queue.submit()` + `belt.recall()` after submit, or `belt.finish_and_recall_on_submit(encoder)`) | Keeps CPU & GPU pipelined with zero heap churn once steady-state ring capacity is reached |
 | Pure parametric / procedural animation or particle integration | Compute shader writing directly to `STORAGE | VERTEX` buffer on GPU | Eliminates CPU->PCIe/bus bandwidth completely |
 | Multi-draw GPU culling / indirect rendering | Pack all `16B`/`20B` indirect structs into **one `STORAGE | INDIRECT | COPY_DST` buffer** addressed by `indirectOffset` | Separate per-object `INDIRECT` buffers trigger $O(N)$ driver/browser validation passes and pipeline barriers |
 

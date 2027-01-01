@@ -11,13 +11,13 @@
 | Shaped glyph cluster | `1` glyph / `1` glyph / `1` ligature glyph (same cluster ID) | Hit-testing, selection rects, `UNSAFE_TO_BREAK` line wrapping | Slicing glyph arrays at wrap points without checking `UNSAFE_TO_BREAK` |
 
 - **HarfBuzz Cluster Levels**:
-  - **Level 0 (`MONOTONE_GRAPHEMES`, default)**: merges combining marks, modifiers, and ZWJ into the base cluster upfront; monotonic cluster values preserved.
+  - **Level 0 (`MONOTONE_GRAPHEMES`, default)**: merges combining marks, modifiers, and ZWJ into the base cluster upfront (similar to, but not strictly identical to, `UAX #29`); monotonic cluster values preserved.
   - **Level 1 (`MONOTONE_CHARACTERS`, recommended for rich text)**: keeps mark cluster IDs distinct until a ligature/decomposition actually merges them (enables per-diacritic coloring in Arabic/Hebrew while keeping monotonic cluster ordering: RTL output glyphs have *non-increasing* monotonic cluster IDs!).
   - **Level 2 (`CHARACTERS`)**: never merges clusters—**non-monotonic** after reordering; avoid for range-based cursor/selection math unless custom mapping is built.
 - **`UNSAFE_TO_BREAK` line-wrap loop**:
   1. Shape full paragraph runs once to obtain glyph advances + `hb_glyph_info_get_glyph_flags(&info) & HB_GLYPH_FLAG_UNSAFE_TO_BREAK`.
-  2. Greedy or Knuth-Plass wrap over `UAX #14` candidate break offsets: if the chosen break offset has `UNSAFE_TO_BREAK == 0` on both sides, slice the shaped run in `O(1)` without re-shaping.
-  3. If `UNSAFE_TO_BREAK != 0` (or hyphenation inserts a glyph), re-shape `[line_start..break_offset)` and `[break_offset..run_end)` against the original logical text buffer and verify the reshaped prefix still fits `max_width` (stepping back one break opportunity if reshaped contextual forms widened).
+  2. Greedy or Knuth-Plass wrap over `UAX #14` candidate break offsets: inspect `HB_GLYPH_FLAG_UNSAFE_TO_BREAK` on the glyph whose cluster begins at the break offset—if `0`, slice the shaped run in `O(1)` without re-shaping.
+  3. If set (or hyphenation inserts a glyph), re-shape both resulting sub-runs (`[line_start..break_offset)` and `[break_offset..run_end)`) from the original logical text buffer and verify the reshaped prefix still fits `max_width` (stepping back one break opportunity if reshaped contextual forms widened).
 
 ## 2. BiDi Caret, Selection & Cross-Script Metric Table
 
@@ -30,7 +30,7 @@
 | Line-height (`leading`) | `1.30–1.50` | `1.55–1.85` (dense square glyphs need inter-line air) | `1.50–1.80` (must clear vocalized Arabic `harakat` / Hebrew `niqqud`) |
 | Emphasis / hierarchy | Italic/oblique, weight (`400..700`), small-caps | Weight, color/underline offset, emphasis dots (`text-emphasis`); **avoid synthetic oblique slant on CJK** | Weight, scale, color/overline; **never positive `letter-spacing` on Arabic** |
 | Line-break & justification | Space/hyphenation breaks (`UAX #14`), `text-wrap: balance` (`h1..h3 <= 6` lines), `text-wrap: pretty` (prose) | Inter-character breaks + **kinsoku** (`overflow-wrap: anywhere`, **never** `line-break: anywhere` / `word-break: break-all`); `:lang(zh)` `text-align: justify` only at integer-`em` measure (`>= 15` chars); phrase `<wbr>` + `word-break: keep-all` on headings | Space breaks (`UAX #14`); justify via word spacing or OpenType `jalt`/kashida |
-| Punctuation & mixed-script spacing | Optical kerning, `tabular-nums` on live/columnar digits, `U+00A0` before units | `text-autospace: normal` (no hand-typed ASCII spaces in i18n strings; off in code/inputs), `text-spacing-trim: trim-start` (`space-first` when `2em`-indented), `chws`/`halt` | Logical `inline-start`/`inline-end` insets, `<bdi>` isolation on dynamic strings |
+| Punctuation & mixed-script spacing | Optical kerning, `tabular-nums` on live/columnar digits, `U+00A0` before units | `text-autospace: normal` (feature-detect for older engines; no hand-typed ASCII spaces in i18n strings; off in code/inputs), `@supports (text-spacing-trim: trim-start)` + fallback (`space-first` when `2em`-indented), `chws`/`halt` | Logical `inline-start`/`inline-end` insets, `<bdi>` isolation on dynamic strings |
 
 ## 3. IME Composition (`MarkedText`) Transition Contract
 

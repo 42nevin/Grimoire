@@ -20,46 +20,11 @@ Examples for new APIs, subject to project conventions, SemVer and measured needs
 
 ## 3. `[workspace.lints]` & `clippy.toml` Baseline
 
-Optional policy for new setups: tailor [Cargo lints](../assets/cargo-lints.toml) and [Clippy settings](../assets/clippy.toml) to MSRV and project conventions; opt members into workspace lints with `[lints] workspace = true`.
+Optional opt-in policy for new setups (never auto-edit target configs): tailor [Cargo lints](../assets/cargo-lints.toml) and [Clippy settings](../assets/clippy.toml) to MSRV and project conventions, then opt workspace members in via `[lints] workspace = true`.
 
-```toml
-[workspace.lints.rust]
-unsafe_op_in_unsafe_fn = "warn"
-missing_debug_implementations = "warn"
-unreachable_pub = "warn"
-rust_2018_idioms = { level = "warn", priority = -1 }
-# Libraries add: missing_docs = "warn"
-
-[workspace.lints.clippy]
-all = { level = "warn", priority = -1 }
-pedantic = { level = "warn", priority = -1 }
-unwrap_used = "warn"
-panic_in_result_fn = "warn"
-missing_assert_message = "warn"
-allow_attributes = "warn"
-allow_attributes_without_reason = "warn"
-undocumented_unsafe_blocks = "warn"
-multiple_unsafe_ops_per_block = "warn"
-fn_params_excessive_bools = "warn"
-struct_excessive_bools = "warn"
-clone_on_ref_ptr = "warn"
-redundant_clone = "warn"
-rc_buffer = "warn"
-string_add = "warn"
-wildcard_imports = "warn"
-dbg_macro = "warn"
-todo = "warn"
-as_conversions = "warn"
-cast_possible_truncation = "warn"
-cast_sign_loss = "warn"
-module_name_repetitions = "allow"
-must_use_candidate = "allow"
-module_inception = "allow"
-enum_glob_use = "allow"
-# Libraries add: exhaustive_enums, missing_errors_doc, missing_panics_doc, print_stdout, print_stderr = "warn"
-```
-
-`clippy.toml` can allow unwraps or printing in tests. A parameter count is not proof of ambiguity; avoid zero-Boolean limits.
+- **Mechanical coverage already in Clippy / bundled assets**: `unsafe_op_in_unsafe_fn`, `undocumented_unsafe_blocks`, `multiple_unsafe_ops_per_block`, `allow_attributes` / `allow_attributes_without_reason`, `clippy::repr_packed_without_abi` (catches bare `#[repr(packed)]`), and `clippy::transmute_int_to_bool`.
+- **Published-library additions**: add `missing_docs`, `exhaustive_enums`, `missing_errors_doc`, `missing_panics_doc`, `print_stdout`, `print_stderr = "warn"`.
+- **Test overrides & judgment**: `clippy.toml` can allow unwraps or printing in tests. A parameter count is not proof of ambiguity; avoid zero-Boolean limits. If `cargo`/`clippy` is unavailable, report the lint gate as blocked—never claim clean.
 
 ## 4. Bevy ECS Override (`bevy` / `bevy_ecs`)
 

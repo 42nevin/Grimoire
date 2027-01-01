@@ -1,0 +1,19 @@
+id: cpp-no-header-using-namespace
+language: cpp
+severity: warning
+message: Avoid `using namespace` directives in C++ headers (`.hpp`/`.hh`); qualify names or use narrow namespace aliases.
+files:
+  - "**/*.hpp"
+  - "**/*.hh"
+rule:
+  pattern: "using namespace $NS;"
+---
+id: cpp-no-c-header-using-namespace
+language: c
+severity: warning
+message: Avoid `using namespace` directives in `.h` headers; qualify names or use narrow namespace aliases.
+files:
+  - "**/*.h"
+rule:
+  kind: declaration
+  regex: "^using\\s+namespace\\b"

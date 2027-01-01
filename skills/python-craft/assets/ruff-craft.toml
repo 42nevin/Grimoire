@@ -1,0 +1,25 @@
+# Opt-in declarative Ruff preset for python-craft sharp-edge matrix rows.
+# Invoke on demand: `ruff check --config <skill_dir>/assets/ruff-craft.toml <target>`
+# Target repos may copy and adapt this preset into pyproject.toml/ruff.toml and own drift.
+
+target-version = "py311"
+
+[lint]
+select = [
+  "A001",  # Variable shadowing Python builtin
+  "A002",  # Argument shadowing Python builtin
+  "A003",  # Class attribute shadowing Python builtin
+  "B006",  # Mutable default argument
+  "B023",  # Function definition does not bind loop variable
+  "E711",  # Comparison to None (`== None` instead of `is None`)
+  "E712",  # Comparison to True/False (`== True`)
+  "E722",  # Bare `except:` (traps SystemExit / KeyboardInterrupt)
+  "F632",  # Use `==` instead of `is` to compare constant literals (`int`/`str`)
+  "S102",  # Use of `exec`
+  "S110",  # Silent `try-except-pass`
+  "S301",  # Suspicious `pickle` / `shelve` usage (`marshal` is S302, not selected here)
+  "S307",  # Use of `eval`
+  "S311",  # Standard pseudo-random generators (`random.*`) not suitable for security/crypto
+  "S506",  # Unsafe `yaml.load` without SafeLoader
+  "S602",  # `subprocess` call with `shell=True`
+]

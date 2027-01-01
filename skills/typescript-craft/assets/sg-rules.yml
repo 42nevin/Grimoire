@@ -1,0 +1,165 @@
+id: ts-no-json-parse-as-type
+language: typescript
+severity: warning
+message: Do not cast JSON.parse() directly with `as T`; parse as `unknown` and validate fields at runtime.
+rule:
+  pattern: "JSON.parse($$$ARGS) as $T"
+  not:
+    any:
+      - pattern: "JSON.parse($$$ARGS) as unknown"
+      - pattern: "JSON.parse($$$ARGS) as const"
+---
+id: tsx-no-json-parse-as-type
+language: tsx
+severity: warning
+message: Do not cast JSON.parse() directly with `as T`; parse as `unknown` and validate fields at runtime.
+rule:
+  pattern: "JSON.parse($$$ARGS) as $T"
+  not:
+    any:
+      - pattern: "JSON.parse($$$ARGS) as unknown"
+      - pattern: "JSON.parse($$$ARGS) as const"
+---
+id: ts-no-unchecked-type-predicate
+language: typescript
+severity: warning
+message: Type predicate lacks runtime shape, schema, or type-guard checks; validate fields before narrowing.
+rule:
+  kind: function_declaration
+  has:
+    kind: type_predicate_annotation
+    stopBy: end
+  not:
+    has:
+      any:
+        - pattern: "typeof $A"
+        - pattern: "$A instanceof $B"
+        - pattern: "Array.isArray($$$ARGS)"
+        - pattern: "Object.hasOwn($$$ARGS)"
+        - pattern: "$K in $O"
+        - pattern: "Number.isFinite($$$ARGS)"
+        - pattern: "Number.isInteger($$$ARGS)"
+        - pattern: "Number.isSafeInteger($$$ARGS)"
+        - pattern: "$S.safeParse($$$ARGS)"
+        - pattern: "$S.is($$$ARGS)"
+        - pattern: "$S.check($$$ARGS)"
+      stopBy: end
+---
+id: tsx-no-unchecked-type-predicate
+language: tsx
+severity: warning
+message: Type predicate lacks runtime shape, schema, or type-guard checks; validate fields before narrowing.
+rule:
+  kind: function_declaration
+  has:
+    kind: type_predicate_annotation
+    stopBy: end
+  not:
+    has:
+      any:
+        - pattern: "typeof $A"
+        - pattern: "$A instanceof $B"
+        - pattern: "Array.isArray($$$ARGS)"
+        - pattern: "Object.hasOwn($$$ARGS)"
+        - pattern: "$K in $O"
+        - pattern: "Number.isFinite($$$ARGS)"
+        - pattern: "Number.isInteger($$$ARGS)"
+        - pattern: "Number.isSafeInteger($$$ARGS)"
+        - pattern: "$S.safeParse($$$ARGS)"
+        - pattern: "$S.is($$$ARGS)"
+        - pattern: "$S.check($$$ARGS)"
+      stopBy: end
+---
+id: ts-no-for-in-dynamic-assign
+language: typescript
+severity: warning
+message: Dynamic property assignment inside `for..in` risks prototype pollution; use Map, Object.create(null), or Object.hasOwn with key validation.
+rule:
+  any:
+    - pattern: "for (const $K in $SRC) $BODY"
+    - pattern: "for (let $K in $SRC) $BODY"
+    - pattern: "for (var $K in $SRC) $BODY"
+    - pattern: "for ($K in $SRC) $BODY"
+  all:
+    - has:
+        field: body
+        has:
+          pattern: "$DST[$K] = $VAL"
+          stopBy: end
+    - not:
+        has:
+          field: right
+          kind: object
+          not:
+            has:
+              stopBy: neighbor
+              any:
+                - kind: spread_element
+                - kind: pair
+                  has:
+                    field: key
+                    kind: computed_property_name
+                - kind: method_definition
+                  has:
+                    field: name
+                    kind: computed_property_name
+    - not:
+        has:
+          field: body
+          has:
+            pattern: "Object.hasOwn($$$ARGS)"
+            stopBy: end
+---
+id: tsx-no-for-in-dynamic-assign
+language: tsx
+severity: warning
+message: Dynamic property assignment inside `for..in` risks prototype pollution; use Map, Object.create(null), or Object.hasOwn with key validation.
+rule:
+  any:
+    - pattern: "for (const $K in $SRC) $BODY"
+    - pattern: "for (let $K in $SRC) $BODY"
+    - pattern: "for (var $K in $SRC) $BODY"
+    - pattern: "for ($K in $SRC) $BODY"
+  all:
+    - has:
+        field: body
+        has:
+          pattern: "$DST[$K] = $VAL"
+          stopBy: end
+    - not:
+        has:
+          field: right
+          kind: object
+          not:
+            has:
+              stopBy: neighbor
+              any:
+                - kind: spread_element
+                - kind: pair
+                  has:
+                    field: key
+                    kind: computed_property_name
+                - kind: method_definition
+                  has:
+                    field: name
+                    kind: computed_property_name
+    - not:
+        has:
+          field: body
+          has:
+            pattern: "Object.hasOwn($$$ARGS)"
+            stopBy: end
+---
+id: ts-no-parseint-missing-radix
+language: typescript
+severity: warning
+message: Pass explicit radix 10 to `parseInt(str, 10)`.
+rule:
+  pattern: "parseInt($X)"
+---
+id: tsx-no-parseint-missing-radix
+language: tsx
+severity: warning
+message: Pass explicit radix 10 to `parseInt(str, 10)`.
+rule:
+  pattern: "parseInt($X)"

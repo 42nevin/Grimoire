@@ -52,6 +52,8 @@ Standalone PEP 723 script (`uv run script.py`):
 
 ## 2. Semantic & Security Sharp-Edge Matrix
 
+Partial mechanical coverage is bundled in the opt-in preset [../assets/ruff-craft.toml](../assets/ruff-craft.toml) (`ruff check --config skills/python-craft/assets/ruff-craft.toml <target>`): covers mutable defaults (`B006`), late-binding loop closures (`B023`), literal `is` / `== None`/`True` (`F632`/`E711`/`E712`), `eval`/`exec`/`pickle`/`shelve`/`yaml.load` (`S102`/`S307`/`S301`/`S506`), `subprocess` `shell=True` (`S602`), bare `except:` / `except: pass` (`E722`/`S110`), `random.*` (`S311`), and builtin shadowing (`A001`–`A003`). **Manual review is still required** for uncovered rows: shared mutable class attributes (`class S: acl = []`), `marshal` (`S302`, not selected here), untrusted `.format()` templates, iterator vs. sequence unpacking arity, `==` MAC/digest comparisons (`hmac.compare_digest`), stdlib-shadowing filenames (`random.py`, etc.), and pure-Python secret big-int math.
+
 | Anti-Pattern | Failure Mode | Fix |
 | --- | --- | --- |
 | `def f(x, buf=[]):` / `class S: acl = []` | Shared list mutated across calls/instances | `buf: list[T] \| None = None`; `@dataclass` `field(default_factory=list)` |

@@ -26,7 +26,7 @@ Check every site across all 10 dimensions (one bug raises the prior—never stop
 
 ## 3. Secret Wiping & Constant-Time Crypto
 
-- **Anti-DSE wipes**: `memset` on dying locals is stripped at `-O1`+; use `explicit_bzero`, `SecureZeroMemory`, `OPENSSL_cleanse`, `sodium_memzero`, or `memset_s`. On high-assurance paths, verify volatile stores in `-O2` IR/asm, check stack/register spills (`STACK_RETENTION`, `REGISTER_SPILL`), and cover all early `return`s.
+- **Anti-DSE wipes**: `memset` on dying locals is stripped at `-O1`+; use `explicit_bzero`, `SecureZeroMemory`, `OPENSSL_cleanse`, `sodium_memzero`, or `memset_s`. On high-assurance paths, verify volatile stores in `-O2` IR/asm (`STACK_RETENTION_CANDIDATE`, `REGISTER_PROMOTION_CANDIDATE`, `NON_VOLATILE_WIPE`, `NOT_DOMINATING_EXITS`), and cover all early `return`s.
 - **Constant-time**: `CRYPTO_memcmp`/`sodium_memcmp` (never `memcmp`/`==`); ban secret-dependent `/`, `%`, branches, or table indices—even with constant divisors (`riscv64` and `-Os`/`-Oz` still emit variable-time `IDIV`/`SDIV`); verify asm across `x86_64`/`arm64`/`riscv64` and `O0..Oz`.
 
 ## 4. C-FFI & Emscripten Wasm ABI

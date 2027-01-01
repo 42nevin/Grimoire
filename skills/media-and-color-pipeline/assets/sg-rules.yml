@@ -1,0 +1,97 @@
+id: ffmpeg-no-unref-on-eagain-inline
+language: c
+severity: warning
+message: On AVERROR(EAGAIN) from avcodec_send_packet, the packet was NOT consumed; drain avcodec_receive_frame and resend the same packet instead of calling av_packet_unref.
+rule:
+  kind: if_statement
+  all:
+    - pattern: "$GUARD"
+    - has:
+        field: condition
+        has:
+          any:
+            - pattern: "avcodec_send_packet($CTX, $PKT) == AVERROR(EAGAIN)"
+            - pattern: "AVERROR(EAGAIN) == avcodec_send_packet($CTX, $PKT)"
+          stopBy: end
+    - has:
+        field: consequence
+        has:
+          stopBy: end
+          pattern:
+            context: "void _() { av_packet_unref($PKT); }"
+            selector: call_expression
+          not:
+            inside:
+              stopBy: end
+              all:
+                - inside:
+                    pattern: "$GUARD"
+                    stopBy: end
+                - any:
+                    - inside:
+                        kind: compound_statement
+                      follows:
+                        stopBy: end
+                        has:
+                          stopBy: end
+                          pattern: &send_inline
+                            context: "void _() { avcodec_send_packet($CTX, $PKT); }"
+                            selector: call_expression
+                    - kind: if_statement
+                      has:
+                        field: condition
+                        has:
+                          stopBy: end
+                          pattern: *send_inline
+---
+id: ffmpeg-no-unref-on-eagain
+language: c
+severity: warning
+message: On AVERROR(EAGAIN) from avcodec_send_packet, the packet was NOT consumed; drain avcodec_receive_frame and resend the same packet instead of calling av_packet_unref.
+rule:
+  kind: if_statement
+  all:
+    - pattern: "$GUARD"
+    - has:
+        field: condition
+        has:
+          any:
+            - pattern: "$R == AVERROR(EAGAIN)"
+            - pattern: "AVERROR(EAGAIN) == $R"
+          stopBy: end
+    - follows:
+        any:
+          - pattern: "int $R = avcodec_send_packet($CTX, $PKT);"
+          - pattern: "$R = avcodec_send_packet($CTX, $PKT);"
+        stopBy:
+          pattern: "$R = $OTHER;"
+    - has:
+        field: consequence
+        has:
+          stopBy: end
+          pattern:
+            context: "void _() { av_packet_unref($PKT); }"
+            selector: call_expression
+          not:
+            inside:
+              stopBy: end
+              all:
+                - inside:
+                    pattern: "$GUARD"
+                    stopBy: end
+                - any:
+                    - inside:
+                        kind: compound_statement
+                      follows:
+                        stopBy: end
+                        has:
+                          stopBy: end
+                          pattern: &send_var
+                            context: "void _() { avcodec_send_packet($CTX, $PKT); }"
+                            selector: call_expression
+                    - kind: if_statement
+                      has:
+                        field: condition
+                        has:
+                          stopBy: end
+                          pattern: *send_var

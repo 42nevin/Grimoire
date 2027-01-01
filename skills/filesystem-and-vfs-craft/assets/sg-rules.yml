@@ -1,0 +1,30 @@
+id: vfs-no-posix-fcntl-setlk
+language: c
+severity: warning
+message: Classic POSIX fcntl(F_SETLK/F_SETLKW) locks are released on ANY same-process close() of the inode; use Linux F_OFD_SETLK or dedicated unaliased flock(.lock) with O_CLOEXEC.
+rule:
+  any:
+    - pattern: "fcntl($FD, F_SETLK, $ARG)"
+    - pattern: "fcntl($FD, F_SETLKW, $ARG)"
+---
+id: vfs-no-python-fcntl-lockf
+language: python
+severity: warning
+message: Python fcntl.lockf wraps POSIX fcntl(F_SETLK) and drops locks on any same-process close() of the inode; use fcntl.flock on a dedicated unaliased .lock FD.
+rule:
+  pattern: "fcntl.lockf($FD, $$$ARGS)"
+---
+id: vfs-c-open-missing-cloexec
+language: c
+severity: warning
+message: Pass O_CLOEXEC to open()/openat() so file descriptors never leak across exec().
+rule:
+  any:
+    - pattern: "open($PATH, $FLAGS)"
+    - pattern: "open($PATH, $FLAGS, $MODE)"
+    - pattern: "openat($DIRFD, $PATH, $FLAGS)"
+    - pattern: "openat($DIRFD, $PATH, $FLAGS, $MODE)"
+  not:
+    has:
+      pattern: "O_CLOEXEC"
+      stopBy: end

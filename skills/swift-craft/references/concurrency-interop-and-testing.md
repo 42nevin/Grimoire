@@ -9,7 +9,8 @@
 | Non-`Sendable` transfer across `Task` / actor call | Reference type escapes caller region | Return/accept `sending T` (region-based transfer) or pass value snapshot instead of slapping `@unchecked Sendable` |
 | Actor invariant corruption after `await` | Actor reentrancy interleaves another call during suspension | Perform check + state mutation in one synchronous method segment; re-read state and verify generation/epoch after `await` |
 | Continuation hang or double-resume crash | Callback fires `0` or `>= 2` times across error/timeout paths | Guard single consumption with a state enum/atomic flag so `continuation.resume(...)` runs **exactly once** |
-| `deinit` accessing isolated state | `deinit` runs non-isolated when last reference drops anywhere | Access only `nonisolated`/`Sendable` fields in `deinit` (or isolated `deinit` where supported); **never** capture/extend `self` lifetime in `deinit` |
+| `deinit` accessing isolated state | `deinit` runs non-isolated by default; Swift 6.2 `isolated deinit` (SE-0371) may be scheduled asynchronously later | Access only `nonisolated`/`Sendable` fields in sync `deinit`; do not rely on `isolated deinit` for prompt scarce-resource cleanup; **never** capture/extend `self` lifetime in `deinit` |
+| Swift 6.2 module isolation / ObjC callbacks | SE-0461 (`NonisolatedNonsendingByDefault`) runs `nonisolated async` on caller's actor; SE-0466 sets module default isolation; SE-0463 imports ObjC completions `@Sendable` | Check target build settings before assuming off-actor hopping; annotate explicit `@concurrent` only when background hopping is intended |
 
 ## 2. FFI & Pointer Ownership Rules
 

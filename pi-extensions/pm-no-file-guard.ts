@@ -406,7 +406,7 @@ function baselineViolation({ executable, strings }: Scan, { calls, indirectAgent
   return BLOCKED_WS_PATTERNS.find(({ re }) => re.test(executable))?.label ?? null;
 }
 
-const ROTATION_TRIGGER = "Load pm-self-rotation via your skill tools before handoff. " +
+const ROTATION_TRIGGER = "Load trusted delivery-authority and read its manifest-bound references/pm-rotation.md via your skill tools before handoff (if unavailable, hold rotation-dependent actions only). " +
   "Keep the successor behind STARTUP BARRIER until binding is verified; never replay VERIFIED GO.";
 const SECTIONS = [
   "",

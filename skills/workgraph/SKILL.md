@@ -5,7 +5,7 @@ description: "Plan multi-segment Specs/DAGs into vertical slices and disjoint mi
 
 # Workgraph
 
-Explicit-only workflow (`C0 -> C1 -> ... -> S`; never auto-load). Pick **one** mode per invocation; never blur modes. Links: [spec-workflow](../spec-workflow/SKILL.md), [delivery-authority](../delivery-authority/SKILL.md), [tourney](../tourney/SKILL.md), [local-verification-run](../local-verification-run/SKILL.md), [pm-self-rotation](../pm-self-rotation/SKILL.md).
+Explicit-only workflow (`C0 -> C1 -> ... -> S`; never auto-load). Pick **one** mode per invocation; never blur modes. Links: [spec-workflow](../spec-workflow/SKILL.md), [delivery-authority](../delivery-authority/SKILL.md) ([pm-rotation](../delivery-authority/references/pm-rotation.md)), [tourney](../tourney/SKILL.md), [local-verification-run](../local-verification-run/SKILL.md).
 
 | Mode | Entry & Non-Negotiable Boundary |
 |---|---|

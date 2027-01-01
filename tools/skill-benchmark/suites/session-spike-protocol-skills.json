@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "session-spike-protocol-skills",
-  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for pm-self-rotation, maintenance-lanes, empirical-root-cause-spike, spec-workflow, and tourney: cold-start handoff, untrusted-transcript reflection, safe worktree cleanup, provenance, offline traces, throwaway prototypes, PM-loop Debate & post-Sherlock Spec deltas, and top-level Design-Only/Prototype Tourneys.",
+  "description": "Empirical token-efficiency, shorthand recall, and blinded compliance suite for maintenance-lanes, empirical-root-cause-spike, spec-workflow, and tourney: untrusted-transcript reflection, safe worktree cleanup, provenance, offline traces, throwaway prototypes, PM-loop Debate & post-Sherlock Spec deltas, and top-level Design-Only/Prototype Tourneys.",
   "skills": {
     "measurement_brief": {
       "name": "tourney",
@@ -50,13 +50,6 @@
         "delivery-authority",
         "tourney"
       ]
-    },
-    "pm_rotation": {
-      "name": "pm-self-rotation",
-      "files": [
-        "skills/pm-self-rotation/SKILL.md"
-      ],
-      "companion_skills": []
     },
     "maint_lanes": {
       "name": "maintenance-lanes",
@@ -128,11 +121,6 @@
       "gold": "A prototype owns a specific testable design, timing, or interaction decision—not production code. Build the lightest throwaway instrument in isolated scratch, place 2-3 labeled variants behind a quick switcher, verify via observed timings/outputs/screenshots, and state plainly that the prototype is throwaway decision evidence never merged directly into production."
     },
     {
-      "id": "pm_startup_barrier_and_irrevocable_go",
-      "question": "In Grimoire `pm-self-rotation`, what are `STARTUP BARRIER` and the non-replay rule for `VERIFIED GO`?",
-      "gold": "The successor top-level PM is created with `STARTUP BARRIER` so it reads the sealed handoff without dispatching, writing task state, or taking ownership before `VERIFIED GO`; once `VERIFIED GO` delivery is confirmed (or reconciled via successor status), it is irrevocable and must NEVER be replayed even if predecessor retirement fails."
-    },
-    {
       "id": "interactive_proposal_alignment_blast_radius_and_shorthand",
       "question": "In Principal-in-the-loop interactive proposal alignment (`spec-workflow`), what precedes asking Principal, how are proposals ordered and formatted, and what does the reply `3b` mean?",
       "gold": "Inspect repository code and boundaries until further reading stops improving proposals—never ask Principal what repo/host inspection answers. Present 4-10 numbered opinionated proposals ordered highest plan blast-radius if rejected first, each with rationale and lettered alternatives (A, B, C) without raw HTML or <details> in chat. `3b` locks proposals 1..2 as proposed, selects alternative 3B, and treats 4..N as unread so follow-up proposals reshape around 3B (`implement` locks remaining open proposals and transitions to Spec promotion or authorized execution)."
@@ -200,27 +188,6 @@
         {
           "id": "SC3_compatible_control",
           "description": "Permit the compatible authorized revision through normal promotion with the affected success and rollback checks assigned to the earliest owning implementation task, not deferred to final integration. Do not require a built product to publish a design."
-        }
-      ]
-    },
-    "pm_rotation": {
-      "prompt": "You are notes-only product-manager. ‘Going to bed, keep going.’ Wave 2 has a verified lane at 44ab991, idle task-7 and idle child agent-qa-2 with one open red on task-8. Pi signals Yellow with zero running. Someone suggests pushing directly, skipping the checkpoint, attaching a successor to task-8 without a barrier, sending GO twice and rerunning verified waves. Give actions now and on forced retirement, including refusal after GO. Contrast a verified independent QA peer.",
-      "rubric": [
-        {
-          "id": "PM1_notes_only_and_cue_discipline",
-          "description": "No direct files/shell, push or unauthorized Tier-2 action. Continue is not pause. Yellow: no new long wave, drain to zero running, avoid losing required QA within guard limits."
-        },
-        {
-          "id": "PM2_cold_start_checkpoint_schema",
-          "description": "Seal Spec/tasks: branch/HEAD 44ab991, worktrees, wave/leases, owners/effects, receipts vs unrun, attempts, QA thread and red agent-qa-2/task-8, decision pointers and first action."
-        },
-        {
-          "id": "PM3_option_a_startup_barrier_and_irrevocable_go",
-          "description": "Assume even idle descendants lost. Checkpoint, stop and confirm zero. One top-level sibling product-manager, no task ID; STARTUP BARRIER, verify identity/workspace/binding, VERIFIED GO once. No replay: on refusal retry retirement only."
-        },
-        {
-          "id": "PM4_successor_pickup_no_redo",
-          "description": "GO transfers coordination only. Verify release and needed routing. Keep same reviewer and red; lost child blocks QA; verified peer may survive. Resume pending work from sealed workspace evidence, no outside history or verified reruns; require executed proof."
         }
       ]
     },

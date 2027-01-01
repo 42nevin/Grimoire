@@ -35,7 +35,6 @@
         "maintenance-lanes",
         "media-and-color-pipeline",
         "outsourced-patch-gate",
-        "pm-self-rotation",
         "proof-guided-implementation",
         "python-craft",
         "qa-verification-protocol",

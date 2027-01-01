@@ -13,7 +13,7 @@ const SKILL_CALLS = [
   ["meta_skill__load", { skill: "index-librorum-prohibitorum" }],
   ["mcp__magpie__meta_skill__load", { skill: "index-librorum-prohibitorum" }],
   ["mcp__magpie__meta_skill__load", { skill: "delivery-authority" }],
-  ["mcp__magpie__meta_skill__load", { skill: "pm-self-rotation" }],
+  ["mcp__magpie__meta_skill__read_file", { skill: "delivery-authority", path: "references/pm-rotation.md", start_line: 1, max_lines: 80 }],
   ["mcp__magpie__meta_skill__load", { skill: "outsourced-patch-gate" }],
   ["mcp__magpie__meta_skill__load", { skill: "unlisted-fixture-skill" }],
   ["mcp__magpie__meta_skill__list", {}],
@@ -285,6 +285,25 @@ async function probePmSkills(install) {
     for (const [toolName, input] of SKILL_CALLS) {
       assert.equal(await pm.call(toolName, input), undefined, `${toolName} at ${tokens}% context`);
     }
+    const cue = await pm.start();
+    assert.equal(tierOf(cue), tokens >= 75 ? 3 : tokens >= 52 ? 2 : tokens >= 35 ? 1 : 0, `tier cue at ${tokens}%`);
+  }
+  // Missing companion read tool (unavailable-reference surface): guard does not broaden tools,
+  // still surfaces the Core fail-closed hold cue at active tiers, and keeps unrelated PM turns allowed below Drain Lock.
+  const withoutCompanionReader = PM_ACTIVE_TOOLS.filter((name) => !name.endsWith("read_file"));
+  for (const [tokens, expectedTier] of [[0, 0], [35, 1], [52, 2], [75, 3]]) {
+    const pm = await rotation(install, PM_MARKER, {
+      usage: { tokens, contextWindow: 100 },
+      activeTools: ["read", ...withoutCompanionReader],
+    });
+    assert.deepEqual(pm.activeTools, withoutCompanionReader, `no tool broadening at ${tokens}%`);
+    const cue = await pm.start();
+    assert.equal(tierOf(cue), expectedTier, `missing-reader cue tier at ${tokens}%`);
+    assert.equal(await pm.call("workspace_api", { code: 'return await ws.note.read("spec");' }), undefined,
+      `unrelated read-only PM turn stays allowed at ${tokens}%`);
+    const delegateBlocked = tokens >= 52;
+    assert.equal(Boolean(await pm.call("workspace_api", { code: delegate })), delegateBlocked,
+      `dispatch gate at ${tokens}% with missing companion reader`);
   }
 }
 
@@ -330,7 +349,9 @@ const stop = (id) => "return await ws.agent.stop(" + JSON.stringify(id) + ");";
 function tierOf(value) {
   if (!value) return 0;
   assert.equal(typeof value, "string");
-  assert.match(value, /Load pm-self-rotation/);
+  assert.doesNotMatch(value, /self-rotation/i);
+  assert.match(value, /Load trusted delivery-authority and read its manifest-bound references\/pm-rotation\.md/);
+  assert.match(value, /if unavailable, hold rotation-dependent actions only/);
   assert.match(value, /STARTUP BARRIER.*VERIFIED GO/);
   if (value.startsWith("Yellow:")) {
     assert.match(value, /No new long waves/);

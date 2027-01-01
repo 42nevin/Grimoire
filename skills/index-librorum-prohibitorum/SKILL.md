@@ -56,8 +56,7 @@ Missing/ambiguous/wrong-kind/unverified owner/entry/tool: disclose once; optiona
 ### Role triggers
 - spec-workflow: Spec alignment/deltas
 - tourney: top-level marshal blind design/scratch contest; never merge prototypes
-- delivery-authority: grants/stops; fan out disjoint writes, drain to 1 verification report
-- pm-self-rotation: rotation
+- delivery-authority: grants/stops; fan out disjoint writes, drain to 1 verification report; rotation -> references/pm-rotation.md
 - outsourced-patch-gate: external patches: independent matching local build/tests + applicable GUI before QA
 - maintenance-lanes: bug/dep/flake/chore; worktree; merge
 - workspace-assistance: app help

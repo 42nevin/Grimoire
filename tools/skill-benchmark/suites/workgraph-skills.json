@@ -25,8 +25,7 @@
       ],
       "companion_skills": [
         "delivery-authority",
-        "local-verification-run",
-        "pm-self-rotation"
+        "local-verification-run"
       ]
     },
     "wg_mode_boundary": {
@@ -41,8 +40,7 @@
         "spec-workflow",
         "delivery-authority",
         "tourney",
-        "local-verification-run",
-        "pm-self-rotation"
+        "local-verification-run"
       ]
     }
   },

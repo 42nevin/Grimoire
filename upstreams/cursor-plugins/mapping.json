@@ -922,7 +922,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/pm-self-rotation/SKILL.md",
+        "skills/delivery-authority/references/pm-rotation.md",
         "skills/workgraph/SKILL.md"
       ],
       "rationale": "Explicit-only atomic pause checkpoint (never pausing on 'keep going', zero unauthorized push/PR, scoped wip: commit by owning lane noting broken state, disk-vs-in-head state + first resume action); distilled into pm-self-rotation and workgraph-execute."
@@ -983,7 +983,7 @@
       "disposition": "distilled_into",
       "priority": "none",
       "grimoire_targets": [
-        "skills/pm-self-rotation/SKILL.md",
+        "skills/delivery-authority/references/pm-rotation.md",
         "skills/workgraph/SKILL.md"
       ],
       "rationale": "Resume in-flight work from git log/diff, sealed Spec notes, and workspace-scoped receipts without redoing verified slices or globbing transcripts outside the workspace, while verifying inherited claims against real artifacts; distilled into pm-self-rotation and workgraph-execute."
@@ -1155,7 +1155,7 @@
       "priority": "none",
       "grimoire_targets": [
         "skills/static-fact-pack/SKILL.md",
-        "skills/pm-self-rotation/SKILL.md",
+        "skills/delivery-authority/references/pm-rotation.md",
         "skills/delivery-authority/SKILL.md"
       ],
       "rationale": "Offload large censuses to read-only scout (<15 KB Spec cap, >100 KB spill guard) and rotate sessions proactively via pm-self-rotation."
@@ -1492,7 +1492,7 @@
       "disposition": "excluded",
       "priority": "none",
       "grimoire_targets": [
-        "skills/pm-self-rotation/SKILL.md"
+        "skills/delivery-authority/references/pm-rotation.md"
       ],
       "rationale": "Cursor active-chat visual catch-up slash command; session handoff and Principal L0/L1/L2 status summaries are governed by delivery-authority and pm-self-rotation."
     },
@@ -1592,7 +1592,7 @@
       "disposition": "excluded",
       "priority": "none",
       "grimoire_targets": [
-        "skills/pm-self-rotation/SKILL.md",
+        "skills/delivery-authority/references/pm-rotation.md",
         "skills/static-fact-pack/SKILL.md"
       ],
       "rationale": "Reconstructs context from Cursor local chat transcript storage; Grimoire persists state explicitly in workspace Spec notes, EVIDENCE_LEDGER, and bounded scout fact packs."

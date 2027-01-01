@@ -98,8 +98,8 @@
       ],
       "activated_skill_files": [
         "skills/delivery-authority/SKILL.md",
-        "skills/spec-workflow/SKILL.md",
-        "skills/pm-self-rotation/SKILL.md"
+        "skills/delivery-authority/references/pm-rotation.md",
+        "skills/spec-workflow/SKILL.md"
       ]
     },
     "attribution_boundary": {
@@ -335,8 +335,8 @@
         }
       ],
       "activated_skill_files": [
-        "skills/pm-self-rotation/SKILL.md",
         "skills/delivery-authority/SKILL.md",
+        "skills/delivery-authority/references/pm-rotation.md",
         "skills/spec-workflow/SKILL.md"
       ]
     }

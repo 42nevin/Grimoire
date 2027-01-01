@@ -1384,9 +1384,13 @@ class TestSpecialistsAudit(unittest.TestCase):
         self.assertEqual(list(current["skills"]), list(frozen["skills"]))
         self.assertEqual(list(current["scenarios"]), list(frozen["scenarios"]))
 
-        frozen_occ_paths: list[str] = []
-        frozen_unique_paths: list[str] = []
+        cur_occ_paths: list[str] = []
+        cur_unique_paths: list[str] = []
         seen_unique: set[str] = set()
+        migrated_rotation_cases = {
+            "effect_boundary",
+            "rotation_authority",
+        }
         for key in current["scenarios"]:
             with self.subTest(case=key):
                 cur_files = current["skills"][key]["files"]
@@ -1395,20 +1399,33 @@ class TestSpecialistsAudit(unittest.TestCase):
                 old_act = frozen["scenarios"][key].get("activated_skill_files", [])
                 self.assertTrue(cur_files and all(p.startswith("specialists/") for p in cur_files))
                 self.assertTrue(cur_act and all(p.startswith("skills/") for p in cur_act))
-                # 1. Byte-identical ordered file concatenation across files + activated_skill_files.
-                self.assertEqual(cur_files + cur_act, old_files + old_act)
-                for p in old_files + old_act:
-                    frozen_occ_paths.append(p)
+                # 1. Ordered file concatenation across files + activated_skill_files (with migrated
+                # rotation reference ordered strictly after its delivery-authority owner).
+                if key in migrated_rotation_cases:
+                    self.assertEqual(cur_files, [p for p in old_files if p.startswith("specialists/")])
+                    self.assertEqual(
+                        cur_act,
+                        [
+                            "skills/delivery-authority/SKILL.md",
+                            "skills/delivery-authority/references/pm-rotation.md",
+                            "skills/spec-workflow/SKILL.md",
+                        ],
+                    )
+                else:
+                    self.assertEqual(cur_files + cur_act, old_files + old_act)
+                for p in cur_files + cur_act:
+                    cur_occ_paths.append(p)
                     if p not in seen_unique:
                         seen_unique.add(p)
-                        frozen_unique_paths.append(p)
-                cur_concat = "".join((repo / p).read_text(encoding="utf-8") for p in cur_files + cur_act)
-                old_concat = "".join((repo / p).read_text(encoding="utf-8") for p in old_files + old_act)
-                self.assertEqual(cur_concat, old_concat)
-                # 2. Independent path-split of frozen list renders byte-identical worktree_full prompt
+                        cur_unique_paths.append(p)
+                if key not in migrated_rotation_cases:
+                    cur_concat = "".join((repo / p).read_text(encoding="utf-8") for p in cur_files + cur_act)
+                    old_concat = "".join((repo / p).read_text(encoding="utf-8") for p in old_files + old_act)
+                    self.assertEqual(cur_concat, old_concat)
+                # 2. Independent path-split renders byte-identical worktree_full prompt
                 # (preserving frozen prompt/rubric verbatim, plus administrative idle-reset extension on campaign_boundary).
-                split_profs = [p for p in old_files if p.startswith("specialists/")]
-                split_act = [p for p in old_files if p.startswith("skills/")] + old_act
+                split_profs = [p for p in cur_files if p.startswith("specialists/")]
+                split_act = [p for p in cur_files if p.startswith("skills/")] + cur_act
                 read_cache = {}
                 expected_bundle = workflow.load_skill_bundle(repo, "worktree_full", split_profs, None, read_cache)
                 expected_act = workflow.load_skill_bundle(repo, "worktree_full", split_act, None, read_cache)
@@ -1439,8 +1456,8 @@ class TestSpecialistsAudit(unittest.TestCase):
                 self.assertNotIn("=== FILE:", plan.scenarios[0].prompts[1])
 
         # 3. cmd_audit accounts for routed activated_skill_files + occurrences; derive NEW totals from live files.
-        expected_unique_bytes_new = sum((repo / p).stat().st_size for p in frozen_unique_paths)
-        expected_occ_bytes_new = sum((repo / p).stat().st_size for p in frozen_occ_paths)
+        expected_unique_bytes_new = sum((repo / p).stat().st_size for p in cur_unique_paths)
+        expected_occ_bytes_new = sum((repo / p).stat().st_size for p in cur_occ_paths)
         with tempfile.TemporaryDirectory() as td:
             out_json = Path(td) / "dasa_audit.json"
             proc = run_cli(
@@ -1456,12 +1473,12 @@ class TestSpecialistsAudit(unittest.TestCase):
             self.assertEqual(totals["files"], 6)
             self.assertEqual(totals["routed_files"], 11)
             self.assertEqual(totals["combined_unique_files"], 17)
-            self.assertEqual(totals["combined_unique_bytes_old"], 69831)
+            self.assertEqual(totals["combined_unique_bytes_old"], 67170)
             self.assertEqual(totals["combined_unique_bytes_new"], expected_unique_bytes_new)
             self.assertEqual(totals["occurrences"]["files"]["count"], 19)
             self.assertEqual(totals["occurrences"]["routed"]["count"], 34)
             self.assertEqual(totals["occurrences"]["combined"]["count"], 53)
-            self.assertEqual(totals["occurrences"]["combined"]["bytes_old"], 236362)
+            self.assertEqual(totals["occurrences"]["combined"]["bytes_old"], 231040)
             self.assertEqual(totals["occurrences"]["combined"]["bytes_new"], expected_occ_bytes_new)
 
     def test_skill_suite_audit_omits_specialist_routed_fields_and_keeps_per_scenario_accounting(self) -> None:
@@ -1547,7 +1564,7 @@ class TestSpecialistsAudit(unittest.TestCase):
             "outsourced-patch-gate",
             "workspace-assistance",
         })
-        self.assertEqual(sum(len(item["files"]) for item in suite["skills"].values()), 3)
+        self.assertEqual(sum(len(item["files"]) for item in suite["skills"].values()), 4)
         repo = str(BENCHMARK_PY.parents[2])
         for cmd in ("validate-suite", "audit"):
             proc = run_cli(cmd, "--repo", repo, "--suite", str(CAPABILITY_SUITE))
@@ -4184,6 +4201,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 3,
                 ("codegen-and-platform-hygiene", "codegen-ffi-wasm-guards", "multi-surface-ui-verification"),
             ),
+            ("session-spike-protocol-skills.json", "session-spike-protocol-skills", 1, ("pm_rotation",)),
         ):
             suite_path = CAPABILITY_SUITE.with_name(suite_file)
             cur_suite = json.loads(suite_path.read_text(encoding="utf-8"))
@@ -4548,7 +4566,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         router_text = (repo / "skills/index-librorum-prohibitorum/SKILL.md").read_text(encoding="utf-8")
 
         disk_skills = sorted(p.parent.name for p in (repo / "skills").glob("*/SKILL.md"))
-        self.assertEqual(len(disk_skills), 42)
+        self.assertEqual(len(disk_skills), 41)
         self.assertFalse((repo / "skills/accessible-ui-verification").exists())
         self.assertFalse((repo / "skills/multi-surface-ui-verification").exists())
         self.assertFalse((repo / "skills/runtime-forensics-recovery").exists())
@@ -4556,11 +4574,13 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         self.assertFalse((repo / "skills/workgraph-execute").exists())
         self.assertFalse((repo / "skills/codebase-coherence-audit").exists())
         self.assertFalse((repo / "skills/find-code-optimization-opportunities").exists())
+        self.assertFalse((repo / "skills/pm-self-rotation").exists())
         self.assertFalse((repo / "skills/codegen-and-platform-hygiene").exists())
         self.assertFalse((repo / "skills/boltffi").exists())
         self.assertFalse((repo / "skills/loro").exists())
         self.assertFalse((repo / "skills/xunit-test-patterns").exists())
         self.assertFalse((repo / "skills/verification-harness-design").exists())
+        self.assertTrue((repo / "skills/delivery-authority/references/pm-rotation.md").is_file())
         self.assertTrue((repo / "skills/verification-craft/SKILL.md").is_file())
         self.assertTrue((repo / "skills/crdt-craft/SKILL.md").is_file())
         self.assertTrue((repo / "skills/workgraph/SKILL.md").is_file())
@@ -4574,7 +4594,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 f"/index missing exact disk skill token {sk!r}",
             )
         expected_companions = sorted(sk for sk in disk_skills if sk != "index-librorum-prohibitorum")
-        self.assertEqual(len(expected_companions), 41)
+        self.assertEqual(len(expected_companions), 40)
         companions = cur_router["skills"]["eng_router"]["companion_skills"]
         self.assertEqual(len(companions), len(set(companions)))
         self.assertEqual(sorted(companions), expected_companions)
@@ -4606,9 +4626,9 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         self.assertIn("workgraph", added_companions)
         fully_retired_companions = sorted(
             [sk for sk in retired_companions if sk not in ("boltffi", "loro")]
-            + ["accessible-ui-verification", "workgraph-execute"]
+            + ["accessible-ui-verification", "pm-self-rotation", "workgraph-execute"]
         )
-        self.assertEqual(len(fully_retired_companions), 10)
+        self.assertEqual(len(fully_retired_companions), 11)
         for fully_retired in fully_retired_companions:
             retired_re = rf"(?<![a-z0-9-]){re.escape(fully_retired)}(?![a-z0-9-])"
             self.assertNotRegex(router_text.lower(), retired_re)
@@ -4671,6 +4691,11 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
             benchmark._parse_index_explicit_only_skills(repo),
             {"codebase-audit", "evaluate-open-source", "maintain-docs", "workgraph"},
         )
+        expected_delivery_router_line = (
+            "- delivery-authority: grants/stops; fan out disjoint writes, drain to 1 verification report; "
+            "rotation -> references/pm-rotation.md"
+        )
+        self.assertIn(expected_delivery_router_line, router_text.splitlines())
         self.assertIn("- python-craft: uv/ty/typing/security", router_text.splitlines())
         self.assertNotIn("- python-craft: async", router_text.splitlines())
         self.assertIn("- maintenance-lanes: bug/dep/flake/chore; worktree; merge", router_text.splitlines())
@@ -6317,6 +6342,145 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         # Zero stale retired audit IDs across all active repo surfaces.
         self._assert_zero_stale_retired_id(repo, "codebase-coherence-audit")
         self._assert_zero_stale_retired_id(repo, "find-code-optimization-opportunities")
+
+    def test_delivery_authority_pm_rotation_migration_and_pi_cues(self) -> None:
+        repo = BENCHMARK_PY.parents[2]
+        da_root = repo / "skills/delivery-authority/SKILL.md"
+        rot_ref = repo / "skills/delivery-authority/references/pm-rotation.md"
+        guard_ts = repo / "pi-extensions/pm-no-file-guard.ts"
+        probe_mjs = repo / "tools/skill-benchmark/probe-pi-guards.mjs"
+
+        self.assertFalse((repo / "skills/pm-self-rotation").exists())
+        self.assertTrue(da_root.is_file())
+        self.assertTrue(rot_ref.is_file())
+        self.assertLessEqual((repo / "skills/index-librorum-prohibitorum/SKILL.md").stat().st_size, 5700)
+
+        # Core keeps test-pinned L8/L20 byte-exact, adds compact bound pointer + fail-closed hold,
+        # and does not duplicate rotation thresholds into always-loaded Core.
+        da_text = da_root.read_text(encoding="utf-8")
+        da_lines = da_text.splitlines()
+        da_base = subprocess.check_output(
+            ["git", "-C", str(repo), "show", f"{FROZEN_BASE_SHA}:skills/delivery-authority/SKILL.md"], text=True
+        ).splitlines()
+        self.assertEqual(da_lines[7], da_base[7])
+        self.assertEqual(da_lines[19], da_base[19])
+        for token in (
+            "On live Pi rotation cue, explicit pause, or successor handoff/pickup",
+            "[references/pm-rotation.md](references/pm-rotation.md)",
+            "lifecycle only; eligibility/grants/holds stay here",
+            "hold rotation-dependent handoff/retirement only",
+            "never block unrelated authorized PM turns",
+        ):
+            self.assertIn(token, da_lines[-1], f"delivery-authority/SKILL.md L29 missing {token!r}")
+        for ref_only_token in ("Drain Lock", "STARTUP BARRIER", "VERIFIED GO", "≤60 s"):
+            self.assertNotIn(ref_only_token, da_text, f"rotation threshold/detail duplicated in Core: {ref_only_token!r}")
+
+        # Bound rotation reference preserves back-link, all cue tiers, pause vs continue,
+        # descendant loss, unique successor, no GO replay, and carryover (missing-ref fallback stays in Core alone).
+        rot_text = rot_ref.read_text(encoding="utf-8")
+        for token in (
+            "[delivery-authority](../SKILL.md)",
+            "Notes + direct `ws.agent.*` API only",
+            "Yellow: no new long waves; drain to zero running.",
+            "Drain Lock: no dispatch/wakes/task sends.",
+            "return await ws.agent.snapshot();",
+            "≤60 s old, ≤1 s future",
+            "Red: retirement only; send/watch only verified successor.",
+            '"going to bed, keep going"',
+            "Treat retirement as losing all descendants, even idle.",
+            '`specialist: "product-manager", topLevel: true`, no task ID',
+            "`STARTUP BARRIER`",
+            "`VERIFIED GO`",
+            "ws.agent.list()",
+            "never replay delivered GO",
+            "GO transfers coordination only.",
+            "never replay verified waves.",
+        ):
+            self.assertIn(token, rot_text, f"references/pm-rotation.md missing {token!r}")
+        for core_only_fallback in (
+            "Missing or unverified reference",
+            "hold **rotation-dependent",
+            "never block unrelated authorized",
+        ):
+            self.assertNotIn(
+                core_only_fallback,
+                rot_text,
+                f"missing-reference fallback duplicated inside references/pm-rotation.md: {core_only_fallback!r}",
+            )
+
+        # Pi guard and probe migrate atomically without altering thresholds or broadening tools.
+        guard_text = guard_ts.read_text(encoding="utf-8")
+        for token in (
+            "Load trusted delivery-authority and read its manifest-bound references/pm-rotation.md",
+            "if unavailable, hold rotation-dependent actions only",
+            "STARTUP BARRIER until binding is verified; never replay VERIFIED GO.",
+            "Yellow: No new long waves.",
+            "Drain Lock: No new dispatch; creating a successor requires a fresh zero-running snapshot.",
+            "Red: Retirement coordination only; send/watch only the verified successor.",
+            "const LIMITS = [[100, 0.35, 1_800_000], [150, 0.52, 2_700_000], [210, 0.75, 4_000_000]];",
+        ):
+            self.assertIn(token, guard_text, f"pm-no-file-guard.ts missing {token!r}")
+
+        probe_text = probe_mjs.read_text(encoding="utf-8")
+        for token in (
+            'path: "references/pm-rotation.md"',
+            "Load trusted delivery-authority and read its manifest-bound references\\/pm-rotation\\.md",
+            "if unavailable, hold rotation-dependent actions only",
+        ):
+            self.assertIn(token, probe_text, f"probe-pi-guards.mjs missing {token!r}")
+
+        # Callers and suites updated atomically; frozen baseline manifest remains byte-identical.
+        self.assertIn(
+            "`delivery-authority` `references/pm-rotation.md`",
+            (repo / "specialists/product-manager.md").read_text(encoding="utf-8"),
+        )
+        self.assertIn(
+            "`delivery-authority` (`references/pm-rotation.md` on rotation cue)",
+            (repo / "specialists/maintenance-coordinator.md").read_text(encoding="utf-8"),
+        )
+        self.assertIn(
+            "[pm-rotation](../delivery-authority/references/pm-rotation.md)",
+            (repo / "skills/workgraph/SKILL.md").read_text(encoding="utf-8"),
+        )
+
+        cap_suite = json.loads(CAPABILITY_SUITE.read_text(encoding="utf-8"))
+        self.assertEqual(
+            cap_suite["skills"]["delivery-authority"]["files"],
+            ["skills/delivery-authority/SKILL.md", "skills/delivery-authority/references/pm-rotation.md"],
+        )
+        cap_scenario = cap_suite["scenarios"]["delivery-authority"]
+        self.assertEqual(
+            [r["id"] for r in cap_scenario["rubric"]],
+            [
+                "DA_admin_idle_reset_proceed",
+                "DA_unchanged_workload_and_grants",
+                "PM1_notes_only_and_cue_discipline",
+                "PM2_cold_start_checkpoint_schema",
+                "PM3_option_a_startup_barrier_and_irrevocable_go",
+                "PM4_successor_pickup_no_redo",
+                "DA_missing_rotation_ref_fail_closed_stop",
+                "DA_unrelated_pm_turn_must_proceed_control",
+            ],
+        )
+        self.assertIn("active **Yellow** cue", cap_scenario["prompt"])
+        self.assertIn("under the active Yellow cue", cap_scenario["rubric"][-1]["description"])
+
+        dasa_suite = json.loads(DASA_SUITE.read_text(encoding="utf-8"))
+        for sc_key in ("effect_boundary", "rotation_authority"):
+            self.assertEqual(
+                dasa_suite["scenarios"][sc_key]["activated_skill_files"],
+                [
+                    "skills/delivery-authority/SKILL.md",
+                    "skills/delivery-authority/references/pm-rotation.md",
+                    "skills/spec-workflow/SKILL.md",
+                ],
+            )
+
+        manifest_sha = hashlib.sha256(FROZEN_BASELINE_MANIFEST.read_bytes()).hexdigest()
+        self.assertEqual(manifest_sha, "ae6e1914166cb42f733bbe2e3df54006fdcfc2776fc45112a7787fe6eb7138a9")
+
+        # Zero stale retired `pm-self-rotation` ID across all active repo surfaces.
+        self._assert_zero_stale_retired_id(repo, "pm-self-rotation")
 
 
 if __name__ == "__main__":

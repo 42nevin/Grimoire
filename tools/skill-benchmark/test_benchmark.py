@@ -1246,7 +1246,7 @@ class TestSpecialistsAudit(unittest.TestCase):
         self.assertEqual(list(suite["scenarios"])[:20], keys)
         self.assertEqual(list(suite["skills"]), list(suite["scenarios"]))
         self.assertEqual(len(suite["scenarios"]), 31)
-        self.assertEqual(sum(len(s["rubric"]) for s in suite["scenarios"].values()), 111)
+        self.assertEqual(sum(len(s["rubric"]) for s in suite["scenarios"].values()), 115)
         self.assertEqual(sum(len(suite["scenarios"][key]["rubric"]) for key in keys), 80)
         self.assertEqual(len(suite["shorthands"]), 7)
         self.assertEqual(suite["shorthands"], legacy["shorthands"])
@@ -1304,6 +1304,19 @@ class TestSpecialistsAudit(unittest.TestCase):
                     self.assertEqual(
                         [r["id"] for r in cur_s6_rubric[len(frozen_rubric):]],
                         ["lease_procedure_vs_explicit_ban", "non_vacuity_floor_stop_vs_proceed"],
+                    )
+                elif key == "s27_workspace_help_and_maintenance":
+                    frozen_rubric = frozen_base["scenarios"][key]["rubric"]
+                    cur_s27_rubric = suite["scenarios"][key]["rubric"]
+                    self.assertEqual(cur_s27_rubric[:len(frozen_rubric)], frozen_rubric)
+                    self.assertEqual(
+                        [r["id"] for r in cur_s27_rubric[len(frozen_rubric):]],
+                        [
+                            "zero_initial_fetch_and_verbatim_route_control",
+                            "cards_last_confirmation_and_apply_label",
+                            "exact_uris_fences_and_no_at_note",
+                            "bounded_agent_wait_and_exact_relay_once",
+                        ],
                     )
                 else:
                     self.assertEqual(suite["scenarios"][key]["rubric"], frozen_base["scenarios"][key]["rubric"])
@@ -1562,9 +1575,8 @@ class TestSpecialistsAudit(unittest.TestCase):
         self.assertEqual(set(suite["skills"]), {
             "delivery-authority",
             "outsourced-patch-gate",
-            "workspace-assistance",
         })
-        self.assertEqual(sum(len(item["files"]) for item in suite["skills"].values()), 4)
+        self.assertEqual(sum(len(item["files"]) for item in suite["skills"].values()), 3)
         repo = str(BENCHMARK_PY.parents[2])
         for cmd in ("validate-suite", "audit"):
             proc = run_cli(cmd, "--repo", repo, "--suite", str(CAPABILITY_SUITE))
@@ -4566,7 +4578,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         router_text = (repo / "skills/index-librorum-prohibitorum/SKILL.md").read_text(encoding="utf-8")
 
         disk_skills = sorted(p.parent.name for p in (repo / "skills").glob("*/SKILL.md"))
-        self.assertEqual(len(disk_skills), 41)
+        self.assertEqual(len(disk_skills), 40)
         self.assertFalse((repo / "skills/accessible-ui-verification").exists())
         self.assertFalse((repo / "skills/multi-surface-ui-verification").exists())
         self.assertFalse((repo / "skills/runtime-forensics-recovery").exists())
@@ -4575,6 +4587,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         self.assertFalse((repo / "skills/codebase-coherence-audit").exists())
         self.assertFalse((repo / "skills/find-code-optimization-opportunities").exists())
         self.assertFalse((repo / "skills/pm-self-rotation").exists())
+        self.assertFalse((repo / "skills/workspace-assistance").exists())
         self.assertFalse((repo / "skills/codegen-and-platform-hygiene").exists())
         self.assertFalse((repo / "skills/boltffi").exists())
         self.assertFalse((repo / "skills/loro").exists())
@@ -4594,7 +4607,7 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
                 f"/index missing exact disk skill token {sk!r}",
             )
         expected_companions = sorted(sk for sk in disk_skills if sk != "index-librorum-prohibitorum")
-        self.assertEqual(len(expected_companions), 40)
+        self.assertEqual(len(expected_companions), 39)
         companions = cur_router["skills"]["eng_router"]["companion_skills"]
         self.assertEqual(len(companions), len(set(companions)))
         self.assertEqual(sorted(companions), expected_companions)
@@ -4626,9 +4639,9 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
         self.assertIn("workgraph", added_companions)
         fully_retired_companions = sorted(
             [sk for sk in retired_companions if sk not in ("boltffi", "loro")]
-            + ["accessible-ui-verification", "pm-self-rotation", "workgraph-execute"]
+            + ["accessible-ui-verification", "pm-self-rotation", "workgraph-execute", "workspace-assistance"]
         )
-        self.assertEqual(len(fully_retired_companions), 11)
+        self.assertEqual(len(fully_retired_companions), 12)
         for fully_retired in fully_retired_companions:
             retired_re = rf"(?<![a-z0-9-]){re.escape(fully_retired)}(?![a-z0-9-])"
             self.assertNotRegex(router_text.lower(), retired_re)
@@ -6481,6 +6494,54 @@ class TestPerRefHistoricalActivations(unittest.TestCase):
 
         # Zero stale retired `pm-self-rotation` ID across all active repo surfaces.
         self._assert_zero_stale_retired_id(repo, "pm-self-rotation")
+
+    def test_chief_of_staff_self_contained_app_assistance_and_retirement(self) -> None:
+        repo = BENCHMARK_PY.parents[2]
+        cos_path = repo / "specialists/chief-of-staff.md"
+
+        self.assertFalse((repo / "skills/workspace-assistance").exists())
+        self.assertTrue(cos_path.is_file())
+
+        # Hidden specialist keeps hidden: true, drops external skill boot/reminder, preserves authority boundaries
+        # and explicit broad+bulk confirmation, and inlines all 7 app-assistance rules.
+        cos_text = cos_path.read_text(encoding="utf-8")
+        fm, body = benchmark.split_frontmatter(cos_text)
+        fm_fields = benchmark.parse_frontmatter_fields(fm)
+        self.assertEqual(fm_fields.get("hidden"), "true")
+        self.assertNotIn("workspace-assistance", cos_text)
+        for token in (
+            "Never perform repo work, expand dispatch rights, or treat guidance/skills as permission grants",
+            "zero initial settings fetch",
+            "read settings only when state/troubleshooting requires it",
+            "ws.app.ui.targets()",
+            "ws.app.ui.navigate(route, { highlightId })",
+            "missing target != missing feature",
+            "ws.app.workspaces.list",
+            "ws.app.workspaces.create",
+            "`branch` **only** when an existing base is named",
+            "omit unknowns, empty fields, title/status",
+            "explicit confirmation card for destructive/security/broad/bulk actions",
+            "preview.applyLabel",
+            "except on workspace-create",
+            "**Cards last**",
+            "`0` trailing text",
+            "ws.rpc.backends()",
+            "never `@note`",
+            "no leading `/` or `..`",
+            "ws.app.agents.list",
+            "default `20`, cap `100`",
+            "waitFor({ agentIds, waitMode })",
+            "excluding self",
+            "**end turn immediately**—never poll",
+            "re-list incl. completed",
+            "match `agentId` + `workspaceId`",
+            "intent://local/{workspaceId}/agent/{agentId}/message/{finalAssistantId}",
+            "never fabricate or substitute user/send IDs",
+        ):
+            self.assertIn(token, body, f"specialists/chief-of-staff.md missing {token!r}")
+
+        # Zero stale retired `workspace-assistance` ID across all active repo surfaces.
+        self._assert_zero_stale_retired_id(repo, "workspace-assistance")
 
 
 if __name__ == "__main__":

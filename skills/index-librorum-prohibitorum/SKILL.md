@@ -59,5 +59,4 @@ Missing/ambiguous/wrong-kind/unverified owner/entry/tool: disclose once; optiona
 - delivery-authority: grants/stops; fan out disjoint writes, drain to 1 verification report; rotation -> references/pm-rotation.md
 - outsourced-patch-gate: external patches: independent matching local build/tests + applicable GUI before QA
 - maintenance-lanes: bug/dep/flake/chore; worktree; merge
-- workspace-assistance: app help
 - gemini-visual-launch: visual launch

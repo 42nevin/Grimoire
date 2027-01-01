@@ -23,12 +23,6 @@
       "files": [
         "skills/outsourced-patch-gate/SKILL.md"
       ]
-    },
-    "workspace-assistance": {
-      "name": "workspace-assistance",
-      "files": [
-        "skills/workspace-assistance/SKILL.md"
-      ]
     }
   },
   "shorthands": [
